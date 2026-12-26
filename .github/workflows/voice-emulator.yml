@@ -48,6 +48,8 @@ jobs:
       - name: Open it again and again
         if: steps.built.outputs.cache-hit != 'true'
         run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 tools/voice-check/launches.py
+      - name: The garden, right to left
+        run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 tools/voice-check/garden.py
       - name: Recite, in silence then for real
         run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 tools/voice-check/emulator.py
       - if: always()

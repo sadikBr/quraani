@@ -173,7 +173,8 @@ function Garden({ flowers, fresh, only, onOpen }: { flowers: Flower[]; fresh: Re
   const size = Math.min(ROW - 14, column * 0.97);
   const [still, setStill] = useState(false);
   useEffect(() => { void AccessibilityInfo.isReduceMotionEnabled().then(setStill); }, []);
-  // Where each flower stands: rows run from the right, and the next one back from the left; the middle one a little lower.
+  // Places are physical, as the vine's drawing is: laid out left to right, since native swaps `left`
+  // and `right` in the app's right-to-left layout. Where each flower stands: rows run from the right, and the next one back from the left; the middle one a little lower.
   const places = useMemo(() => flowers.map((_, i) => {
     const row = Math.floor(i / COLUMNS), step = i % COLUMNS, from = row % 2 ? step : COLUMNS - 1 - step;
     return { x: column * (from + 0.5), y: ROW * (row + 0.5) + (step === 1 ? 10 : 0) };
@@ -193,7 +194,7 @@ function Garden({ flowers, fresh, only, onOpen }: { flowers: Flower[]; fresh: Re
     return [`M ${mx} ${my} q 5 ${-12 * up} 0 ${-19 * up} q -11 ${7 * up} 0 ${19 * up} Z`, `M ${mx + 5} ${my} q 13 ${3 * up} 17 ${11 * up} q -13 ${4 * up} -17 ${-11 * up} Z`];
   });
   const green = mixColor(p.success, p.ornament, 0.35);
-  return <View style={{ height: rows * ROW + 10, marginTop: 4 }}>
+  return <View style={{ height: rows * ROW + 10, marginTop: 4, direction: 'ltr' }}>
     <Svg width={width} height={rows * ROW + 10} style={StyleSheet.absoluteFill} aria-hidden>
       <Path d={vine} stroke={withAlpha(green, 0.45)} strokeWidth={3} strokeLinecap="round" fill="none" />
       <G>{leaves.map((d, i) => <Path key={i} d={d} fill={withAlpha(green, 0.4)} />)}</G>
@@ -250,7 +251,7 @@ function JuzSheet({ flower, onClose }: { flower: Flower; onClose: () => void }) 
   if (!index) return null;
   const total = current.end - current.start, first = index.ayahs[current.start];
   return <PrayerSheet title={t('map.juz', { juz: flower.juz })} subtitle={flower.complete ? t('map.complete') : flower.known ? t('map.known', { pages: t('map.pages', { count: flower.known }) }) : t('map.strength.none')} onClose={onClose}>
-    <Animated.View accessibilityRole="radiogroup" accessibilityLabel={t('map.petals')} style={{ width, height: width, alignSelf: 'center', transform: [{ scale: turned.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }, { rotate: turned.interpolate({ inputRange: [0, 1], outputRange: ['-35deg', '0deg'] }) }] }}>
+    <Animated.View accessibilityRole="radiogroup" accessibilityLabel={t('map.petals')} style={{ width, height: width, alignSelf: 'center', direction: 'ltr' /* the numbers lie on the petals as drawn */, transform: [{ scale: turned.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }, { rotate: turned.interpolate({ inputRange: [0, 1], outputRange: ['-35deg', '0deg'] }) }] }}>
       <FlowerDrawing pages={pages} size={width} complete={flower.complete} palette={p} chosen={chosen} />
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
         <Text style={{ color: flower.complete ? p.background : p.foreground, fontSize: 38, lineHeight: 62, fontFamily: 'ReaderNaskhBold' }}>{formatNumber(flower.juz)}</Text>
