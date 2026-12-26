@@ -34,7 +34,7 @@ jobs:
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -memory 4096 -allow-host-audio > emulator.log 2>&1 &
           timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulator.log; exit 1; }
       - id: built
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: app.apk
           key: emulator-apk-${{ hashFiles('src/**', 'modules/**', 'plugins/**', 'app.json', 'bun.lock') }}
@@ -45,7 +45,14 @@ jobs:
       - if: steps.built.outputs.cache-hit != 'true'
         working-directory: android
         run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -Pandroid.enableMinifyInReleaseBuilds=true -Pandroid.enableShrinkResourcesInReleaseBuilds=true && mv app/build/outputs/apk/release/app-release.apk ../app.apk
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: app.apk
+          key: ${{ steps.built.outputs.cache-primary-key }}
+      - name: Open it again and again
+        run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 tools/voice-check/launches.py
       - name: Recite (in silence)
         run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 tools/voice-check/emulator.py
       - if: always()
-        run: cat logcat.txt | grep -E "FATAL|AndroidRuntime|sherpa|Hearing|ReactNativeJS|libc  " | tail -60 || true
+        run: cat logcat.txt | grep -E "FATAL|E AndroidRuntime|sherpa|Hearing|ReactNativeJS|libc  |F DEBUG" | tail -90 || true
