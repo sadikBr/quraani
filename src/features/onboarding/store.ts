@@ -27,9 +27,11 @@ const publish = (next: Onboarding) => { state = next; listeners.forEach((listene
  */
 void (async () => {
   try {
-    const saved = await contentStorage.getItem(KEY);
+    // All asked for at once: the storage answers in order, before what the app writes as it opens
+    // (the preferences are written back as soon as they are read).
+    const [saved, ...others] = await Promise.all([KEY, ...USED].map((key) => contentStorage.getItem(key)));
     if (saved === null) {
-      const used = (await Promise.all(USED.map((key) => contentStorage.getItem(key)))).some((value) => value !== null);
+      const used = others.some((value) => value !== null);
       // Noted at once: closed halfway, it is shown again (and what it saved is not taken for use).
       await contentStorage.setItem(KEY, used ? 'done' : 'started').catch(() => {});
       publish({ fresh: !used, needed: !used });

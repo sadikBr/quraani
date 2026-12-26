@@ -26,19 +26,9 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n phone -k "system-images;android-34;google_apis;x86_64" -d pixel_5
-          # A sound card whose microphone hears what is played to it.
-          sudo apt-get update -q > /dev/null && sudo apt-get install -yq pulseaudio pulseaudio-utils libasound2-plugins libpulse0 ffmpeg > /dev/null
-          pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink sink_name=voice; pactl set-default-source voice.monitor
-          ffmpeg -v error -i https://server11.mp3quran.net/koshi/093.mp3 -t 120 -ar 44100 duha.wav || curl -s 'https://mp3quran.net/api/v3/reciters?language=ar' | jq -r '.reciters[]|select(.name|test("الكوشي"))|.moshaf[].server'
-          pactl load-module module-native-protocol-tcp auth-anonymous=1 listen=127.0.0.1
-          export PULSE_SERVER=tcp:127.0.0.1
-          printf 'pcm.!default { type pulse }\nctl.!default { type pulse }\n' > ~/.asoundrc
-          open_phone() { QEMU_AUDIO_DRV=$1 nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -memory 4096 -allow-host-audio > emulator.log 2>&1 & }
-          for driver in pa alsa; do
-            open_phone $driver; sleep 12
-            grep -q "Could not init" emulator.log || { echo "AUDIO driver $driver"; break; }
-            [ $driver = alsa ] || { pkill -f qemu-system || true; sleep 4; }
-          done
+          sudo apt-get update -q > /dev/null && sudo apt-get install -yq ffmpeg > /dev/null
+          ffmpeg -v error -i https://server11.mp3quran.net/koshi/093.mp3 -t 120 -ac 1 -ar 16000 -f s16le rehearsal.pcm
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -memory 4096 > emulator.log 2>&1 &
           timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulator.log; exit 1; }
       - id: built
         uses: actions/cache/restore@v4
@@ -60,7 +50,7 @@ jobs:
       - name: Open it again and again
         if: steps.built.outputs.cache-hit != 'true'
         run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 tools/voice-check/launches.py
-      - name: Recite (in silence)
+      - name: Recite, in silence then for real
         run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 tools/voice-check/emulator.py
       - if: always()
         run: cat logcat.txt | grep -E "FATAL|E AndroidRuntime|sherpa|Hearing|ReactNativeJS|libc  |F DEBUG" | tail -90 || true

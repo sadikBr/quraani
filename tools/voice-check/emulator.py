@@ -42,19 +42,17 @@ wait('أستمع إليك', 'لا أسمعك', seconds=60, tap=False)
 time.sleep(12)  # Long enough for the silence to be read a few times.
 wait('أنهيت')
 wait('لم نسمع تلاوة', seconds=30, tap=False)
-# The same surah recited by العيون الكوشي, played into the microphone: what comes of it is told, not required.
-print('AUDIO log', [l for l in open('emulator.log').read().split('\n') if 'udio' in l or 'pulse' in l.lower()][:12])
-print(adb('emu', 'avd', 'hostmicon', check=False))
+# The same surah recited by العيون الكوشي, heard in place of the microphone.
+adb('root'); time.sleep(4)
+folder = f'/data/data/{P}/files/hearing-model-1'
+adb('push', 'rehearsal.pcm', f'{folder}/rehearsal.pcm'); adb('shell', 'chmod', '666', f'{folder}/rehearsal.pcm')
+print('AUDIO', adb('shell', 'ls', '-l', folder))
 wait('إعادة القراءة')
 wait('أستمع إليك', 'لا أسمعك', seconds=60, tap=False)
-play = subprocess.Popen(['paplay', '--device=voice', 'duha.wav'])
-time.sleep(12)
-for ask in (['pactl', 'list', 'short', 'source-outputs'], ['pactl', 'list', 'short', 'sources'], ['pactl', 'list', 'short', 'sink-inputs'], ['ffmpeg', '-v', 'info', '-f', 'pulse', '-i', 'voice.monitor', '-t', '3', '-af', 'volumedetect', '-f', 'null', '-']):
-    got = subprocess.run(ask, capture_output=True, text=True); print('AUDIO', ask[-1], (got.stdout + '\n'.join(l for l in got.stderr.split('\n') if 'volume' in l))[:900])
-print('SEEN', ' | '.join(dict.fromkeys(re.findall(r'(?:text|content-desc)="([^"]+)"', screen())))[:900])
-play.wait(150)
-time.sleep(4)
+for i in range(5):
+    time.sleep(14); alive(); print('SEEN', i, ' | '.join(dict.fromkeys(re.findall(r'(?:text|content-desc)="([^"]+)"', screen())))[:700])
 wait('أنهيت'); time.sleep(8); alive()
+if find(screen(), 'لم نسمع'): fail('the recitation was not heard')
 print('HEARD:', ' | '.join(dict.fromkeys(re.findall(r'(?:text|content-desc)="([^"]+)"', screen())))[:1800])
 wait('آيات أخرى', seconds=8) if find(screen(), 'آيات أخرى') else [adb('shell', 'input', 'swipe', '500', '1800', '500', '300', '200') for _ in range(14)] and wait('آيات أخرى')
 wait('إيقاف التسميع بالصوت')

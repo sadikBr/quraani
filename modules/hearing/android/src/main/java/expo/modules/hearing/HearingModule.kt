@@ -14,6 +14,8 @@ import com.k2fsa.sherpa.onnx.OfflineZipformerCtcModelConfig
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.DataInputStream
+import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -136,9 +138,16 @@ class HearingModule : Module() {
     capture = Thread({ listen(listening, microphone) }, "hearing").apply { priority = Thread.MAX_PRIORITY; start() }
   }
 
+  /**
+   * A recording to hear in place of the microphone: raw 16 kHz samples that tools/voice-check/emulator.py
+   * leaves beside the model (the app's own folder, which nothing else can write to).
+   */
+  private fun rehearsal(): DataInputStream? = File("${loaded}/rehearsal.pcm").takeIf { it.exists() }?.let { DataInputStream(it.inputStream().buffered()) }
+
   private fun listen(listening: Listening, microphone: AudioRecord) {
     val cutter = Cutter()
     val raw = ShortArray(Cutter.FRAME)
+    val recording = rehearsal()
     val previewing = AtomicBoolean(false)
     var previewed = SystemClock.elapsedRealtime()
     val hear = { samples: FloatArray, final: Boolean ->
@@ -162,6 +171,7 @@ class HearingModule : Module() {
           }
           filled += got
         }
+        if (recording != null) for (i in raw.indices) raw[i] = if (recording.available() >= 2) java.lang.Short.reverseBytes(recording.readShort()) else 0
         val stretch = cutter.push(FloatArray(raw.size) { raw[it] / 32768f })
         if (current === listening) sendEvent(LEVEL_EVENT, mapOf("level" to cutter.level))
         val now = SystemClock.elapsedRealtime()
@@ -174,6 +184,7 @@ class HearingModule : Module() {
       }
       cutter.held()?.let { hear(it, true) }
     } finally {
+      recording?.close()
       try { microphone.stop() } catch (_: IllegalStateException) { }
       microphone.release()
     }
