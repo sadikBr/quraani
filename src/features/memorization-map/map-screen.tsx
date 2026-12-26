@@ -9,15 +9,10 @@ import { page, PageBar } from '@/components/craft/page';
 import { ArchPanel } from '@/components/craft/panels';
 import { Alert, Button, Empty, Progress } from '@/components/ui';
 import { hearingSupported } from '@/features/hearing/listener';
-import { memoryFor } from '@/features/plans/memorization';
-import { standingMistakes } from '@/features/plans/mistakes';
 import { shortDate } from '@/features/plans/presentation';
-import { usePlans } from '@/features/plans/provider';
-import type { AyahSpan } from '@/features/plans/types';
-import { useHeard } from '@/features/plans/use-mistakes';
 import { usePracticeContent } from '@/features/practice/content';
 import { choosePlaces } from '@/features/practice/engine';
-import { usePractice, useRiwayahPractice } from '@/features/practice/provider';
+import { usePractice } from '@/features/practice/provider';
 import { placeLabel, useOpenInMushaf } from '@/features/practice/session-screen';
 import { PrayerSheet } from '@/features/prayers/sheet';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
@@ -28,12 +23,13 @@ import { contentStorage } from '@/features/quran-reader/storage/content-storage'
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatList, formatNumber, t } from '@/i18n';
 import { FlowerDrawing, petalAngle, petalColor } from './flower';
-import { bloomed, flowersOf, neediest, snapshot, stageOf, type Flower, type Stage } from './garden';
-import { pageStrengths, STRENGTHS, type PageStrength, type Strength } from './strength';
+import { bloomed, neediest, snapshot, stageOf, type Flower, type Stage } from './garden';
+import { STRENGTHS, type PageStrength, type Strength } from './strength';
+import { useGarden } from './use-garden';
 
 const nativeDriver = Platform.OS !== 'web';
 const COLUMNS = 3, ROW = 134;
-const emblems: Record<Stage, EmblemName> = { seed: 'drop', sprout: 'leaf', shrub: 'leaf', tree: 'arch', orchard: 'sun', meadow: 'star', garden: 'knot' };
+export const stageEmblems: Record<Stage, EmblemName> = { seed: 'drop', sprout: 'leaf', shrub: 'leaf', tree: 'arch', orchard: 'sun', meadow: 'star', garden: 'knot' };
 /** The garden as it was last seen, by riwayah: kept on this phone only. */
 const KEY = 'garden:v1';
 async function lastSeen(): Promise<Partial<Record<Riwayah, string>>> {
@@ -63,19 +59,9 @@ function useRecitePage() {
  */
 export function MemorizationMapScreen() {
   const { palette: p, preferences: { riwayah } } = useReadingPreferences();
-  const { index, error, retry } = usePracticeContent(riwayah);
-  const { memorization, today } = usePlans();
-  const record = useRiwayahPractice(riwayah);
-  const heard = useHeard(riwayah);
+  const { pages, flowers, error, retry } = useGarden(riwayah);
   const [juz, setJuz] = useState<number | null>(null);
   const [only, setOnly] = useState<Strength | null>(null);
-  const pages = useMemo(() => {
-    if (!index) return null;
-    let memorized: AyahSpan[] = [];
-    try { memorized = memoryFor(memorization, riwayah, index); } catch { memorized = []; }
-    return pageStrengths(index, { memorized, places: record.places, heard, standing: standingMistakes(record.places, heard, index), today });
-  }, [index, memorization, riwayah, record.places, heard, today]);
-  const flowers = useMemo(() => pages && flowersOf(pages), [pages]);
   // Compared with the garden as it was when the page opened; what is seen now is kept for the next visit.
   const [before, setBefore] = useState<Partial<Record<Riwayah, string>> | null>(null);
   useEffect(() => { let active = true; void lastSeen().then((x) => { if (active) setBefore(x); }); return () => { active = false; }; }, []);
@@ -109,7 +95,7 @@ function Growth({ flowers, pages, opened }: { flowers: Flower[]; pages: PageStre
   const known = pages.filter((x) => x.memorized).length;
   const way = next ? t('map.stages.next', { count: left, stage: t(`map.stages.${next}`) }) : t('map.stages.last');
   return <ArchPanel palette={p} contentStyle={{ alignItems: 'center', gap: 4, paddingBottom: 18 }}>
-    <View style={[s.emblem, { backgroundColor: withAlpha(p.ornament, 0.14), borderColor: withAlpha(p.ornament, 0.5) }]}><Emblem name={emblems[stage]} size={34} color={p.ornament} /></View>
+    <View style={[s.emblem, { backgroundColor: withAlpha(p.ornament, 0.14), borderColor: withAlpha(p.ornament, 0.5) }]}><Emblem name={stageEmblems[stage]} size={34} color={p.ornament} /></View>
     <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('map.stages.now')}</Text>
     <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 30, lineHeight: 48, fontFamily: 'ReaderNaskhBold' }}>{t(`map.stages.${stage}`)}</Text>
     <Text style={{ color: p.foreground, fontSize: 15, lineHeight: 24, fontWeight: '600' }}>{t('map.known', { pages: t('map.pages', { count: known }) })}</Text>

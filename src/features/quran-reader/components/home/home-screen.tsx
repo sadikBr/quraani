@@ -31,7 +31,6 @@ import { AdhkarScreen, adhkarNow, collectionMotifs } from '@/features/adhkar/adh
 import { collectionIcons, collections, type CollectionId } from '@/features/adhkar/content';
 import { collectionProgress } from '@/features/adhkar/progress';
 import { useAdhkar } from '@/features/adhkar/provider';
-import { PrayerHomeCard } from '@/features/prayers/home-card';
 import { PrayersScreen } from '@/features/prayers/prayers-screen';
 import { usePrayers, useNow } from '@/features/prayers/provider';
 import { prayerWindow } from '@/features/prayers/times';
@@ -41,6 +40,7 @@ import { useHalaqat, useMembership } from '@/features/halaqat/provider';
 import { absent, activeStudents, entryOf, heard, nextMeeting, sessionOn, type Halaqa } from '@/features/halaqat/model';
 import { useAccount } from '@/features/account/provider';
 import { t } from '@/i18n';
+import { ContinueCard } from './continue-card';
 
 /** The home screen's sections, each a whole page; a new major feature is one more tab. */
 const TABS = ['today', 'prayers', 'goals', 'adhkar', 'practice', 'halaqat'] as const;
@@ -49,13 +49,14 @@ type Tab = typeof TABS[number];
 /**
  * The app's front door, opened from the reader's menu button (going back returns to the reader;
  * the top bar holds the settings).
- * Tabs keep it tidy as the app grows: «اليوم» gathers what matters now (the prayer times, what is
- * due today), and each other tab is a whole section, shown in place. A swipe moves between tabs
+ * Tabs keep it tidy as the app grows: «اليوم» gathers what matters now (the mushaf where it was left,
+ * what is due today), and each other tab is a whole section, shown in place. A swipe moves between tabs
  * like the mushaf's pages: the next tab lies to the left, as in the tab bar.
  */
 export function HomeScreen() {
   const { palette: p, preferences: { riwayah } } = useReadingPreferences();
   const { today } = usePlans();
+  const narrow = useWindowDimensions().width < 385;
   const { tab, open, pages } = useSwipeTabs(TABS, 'today');
   // The pager's gesture needs a gesture root; the app's stack screens have none of their own.
   return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
@@ -74,7 +75,7 @@ export function HomeScreen() {
           const active = id === tab;
           return <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: active }} aria-selected={active} onPress={() => open(id)}
             style={({ pressed }) => [s.tab, { opacity: pressed && !active ? 0.6 : 1 }]}>
-            <Text style={{ color: active ? p.foreground : p.mutedForeground, fontSize: 17, lineHeight: 30, fontFamily: active ? 'ReaderNaskhBold' : 'ReaderNaskhSemibold' }}>{t(`home.tabs.${id}`)}</Text>
+            <Text style={{ color: active ? p.foreground : p.mutedForeground, fontSize: narrow ? 15.5 : 17, lineHeight: 30, fontFamily: active ? 'ReaderNaskhBold' : 'ReaderNaskhSemibold' }}>{t(`home.tabs.${id}`)}</Text>
             <BrushStroke on={active} width={44} color={p.ornament} />
           </Pressable>;
         })}
@@ -98,19 +99,19 @@ function AccountButton() {
 }
 
 /**
- * What matters now: the prayer times, seen through an arched window, then what is due today as
- * arched tiles to swipe. The reader's tools (index, bookmarks, search) are in its own toolbar.
+ * What matters now: the mushaf where it was left, then what is due today as arched tiles to swipe.
+ * The prayer times have their own tab; the reader's tools (index, bookmarks, search) its own toolbar.
  */
 function TodayTab({ onTab }: { onTab: (tab: Tab) => void }) {
   const { palette: p } = useReadingPreferences();
   return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { paddingTop: 18 }]}>
     <UpdateCard />
-    <PrayerHomeCard onOpen={() => onTab('prayers')} />
-    <RamadanCard />
-    <StreakCard />
+    <ContinueCard />
     <Section title={t('home.now.title')} palette={p}>
       <NowTiles onTab={onTab} />
     </Section>
+    <RamadanCard />
+    <StreakCard />
   </ScrollView>;
 }
 
@@ -281,7 +282,8 @@ const s = StyleSheet.create({
   dot: { position: 'absolute', top: 2, end: 2, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
   header: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 2 },
   tabBar: { borderBottomWidth: StyleSheet.hairlineWidth },
-  tabs: { paddingHorizontal: 16, gap: 24 },
+  // All six on the screen: spread over it, and closer together on a narrow one.
+  tabs: { minWidth: '100%', justifyContent: 'space-between', paddingHorizontal: 14, gap: 10 },
   tab: { paddingTop: 6, alignItems: 'center', minHeight: 44 },
   figure: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
   tileBody: { paddingHorizontal: 14, paddingBottom: 14 },

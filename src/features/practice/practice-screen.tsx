@@ -6,7 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useEmbedded } from '@/components/embedded';
 import { HorizontalControl } from '@/components/swipe-tabs';
-import { Alert, Badge, Button, Tabs } from '@/components/ui';
+import { Alert, Button, Tabs } from '@/components/ui';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
@@ -19,19 +19,19 @@ import { memoryFor, spanCount } from '@/features/plans/memorization';
 import { shortDate } from '@/features/plans/presentation';
 import type { PlanIndex } from '@/features/plans/engine';
 import type { AyahSpan } from '@/features/plans/types';
-import { formatList, t } from '@/i18n';
+import { formatList, formatNumber, t } from '@/i18n';
 import { ayahOf, chooseExam, choosePlaces, CUE_MODES, EXAM_COUNTS, EXAM_KINDS, examScore, PLACE_COUNTS, placesAt, REACHES, recites, surahQuestionFits, type CueMode, type PracticeOptions } from './engine';
 import { scopeLabel, usePracticeContent } from './content';
 import { MAX_PICKS, placesToReview, placeWeight, type ExamResult, type PracticePick, type PracticeSettings } from './progress';
 import { usePractice, useRiwayahPractice } from './provider';
 import { gradeTone, placeLabel, useOpenInMushaf } from './session-screen';
 import { Lawh } from '@/components/craft/lawh';
-import { PageBar, PageTitle, Row, RowGroup, Section } from '@/components/craft/page';
-import { hearingSupported } from '@/features/hearing/listener';
+import { PageBar, PageTitle, Section } from '@/components/craft/page';
 import { ModeDiagram } from './mode-diagram';
 import { ArchTile, artColors, Emblem } from '@/components/craft/art';
 import { presetsFor, type Motif, type Preset } from './presets';
 import { PickEditor } from './pick-editor';
+import { GardenCard, Ways } from './ways';
 
 const isRiwayah = (value: unknown): value is Riwayah => typeof value === 'string' && Object.prototype.hasOwnProperty.call(RIWAYAT, value);
 /** Places to review taken into one session. */
@@ -45,7 +45,11 @@ type From = 'presets' | 'picks' | 'review';
  * each started with a tap: portions offered ready («مقترح لك»), the selections one has saved
  * («مختاراتك»), and the places that need review.
  */
-export function PracticeScreen() {
+export const QuestionsScreen = () => <Practice questions />;
+/** «التسميع»: the ways to work on what is memorized, how it stands, and the places that need review. */
+export const PracticeScreen = () => <Practice questions={false} />;
+
+function Practice({ questions }: { questions: boolean }) {
   const params = useLocalSearchParams<{ riwayah?: string; scope?: string }>();
   const { palette: p, preferences } = useReadingPreferences();
   const embedded = useEmbedded();
@@ -59,20 +63,20 @@ export function PracticeScreen() {
   // A goal's «سمّع محفوظك» opens on one's own memorized portions, recited (not the exam).
   const opened = useRef(false);
   useEffect(() => {
-    if (opened.current || !ready) return;
+    if (opened.current || !ready || !questions) return;
     opened.current = true;
     if (params.scope === 'memorized' && (settings.helper || settings.exam)) setSettings({ ...settings, helper: false, exam: false });
-  }, [ready, params.scope, settings, setSettings]);
+  }, [ready, questions, params.scope, settings, setSettings]);
   const [editing, setEditing] = useState<PracticePick | 'new' | null>(null);
   const [preparing, setPreparing] = useState<string | null>(null);
   const [message, setMessage] = useState<{ from: From; text: string } | null>(null);
   let memorized: AyahSpan[] = [];
   if (index) { try { memorized = memoryFor(memorization, riwayah, index); } catch { memorized = []; } }
   // Listening to someone else: one's own record (memorized portions, places missed) says nothing of them.
-  const helper = settings.helper;
+  const helper = questions && settings.helper;
   const picks = index && record.total === index.ayahs.length ? record.picks : [];
   const review = helper ? [] : placesToReview(record);
-  const presets = index ? presetsFor({ index, memorized, plans, riwayah, review: review.length, helper, today }) : [];
+  const presets = index && questions ? presetsFor({ index, memorized, plans, riwayah, review: review.length, helper, today }) : [];
   const options: PracticeOptions = { cue: settings.cue, reach: settings.reach, count: settings.count };
   const change = (value: Partial<PracticeSettings>) => { setMessage(null); setSettings({ ...settings, ...value }); };
 
@@ -103,10 +107,12 @@ export function PracticeScreen() {
 
   const Frame = embedded ? View : SafeAreaView;
   return <Frame style={{ flex: 1, backgroundColor: p.background }}>
-    {!embedded && <PageBar title={t('practice.title')} back={{ label: t('common.backToReading'), text: t('common.mushaf'), onPress: () => router.dismissTo('/') }} palette={p} />}
+    {!embedded && <PageBar title={questions ? t('practice.questionsTitle') : t('practice.title')} back={questions ? { label: t('common.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/practice') }
+      : { label: t('common.backToReading'), text: t('common.mushaf'), onPress: () => router.dismissTo('/') }} palette={p} />}
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[s.content, embedded && { paddingTop: 16 }]}>
       {!embedded && <PageTitle palette={p} />}
-      <View style={{ gap: 8 }}>
+      {!questions && <Section title={t('practice.ways.title')} palette={p}><Ways palette={p} /></Section>}
+      {questions && <View style={{ gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Text style={{ color: p.foreground, fontSize: 15, fontWeight: '600' }}>{t('practice.helper.title')}</Text>
           <View style={{ flex: 1 }}>
@@ -115,10 +121,10 @@ export function PracticeScreen() {
           </View>
         </View>
         <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{helper ? t('practice.helper.otherDetail') : t('practice.helper.selfDetail')}</Text>
-      </View>
+      </View>}
       {storageError && <Alert variant="destructive" palette={p}>{t('practice.storageError')}</Alert>}
       {error && <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} icon="restore" onPress={retry}>{t('common.retry')}</Button>}>{error}</Alert>}
-      {!index ? !error && <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 24 }} /> : <>
+      {!index ? !error && <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 24 }} /> : questions ? <>
         <SessionBoard settings={settings} helper={helper} exams={helper ? [] : record.exams} palette={p} onChange={change} />
 
         <Section title={t('practice.presets.title')} detail={t('practice.riwayah', { riwayah: RIWAYAT[riwayah].label })} palette={p}>
@@ -135,15 +141,8 @@ export function PracticeScreen() {
             <NewPick full={picks.length >= MAX_PICKS} first={!picks.length} palette={p} onPress={() => setEditing('new')} />
           </View>
         </Section>
-
-        {!helper && <Section title={t('practice.more')} palette={p}>
-          <RowGroup palette={p}>
-            {hearingSupported && <Row icon="mic" title={t('hearing.title')} detail={t('hearing.detail')} role="link" palette={p} trailing={<Badge palette={p}>{t('hearing.trial')}</Badge>} chevron onPress={() => router.push('/hearing')} />}
-            <Row icon="map" title={t('map.title')} detail={t('map.detail')} role="link" palette={p} onPress={() => router.push('/memorization-map')} />
-            <Row icon="headphones" title={t('talqin.title')} detail={t('talqin.detail')} role="link" palette={p} onPress={() => router.push('/talqin')} />
-          </RowGroup>
-        </Section>}
-
+      </> : <>
+        <GardenCard riwayah={riwayah} palette={p} />
         {!!review.length && <ReviewList index={index} riwayah={riwayah} review={review} palette={p} disabled={!!preparing}
           notice={notice('review')} onStart={() => startReview('review')} />}
       </>}
@@ -312,7 +311,7 @@ function PresetCard({ preset, index, review, width, exam, helper, calligraphy, p
     style={({ pressed }) => [{ width, height, opacity: disabled && !preparing ? 0.6 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
     <ArchTile w={width} h={height} rise={rise} motif={preset.motif} palette={p} focus={focus} medallion={number !== null ? medallion : undefined} cartouche={surah ? frame : undefined} />
     {number !== null && <View style={[s.figure, { top: focus - medallion, height: medallion * 2 }]}>
-      <Text style={{ color: p.ornament, fontSize: number > 99 ? 24 : 32, lineHeight: medallion * 2, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{surahNameGlyph(number)}</Text>
+      <Text style={{ color: p.ornament, fontSize: number > 99 ? 24 : 32, lineHeight: medallion * 2, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{formatNumber(number)}</Text>
     </View>}
     {surah && <View style={[s.figure, { top: focus - frame.height / 2, height: frame.height }]}>
       <Text style={[calligraphyStyle(Math.round(frame.height * 0.78)), { color: p.ornament, textAlign: 'center' }]}>{surahNameGlyph(preset.number!)}</Text>

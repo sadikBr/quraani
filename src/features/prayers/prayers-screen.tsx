@@ -21,6 +21,7 @@ import { placeName } from './place';
 import { AlertSheet, LocationSheet, useLocate } from './prayer-sheets';
 import { usePrayers, useNow } from './provider';
 import { QiblaSection } from './qibla-compass';
+import { RamadanRow } from '@/features/ramadan/ramadan-card';
 import type { PrayerState } from './settings';
 import { sunPath, SunMark } from './sheet';
 import { clock, countdown, dayOf, dayTimes, PRAYERS, prayerWindow, shiftDay, type PrayerId } from './times';
@@ -51,6 +52,7 @@ export function PrayersScreen() {
         <DayTimes onAlert={(prayer) => setSheet({ alert: prayer })} />
         <QiblaSection />
       </> : <LocationSetup onChoose={() => setSheet('location')} />}
+      {ready && <RamadanRow />}
       {ready && <RowGroup palette={p}>
         <Row palette={p} icon="settings" role="link" title={t('prayers.settingsLink.title')} detail={t('prayers.settingsLink.detail')}
           onPress={() => router.push({ pathname: '/settings', params: { tab: 'prayers' } })} />

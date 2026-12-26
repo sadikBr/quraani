@@ -351,16 +351,9 @@ export default {
     /** The live countdown to the next prayer; %s is the time left, «1:23:45». */
     countdown: 'بعد %s',
   },
-  /** The first card of the home screen. */
   home: {
-    /** Spoken: the whole card, which opens the prayer times. */
-    label: 'مواقيت الصلاة في {{place}}. الصلاة القادمة {{prayer}} الساعة {{time}}، بعد {{countdown}}. افتح المواقيت.',
-    /** After Isha the card shows the next day: «غدًا، 29 ربيع الآخر 1448 هـ». */
+    /** After Isha the next day is shown: «غدًا، 29 ربيع الآخر 1448 هـ». */
     tomorrow: 'غدًا، {{date}}',
-    setupTitle: 'مواقيت الصلاة',
-    setup: 'حدّد مدينتك لعرض مواقيت اليوم والصلاة القادمة والوقت المتبقي لها.',
-    setupAction: 'تحديد الموقع',
-    setupLabel: 'مواقيت الصلاة: حدّد مدينتك',
   },
   countries: {
     MA: 'المغرب', SA: 'السعودية', EG: 'مصر', DZ: 'الجزائر', TN: 'تونس', LY: 'ليبيا', MR: 'موريتانيا', SN: 'السنغال',

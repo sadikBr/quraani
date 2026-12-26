@@ -14,11 +14,7 @@ alert bell; on today those past are dimmed and the present one is marked «ال�
 Everything else is in the settings' «الصلاة» tab (`prayer-settings.tsx`): the alerts and the athan
 (with its test and Android's conditions), the prayer times notification, and the calculation.
 
-The home screen's «اليوم» tab opens with the day's card (`home-card.tsx`): the next prayer and the time left,
-the day drawn as the sun's path (each time at its hour, Fajr and Isha under the horizon, the part
-already passed in the theme's colour, the sun marking now), and the six times in a row; after Isha
-it shows the next day. It opens the home screen's «الصلاة» tab (which shows this screen in place,
-without its own header) or `/prayers`, or asks for the place when there is none.
+The home screen shows this screen in place, without its own header, as its «الصلاة» tab.
 
 ## Times (`times.ts`, pure)
 

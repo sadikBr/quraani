@@ -14,7 +14,7 @@ import { QuranniLogo } from '@/features/quran-reader/components/ui/quranni-logo'
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import changelog from '@/i18n/locales/ar/changelog';
 import { t } from '@/i18n';
-import { ChangeList, versionText } from './changes';
+import { ChangeHistory, ChangeList, versionText } from './changes';
 import { useUpdates } from './provider';
 
 /**
@@ -57,7 +57,7 @@ export function UpdatesScreen() {
         {crashReportsSupported && <SwitchRow key="crash" icon="alert" label={t('updates.crash.title')} detail={t('updates.crash.detail')} checked={crashReports} onChange={setCrashReports} />}
         <Row key="credits" icon="book" title={t('updates.credits')} palette={p} onPress={() => router.push('/credits')} />
       </RowGroup>
-      <Section title={t('updates.history')} palette={p}><ChangeList versions={changelog} headed palette={p} /></Section>
+      <Section title={t('updates.history')} palette={p}><ChangeHistory versions={changelog} palette={p} /></Section>
     </ScrollView>
   </SafeAreaView>;
 }

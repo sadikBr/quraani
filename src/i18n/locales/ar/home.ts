@@ -1,9 +1,15 @@
 export default {
   /** The home screen's tabs: what matters now, then each section in place. */
   tabs: { today: 'اليوم', prayers: 'الصلاة', goals: 'الأهداف', adhkar: 'الأذكار', practice: 'التسميع', halaqat: 'الحلقات' },
+  /** The first card of «اليوم»: the mushaf, where it was left. */
+  reading: {
+    continue: 'تابع القراءة', begin: 'ابدأ القراءة',
+    juz: 'الجزء {{juz, number}}', page: 'الصفحة {{page, number}}', ayah: 'الآية {{ayah, number}}',
+    start: 'افتح المصحف وابدأ من أوله أو من السورة التي تختارها.',
+  },
   /** The cards to swipe on «اليوم». */
   now: {
-    title: 'اليوم',
+    title: 'ما ينتظرك اليوم',
     /** A halaqa meeting today, on its tile. */
     halaqaStart: 'ابدأ الحصة',
     halaqaNotStarted: 'لم تبدأ بعد',

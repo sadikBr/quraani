@@ -27,6 +27,8 @@ import { t } from '@/i18n';
 const examples = ['الرحمن الرحيم', 'الحمد لله', 'السماوات', 'المؤمنين'];
 const orders = [{ value: 'quran', get label() { return t('library.bookmarks.order.quran'); } }, { value: 'recent', get label() { return t('library.bookmarks.order.recent'); } }] as const;
 
+/** Bookmarks enough to be worth searching and ordering. */
+const MANY = 8;
 /**
  * Searching the Quran (`/search`) and the ayahs one has marked to come back to (`/bookmarks`,
  * `saved`): the ayahs as cards set like the mushaf, the words searched for written in gold.
@@ -93,7 +95,7 @@ export function SearchScreen({ saved = false }: { saved?: boolean }) {
       </ScrollView>
       {groups.length > 0 && <IconButton name="pencil" label={t('notes.groups.manage')} palette={p} onPress={() => router.push('/bookmark-groups')} />}
     </View>}
-    {(!saved || savedItems.length > 0 || !!query) && <View style={l.filters}>
+    {(!saved || allSaved.length >= MANY || !!query) && <View style={l.filters}>
       <LibrarySearch value={query} onChange={changeQuery} label={saved ? t('library.bookmarks.search.label') : t('library.search.label')} placeholder={saved ? t('library.bookmarks.search.placeholder') : t('library.search.placeholder')} palette={p} />
       {saved ? <LibraryTabs options={orders} value={order} onChange={value => { setOrder(value); list.current?.scrollToOffset({ offset: 0, animated: false }); }} label={t('library.bookmarks.order.label')} palette={p} />
         : <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{t('library.search.tip')}</Text>}
@@ -118,7 +120,7 @@ export function SearchScreen({ saved = false }: { saved?: boolean }) {
             <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{t('library.bookmarks.summary.counts', { bookmarks: savedItems.length, surahs })}</Text>
           </View>
         </View>}
-        {available && (saved && savedItems.length > 0 || hasSearch) && <View style={l.results}>
+        {available && (saved && (allSaved.length >= MANY && savedItems.length > 0 || filtering) || hasSearch) && <View style={l.results}>
           <Text style={{ color: p.foreground, fontSize: 13, fontWeight: '600' }}>{saved ? filtering ? t('library.bookmarks.results.filtered') : order === 'recent' ? t('library.bookmarks.results.recent') : t('library.bookmarks.results.quran') : t('library.searchResults')}</Text>
           {searching ? <ActivityIndicator accessibilityLabel={t('library.search.searching')} size="small" color={p.primary} /> : <Text accessibilityLiveRegion="polite" style={{ color: p.mutedForeground, fontSize: 13 }}>{saved ? t('library.bookmarks.count', { count: matches.total }) : t('library.search.count', { count: matches.total })}</Text>}
         </View>}

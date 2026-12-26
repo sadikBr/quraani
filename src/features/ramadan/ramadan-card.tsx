@@ -29,7 +29,7 @@ export function RamadanCard() {
   const now = useNow(30_000);
   const today = dayOf(now);
   const day = ready ? ramadanDay(today, state.hijriOffset) : null;
-  if (ready && !day) return <AroundCard today={today} offset={state.hijriOffset} />;
+  if (ready && !day) return <RamadanRow within={SOON_DAYS} />;
   if (!day) return null;
   const place = state.location;
   const fast = place ? fastAt((date) => dayTimes(place, date, state), today, now) : null;
@@ -65,14 +65,18 @@ export function RamadanCard() {
   </View>;
 }
 
-/** Before Ramadan, the days left to it; after it, the days left to make up. It opens the month's page. */
-function AroundCard({ today, offset }: { today: string; offset: number }) {
+/** On the home screen, days before the month that it is told of; the prayers page tells of it from `PREPARE_DAYS`. */
+const SOON_DAYS = 14;
+/** Before Ramadan, from `within` days, the days left to it; after it, the days left to make up. It opens the month's page. */
+export function RamadanRow({ within = PREPARE_DAYS }: { within?: number }) {
   const { palette: p } = useReadingPreferences();
+  const { state, ready: prayersReady } = usePrayers();
+  const today = dayOf(useNow(60_000)), offset = state.hijriOffset;
   const { log, ready } = useRamadan();
-  if (!ready) return null;
+  if (!ready || !prayersReady) return null;
   const month = ramadanMonth(today, offset), before = ramadanMonth(today, offset, true);
   const { left } = ramadanTotals(log, before);
-  const soon = month.until <= PREPARE_DAYS;
+  const soon = month.until <= within;
   if (!soon && !left) return null;
   const title = soon ? t('ramadan.before.left', { count: month.until }) : t('ramadan.makeUp.title');
   const detail = left ? `${t('ramadan.makeUp.left', { count: left })} ${t('ramadan.makeUp.of', { year: yearText(before.year) })}` : t('ramadan.before.khatmaDetail');

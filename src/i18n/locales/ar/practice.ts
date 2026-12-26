@@ -279,8 +279,14 @@ export default {
     reviewNote: 'ستظهر لك هذه المواضع في التسميع أكثر من غيرها لتتمكّن من إتقانها.',
   },
   noPlaces: 'تعذّر إعداد أسئلة من المقاطع المحددة. اختر سورًا أو مقاطع أطول.',
-  /** Beside the tasmee': other ways to work on what is memorized. */
-  more: 'أدوات الحفظ',
+  /** The page's first choice: how to work on what is memorized. */
+  ways: {
+    title: 'كيف تراجع محفوظك؟',
+    voice: 'بالصوت', voiceDetail: 'اقرأ من حفظك والهاتف يصحّح لك',
+    questions: 'أسئلة', questionsDetail: 'أكمل الآية أو اختبر حفظك',
+    talqin: 'التلقين', talqinDetail: 'اسمع الآيات ورددها',
+  },
+  questionsTitle: 'أسئلة التسميع',
   review: {
     title: 'مواضع تحتاج إلى مراجعة',
     description: 'هذه المواضع التي أخطأت فيها أو تردّدت عند آخر تسميع. ستظهر لك أكثر من غيرها لتراجعها.',

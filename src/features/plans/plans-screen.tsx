@@ -61,9 +61,9 @@ export function PlansScreen() {
           {view === 'archived' && shown.length ? <ArchivedGoals plans={shown} onOpen={id => router.push({ pathname: '/plans/[id]', params: { id } })} />
             : shown.length ? shown.map(plan => <GoalCard key={plan.id} plan={plan} today={today} />)
             : <EmptyGoals view={view} hasGoals={!!overview.all.length} completed={overview.completedToday} onCreate={create} onShowAll={() => setView('all')} />}
-          {/* The way to a new goal: always at the foot when shown in the home tab (which has no bar), and after the goals otherwise;
+          {/* The way to a new goal: at the foot when shown in the home tab; on its own page, the bar has it;
               the empty list without goals offers its own. */}
-          {(embedded ? view === 'archived' || !!overview.all.length : view !== 'archived' && !!shown.length) && <AddRow title={t('goals.newGoal')} detail={t('plans.list.subtitle')} disabled={!canCreate} onPress={create} palette={p} />}
+          {embedded && (view === 'archived' || !!overview.all.length) && <AddRow title={t('goals.newGoal')} detail={t('plans.list.subtitle')} disabled={!canCreate} onPress={create} palette={p} />}
         </View>
       </>}
     </ScrollView>

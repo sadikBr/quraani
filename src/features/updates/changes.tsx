@@ -1,8 +1,9 @@
-import { useRef } from 'react';
-import { AccessibilityInfo, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Rule } from '@/components/craft/marks';
+import { RowGroup } from '@/components/craft/page';
 import { Badge, Button } from '@/components/ui';
 import { readerElevation, readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
 import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-icon';
@@ -39,6 +40,26 @@ export function ChangeList({ versions, headed, palette: p }: { versions: readonl
   </View>;
 }
 
+/** Every version, the latest open and the others a tap away. */
+export function ChangeHistory({ versions, palette: p }: { versions: readonly VersionChanges[]; palette: ReaderPalette }) {
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(versions.slice(0, 1).map((v) => v.version)));
+  return <RowGroup palette={p}>
+    {versions.map((v) => {
+      const shown = open.has(v.version);
+      return <View key={v.version}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: shown }} aria-expanded={shown} accessibilityLabel={formatList([t('updates.version', { version: versionText(v.version) }), shortDate(v.date)])}
+          onPress={() => setOpen((old) => { const next = new Set(old); if (!next.delete(v.version)) next.add(v.version); return next; })}
+          style={({ pressed }) => [s.version, { backgroundColor: pressed ? p.accent : 'transparent' }]}>
+          <Text style={{ flex: 1, color: p.foreground, fontSize: 17, lineHeight: 28, fontFamily: 'ReaderNaskhBold' }}>{t('updates.version', { version: versionText(v.version) })}</Text>
+          <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{shortDate(v.date)}</Text>
+          <View style={{ transform: [{ rotate: shown ? '90deg' : '-90deg' }] }}><ReaderIcon name="chevron" color={p.mutedForeground} size={16} /></View>
+        </Pressable>
+        {shown && <View style={{ paddingHorizontal: 16, paddingBottom: 18, paddingTop: 4 }}><ChangeList versions={[v]} headed={false} palette={p} /></View>}
+      </View>;
+    })}
+  </RowGroup>;
+}
+
 /** Once, the first time a new version opens: what it brought. */
 export function WhatsNew() {
   const { palette: p } = useReadingPreferences();
@@ -62,6 +83,7 @@ export function WhatsNew() {
 }
 
 const s = StyleSheet.create({
+  version: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 16 },
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 },
   change: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   icon: { width: 34, height: 34, borderRadius: readerShape.lg, alignItems: 'center', justifyContent: 'center' },

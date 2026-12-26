@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,48 +10,20 @@ import { Lozenge } from '@/components/craft/lawh';
 import { Beads, Medallion } from '@/components/craft/marks';
 import { useReaderContent } from '../../hooks/use-reader-content';
 import { useQuranFont } from '../../hooks/use-quran-font';
+import { useReadingPlace } from '../../hooks/use-reading-place';
 import { useReadingPreferences } from '../../state/reading-preferences-provider';
-import { contentStorage } from '../../storage/content-storage';
-import type { ReaderContent } from '../../types/reader';
 import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography';
 import { readerIndexItems, type IndexKind, type ReaderIndexItem, type RevelationFilter } from '../../utils/reader-index';
-import { restoreReadingPosition } from '../../utils/navigation';
-import { pageStartAyah } from '../../utils/thumun-pages';
 import { readerLayout, withAlpha } from '../../design';
 import type { ReaderPalette } from '../../theme';
 import { ReaderButton } from '../reading/reader-button';
 import { Leader, LibraryEmpty, LibraryHeader, LibrarySearch, WordTabs, libraryStyles as l } from '../ui/library-chrome';
-import { RIWAYAT, readingPositionKey } from '../../riwayat';
+import { RIWAYAT } from '../../riwayat';
 import { formatList, t } from '@/i18n';
 
 const tabs = [{ value: 'surah', get label() { return t('library.index.tabs.surah'); } }, { value: 'juz', get label() { return t('library.index.tabs.juz'); } }, { value: 'hizb', get label() { return t('library.index.tabs.hizb'); } }] as const;
 /** The juz' are laid out three to a row, as niches in a wall. */
 const COLUMNS = 3, GAP = 10;
-
-/** Where the reader last was: its surah, juz', hizb and quarter of the hizb (null until known). */
-interface ReadingPlace { surah: number; juz: number | null; hizb: number | null; quarter: number | null }
-
-/** Reads the saved reading position of this edition, to mark where the reader is in the index. */
-function useReadingPlace(content: ReaderContent | undefined) {
-  const [place, setPlace] = useState<{ id: number; place: ReadingPlace } | null>(null);
-  useEffect(() => {
-    if (!content) return;
-    let active = true;
-    const id = content.quran.id;
-    contentStorage.getItem(readingPositionKey(id)).catch(() => null).then((raw) => {
-      if (!active || !raw) return;
-      try { if (JSON.parse(raw)?.mushafId !== id) return; } catch { return; }
-      const position = restoreReadingPosition(raw, content, (paging, page) => pageStartAyah(content, paging, page));
-      const reference = position.ayah ?? content.pages.find((page) => page.number === position.pageNumber)?.ayahs[0];
-      const ayah = reference && content.quran.surahs.find((surah) => surah.number === reference.surahNumber)?.ayahs.find((a) => a.ayahNumber === reference.ayahNumber);
-      if (!ayah) return;
-      const quarter = ayah.hizbQuarter;
-      setPlace({ id, place: { surah: ayah.surahNumber, juz: ayah.juzNumber, hizb: quarter === null ? null : Math.ceil(quarter / 4), quarter: quarter === null ? null : (quarter - 1) % 4 + 1 } });
-    });
-    return () => { active = false; };
-  }, [content]);
-  return content && place?.id === content.quran.id ? place.place : null;
-}
 
 export function IndexScreen() {
   const { content, loading, error, refresh } = useReaderContent();

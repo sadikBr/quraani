@@ -61,7 +61,7 @@ export function HalaqatScreen() {
             {joined.length > 0 && (halaqat.length ? <Section title={t('halaqat.list.joined')} palette={p}>
               {joined.map((j) => <JoinedCard key={j.halaqa.id} joined={j} />)}
             </Section> : joined.map((j) => <JoinedCard key={j.halaqa.id} joined={j} />))}
-            <AddRow title={t('halaqat.list.create')} detail={t('halaqat.list.createDetail')} onPress={create} palette={p} icon="users" />
+            {embedded && <AddRow title={t('halaqat.list.create')} detail={t('halaqat.list.createDetail')} onPress={create} palette={p} icon="users" />}
             <AddRow title={t('halaqat.list.join')} detail={t('halaqat.list.joinDetail')} onPress={join} palette={p} icon="user-plus" />
           </>}
       </>}

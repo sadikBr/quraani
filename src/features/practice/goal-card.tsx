@@ -13,6 +13,6 @@ export function PracticeGoalCard({ riwayah }: { riwayah: Riwayah }) {
       <IconTile name="practice" />
       <View style={{ flex: 1, minWidth: 0 }}><Copy title>{t('practice.goal.title')}</Copy><Copy muted>{t('practice.goal.description')}</Copy></View>
     </View>
-    <DetailAction icon="practice" label={t('practice.goal.start')} onPress={() => router.push({ pathname: '/practice', params: { riwayah, scope: 'memorized' } })} />
+    <DetailAction icon="practice" label={t('practice.goal.start')} onPress={() => router.push({ pathname: '/practice/questions', params: { riwayah, scope: 'memorized' } })} />
   </PlanCard>;
 }
