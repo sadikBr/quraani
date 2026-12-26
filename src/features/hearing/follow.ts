@@ -19,11 +19,18 @@ export interface HeardWord {
   /** Its ayah's position in the mushaf, and its place in the ayah. */
   ayah: number; word: number;
   text: string;
-  /** Unset until the recitation passes it. */
+  /** Unset until the recitation passes it; then `ok` or `unclear`, as a mistake holds it back. */
   status?: HeardStatus;
   /** `wrong`: what was heard in its place. */
   heard?: string;
+  /** The recitation was stopped at it: how, and how many more tries it took. */
+  slip?: Slip;
+  /** It was shown to the reciter before they said it. */
+  hinted?: boolean;
+  /** The recitation was stopped at it, and the reciter says it was right. */
+  accepted?: boolean;
 }
+export interface Slip { kind: 'missed' | 'wrong'; heard?: string; tries: number }
 
 interface Corpus { words: { ayah: number; word: number; text: string; letters: string }[]; first: number[]; vocabulary: Set<string>; runs: Map<string, number[]> }
 const corpora = new WeakMap<object, Corpus>();
@@ -164,84 +171,205 @@ function align(words: { letters: string }[], from: number, to: number, at: numbe
   return { passes, end: wordOf.get(end) !== undefined ? from + wordOf.get(end)! : owner[Math.min(end, n - 1)] + 1, cost };
 }
 
+/** Where the recitation is held until it is put right. */
+export interface Stop {
+  /** The words to say (places in `words`), the last included. */
+  from: number; to: number;
+  /** `unheard`: several words in a row not made out; asked for again once, and no mistake. */
+  kind: 'missed' | 'wrong' | 'unheard';
+  heard?: string;
+  /** Times it was tried again without success. */
+  tries: number;
+}
 export interface Followed {
   words: readonly HeardWord[];
-  /** The word awaited next (its place in `words`). */
+  /** The word awaited next (its place in `words`): nothing from here on was recited. */
   at: number;
+  stop?: Stop;
+  /** Recited to the end. */
+  done: boolean;
   /** The last stretches were not found near where the recitation was. */
   lost: boolean;
   /** Lost, but heard clearly elsewhere: the ayah (its position in the mushaf). */
   elsewhere?: number;
 }
 
-/** Follows a recitation from the ayah at `start` to the end of the one before `end`. */
+type Mark = { status: HeardStatus; heard?: string };
+type Marks = Map<number, Mark>;
+const RANK = { ok: 4, wrong: 3, unclear: 2, missed: 1 };
+/** Words in a row not made out before they are asked for again. */
+const BLUR = 3;
+/** Words left out in a row that need more than a word or two after them to be believed: a breath or a stray word is not a leap. */
+const LEAP = 2;
+
+/**
+ * Follows a recitation from the ayah at `start` to the end of the one before `end`, as a teacher
+ * would: it goes on only over what was said, and stops at a word left out or changed until it is
+ * said right, or the reciter says it was (`accept`). What was said past a stop is not lost: once
+ * it is put right, the reciter may go on from there or from where they were.
+ */
 export function createFollower(source: HearingSource, start: number, end = source.ayahs.length) {
   const corpus = corpusOf(source);
   const base = corpus.first[start], limit = corpus.first[end];
   const all = corpus.words;
-  let status: (Pick<HeardWord, 'status' | 'heard'>)[] = Array.from({ length: limit - base }, () => ({}));
-  let at = base, strayed = 0, elsewhere: number | undefined;
+  const kept: Omit<HeardWord, 'ayah' | 'word' | 'text'>[] = Array.from({ length: limit - base }, () => ({}));
+  /** Said beyond the word awaited. */
+  let ahead: Marks = new Map();
+  /** Words the reciter says were right. */
+  const accepted = new Set<number>();
+  /** Not made out once already: let by the second time. */
+  const blurred = new Set<number>();
+  let at = base, strayed = 0, elsewhere: number | undefined, stop: Stop | undefined;
+  /** A stop seen in a stretch still being heard, to be seen again before it is told. */
+  let glimpse = -1;
+  let shown: Followed;
 
-  const set = (list: typeof status, word: number, value: HeardStatus, heard?: string) => {
-    const old = list[word - base].status;
-    // Said right once is said right; then what is known best.
-    const rank = { ok: 4, wrong: 3, unclear: 2, missed: 1 };
-    if (old && rank[old] >= rank[value]) return;
-    list[word - base] = heard ? { status: value, heard } : { status: value };
-  };
-
-  function pass(text: string, final: boolean) {
-    const next = all.slice(at, at + 6).map((w) => w.letters);
-    const heard = withoutPhrases(tokens(text), next);
-    const list = final ? status : [...status];
-    if (!heard.length || at >= limit && !heard.length) return { list, at, strayed, elsewhere };
-    const from = Math.max(base, at - BEHIND), to = Math.min(limit, at + Math.max(BEYOND, heard.length * 2 + 20));
-    const { passes, end: stop } = align(all, from, to, Math.min(at, limit), heard);
+  /** What a stretch says of the words from the one awaited on; undefined when it is not from near there. */
+  function judge(text: string, final: boolean): { marks: Marks; end: number } | 'nothing' | { astray: number | undefined; long: boolean } {
+    const heard = withoutPhrases(tokens(text), all.slice(at, at + 6).map((w) => w.letters));
+    if (!heard.length) return 'nothing';
+    const from = Math.max(base, at - BEHIND), to = Math.min(all.length, at + Math.max(BEYOND, heard.length * 2 + 20));
+    const { passes, end: stopped } = align(all, from, to, at, heard);
     const same = (p: Pass | undefined) => !!p && p.like >= SAME && (all[p.word].letters.length > 2 || p.like === 1);
     const right = passes.filter(same).length;
-    // Hardly any of it is here: the place is kept, and where it might be is looked for.
-    if (right < Math.max(1, heard.length * 0.4)) {
-      const found = heard.length >= 3 ? locate(source, heard, { from: base, to: limit }) : undefined;
-      return { list, at, strayed: strayed + (heard.length >= 3 ? 1 : 0), elsewhere: found ?? elsewhere };
-    }
-    // Words skipped on the way in, and between two passes.
-    // The model loses a word or two where the audio is cut (`cut`), and little words anywhere: one
-    // or two missing there are a doubt.
+    if (right < Math.max(1, heard.length * 0.4)) return { astray: heard.length >= 3 ? locate(source, heard, { from: base, to: limit }) : undefined, long: heard.length >= 3 };
+    const marks: Marks = new Map();
+    const set = (word: number, status: HeardStatus, text?: string) => {
+      const old = marks.get(word);
+      if (word < at || (old && RANK[old.status] >= RANK[status])) return;
+      marks.set(word, text ? { status, heard: text } : { status });
+    };
+    // Words skipped on the way in, and between two passes. The model loses a word or two where the
+    // audio is cut (`cut`), and little words anywhere: one or two missing there are a doubt.
     const skipped = (a: number, b: number, sure: boolean, cut = false) => {
-      const few = b - a <= (cut ? 2 : 1) && (cut || all[a].letters.length <= 2);
-      for (let w = a; w < b; w++) set(list, w, sure && !few ? 'missed' : 'unclear');
+      const words = Array.from({ length: b - a }, (_, i) => a + i).filter((w) => ahead.get(w)?.status !== 'ok');
+      const few = words.length <= (cut ? 2 : 1) && (cut || words.every((w) => all[w].letters.length <= 2));
+      for (const w of words) set(w, sure && !few ? 'missed' : 'unclear');
     };
     const sureAt = (i: number, step: 1 | -1) => same(passes[i]) && (same(passes[i + step]) || (passes[i + step] === undefined && all[passes[i].word].letters.length > 3));
-    if (passes.length && passes[0].word > at) skipped(at, passes[0].word, sureAt(0, 1), true);
+    const awaited = (a: number, b: number) => { let n = 0; for (let w = Math.max(a, at); w < b; w++) if (ahead.get(w)?.status !== 'ok') n++; return n; };
+    const believed = (i: number) => same(passes[i]) && same(passes[i + 1]) && same(passes[i + 2]);
+    let last = passes.length;
+    if (passes.length && passes[0].word > at) {
+      // Words not heard are passed over only on good evidence: nothing shows before it is said.
+      const gap = awaited(at, passes[0].word);
+      if (gap > 0 && !believed(0) && (!final || gap > LEAP || (right < 2 && !sureAt(0, 1)))) return 'nothing';
+      skipped(at, passes[0].word, sureAt(0, 1), true);
+    }
+    for (let i = 1; i < passes.length; i++) if (awaited(passes[i - 1].word + 1, passes[i].word) > LEAP && !believed(i)) { last = i; break; }
     passes.forEach((p, i) => {
+      if (i >= last) return;
       const before = passes[i - 1], after = passes[i + 1];
-      if (before && p.word > before.word + 1) skipped(before.word + 1, p.word, sureAt(i, 1) && sureAt(i - 1, -1));
+      if (before && p.word > before.word + 1) skipped(Math.max(at, before.word + 1), Math.max(at, p.word), sureAt(i, 1) && sureAt(i - 1, -1));
       const expected = all[p.word].letters;
       const exact = p.heard === expected;
-      if (exact || (same(p) && !(corpus.vocabulary.has(p.heard) && distance(p.heard, expected) >= 2))) { set(list, p.word, 'ok'); return; }
+      if (exact || (same(p) && !(corpus.vocabulary.has(p.heard) && distance(p.heard, expected) >= 2))) { set(p.word, 'ok'); return; }
       // The stretch's ends are where the audio was cut: a word there may be half heard.
       const inside = same(before) && same(after);
-      if (!p.heard && inside && expected.length > 2 && i > 1 && i < passes.length - 2) set(list, p.word, 'missed');
-      else if (inside && p.like < SAME && p.said.length > 2 && corpus.vocabulary.has(p.said) && likeness(p.said, expected) < SAME && p.said !== before!.said && p.said !== after!.said) set(list, p.word, 'wrong', p.said);
-      else set(list, p.word, 'unclear');
+      if (!p.heard && inside && expected.length > 2 && i > 1 && i < passes.length - 2) set(p.word, 'missed');
+      else if (inside && p.like < SAME && p.said.length > 2 && corpus.vocabulary.has(p.said) && likeness(p.said, expected) < SAME && p.said !== before!.said && p.said !== after!.said) set(p.word, 'wrong', p.said);
+      else set(p.word, 'unclear');
     });
-    return { list, at: Math.max(base, stop), strayed: 0, elsewhere: undefined };
+    return { marks, end: last < passes.length ? passes[last - 1].word + 1 : stopped };
   }
 
-  const view = (state: ReturnType<typeof pass>): Followed => ({
-    words: state.list.map((s, i) => ({ ayah: all[base + i].ayah, word: all[base + i].word, text: all[base + i].text, ...s })),
-    at: state.at - base, lost: state.strayed >= 2, ...(state.strayed >= 1 && state.elsewhere !== undefined ? { elsewhere: state.elsewhere } : {}),
-  });
+  /** Goes on from the word awaited as far as the words were said: how far, and what stops it there. */
+  function walk(marks: Marks, reached: number, final: boolean) {
+    const of = (w: number): Mark | undefined => accepted.has(w) ? { status: 'ok' } : marks.get(w)?.status === 'ok' ? marks.get(w) : ahead.get(w)?.status === 'ok' ? ahead.get(w) : marks.get(w);
+    const passed: [number, Mark][] = [];
+    // Held: only its being said lets it go.
+    const held = stop && stop.kind !== 'unheard' ? stop : undefined;
+    let w = at, good = at, next: Stop | undefined;
+    for (; w < limit; w++) {
+      const mark = of(w);
+      if (!mark) break;
+      const must = held && w - base >= held.from && w - base <= held.to;
+      if (mark.status === 'ok') {
+        // What was said ahead counts once the word before it is; alone, it does not carry the reciter on.
+        if (!marks.has(w) && !accepted.has(w) && !restIsSaid(w, marks)) break;
+        passed.push([w, mark]); good = w + 1; continue;
+      }
+      if (must || mark.status !== 'unclear') {
+        let to = w;
+        if (must) to = base + held.to; else if (mark.status === 'missed') while (to + 1 < limit && of(to + 1)?.status === 'missed') to++;
+        next = must ? { ...held, from: w - base } : { from: w - base, to: to - base, kind: mark.status as 'missed' | 'wrong', tries: 0, ...(mark.heard ? { heard: mark.heard } : {}) };
+        good = w; break;
+      }
+      passed.push([w, mark]);
+      if (w - good + 1 >= BLUR && !blurred.has(w)) { next = { from: good - base, to: w - base, kind: 'unheard', tries: 0 }; break; }
+    }
+    // The last word or two half heard, and nothing after them: that was the end.
+    if (final && !next && w >= limit && reached >= limit && limit - good <= 2) good = limit;
+    return { at: good, passed: passed.filter(([x]) => x < good), next };
+  }
+  /** Everything from `w` to the end of the portion, or to what this stretch says, was said already. */
+  const restIsSaid = (w: number, marks: Marks) => { for (let x = w; x < limit; x++) { if (marks.has(x)) return true; if (ahead.get(x)?.status !== 'ok' && !accepted.has(x)) return false; } return true; };
+
+  const view = (to: number, stopped: Stop | undefined, passed: [number, Mark][] = []): Followed => {
+    const over = new Map(passed);
+    return shown = {
+      words: kept.map((k, i) => ({ ayah: all[base + i].ayah, word: all[base + i].word, text: all[base + i].text, ...k, ...(over.get(base + i) ?? {}) })),
+      at: to - base, done: to >= limit, lost: strayed >= 2, ...(stopped ? { stop: stopped } : {}),
+      ...(strayed >= 1 && elsewhere !== undefined ? { elsewhere } : {}),
+    };
+  };
+  const slip = (from: number, to: number, change: (old: Slip | undefined) => Slip) => { for (let i = from; i <= to; i++) kept[i] = { ...kept[i], slip: change(kept[i].slip) }; };
+  /** Keeps what a finished stretch came to. */
+  function keep(marks: Marks, reached: number) {
+    const before = stop;
+    const { at: to, passed, next } = walk(marks, reached, true);
+    for (const [w, mark] of passed) kept[w - base] = { ...kept[w - base], ...mark };
+    for (const [w, mark] of marks) if (mark.status === 'ok') ahead.set(w, mark);
+    for (const w of [...ahead.keys()]) if (w < to) ahead.delete(w);
+    at = to; glimpse = -1;
+    if (next && next.kind === 'unheard') for (let i = next.from; i <= next.to + BLUR; i++) blurred.add(base + i);
+    // Said short of it, or wrong again.
+    stop = next && before && next.kind === before.kind && next.to === before.to ? { ...next, tries: before.tries + (next.from === before.from ? 1 : 0) } : next;
+    if (stop && stop.kind !== 'unheard' && stop !== before) {
+      const { kind, heard, tries } = stop;
+      slip(stop.from, stop.to, (old) => ({ ...old, kind: old?.kind ?? kind, ...(old?.heard ?? heard ? { heard: old?.heard ?? heard } : {}), tries: Math.max(old?.tries ?? 0, tries) }));
+    }
+  }
+  view(at, undefined);
+
   return {
     /** Takes in a stretch the model has finished hearing. */
     take(text: string): Followed {
-      const state = pass(text, true);
-      status = state.list; at = state.at; strayed = state.strayed; elsewhere = state.elsewhere;
-      return view(state);
+      const heard = judge(text, true);
+      if (heard === 'nothing') return view(at, stop);
+      if ('astray' in heard) { strayed += heard.long ? 1 : 0; elsewhere = heard.astray ?? elsewhere; return view(at, stop); }
+      strayed = 0; elsewhere = undefined;
+      keep(heard.marks, heard.end);
+      return view(at, stop);
     },
-    /** How it would stand with a stretch still being heard; nothing is kept. */
-    preview: (text: string): Followed => view(pass(text, false)),
-    state: (): Followed => view({ list: status, at, strayed, elsewhere }),
+    /** How it would stand with a stretch still being heard; nothing is kept, and a new stop is told once it is seen twice. */
+    preview(text: string): Followed {
+      const heard = judge(text, false);
+      if (heard === 'nothing' || 'astray' in heard) return view(at, stop);
+      const { at: to, passed, next } = walk(heard.marks, heard.end, false);
+      const sure = !next || next.kind === 'unheard' ? false : (stop && stop.to === next.to) || glimpse === next.from;
+      glimpse = next ? next.from : -1;
+      return view(to, sure ? next : undefined, passed);
+    },
+    /** The reciter says what it is stopped at was said right: it goes on, and no mistake is kept. */
+    accept(): Followed {
+      const at0 = shown.stop;
+      if (!at0) return shown;
+      for (let i = at0.from; i <= at0.to; i++) { accepted.add(base + i); kept[i] = { ...(kept[i].hinted ? { hinted: true } : {}), accepted: true }; }
+      if (at0.kind === 'unheard' || (stop && stop.to === at0.to)) { stop = undefined; keep(new Map(ahead), base + at0.to + 1); return view(at, stop); }
+      // Not kept yet: the stretch it is in is still being heard.
+      const to = at0.to + 1;
+      return shown = { ...shown, stop: undefined, at: to, done: to >= kept.length, words: shown.words.map((w, i) => i < at0.from || i > at0.to ? w : { ayah: w.ayah, word: w.word, text: w.text, status: 'ok', accepted: true }) };
+    },
+    /** Shows the word awaited; it is kept that it was. */
+    hint(): Followed {
+      const from = shown.at;
+      let i = from;
+      while (i < kept.length && kept[i].hinted) i++;
+      if (i < kept.length) kept[i] = { ...kept[i], hinted: true };
+      return shown = { ...shown, words: shown.words.map((w, k) => k === i ? { ...w, hinted: true } : w) };
+    },
+    state: (): Followed => shown,
   };
 }
 export type Follower = ReturnType<typeof createFollower>;

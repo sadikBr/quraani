@@ -40,7 +40,7 @@ wait('ابدأ القراءة', seconds=180)
 wait('While using', 'Only this time', 'WHILE', seconds=30)
 wait('أستمع إليك', 'لا أسمعك', seconds=60, tap=False)
 time.sleep(12)  # Long enough for the silence to be read a few times.
-wait('أنهيت')
+wait('إنهاء')
 wait('لم نسمع تلاوة', seconds=30, tap=False)
 # The same surah recited by العيون الكوشي, heard in place of the microphone.
 adb('root'); time.sleep(4)
@@ -51,7 +51,7 @@ wait('إعادة القراءة')
 wait('أستمع إليك', 'لا أسمعك', seconds=60, tap=False)
 for i in range(5):
     time.sleep(14); alive(); print('SEEN', i, ' | '.join(dict.fromkeys(re.findall(r'(?:text|content-desc)="([^"]+)"', screen())))[:700])
-wait('أنهيت'); time.sleep(8); alive()
+wait('إنهاء'); time.sleep(8); alive()
 if find(screen(), 'لم نسمع'): fail('the recitation was not heard')
 print('HEARD:', ' | '.join(dict.fromkeys(re.findall(r'(?:text|content-desc)="([^"]+)"', screen())))[:1800])
 wait('آيات أخرى', seconds=8) if find(screen(), 'آيات أخرى') else [adb('shell', 'input', 'swipe', '500', '1800', '500', '300', '200') for _ in range(14)] and wait('آيات أخرى')
