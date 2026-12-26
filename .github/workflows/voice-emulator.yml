@@ -4,6 +4,8 @@
 name: Voice on an emulator
 on:
   workflow_dispatch:
+  push:
+    branches: [voice-recitation]
 jobs:
   emulator:
     runs-on: ubuntu-24.04
