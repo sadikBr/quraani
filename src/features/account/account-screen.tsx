@@ -13,7 +13,7 @@ import { readerShape, withAlpha } from '@/features/quran-reader/design';
 import { ConfirmDialog } from '@/features/halaqat/confirm-dialog';
 import { shortDate } from '@/features/plans/presentation';
 import { localDate } from '@/features/plans/dates';
-import { formatList, t } from '@/i18n';
+import { t } from '@/i18n';
 import { Avatar } from './avatar';
 import { clock, dayOf, DevicesSection } from './devices-section';
 import { initialOf } from './profile';
@@ -85,7 +85,7 @@ function SignedIn({ email }: { email: string }) {
   const line = syncLine(sync);
   return <>
     <ProfileHero email={email} />
-    {sync.conflicts.length > 0 && <Conflicts keys={sync.conflicts.map((c) => c.key)} palette={p} />}
+    {sync.conflicts.map((c) => <Conflict key={c.key} dataset={c.key} palette={p} />)}
     {sync.unreadable.length > 0 && <Alert icon="info" palette={p}>{t('account.unreadable')}</Alert>}
     <Section title={t('account.sync.title')} palette={p}>
       <RowGroup palette={p}>
@@ -134,17 +134,17 @@ function ProfileHero({ email }: { email: string }) {
   </ArchPanel>;
 }
 
-/** Data changed both here and in the account: the user keeps one copy, for all of it at once. */
-function Conflicts({ keys, palette: p }: { keys: string[]; palette: ReaderPalette }) {
+/** One dataset changed both here and in the account: the user keeps one copy, for it alone. */
+function Conflict({ dataset, palette: p }: { dataset: string; palette: ReaderPalette }) {
   const { settle } = useAccount();
   const [busy, setBusy] = useState(false);
-  const choose = (keep: 'phone' | 'account') => { setBusy(true); void settle(keep).finally(() => setBusy(false)); };
+  const choose = (keep: 'phone' | 'account') => { setBusy(true); void settle(keep, dataset).finally(() => setBusy(false)); };
   return <View style={[s.conflict, { borderColor: withAlpha(p.warning, 0.5), backgroundColor: withAlpha(p.warning, 0.08) }]}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <ReaderIcon name="cloud-alert" color={p.warning} size={20} />
       <Text accessibilityRole="header" style={{ flex: 1, color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{t('account.conflicts.title')}</Text>
     </View>
-    <Text style={{ color: p.foreground, fontSize: 14, lineHeight: 23 }}>{t('account.conflicts.body', { list: formatList([...new Set(keys.map(datasetName))]) })}</Text>
+    <Text style={{ color: p.foreground, fontSize: 14, lineHeight: 23 }}>{t('account.conflicts.body', { name: datasetName(dataset) })}</Text>
     {busy ? <Text style={{ color: p.mutedForeground, fontSize: 14 }}>{t('account.conflicts.settling')}</Text> : <View style={{ gap: 8 }}>
       <Choice icon="home" title={t('account.conflicts.phone')} detail={t('account.conflicts.phoneDetail')} palette={p} onPress={() => choose('phone')} />
       <Choice icon="cloud" title={t('account.conflicts.account')} detail={t('account.conflicts.accountDetail')} palette={p} onPress={() => choose('account')} />

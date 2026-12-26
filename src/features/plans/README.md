@@ -160,6 +160,15 @@ a time; "أتممت مراجعة اليوم" records all remaining parts at once
   current memorization goal owns it; beside a running memorization goal it may
   start empty and fills as memorization progresses.
 
+### Missed places come back sooner
+
+`mistakes.ts` (pure, `tests/revision-mistakes.test.js`): places missed or hesitated over in the
+tasmee' (`practice:v1`) or marked in a halaqa return beside the day's portion: a mistake after 1, 3, 7
+then 16 days, a hesitation after 1 then 7, five a day at most, mistakes first. The mistakes are read
+from those records each time; the goal keeps only which were revised (`reviews`). Reciting the place
+well later, in either, clears it, and a new mistake there starts it over. `followMistakes: false`
+turns it off. It never moves the turn through what is memorized.
+
 ## Archive retention and deletion
 
 Archived goals have an `archivedOn` local calendar date. Their deletion date is

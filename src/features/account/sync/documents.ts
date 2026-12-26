@@ -10,7 +10,7 @@ export interface DocumentsResult {
 
 /**
  * Brings each document in step with the account: a change on one side only goes to the other; a
- * change on both sides is either the same, or settled by `policy` (or left to the user). Only what
+ * change on both sides is either the same, made into one (`merge`), or settled by `policy` (or left to the user). Only what
  * changed since the last sync (`ledger`, updated here) moves, so a phone that missed a change can
  * never overwrite it.
  */
@@ -53,7 +53,13 @@ export async function syncDocuments(remote: Remote, sources: DocumentSource[], l
         continue;
       }
       if (source.empty(account)) uploads.push({ source, local, fp, base: copy.revision });
-      else conflicts.push({ key: source.key, account, revision: copy.revision });
+      else if (source.merge) {
+        const merged = source.merge(local, account), mergedFp = fingerprintOf(merged);
+        // Kept on the phone first; changed there meanwhile, it is left for the next sync.
+        if (mergedFp !== fp && !await source.replace(merged, local)) continue;
+        if (mergedFp === accountFp) ledger.documents[source.key] = { revision: copy.revision, fp: accountFp };
+        else uploads.push({ source, local: merged, fp: mergedFp, base: copy.revision });
+      } else conflicts.push({ key: source.key, account, revision: copy.revision });
     }
   }
 

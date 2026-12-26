@@ -102,7 +102,9 @@ export function HalaqatProvider({ children }: PropsWithChildren) {
   // A closed session is not written to, whatever screen asks.
   const change = useCallback((next: HalaqatChange) => {
     if ((next.type === 'saveEntries' || next.type === 'deleteSession') && sessionClosed(next.date, today)) return;
-    store.update(next);
+    // Each entry says when it was recorded, so that one that reaches the account late is known to be in time.
+    const editedAt = Date.now();
+    store.update(next.type === 'saveEntries' ? { ...next, entries: next.entries.map((entry) => ({ ...entry, editedAt })) } : next);
   }, [store, today]);
   const value = useMemo(() => ({ state, ready, error, reminderError, change }), [state, ready, error, reminderError, change]);
   return <Context.Provider value={value}>

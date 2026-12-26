@@ -1,5 +1,5 @@
 import { BookmarksProvider } from '@/features/quran-reader/state/bookmarks-provider';
-import { DarkTheme, DefaultTheme, LocaleProvider, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, LocaleProvider, router, Stack, ThemeProvider, usePathname, useRootNavigationState } from 'expo-router';
 import Head from 'expo-router/head';
 import { ReadingPreferencesProvider, useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import * as SplashScreen from 'expo-splash-screen';
@@ -8,6 +8,11 @@ import { useFonts } from 'expo-font';
 import { useEffect } from 'react';
 import { I18nManager, Platform, Pressable, ScrollView, StyleSheet, Text, View, useColorScheme } from 'react-native';
 import type { ErrorBoundaryProps } from 'expo-router';
+import { installCrashReporter, noteScreen, reportError } from '@/features/crash/reporter';
+import { useOnboarding } from '@/features/onboarding/store';
+import { ReminderRenewalObserver } from '@/features/reminders/observer';
+import { UpdatesProvider } from '@/features/updates/provider';
+import { WhatsNew } from '@/features/updates/changes';
 import { PlansProvider, PlanNotificationObserver } from '@/features/plans/provider';
 import { ActivityProvider } from '@/features/activity/provider';
 import { WirdWidgetObserver } from '@/features/widgets/wird-widget';
@@ -21,6 +26,7 @@ import { readerThemes } from '@/features/quran-reader/theme';
 import { readerShape } from '@/features/quran-reader/design';
 import { localeInfo, t } from '@/i18n';
 
+installCrashReporter();
 SplashScreen.preventAutoHideAsync();
 
 // Native builds also force RTL through the expo-localization config plugin.
@@ -31,13 +37,14 @@ if (Platform.OS !== 'web') {
 }
 
 export default function RootLayout() {
+  const { fresh } = useOnboarding();
   return <>
     {Platform.OS === 'web' && <Head><title>{t('common.appName')}</title></Head>}
     {/* The data providers stay put when the riwayah changes (sync writes into their stores); the
         screens below the bookmarks start afresh with each riwayah. */}
-    <AccountProvider><ReadingPreferencesProvider><PlansProvider><ActivityProvider><AdhkarProvider><PracticeProvider><HalaqatProvider><PrayersProvider><BookmarksProvider>
+    <AccountProvider><ReadingPreferencesProvider><PlansProvider><ActivityProvider><AdhkarProvider><PracticeProvider><HalaqatProvider><PrayersProvider><UpdatesProvider fresh={fresh}><BookmarksProvider>
       <RootNavigator />
-    </BookmarksProvider></PrayersProvider></HalaqatProvider></PracticeProvider></AdhkarProvider></ActivityProvider></PlansProvider></ReadingPreferencesProvider></AccountProvider>
+    </BookmarksProvider></UpdatesProvider></PrayersProvider></HalaqatProvider></PracticeProvider></AdhkarProvider></ActivityProvider></PlansProvider></ReadingPreferencesProvider></AccountProvider>
   </>;
 }
 
@@ -58,7 +65,6 @@ function RootNavigator() {
     UiNumericSemiBold: require('@expo-google-fonts/geist/600SemiBold/Geist_600SemiBold.ttf'),
     UiNumericBold: require('@expo-google-fonts/geist/700Bold/Geist_700Bold.ttf'),
   });
-  useEffect(() => { if (fontsLoaded || fontError) void SplashScreen.hideAsync(); }, [fontsLoaded, fontError]);
   if (!fontsLoaded && !fontError) return null;
   return (
     <LocaleProvider direction="rtl">
@@ -72,10 +78,28 @@ function RootNavigator() {
           <MemberRecordObserver />
           <PrayerNotificationObserver />
           <WirdWidgetObserver />
+          <ReminderRenewalObserver />
+          <FirstScreen />
+          <WhatsNew />
         </ThemeProvider>
       </View>
     </LocaleProvider>
   );
+}
+
+/**
+ * Opens the welcome on the app's first run, in place of the mushaf (a link or a notification goes
+ * where it leads), and takes the splash screen away once the right screen is under it.
+ */
+function FirstScreen() {
+  const { fresh, needed } = useOnboarding();
+  const path = usePathname();
+  const ready = !!useRootNavigationState()?.key;
+  const waiting = fresh === undefined || (needed && path === '/');
+  useEffect(() => { noteScreen(path); }, [path]);
+  useEffect(() => { if (ready && needed && path === '/') router.replace('/welcome'); }, [ready, needed, path]);
+  useEffect(() => { if (!waiting) void SplashScreen.hideAsync(); }, [waiting]);
+  return null;
 }
 
 /**
@@ -86,6 +110,7 @@ function RootNavigator() {
  */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const c = readerThemes[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  useEffect(() => { reportError(error, { fatal: true }); void SplashScreen.hideAsync(); }, [error]);
   return <ScrollView style={{ flex: 1, backgroundColor: c.background }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 28, gap: 14 }}>
     <Text accessibilityRole="header" style={{ color: c.foreground, fontSize: 24, fontWeight: '600', textAlign: 'center', writingDirection: 'rtl' }}>{t('app.error.title')}</Text>
     <Text style={{ color: c.mutedForeground, fontSize: 15, lineHeight: 26, textAlign: 'center', writingDirection: 'rtl' }}>{t('app.error.message')}</Text>

@@ -1,4 +1,5 @@
 import { StreakCard } from '@/features/activity/streak-card';
+import { UpdateCard } from '@/features/updates/update-card';
 import { RamadanCard } from '@/features/ramadan/ramadan-card';
 import { type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -20,6 +21,7 @@ import { IconButton, ReaderIcon, type ReaderIconName } from '../ui/reader-chrome
 import { QuranniLogo } from '../ui/quranni-logo';
 import { usePlans } from '@/features/plans/provider';
 import { usePlanIndex } from '@/features/plans/use-plan-index';
+import { useMistakes } from '@/features/plans/use-mistakes';
 import { ayahRangeLabel, nextPortion, rangeLabel, type PlanIndex } from '@/features/plans/engine';
 import { goalsOverview } from '@/features/plans/overview';
 import { isMemorizationPlan, isRecurringPlan, isRevisionPlan, isSequentialPlan, type ReadingPlan } from '@/features/plans/types';
@@ -102,6 +104,7 @@ function AccountButton() {
 function TodayTab({ onTab }: { onTab: (tab: Tab) => void }) {
   const { palette: p } = useReadingPreferences();
   return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { paddingTop: 18 }]}>
+    <UpdateCard />
     <PrayerHomeCard onOpen={() => onTab('prayers')} />
     <RamadanCard />
     <StreakCard />
@@ -219,6 +222,7 @@ function GoalTile({ plan, today, width }: { plan: ReadingPlan; today: string; wi
   const { update, palette: p } = useReadingPreferences();
   const { index } = usePlanIndex(plan.riwayah);
   const next = nextPortion(plan, today);
+  const mistakes = useMistakes(isRevisionPlan(plan) ? plan : undefined, index).today.filter((x) => !x.revised).length;
   if (!next) return null;
   const type = isMemorizationPlan(plan) ? 'memorization' : isRevisionPlan(plan) ? 'revision' : isRecurringPlan(plan) ? 'recurring' : plan.goal.type === 'khatma' ? 'khatma' : 'wird';
   const kind = t(`goals.types.${type}`);
@@ -231,7 +235,7 @@ function GoalTile({ plan, today, width }: { plan: ReadingPlan; today: string; wi
   const surah = index?.ayahs[next.start]?.surahNumber;
   const portion = index ? describePortion(plan, index, next.start, next.end) : '';
   return <NowTile width={width} motif={goalMotifs[type]} figure={surah ? { surah } : { icon: 'calendar' }} title={plan.name}
-    detail={[next.date < today ? `${kind} · ${t('home.today.overdue')}` : kind, portion].filter(Boolean).join('\n')}
+    detail={[next.date < today ? `${kind} · ${t('home.today.overdue')}` : mistakes ? t('home.today.mistakes', { count: mistakes }) : kind, portion].filter(Boolean).join('\n')}
     footer={index ? <Pill text={t('home.today.start')} /> : <ActivityIndicator size="small" color={artColors(p).ink} />}
     label={t('home.today.startGoal', { name: plan.name })} onPress={start} />;
 }

@@ -1,3 +1,5 @@
+import khatma from './halaqat-khatma';
+
 /**
  * Halaqat: study circles, a mosque's or a family's, for children or grown-ups, kept in the
  * teacher's account and joined by those in it from their own phones («انضمام» with «رمز الحلقة»).
@@ -7,6 +9,7 @@
  * and the next portions.
  */
 export default {
+  khatma,
   storage: {
     unsupportedVersion: 'صيغة بيانات الحلقات غير مدعومة في هذا الإصدار من التطبيق.',
     invalid: 'بيانات الحلقات المسجّلة غير صالحة.',

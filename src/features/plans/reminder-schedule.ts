@@ -6,6 +6,8 @@ import { occurrenceProgress, scheduledOn } from './recurring';
 import { t } from '@/i18n';
 
 export const REMINDER_PREFIX = 'quranni-plan:';
+/** How many reminders are scheduled at most, all goals together. */
+export const PLAN_REMINDER_LIMIT = 48;
 export function planReminderQueue(plans: ReadingPlan[], now: Date) {
   const today = localDate(now);
   return plans.flatMap(plan => {
@@ -30,5 +32,5 @@ export function planReminderQueue(plans: ReadingPlan[], now: Date) {
       if (date.getTime() <= now.getTime() || !plan.weekdays.includes(date.getDay())) return [];
       return [{ id: `${REMINDER_PREFIX}${plan.id}:${day}:${date.getTime()}`, planId: plan.id, date, title: plan.name, body: t('plans.reminders.body.reading') }];
     });
-  }).sort((a, b) => a.date.getTime() - b.date.getTime() || a.id.localeCompare(b.id)).slice(0, 48);
+  }).sort((a, b) => a.date.getTime() - b.date.getTime() || a.id.localeCompare(b.id)).slice(0, PLAN_REMINDER_LIMIT);
 }

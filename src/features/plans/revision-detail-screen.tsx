@@ -35,6 +35,9 @@ import { ayahCountLabel, REVISION_LABELS, WeeklySchedule } from './session-sched
 import { saveWithReminder } from './save-with-reminder';
 import { type AyahSpan, isMemorizationPlan, isRevisionPlan, type RevisionPlan } from './types';
 import { usePlanIndex } from './use-plan-index';
+import { MistakesSection } from './mistakes-section';
+import { reviewMistake } from './mistakes';
+import { useMistakes } from './use-mistakes';
 
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 const clock = (plan: RevisionPlan) => `${String(plan.reminder.hour).padStart(2, '0')}:${String(plan.reminder.minute).padStart(2, '0')}`;
@@ -48,6 +51,8 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
   const saving = useRef(false);
   const [name, setName] = useState(plan.name), [days, setDays] = useState(plan.weekdays), [amount, setAmount] = useState(String(plan.goal.dailyQuarters));
   const [reminder, setReminder] = useState(plan.reminder.enabled), [time, setTime] = useState(clock(plan));
+  const [follow, setFollow] = useState(plan.followMistakes !== false);
+  const mistakes = useMistakes(plan, index);
   const day = revisionDay(plan, today), next = nextRevisionPortion(plan, today);
   const owner = plans.find(item => isMemorizationPlan(item) && item.riwayah === plan.riwayah && isCurrentGoal(item));
   const other = currentRevisionGoal(plans, plan.riwayah, plan.id);
@@ -79,7 +84,7 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
     })) setChoosing(false);
   };
   const openSettings = () => {
-    setName(plan.name); setDays(plan.weekdays); setAmount(String(plan.goal.dailyQuarters)); setReminder(plan.reminder.enabled); setTime(clock(plan)); setMessage(''); setEditing(true);
+    setName(plan.name); setDays(plan.weekdays); setAmount(String(plan.goal.dailyQuarters)); setReminder(plan.reminder.enabled); setTime(clock(plan)); setFollow(plan.followMistakes !== false); setMessage(''); setEditing(true);
   };
   const saveSettings = async () => {
     if (saving.current) return;
@@ -93,7 +98,8 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
         if (current.id !== plan.id || !isRevisionPlan(current)) return current;
         const changed = dailyQuarters !== current.goal.dailyQuarters || [...days].sort().join() !== [...current.weekdays].sort().join();
         const revised = changed ? reviseRevisionSettings(current, { dailyQuarters, weekdays: days }, localDate()) : current;
-        return { ...revised, name: saved.name, reminder: saved.reminder };
+        const { followMistakes: _follow, ...kept } = revised;
+        return { ...kept, name: saved.name, reminder: saved.reminder, ...(follow ? {} : { followMistakes: false as const }) };
       })), remindersSupported ? requestPlanReminders : undefined);
       if (issue) setMessage(savedReminderNotice(issue)); setEditing(false);
     } catch (e) { setMessage(e instanceof Error ? e.message : t('goals.errors.saveSettings')); }
@@ -140,6 +146,8 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
         {resumed && <Text style={{ color: p.mutedForeground, fontSize: 12, textAlign: 'center' }}>{t('revision.detail.portion.resumeNote')}</Text>}
       </View> : <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{doneToday ? `${t('revision.detail.portion.accepted')} ` : ''}{t('revision.detail.portion.opensOn', { date: weekdayDateLabel(day.date) })}</Text>}
     </PlanCard>}
+    {index && !mismatch && !!mistakes.today.length && <MistakesSection plan={plan} index={index} places={mistakes.today} busy={busy}
+      onMark={(place, revised) => void mutate(current => reviewMistake(current, place, revised, localDate(), mistakes.standing))} />}
     {plan.status === 'active' && index && !mismatch && !plan.memorized.length && <PlanCard prominent>
       <View style={[d.row, { gap: 12, alignItems: 'flex-start' }]}><IconTile name="loop" /><View style={d.grow}><Copy title>{t('revision.detail.empty.title')}</Copy><Copy muted>{owner ? t('revision.detail.empty.owner', { name: owner.name }) : t('revision.detail.empty.choose')}</Copy></View></View>
       {owner ? <DetailAction label={t('revision.detail.actions.openGoal', { name: owner.name })} onPress={() => router.push({ pathname: '/plans/[id]', params: { id: owner.id } })} />
@@ -173,7 +181,7 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
         <AmountPicker label={t('revision.amount.label')} value={amount} onChange={setAmount} unit={t('revision.amount.unit')} presets={['1', '2', '4', '8']} presetLabel={quarterLabel} minimum={1} maximum={REVISION_MAX_QUARTERS} parse={value => Number(normalizeArabicSearch(value))} /></View>
       <WeekdayPicker days={days} onChange={setDays} quickOptions={[{ label: t('common.weekdays.everyDay'), value: EVERY_DAY }, { label: t('revision.weekdays.exceptFriday'), value: [0, 1, 2, 3, 4, 6] }, { label: t('revision.weekdays.mondayThursday'), value: [1, 4] }]} />
       <Copy muted>{t('revision.detail.settings.keepsPlace')}</Copy>
-      <RowGroup palette={p}><SwitchRow icon="bell" label={t('revision.remindMe')} checked={reminder} onChange={setReminder} disabled={!remindersSupported} detail={remindersSupported ? t('revision.detail.settings.reminderDetail') : t('goals.reminder.enableOnPhone')} /></RowGroup>
+      <RowGroup palette={p}><SwitchRow key="follow" icon="practice" label={t('revision.mistakes.follow')} detail={t('revision.mistakes.followDetail')} checked={follow} onChange={setFollow} /><SwitchRow key="bell" icon="bell" label={t('revision.remindMe')} checked={reminder} onChange={setReminder} disabled={!remindersSupported} detail={remindersSupported ? t('revision.detail.settings.reminderDetail') : t('goals.reminder.enableOnPhone')} /></RowGroup>
       {reminder && <PlanDateField label={t('goals.reminder.time')} value={time} onChange={setTime} mode="time" />}
       <ReaderButton palette={p} selected disabled={busy} onPress={() => void saveSettings()}>{t('goals.actions.saveSettings')}</ReaderButton>
       <RowGroup palette={p}>

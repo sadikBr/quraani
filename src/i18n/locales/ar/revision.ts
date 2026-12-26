@@ -179,6 +179,29 @@ export default {
     /** Goes from the setup step to the schedule step (same label in every creation flow). */
     showDays: 'متابعة',
   },
+  /** The places missed before (in the tasmee' or a halaqa) that come back today beside the portion. */
+  mistakes: {
+    title: 'مواضع تحتاج إلى مراجعة',
+    detail: 'تعود إليك على فترات متباعدة حتى تتقنها.',
+    /** Beside the title: how many are left today. */
+    count_zero: 'لا موضع',
+    count_one: 'موضع واحد اليوم',
+    count_two: 'موضعان اليوم',
+    count_few: '{{count, number}} مواضع اليوم',
+    count_many: '{{count, number}} موضعًا اليوم',
+    count_other: '{{count, number}} موضع اليوم',
+    done: 'راجعتها كلها اليوم',
+    place: '{{surah}}، الآية {{ayah, number}}',
+    practice: { wrong: 'أخطأت فيه في التسميع · {{date}}', hesitant: 'تردّدت فيه في التسميع · {{date}}' },
+    halaqa: { wrong: 'أخطأت فيه في الحلقة · {{date}}', hesitant: 'تردّدت فيه في الحلقة · {{date}}' },
+    open: 'فتح الموضع في المصحف',
+    mark: 'راجعته',
+    markLabel: 'تسجيل مراجعة {{place}}',
+    undo: 'تراجع',
+    undoLabel: 'التراجع عن مراجعة {{place}}',
+    follow: 'إعادة مواضع الخطأ',
+    followDetail: 'يعود ما أخطأت فيه أو تردّدت، في التسميع أو في الحلقة، مع ورد المراجعة حتى تتقنه.',
+  },
   detail: {
     portion: {
       due: 'مراجعة اليوم',

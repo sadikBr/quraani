@@ -88,12 +88,15 @@ export function createSyncEngine({ user, remote, storage, documents, halaqat, no
     getState: () => state,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     run,
-    /** Settles every waiting conflict one way: the phone's copies go up, or the account's come down. */
-    async settle(keep: 'phone' | 'account') {
+    /**
+     * Settles waiting conflicts one way: the phone's copy goes up, or the account's comes down. Only
+     * the document `key` when given: the others keep waiting for their own choice.
+     */
+    async settle(keep: 'phone' | 'account', key?: string) {
       try {
         const marks = await load();
         const sources = new Map(documents().map((s) => [s.key, s]));
-        for (const conflict of state.conflicts) {
+        for (const conflict of state.conflicts.filter((c) => !key || c.key === key)) {
           const source = sources.get(conflict.key);
           // One that can't be settled now is found again by the sync below.
           if (source) await settleDocument(remote, source, marks, conflict, keep).catch(() => false);
@@ -102,7 +105,7 @@ export function createSyncEngine({ user, remote, storage, documents, halaqat, no
       } catch {
         // The marks couldn't be read: the sync below says so.
       }
-      publish({ conflicts: [] });
+      publish({ conflicts: key ? state.conflicts.filter((c) => c.key !== key) : [] });
       await run();
     },
     /** Whether the phone has changes the account doesn't (cheap enough to ask after every change). */

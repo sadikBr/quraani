@@ -35,7 +35,15 @@ export interface Recitation { kind: RecitationKind; portion: Portion; grade: Gra
 /** What a student is to recite next time. */
 export interface Assignment { new?: Portion; revision?: Portion }
 /** A student in one session: whether they came, what they recited, what they are to recite next. */
-export interface Entry { student: string; attendance: Attendance; recitations: Recitation[]; next?: Assignment; note?: string }
+export interface Entry {
+  student: string; attendance: Attendance; recitations: Recitation[]; next?: Assignment; note?: string;
+  /**
+   * When it was last changed on the phone that recorded it (ms). A day's entry is closed after a
+   * week: the account takes a change that reaches it later (recorded offline) only if this says it
+   * was made in time (supabase/migrations/…_late_entries_crashes_khatma.sql).
+   */
+  editedAt?: number;
+}
 export interface HalaqaSession { id: string; date: string; entries: Entry[] }
 export interface Student {
   id: string;
@@ -427,7 +435,8 @@ const isAssignment = (value: unknown) => {
 function checkEntry(entry: Entry, students: Set<string>) {
   if (!entry || !students.has(entry.student) || !(ATTENDANCE as readonly string[]).includes(entry.attendance) || !Array.isArray(entry.recitations) ||
     entry.recitations.length > RECITATION_KINDS.length || (entry.next !== undefined && !isAssignment(entry.next)) ||
-    (entry.note !== undefined && (typeof entry.note !== 'string' || entry.note.length > NOTE_LIMIT))) fail();
+    (entry.note !== undefined && (typeof entry.note !== 'string' || entry.note.length > NOTE_LIMIT)) ||
+    (entry.editedAt !== undefined && !Number.isSafeInteger(entry.editedAt))) fail();
   for (const r of entry.recitations) {
     if (!r || !(RECITATION_KINDS as readonly string[]).includes(r.kind) || !isPortion(r.portion) || !(GRADES as readonly string[]).includes(r.grade) ||
       !Array.isArray(r.marks) || r.marks.length > MARK_LIMIT || r.marks.some((m) => !m || !['mistake', 'hesitation'].includes(m.kind) || (m.at !== undefined && !isRef(m.at)))) fail();

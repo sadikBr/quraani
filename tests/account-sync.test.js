@@ -121,6 +121,34 @@ describe('documents', () => {
     expect(JSON.parse(fresh.value)).toEqual({ theme: 'night' });
   });
 
+  test('data that can be made into one is, without asking', async () => {
+    const account = createFakeAccount();
+    const list = (values) => ({ ...memoryDocument('reader:warsh-bookmarks:v1', JSON.stringify(values), { fallback: '[]' }),
+      merge: (phone, theirs) => JSON.stringify([...new Set([...JSON.parse(theirs), ...JSON.parse(phone)])]) });
+    const a = list(['4:1:1']), b = list([]);
+    const first = phone(account, { documents: [a] }), second = phone(account, { documents: [b] });
+    await first.sync(); await second.sync();
+    a.set('["4:1:1","4:1:2"]'); b.set('["4:1:1","4:1:3"]');
+    await first.sync();
+    expect((await second.sync()).conflicts).toEqual([]);
+    expect(account.documents.get('reader:warsh-bookmarks:v1').data).toEqual(['4:1:1', '4:1:2', '4:1:3']);
+    await first.sync();
+    expect(JSON.parse(a.read())).toEqual(['4:1:1', '4:1:2', '4:1:3']);
+    expect(second.engine.pending()).toBe(false);
+  });
+
+  test('one document is settled alone: the others keep waiting', async () => {
+    const account = createFakeAccount();
+    const make = (n) => [doc(plans(n)), memoryDocument('practice:v1', JSON.stringify({ n }), { fallback: '{}' })];
+    await phone(account, { documents: make(1) }).sync();
+    const documents = make(2), b = phone(account, { documents });
+    expect((await b.sync()).conflicts).toHaveLength(2);
+    await b.engine.settle('account', 'practice:v1');
+    expect(b.engine.getState().conflicts.map((c) => c.key)).toEqual(['plans:v1']);
+    expect(JSON.parse(documents[1].read())).toEqual({ n: 1 });
+    expect(JSON.parse(documents[0].read()).plans).toHaveLength(2);
+  });
+
   test('an answer lost on the way back is caught up at the next sync, without a conflict', async () => {
     const account = createFakeAccount();
     const onA = doc(plans(1));

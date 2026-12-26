@@ -5,7 +5,7 @@ The database behind accounts (see `src/features/account/README.md`).
 - `migrations/` — run each file once, in order, in the project's SQL Editor (or with
   `supabase db push`). They create the tables, their row-level security and the functions the
   app calls.
-- `tests/` — the migrations' tests (never run them in the SQL Editor), on a plain local Postgres with Supabase's `auth.uid()` and
+- `tests/` — the migrations' tests, run on GitHub at every push (never run them in the SQL Editor), on a plain local Postgres with Supabase's `auth.uid()` and
   roles emulated:
 
   ```bash

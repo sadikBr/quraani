@@ -1,0 +1,33 @@
+import { expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import changelog from '../src/i18n/locales/ar/changelog';
+import { changesBetween, compareVersions, decodeManifest } from '../src/features/updates/manifest';
+
+const app = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8')).expo;
+const manifest = { version: '1.2.0', build: 12, url: 'https://github.com/sadikBr/quraani/releases/download/v1.2.0/quraani-v1.2.0.apk', size: 1000, md5: 'a'.repeat(32), changes: changelog };
+
+test('the version to publish says what it changed', () => {
+  expect(changelog[0].version).toBe(app.version);
+  expect(changelog[0].changes.length).toBeGreaterThan(0);
+  for (let i = 1; i < changelog.length; i++) expect(compareVersions(changelog[i].version, changelog[i - 1].version)).toBe(-1);
+});
+test('the app may ask Android to install its update', () => {
+  expect(app.android.permissions).toContain('android.permission.REQUEST_INSTALL_PACKAGES');
+});
+test('versions are compared by number', () => {
+  expect(compareVersions('1.10.0', '1.9.3')).toBe(1);
+  expect(compareVersions('1.1.0', '1.1.0')).toBe(0);
+  expect(compareVersions('0.9.9', '1.0.0')).toBe(-1);
+});
+test('whoever skipped versions is told what all of them brought', () => {
+  const all = ['1.3.0', '1.2.0', '1.1.0', '1.0.0'].map((version) => ({ version, date: '2026-12-26', changes: [{ kind: 'new', title: version }] }));
+  expect(changesBetween(all, '1.1.0', '1.3.0').map((v) => v.version)).toEqual(['1.3.0', '1.2.0']);
+  expect(changesBetween(all, '1.3.0', '1.3.0')).toEqual([]);
+});
+test('a manifest is read whole, and only from this app\'s releases', () => {
+  expect(decodeManifest(JSON.parse(JSON.stringify(manifest)))).toEqual(manifest);
+  for (const bad of [null, 'x', {}, { ...manifest, url: 'https://example.com/a.apk' }, { ...manifest, url: `${manifest.url}?x=1` }, { ...manifest, url: 'https://github.com/sadikBr/quraani/releases/download/../../../../evil/x.apk' },
+    { ...manifest, build: 0 }, { ...manifest, md5: 'z' }, { ...manifest, size: '10' }, { ...manifest, version: '1.2' }]) expect(decodeManifest(bad)).toBeNull();
+  expect(decodeManifest({ ...manifest, changes: [{ version: 'x' }, { version: '1.2.0', date: '2026-01-01', changes: [{ kind: 'odd', title: 'x' }, { kind: 'new', title: ' ok ' }] }] }).changes)
+    .toEqual([{ version: '1.2.0', date: '2026-01-01', changes: [{ kind: 'new', title: 'ok' }] }]);
+});

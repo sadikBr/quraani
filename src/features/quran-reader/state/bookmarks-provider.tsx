@@ -1,6 +1,6 @@
 import { createContext, Fragment, useContext, useEffect, useState, useSyncExternalStore, type PropsWithChildren } from 'react';
 import { registerDocument } from '@/features/account/registry';
-import { storeDocument, strictBookmarks } from '@/features/account/sources';
+import { mergeBookmarks, storeDocument, strictBookmarks } from '@/features/account/sources';
 import { contentStorage } from '../storage/content-storage';
 import { RIWAYAT, type Riwayah } from '../riwayat';
 import { createBookmarksStore } from './bookmarks';
@@ -15,7 +15,7 @@ export function BookmarksProvider({ children }: PropsWithChildren) {
   // made meanwhile are kept for this session and merged into it.
   const [stores] = useState(() => Object.fromEntries(RIWAYAT_KEYS.map((r) => [r, createBookmarksStore(contentStorage, bookmarksKey(r))])) as Record<Riwayah, ReturnType<typeof createBookmarksStore>>);
   useEffect(() => {
-    const stops = RIWAYAT_KEYS.flatMap((r) => [stores[r].start(), registerDocument(storeDocument(stores[r], bookmarksKey(r), { decode: strictBookmarks, fallback: [] }))]);
+    const stops = RIWAYAT_KEYS.flatMap((r) => [stores[r].start(), registerDocument(storeDocument(stores[r], bookmarksKey(r), { decode: strictBookmarks, fallback: [], merge: mergeBookmarks }))]);
     return () => stops.forEach((stop) => stop());
   }, [stores]);
   const store = stores[riwayah];

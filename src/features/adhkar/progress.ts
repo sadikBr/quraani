@@ -95,6 +95,25 @@ export function applyAdhkar(state: AdhkarState, change: AdhkarChange): AdhkarSta
   return { ...state, day: change.day, counts: { ...counts, [change.collection]: updated } };
 }
 
+/**
+ * The adhkar counted on two phones, as one: the later day's counts (the higher of each dhikr on
+ * the same day) and the higher misbaha; the reminders and the text size stay this phone's.
+ */
+export function mergeAdhkar(phone: AdhkarState, account: AdhkarState): AdhkarState {
+  const misbaha = Math.max(phone.misbaha, account.misbaha);
+  if (phone.day !== account.day) {
+    const later = phone.day > account.day ? phone : account;
+    return { ...phone, day: later.day, counts: later.counts, misbaha };
+  }
+  const counts: AdhkarState['counts'] = { ...phone.counts };
+  for (const [id, theirs] of Object.entries(account.counts) as [CollectionId, Record<string, number>][]) {
+    const mine = counts[id] ?? {}, both = { ...mine };
+    for (const [key, n] of Object.entries(theirs)) both[key] = Math.max(n, mine[key] ?? 0);
+    counts[id] = both;
+  }
+  return { ...phone, counts, misbaha };
+}
+
 /** Today's counts of a collection (empty once the day has passed). */
 export function countsOn(state: AdhkarState, collection: CollectionId, day: string): Record<string, number> {
   return state.day === day ? state.counts[collection] ?? {} : {};

@@ -27,7 +27,8 @@ or offline, nothing changes.
   follows the SQL): the phone keeps, per account, each item's revision and fingerprint when last
   in step (`sync:v1:<user>`; a failed read stops the sync rather than start over). Only what
   changed since moves: a change on one side goes to the other; a document changed on both sides
-  is either the same, or waits for the user (keep this phone's copy or the account's); a halaqa
+  is either the same, made into one when nothing is lost by it (adhkar, bookmarks: `merge`), or
+  waits for the user, each on its own (keep this phone's copy or the account's); a halaqa
   record changed on both keeps the phone's, and without marks takes the account's; a deleted
   halaqa is deleted everywhere. A copy from the account goes through the store's own decoder and
   write queue (`replace`/`transform`), never straight to storage, so it can't race a change on

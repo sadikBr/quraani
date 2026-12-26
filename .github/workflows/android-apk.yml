@@ -1,8 +1,11 @@
 # Signed release APKs of قرآني (com.bsadik.quraani).
 #
 # - Every push to main: checks, then an APK in the run's artifacts (30 days).
-# - A version tag (v1.2.0): the same, plus a GitHub Release with the APK attached.
-# - Actions → "Android APK" → Run workflow: a manual run on any branch.
+# - When app.json's version has no GitHub Release yet: the same, plus the release (v1.2.0) with the
+#   APK and `update.json`, which installed apps read to update themselves. So a new version is
+#   published by raising `expo.version` in app.json, saying what changed in
+#   src/i18n/locales/ar/changelog.ts, and pushing to main.
+# - Actions → "Android APK" → Run workflow: a manual run on any branch (a release from main only).
 #
 # The native project is generated here (`expo prebuild`); android/ is not committed (.gitignore).
 # Every APK is signed with the same key, from these repository secrets:
@@ -14,13 +17,12 @@ name: Android APK
 on:
   push:
     branches: [main]
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
 
 # A newer push to the same branch replaces a build still running.
 concurrency:
   group: apk-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  cancel-in-progress: true
 
 env:
   # The Bun version EAS builds use (eas.json); bun.lock is installed frozen.
@@ -41,12 +43,30 @@ jobs:
       - run: bun run lint
       - run: bun test tests
 
+  # The database's migrations and access rules, on a plain Postgres with Supabase emulated.
+  database:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: tests
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash supabase/tests/run.sh
+
   apk:
-    needs: check
+    needs: [check, database]
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
-      contents: write # to create the release on a tag
+      contents: write # to create the release
     env:
       ANDROID_VERSION_CODE: ${{ github.run_number }}
       # Phones only: building for x86 emulators and 32-bit ARM as well takes much longer.
@@ -81,7 +101,6 @@ jobs:
           done
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
           echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
-          if [ "$GITHUB_REF_TYPE" = tag ]; then echo "ANDROID_VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"; fi
 
       - run: bun install --frozen-lockfile
       - run: bunx expo prebuild --platform android --no-install --clean
@@ -118,15 +137,25 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-      - name: Create the release
-        if: github.ref_type == 'tag'
+      - name: Publish the version, if it is a new one
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mv "$APK_NAME" "quraani-$GITHUB_REF_NAME.apk"
-          gh release create "$GITHUB_REF_NAME" "quraani-$GITHUB_REF_NAME.apk" \
-            --title "قرآني $GITHUB_REF_NAME" \
-            --notes "ملف تثبيت «قرآني» لأندرويد. يُثبَّت فوق الإصدار السابق، وتبقى بياناتك كما هي."
+          version="$(jq -r .expo.version app.json)"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "Version $version is already published: raise expo.version in app.json (with its changelog) to publish the next." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          mkdir -p release
+          mv "$APK_NAME" "release/quraani-v$version.apk"
+          bun scripts/release-manifest.mjs "release/quraani-v$version.apk" "$ANDROID_VERSION_CODE" release
+          files=("release/quraani-v$version.apk" release/update.json)
+          # Turns a crash report's stack back into the source's lines (README, "Crash reports").
+          map="$(find android/app/build -name 'index.android.bundle.map' -path '*sourcemaps*' | head -1)"
+          if [ -n "$map" ]; then cp "$map" release/index.android.bundle.map; files+=(release/index.android.bundle.map); fi
+          gh release create "v$version" "${files[@]}" --target "$GITHUB_SHA" --title "قرآني $version" --notes-file release/notes.md
+          echo "Published version $version (build $ANDROID_VERSION_CODE)." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove the signing key
         if: always()

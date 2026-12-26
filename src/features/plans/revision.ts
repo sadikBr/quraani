@@ -4,7 +4,7 @@ import { addDays, validDate } from './dates';
 import type { PlanIndex } from './engine';
 import { mergeSpans, spanCount, validateSpans } from './memorization';
 import { calendarWeekday, nextScheduledDate } from './recurring';
-import type { AyahSpan, RevisionDraft, RevisionPlan, RevisionUndo } from './types';
+import type { AyahSpan, MistakeReview, RevisionDraft, RevisionPlan, RevisionUndo } from './types';
 
 /**
  * A portion that would leave less than this share of a day's amount at the end
@@ -253,11 +253,17 @@ export function validateRevisionPlan(plan: RevisionPlan) {
     if (!log || !validDate(log.date) || log.date < date || !Number.isInteger(log.from) || !Number.isInteger(log.to) || log.from < 0 || log.to <= log.from || log.to > plan.totalAyahs || !Number.isInteger(log.pass) || log.pass < 1) invalid('log');
     date = log.date;
   }
+  if (plan.followMistakes !== undefined && plan.followMistakes !== false) invalid('followMistakes');
+  if (plan.reviews !== undefined && (!plan.reviews || typeof plan.reviews !== 'object' || Object.entries(plan.reviews).some(([key, r]) => !validReview(key, r)))) invalid('reviews');
   if (plan.undo) {
     const u = plan.undo;
     if (!validDate(u.date) || !validDate(u.availableDate) || !Number.isInteger(u.portionStart) || !Number.isInteger(u.cursor) || !Number.isInteger(u.pass) || u.pass < 1 ||
       !Number.isInteger(u.logLength) || u.logLength < 0 || u.logLength > plan.log.length) invalid('undo');
   }
+}
+
+function validReview(key: string, r: MistakeReview) {
+  return /^\d{1,3}:\d{1,3}$/.test(key) && !!r && validDate(r.of) && validDate(r.on) && (r.before === undefined || validDate(r.before)) && Number.isInteger(r.times) && r.times >= 1;
 }
 
 /** Scheduled revision days in [from, to) on which a portion would be due. */

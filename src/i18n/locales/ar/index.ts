@@ -22,10 +22,12 @@ import session from './session';
 import settings from './settings';
 import share from './share';
 import themes from './themes';
+import updates from './updates';
+import welcome from './welcome';
 
 /**
  * The Arabic catalog is the source of truth: keys, placeholders and plural forms start here.
  * One namespace per area of the app; `common` and `goals` hold text shared across areas.
  */
-const messages = { account, activity, adhkar, app, common, credits, goals, halaqat, home, khatma, library, memorization, plans, practice, prayers, ramadan, reader, recitation, recurring, revision, session, settings, share, themes } as const;
+const messages = { account, activity, adhkar, app, common, credits, goals, halaqat, home, khatma, library, memorization, plans, practice, prayers, ramadan, reader, recitation, recurring, revision, session, settings, share, themes, updates, welcome } as const;
 export default messages;

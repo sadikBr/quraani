@@ -96,7 +96,7 @@ function SettingsPage({ tab }: { tab: SettingsTab }) {
 }
 
 /** The width of the reading tab's pairs of choices: two arches side by side, never wider than a hand's span. */
-function useChoiceWidth() {
+export function useChoiceWidth() {
   const { width } = useWindowDimensions();
   const inner = Math.min(width, readerLayout.maxWidth) - 32;
   return Math.min(196, Math.floor((inner - 12) / 2));
@@ -141,7 +141,7 @@ const riwayahMotifs: Record<Riwayah, Motif> = { warsh: 'khatam', hafs: 'lattice'
  * A riwayah, as a niche holding the choice: the one read is lit (a deep arched tile, a check in its
  * medallion), the other waits, drawn in gold line with its medallion empty.
  */
-function RiwayahArch({ id, width: w, selected, palette: p, onPress }: { id: Riwayah; width: number; selected: boolean; palette: ReaderPalette; onPress: () => void }) {
+export function RiwayahArch({ id, width: w, selected, palette: p, onPress }: { id: Riwayah; width: number; selected: boolean; palette: ReaderPalette; onPress: () => void }) {
   const h = Math.round(w * 1.1), rise = Math.round(w * 0.5);
   const focus = Math.round(rise * 0.7 + 6), medallion = Math.round(w * 0.15);
   const colors = artColors(p);
@@ -206,9 +206,14 @@ function Colophon({ palette: p }: { palette: ReaderPalette }) {
     <View style={s.saved}><ReaderIcon name="done" color={p.mutedForeground} size={14} /><Text style={{ color: p.mutedForeground, fontSize: 12 }}>{t('settings.footer.autoSaved')}</Text></View>
     <Rule palette={p} style={{ width: 132, marginVertical: 12 }} />
     <Text style={{ color: p.mutedForeground, fontSize: 12 }}>{t('common.appName')} · {t('common.riwayahOf', { riwayah: RIWAYAT[riwayah].label })}</Text>
-    <Pressable accessibilityRole="link" onPress={() => router.push('/credits')} style={s.source}>
-      <Text style={{ color: p.mutedForeground, fontSize: 12, textDecorationLine: 'underline' }}>{t('settings.footer.credits')}</Text>
-    </Pressable>
+    <View style={s.links}>
+      <Pressable accessibilityRole="link" onPress={() => router.push('/updates')} style={s.source}>
+        <Text style={{ color: p.mutedForeground, fontSize: 12, textDecorationLine: 'underline' }}>{t('updates.title')}</Text>
+      </Pressable>
+      <Pressable accessibilityRole="link" onPress={() => router.push('/credits')} style={s.source}>
+        <Text style={{ color: p.mutedForeground, fontSize: 12, textDecorationLine: 'underline' }}>{t('settings.footer.credits')}</Text>
+      </Pressable>
+    </View>
   </View>;
 }
 
@@ -226,5 +231,6 @@ const s = StyleSheet.create({
   mode: { flex: 1, minWidth: 0, gap: 8, paddingTop: 12, paddingBottom: 12, paddingHorizontal: 10, borderWidth: 1.5, borderRadius: readerShape.card },
   colophon: { alignItems: 'center', paddingTop: 6, gap: 2 },
   saved: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  links: { flexDirection: 'row', gap: 20 },
   source: { minHeight: 44, justifyContent: 'center' },
 });

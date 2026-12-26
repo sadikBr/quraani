@@ -57,6 +57,11 @@ export interface DocumentSource {
    * has none of its own yet (a new phone); otherwise the phone's goes up.
    */
   policy: 'ask' | 'restore';
+  /**
+   * Both copies made into one, when nothing is lost by it (a list of marks, a day's counts): then
+   * a change on both sides is settled without asking.
+   */
+  merge?(phone: string, account: string): string;
   /** The phone's copy, serialized; undefined while it is being read. */
   read(): string | undefined;
   /**

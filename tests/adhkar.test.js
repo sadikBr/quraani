@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { audioIds, collections, COLLECTION_IDS, isCollectionId } from '../src/features/adhkar/content';
-import { adhkarReminderQueue, applyAdhkar, collectionProgress, countsOn, decodeAdhkar, defaultAdhkarState, nextUnfinished, TEXT_SCALES } from '../src/features/adhkar/progress';
+import { adhkarReminderQueue, applyAdhkar, collectionProgress, countsOn, decodeAdhkar, defaultAdhkarState, nextUnfinished, TEXT_SCALES, mergeAdhkar } from '../src/features/adhkar/progress';
 import { quranReadings, readingLength, resolveReading } from '../src/features/adhkar/quran';
 import { beadLayout } from '../src/features/adhkar/thread';
 
@@ -196,4 +196,15 @@ describe('the string of beads', () => {
       for (let i = 0; i < 23; i++) expect(beads.at(beads.x(i))).toBe(i);
     }
   });
+});
+
+test('two phones\' adhkar are made into one', () => {
+  const base = decodeAdhkar(null);
+  const key = Object.keys(collections)[0], [one, two] = collections[key];
+  const a = { ...base, day: '2026-12-26', counts: { [key]: { [one.key]: 1 } }, misbaha: 40, textSize: 3 };
+  const b = { ...base, day: '2026-12-26', counts: { [key]: { [two.key]: 1 } }, misbaha: 90, textSize: 1 };
+  expect(mergeAdhkar(a, b)).toMatchObject({ day: '2026-12-26', counts: { [key]: { [one.key]: 1, [two.key]: 1 } }, misbaha: 90, textSize: 3 });
+  // Another day's counts are over.
+  expect(mergeAdhkar({ ...a, day: '2026-12-25' }, b).counts).toEqual(b.counts);
+  expect(mergeAdhkar(a, { ...b, day: '2026-12-25' }).counts).toEqual(a.counts);
 });

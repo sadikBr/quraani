@@ -47,9 +47,9 @@ set request.jwt.claims = '{"sub": "00000000-0000-0000-0000-00000000000a"}';
 select test.ok(public.push_halaqa('halaqa-family',
   '{"base": 0, "data": {"name": "حلقة العائلة", "riwayah": "warsh", "weekdays": [0, 3], "createdOn": "2026-10-01"}}',
   '[{"id": "student-me", "base": 0, "data": {"name": "إبراهيم"}}, {"id": "student-b", "base": 0, "data": {"name": "أحمد"}}]',
-  '[{"date": "2026-10-11", "student": "student-me", "session": "session-1", "base": 0, "data": {"attendance": "present"}},
-    {"date": "2026-10-11", "student": "student-b", "session": "session-1", "base": 0, "data": {"attendance": "absent"}}]')
-  = '{"meta": 1, "students": {"student-b": 1, "student-me": 1}, "entries": {"2026-10-11|student-b": 1, "2026-10-11|student-me": 1}, "before": 0, "after": 5}',
+  '[{"date": "@TODAY@", "student": "student-me", "session": "session-1", "base": 0, "data": {"attendance": "present"}},
+    {"date": "@TODAY@", "student": "student-b", "session": "session-1", "base": 0, "data": {"attendance": "absent"}}]')
+  = '{"meta": 1, "students": {"student-b": 1, "student-me": 1}, "entries": {"@TODAY@|student-b": 1, "@TODAY@|student-me": 1}, "before": 0, "after": 5}',
   'a new halaqa with its participants and a day');
 select test.ok((select role from public.halaqa_versions() where id = 'halaqa-family') = 'teacher', 'its creator teaches it');
 select test.ok((select version from public.halaqa_versions() where id = 'halaqa-family') = 5, 'each record counts in its version');
@@ -58,22 +58,22 @@ select test.ok(jsonb_array_length(public.pull_halaqa('halaqa-family', 0) -> 'ent
 select test.ok(jsonb_array_length(public.pull_halaqa('halaqa-family', 5) -> 'students') = 0, 'pulling from the latest version gets nothing');
 
 select test.ok(public.push_halaqa('halaqa-family', null, '[]',
-  '[{"date": "2026-10-11", "student": "student-b", "session": "session-1", "base": 1, "data": {"attendance": "late"}}]')
-  = '{"meta": null, "students": {}, "entries": {"2026-10-11|student-b": 2}, "before": 5, "after": 6}', 'a changed day');
+  '[{"date": "@TODAY@", "student": "student-b", "session": "session-1", "base": 1, "data": {"attendance": "late"}}]')
+  = '{"meta": null, "students": {}, "entries": {"@TODAY@|student-b": 2}, "before": 5, "after": 6}', 'a changed day');
 select test.ok((public.pull_halaqa('halaqa-family', 5) -> 'entries' -> 0 ->> 'student') = 'student-b'
   and jsonb_array_length(public.pull_halaqa('halaqa-family', 5) -> 'entries') = 1, 'pulling from 5 gets only that day');
 select test.ok(public.push_halaqa('halaqa-family', null, '[]',
-  '[{"date": "2026-10-11", "student": "student-b", "session": "session-1", "base": 1, "data": {"attendance": "present"}}]')
-  -> 'entries' -> '2026-10-11|student-b' = 'null'::jsonb, 'a day changed on an older revision is refused');
+  '[{"date": "@TODAY@", "student": "student-b", "session": "session-1", "base": 1, "data": {"attendance": "present"}}]')
+  -> 'entries' -> '@TODAY@|student-b' = 'null'::jsonb, 'a day changed on an older revision is refused');
 select test.ok(public.push_halaqa('halaqa-family', null, '[]',
-  '[{"date": "2026-10-11", "student": "student-b", "session": "session-1", "base": 2, "data": {"attendance": "late"}}]')
-  = '{"meta": null, "students": {}, "entries": {"2026-10-11|student-b": 2}, "before": 6, "after": 6}', 'the same day again changes nothing');
+  '[{"date": "@TODAY@", "student": "student-b", "session": "session-1", "base": 2, "data": {"attendance": "late"}}]')
+  = '{"meta": null, "students": {}, "entries": {"@TODAY@|student-b": 2}, "before": 6, "after": 6}', 'the same day again changes nothing');
 select test.ok(public.push_halaqa('halaqa-family', '{"base": 0, "data": {"name": "x"}}',
   '[{"id": "student-me", "base": 0, "data": {"name": "إبراهيم"}}]',
-  '[{"date": "2026-10-11", "student": "student-me", "session": "session-1", "base": 0, "data": {"attendance": "present"}}]')
-  = '{"meta": null, "students": {"student-me": null}, "entries": {"2026-10-11|student-me": null}, "before": -1, "after": 6}',
+  '[{"date": "@TODAY@", "student": "student-me", "session": "session-1", "base": 0, "data": {"attendance": "present"}}]')
+  = '{"meta": null, "students": {"student-me": null}, "entries": {"@TODAY@|student-me": null}, "before": -1, "after": 6}',
   'sending a new halaqa again (a lost answer): nothing changes, not even its version');
-select test.fails('select public.push_halaqa(''halaqa-family'', null, ''[]'', ''[{"date": "2026-10-12", "student": "student-nobody", "session": "session-2", "base": 0, "data": {}}]'')',
+select test.fails('select public.push_halaqa(''halaqa-family'', null, ''[]'', ''[{"date": "@TOMORROW@", "student": "student-nobody", "session": "session-2", "base": 0, "data": {}}]'')',
   'foreign key', 'a day needs its participant');
 select test.fails('update public.halaqat set version = 1', 'permission denied', 'versions cannot be set directly');
 select test.fails('update public.halaqa_entries set revision = 1', 'permission denied', 'record revisions cannot be set directly');
@@ -90,7 +90,7 @@ set request.jwt.claims = '{"sub": "00000000-0000-0000-0000-00000000000b"}';
 select test.ok((select count(*) from public.halaqa_versions()) = 0, 'another user is in no halaqa');
 select test.ok(public.pull_halaqa('halaqa-family', 0) is null, 'and cannot pull it');
 select test.ok((select count(*) from public.halaqa_entries) = 0, 'or read its days');
-select test.fails('select public.push_halaqa(''halaqa-family'', null, ''[]'', ''[{"date": "2026-10-11", "student": "student-b", "session": "session-1", "base": 2, "data": {}}]'')',
+select test.fails('select public.push_halaqa(''halaqa-family'', null, ''[]'', ''[{"date": "@TODAY@", "student": "student-b", "session": "session-1", "base": 2, "data": {}}]'')',
   'halaqa_not_found', 'or change it');
 select test.fails('select public.push_halaqa(''halaqa-family'', null, ''[{"id": "student-x", "base": 0, "data": {}}]'', ''[]'')',
   'halaqa_not_found', 'or add to it');
@@ -108,7 +108,7 @@ select test.ok(jsonb_array_length(public.pull_halaqa('halaqa-family', 0) -> 'stu
 select test.ok(jsonb_array_length(public.pull_halaqa('halaqa-family', 0) -> 'entries') = 1
   and (public.pull_halaqa('halaqa-family', 0) -> 'entries' -> 0 ->> 'student') = 'student-b', 'but only their own days');
 select test.ok((select count(*) from public.halaqa_members) = 1, 'and not the other members');
-select test.fails('select public.push_halaqa(''halaqa-family'', null, ''[]'', ''[{"date": "2026-10-11", "student": "student-b", "session": "session-1", "base": 2, "data": {}}]'')',
+select test.fails('select public.push_halaqa(''halaqa-family'', null, ''[]'', ''[{"date": "@TODAY@", "student": "student-b", "session": "session-1", "base": 2, "data": {}}]'')',
   'halaqa_not_found', 'and cannot change them');
 
 -- Deleting a halaqa

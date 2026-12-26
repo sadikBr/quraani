@@ -31,8 +31,8 @@ interface AccountContext {
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   syncNow: () => Promise<void>;
-  /** Settles the documents changed on both sides: the phone's copies, or the account's. */
-  settle: (keep: 'phone' | 'account') => Promise<void>;
+  /** Settles a document changed on both sides: the phone's copy, or the account's. */
+  settle: (keep: 'phone' | 'account', key: string) => Promise<void>;
 
   /** The name and photo (undefined until read). */
   profile: ProfileState;
@@ -149,7 +149,7 @@ export function AccountProvider({ children }: PropsWithChildren) {
       if (id) await Promise.all([ledgerKey(id), profileKey(id)].map((key) => contentStorage.removeItem(key).catch(() => {})));
     },
     syncNow: () => engine?.run() ?? Promise.resolve(),
-    settle: (keep) => engine?.settle(keep) ?? Promise.resolve(),
+    settle: (keep, key) => engine?.settle(keep, key) ?? Promise.resolve(),
 
     profile,
     ...personal,

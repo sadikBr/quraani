@@ -21,6 +21,7 @@ import { photoOf, type JoinedHalaqa } from './membership';
 import { useMembership } from './provider';
 import { DoorPill, HalaqaDoor, RingCount, type Seat } from './ring';
 import { Scoreboard } from './scoreboard';
+import { KhatmaCard } from './khatma-card';
 import { backOrHalaqat, halaqaFacts, LawhBoard, useHalaqaIndex } from './shared';
 import { StudentRecord } from './student-screen';
 
@@ -65,6 +66,8 @@ export function JoinedHalaqaScreen({ joined }: { joined: JoinedHalaqa }) {
         {meets && <DoorPill palette={p} filled={meets === today} icon="calendar"
           text={meets === today ? t('halaqat.list.meetsToday') : t('halaqat.list.nextMeeting', { date: weekdayDateLabel(meets) })} />}
       </HalaqaDoor>
+
+      <KhatmaCard halaqa={halaqa.id} />
 
       <MemberReminderCard halaqa={halaqa} />
 

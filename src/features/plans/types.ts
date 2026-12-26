@@ -116,7 +116,13 @@ export interface RevisionPlan extends PlanBase {
   revision: number;
   log: RevisionLog[];
   undo?: RevisionUndo;
+  /** False: only the turn through what is memorized. Otherwise missed places come back sooner (`mistakes.ts`). */
+  followMistakes?: false;
+  /** The missed places revised, by surah and ayah («2:255»). */
+  reviews?: Record<string, MistakeReview>;
 }
+/** A missed place revised: for the mistake of which day, when last (and the time before, to take it back), and how many times. */
+export interface MistakeReview { of: string; on: string; before?: string; times: number }
 export interface RevisionDraft {
   name: string;
   riwayah: Riwayah;

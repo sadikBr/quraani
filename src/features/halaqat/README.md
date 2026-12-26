@@ -50,7 +50,13 @@ each of their phones and no one else's.
   after that it is only shown, and neither changed nor deleted: the points and the portions that
   follow were counted from it. The phone enforces this (the screens, and `change` in the
   provider), and so does the account (`supabase/migrations/…_closed_sessions.sql`: a change to an
-  entry more than eight days old is left out, without an error).
+  entry more than eight days old is left out, without an error, unless its `editedAt` says it was
+  made in time and only arrived late: `…_late_entries_crashes_khatma.sql`).
+- **The halaqa's khatma** (`khatma.ts`, `use-khatma.ts`, `khatma-card.tsx`, `/halaqat/khatma`): one
+  at a time, started by a supervisor; whoever is in the halaqa takes juz' no one has, reads them in
+  the mushaf and marks them read; a supervisor can give, mark or free any (for those without a
+  phone). The thirtieth finishes it, for good. It lives in the account, so it needs a connection to
+  change; the phone shows how it last stood. Who leaves gives back what they hadn't read.
 - **Portions** are stored by surah and ayah (`AyahRef`), not by an edition's ordinals, so they
   survive corrections to an edition's page data. `shapeOf(index)` gives the ayah counts that turn
   them into ordinals when needed.

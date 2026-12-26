@@ -29,8 +29,10 @@ export function keepsAll(read: unknown, saved: unknown): boolean {
 }
 
 /** A store's data, synced whole; the account's copy is read with the store's own decoder, and must read whole. */
-export function storeDocument<T, C>(store: PersistedStore<T, C>, key: string, { decode, fallback, policy = 'ask' }: {
+export function storeDocument<T, C>(store: PersistedStore<T, C>, key: string, { decode, fallback, policy = 'ask', merge }: {
   decode: (raw: string | null) => T; fallback: T; policy?: DocumentSource['policy'];
+  /** Both copies made into one, for data that loses nothing by it. */
+  merge?: (phone: T, account: T) => T;
 }): DocumentSource {
   const serialize = serializer<T>();
   const empty = canonical(fallback);
@@ -43,6 +45,7 @@ export function storeDocument<T, C>(store: PersistedStore<T, C>, key: string, { 
     key, policy,
     read() { const snapshot = store.getSnapshot(); return snapshot.loaded ? serialize(snapshot.value) : undefined; },
     check,
+    ...(merge ? { merge: (phone: string, account: string) => JSON.stringify(merge(decode(phone), decode(account))) } : {}),
     empty(raw) { try { return canonical(decode(raw)) === empty; } catch { return false; } },
     async replace(raw, expected) {
       const value = check(raw);
@@ -63,6 +66,12 @@ export function strictBookmarks(raw: string | null): string[] {
   if (!Array.isArray(value) || list.length !== value.length) throw new Error('Unreadable bookmarks');
   return list;
 }
+
+/**
+ * Marks put on both phones: every one of them, the account's first. (One taken off on one phone
+ * while the other changed its own comes back: better than losing one.)
+ */
+export const mergeBookmarks = (phone: string[], account: string[]) => [...new Set([...account, ...phone])];
 
 /** Goals and the memorization record: one document, as the phone keeps them. */
 export function plansDocument(repository: ReturnType<typeof createPlansRepository>): DocumentSource {

@@ -25,6 +25,13 @@ export default {
     nothingDue: 'ليس لديك ورد مقرر اليوم.',
     upcoming: 'موعدك القادم: {{name}} · {{date}}',
     overdue: 'ورد فائت',
+    /** On a revision goal's tile: the places missed before that return today. */
+    mistakes_zero: 'مراجعة',
+    mistakes_one: 'ومعه موضع أخطأت فيه',
+    mistakes_two: 'ومعه موضعان أخطأت فيهما',
+    mistakes_few: 'ومعه {{count, number}} مواضع أخطأت فيها',
+    mistakes_many: 'ومعه {{count, number}} موضعًا أخطأت فيه',
+    mistakes_other: 'ومعه {{count, number}} موضع أخطأت فيه',
     start: 'ابدأ',
     /** Spoken label of the start button; {{name}} is the goal's name (may be «سورة الكهف يوم الجمعة», «حفظ القرآن»). */
     startGoal: 'بدء ورد اليوم: {{name}}',

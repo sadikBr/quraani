@@ -120,6 +120,17 @@ export function createAccountApi({ url, apiKey, token, fetch: send = fetch, time
     /** A halaqa as a member sees it; points counted in all and from `from`. */
     joinedHalaqa: (halaqa: string, from: string) => rpc<unknown>('joined_halaqa', { p_halaqa: halaqa, p_from: from }),
 
+    // The khatma a halaqa shares (supabase/migrations/…_late_entries_crashes_khatma.sql). Each
+    // change returns the khatma as it then stands.
+    halaqaKhatma: (halaqa: string) => rpc<unknown>('halaqa_khatma', { p_halaqa: halaqa }),
+    startKhatma: (halaqa: string) => rpc<unknown>('start_halaqa_khatma', { p_halaqa: halaqa }),
+    stopKhatma: (halaqa: string, khatma: string) => rpc<unknown>('stop_halaqa_khatma', { p_halaqa: halaqa, p_khatma: khatma }),
+    /** Takes a juz' for oneself, or (a supervisor) for a participant. */
+    takeJuz: (halaqa: string, khatma: string, juz: number, student?: string) =>
+      rpc<unknown>('take_khatma_juz', { p_halaqa: halaqa, p_khatma: khatma, p_juz: juz, p_student: student ?? null }),
+    leaveJuz: (halaqa: string, khatma: string, juz: number) => rpc<unknown>('leave_khatma_juz', { p_halaqa: halaqa, p_khatma: khatma, p_juz: juz }),
+    finishJuz: (halaqa: string, khatma: string, juz: number, done: boolean) => rpc<unknown>('finish_khatma_juz', { p_halaqa: halaqa, p_khatma: khatma, p_juz: juz, p_done: done }),
+
     /** Names this phone's sign-in session, so the account's list of devices can say which it is. */
     registerDevice: (name: string, platform: 'android' | 'ios' | 'web') => rpc<void>('register_device', { p_name: name, p_platform: platform }),
     sessions: () => rpc<unknown>('my_sessions'),

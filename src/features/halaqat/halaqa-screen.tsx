@@ -17,6 +17,7 @@ import { photoOf } from './membership';
 import { DoorPill, HalaqaDoor, HalaqaRing, RingCount, seatsOf } from './ring';
 import { JoinedHalaqaScreen } from './joined-screen';
 import { Scoreboard } from './scoreboard';
+import { KhatmaCard } from './khatma-card';
 import { backOrHalaqat, GradeMark, portionLabel, studentNumber, useHalaqaIndex, displayName, halaqaFacts } from './shared';
 
 /**
@@ -83,6 +84,7 @@ function HalaqaDetail({ halaqa }: { halaqa: Halaqa }) {
         </RowGroup> : <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t('halaqat.detail.noStudents')}</Text>}
         <AddRow title={t('halaqat.detail.addStudent')} detail={t('halaqat.detail.addStudentDetail')} onPress={invite} palette={p} icon="user-plus" />
       </Section>
+      <KhatmaCard halaqa={halaqa.id} />
       {students.length > 0 && <Section title={t('halaqat.sharing.board')} palette={p}>
         <Scoreboard rows={board} palette={p} />
       </Section>}
