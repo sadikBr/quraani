@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Linking, Platform, Pressable, ScrollView, StyleSheet, Text as QuranText, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Linking, Platform, Pressable, ScrollView, StyleSheet, Text as QuranText, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -176,16 +176,24 @@ function Recitation() {
   </>;
 }
 
+/** Whether the phone asks for less motion. */
+function useStill() {
+  const [still, setStill] = useState(false);
+  useEffect(() => { let active = true; void AccessibilityInfo.isReduceMotionEnabled().then((on) => { if (active) setStill(on); }); return () => { active = false; }; }, []);
+  return still;
+}
+
 /** The microphone in rings that breathe while it waits, and grow with the voice (`level`) while it listens. */
 function Rings({ level, size, palette: p, children }: { level: Animated.Value | null; size: number; palette: ReaderPalette; children: React.ReactNode }) {
   const [breath] = useState(() => new Animated.Value(0));
+  const still = useStill();
   useEffect(() => {
-    if (level) return;
+    if (level || still) return;
     const loop = Animated.loop(Animated.sequence([1, 0].map((toValue) => Animated.timing(breath, { toValue, duration: 1700, easing: Easing.inOut(Easing.sin), useNativeDriver: nativeDriver }))));
     loop.start();
     return () => loop.stop();
-  }, [breath, level]);
-  const by = level ?? breath, core = size * 0.46;
+  }, [breath, level, still]);
+  const by = still ? breath : level ?? breath, core = size * 0.46;
   return <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
     {[0.94, 0.72].map((share, i) => <Animated.View key={share} style={{ position: 'absolute', width: size * share, height: size * share, borderRadius: size, backgroundColor: withAlpha(p.ornament, i ? 0.2 : 0.1),
       transform: [{ scale: by.interpolate({ inputRange: [0, 1], outputRange: [level ? 0.68 : 0.88, 1.04] }) }] }} />)}

@@ -26,7 +26,12 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n phone -k "system-images;android-34;google_apis;x86_64" -d pixel_5
-          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -memory 4096 > emulator.log 2>&1 &
+          # A sound card whose microphone hears what is played to it.
+          sudo apt-get update -q > /dev/null && sudo apt-get install -yq pulseaudio pulseaudio-utils ffmpeg > /dev/null
+          pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink sink_name=voice; pactl set-default-source voice.monitor
+          ffmpeg -v error -i https://server11.mp3quran.net/koshi/093.mp3 -t 120 -ar 44100 duha.wav || curl -s 'https://mp3quran.net/api/v3/reciters?language=ar' | jq -r '.reciters[]|select(.name|test("الكوشي"))|.moshaf[].server'
+          export QEMU_AUDIO_DRV=pa
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -memory 4096 -allow-host-audio > emulator.log 2>&1 &
           timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulator.log; exit 1; }
       - run: bun install --frozen-lockfile
       - run: bunx expo prebuild --platform android --no-install --clean
