@@ -1,11 +1,9 @@
 # Runs the app as released (minified) on an Android emulator and turns «التسميع بالصوت» on: the model
-# downloads and loads, the microphone opens, and a (silent) recitation is listened to. By hand, after a
+# downloads and loads, the microphone opens, and silence, then a recorded recitation, is listened to. By hand, after a
 # change to modules/hearing; screenshots and the log are in the artifact.
 name: Voice on an emulator
 on:
   workflow_dispatch:
-  push:
-    branches: [voice-recitation]
 jobs:
   emulator:
     runs-on: ubuntu-24.04

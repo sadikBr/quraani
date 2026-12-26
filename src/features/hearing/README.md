@@ -18,8 +18,10 @@ The reciter recites from memory; the phone listens and says of each word whether
 
 | | false alarms | a word left out | a word changed | an ayah left out |
 |---|---|---|---|---|
-| studio recordings | 1.3% | 77% | 65% | 95% |
-| the same, noisy, as in a room | 1.6% | 66% | 61% | 90% |
+| studio recordings | 1.2% | 77% | 64% | 95% |
+| the same, noisy, as in a room | 1.5% | 66% | 59% | 90% |
 | the same, a third higher | 1.6% | 73% | 62% | 88% |
 
 Nearly all the other planted mistakes come out `unclear`. All of them are professional reciters: ordinary voices are not measured. Vowels, madd and tajweed are not judged.
+
+After a change to `modules/hearing`, run `.github/workflows/voice-emulator.yml` by hand: it turns the feature on in the released app on an emulator, and has it hear a recorded surah.

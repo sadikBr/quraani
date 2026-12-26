@@ -3,9 +3,6 @@
 # downloads it from, so that it stays the same file. The app's own releases stay the latest.
 name: Voice check
 on:
-  push:
-    branches: [voice-recitation]
-    paths: ['tools/voice-check/**', '.github/workflows/voice-check.yml']
   workflow_dispatch:
 jobs:
   hear:
