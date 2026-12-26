@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.hearing'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.hearing"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+    consumerProguardFiles 'proguard-rules.pro'
+  }
+}
+
+dependencies {
+  // The speech engine (Apache-2.0), from its GitHub release: plugins/with-hearing-engine.js adds
+  // where Gradle finds it. The model is tested with the same version (.github/workflows/voice-check.yml).
+  implementation 'com.k2fsa:sherpa-onnx-static-link-onnxruntime:1.13.2@aar'
+}

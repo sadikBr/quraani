@@ -6,7 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useEmbedded } from '@/components/embedded';
 import { HorizontalControl } from '@/components/swipe-tabs';
-import { Alert, Button, Tabs } from '@/components/ui';
+import { Alert, Badge, Button, Tabs } from '@/components/ui';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
@@ -27,6 +27,7 @@ import { usePractice, useRiwayahPractice } from './provider';
 import { gradeTone, placeLabel, useOpenInMushaf } from './session-screen';
 import { Lawh } from '@/components/craft/lawh';
 import { PageBar, PageTitle, Row, RowGroup, Section } from '@/components/craft/page';
+import { hearingSupported } from '@/features/hearing/listener';
 import { ModeDiagram } from './mode-diagram';
 import { ArchTile, artColors, Emblem } from '@/components/craft/art';
 import { presetsFor, type Motif, type Preset } from './presets';
@@ -137,6 +138,7 @@ export function PracticeScreen() {
 
         {!helper && <Section title={t('practice.more')} palette={p}>
           <RowGroup palette={p}>
+            {hearingSupported && <Row icon="mic" title={t('hearing.title')} detail={t('hearing.detail')} role="link" palette={p} trailing={<Badge palette={p}>{t('hearing.trial')}</Badge>} chevron onPress={() => router.push('/hearing')} />}
             <Row icon="map" title={t('map.title')} detail={t('map.detail')} role="link" palette={p} onPress={() => router.push('/memorization-map')} />
             <Row icon="headphones" title={t('talqin.title')} detail={t('talqin.detail')} role="link" palette={p} onPress={() => router.push('/talqin')} />
           </RowGroup>

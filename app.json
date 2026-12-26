@@ -95,12 +95,13 @@
       "expo-asset",
       "./plugins/with-android-text-bounds",
       "./plugins/with-release-signing",
+      "./plugins/with-hearing-engine",
       [
         "expo-image-picker",
         {
           "photosPermission": "يفتح «قرآني» صورك لتختار منها صورة ملفك الشخصي.",
           "cameraPermission": false,
-          "microphonePermission": false
+          "microphonePermission": "يستمع «قرآني» إلى تلاوتك حين تطلب التسميع بالصوت، ولا يخرج الصوت من هاتفك."
         }
       ],
       [

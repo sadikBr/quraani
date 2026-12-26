@@ -49,6 +49,8 @@ interface PracticeContext {
   grade: (position: number, grade: Grade) => void;
   /** A question answered by choosing: graded at once, right or wrong. */
   answer: (position: number, chosen: number) => void;
+  /** Ayahs recited outside a session (heard by voice), as the user confirmed them. */
+  record: (riwayah: Riwayah, results: readonly { key: string; grade: Grade }[]) => void;
   /** The exam is finished: its result is saved, once. */
   finishExam: () => void;
 }
@@ -92,6 +94,11 @@ export function PracticeProvider({ children }: PropsWithChildren) {
     if (!session.helper && (value === 'wrong' || !saved || saved.last === 'good')) store.update({ type: 'grade', riwayah: session.riwayah, key: place.key, grade: value, previous: null, date: today });
     setSession({ ...session, grades: session.grades.map((g, i) => i === position ? value : g), answers: session.answers.map((a, i) => i === position ? chosen : a) });
   }, [store, today, session, state]);
+  const record = useCallback((riwayah: Riwayah, results: readonly { key: string; grade: Grade }[]) => {
+    if (!results.length) return;
+    store.update({ type: 'begin', riwayah });
+    for (const { key, grade: value } of results) store.update({ type: 'grade', riwayah, key, grade: value, previous: null, date: today });
+  }, [store, today]);
   const finishExam = useCallback(() => {
     if (!session?.exam || session.recorded || session.grades.some((g) => g === null)) return;
     const counts = tally(session.grades);
@@ -99,8 +106,8 @@ export function PracticeProvider({ children }: PropsWithChildren) {
     if (!session.helper) store.update({ type: 'exam', riwayah: session.riwayah, result: { date: today, total: session.places.length, good: counts.good, hesitant: counts.hesitant, wrong: counts.wrong } });
     setSession({ ...session, recorded: true });
   }, [store, today, session]);
-  const value = useMemo(() => ({ state, ready, error, today, session, setSettings, savePick, deletePick, begin, grade, answer, finishExam }),
-    [state, ready, error, today, session, setSettings, savePick, deletePick, begin, grade, answer, finishExam]);
+  const value = useMemo(() => ({ state, ready, error, today, session, setSettings, savePick, deletePick, begin, grade, answer, record, finishExam }),
+    [state, ready, error, today, session, setSettings, savePick, deletePick, begin, grade, answer, record, finishExam]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
