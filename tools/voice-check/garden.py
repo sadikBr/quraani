@@ -2,7 +2,9 @@
 right-to-left layout swaps `left` and `right`, which the web does not show."""
 import base64, re, subprocess, sys, time
 P = 'com.bsadik.quraani'
-def adb(*a): return subprocess.run(['adb', *a], capture_output=True, text=True).stdout
+def adb(*a):
+    try: return subprocess.run(['adb', *a], capture_output=True, text=True, timeout=90).stdout
+    except subprocess.TimeoutExpired: print('SLOW', a[:4], flush=True); return ''
 def places(pattern):
     adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml')
     found = {}

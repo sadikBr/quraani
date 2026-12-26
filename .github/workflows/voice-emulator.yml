@@ -46,11 +46,14 @@ jobs:
           path: app.apk
           key: ${{ steps.built.outputs.cache-primary-key }}
       - name: Open it again and again
+        timeout-minutes: 20
         if: steps.built.outputs.cache-hit != 'true'
         run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 tools/voice-check/launches.py
       - name: The garden, right to left
+        timeout-minutes: 20
         run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 tools/voice-check/garden.py
       - name: Recite, in silence then for real
+        timeout-minutes: 20
         run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 tools/voice-check/emulator.py
       - if: always()
         run: cat logcat.txt | grep -E "FATAL|E AndroidRuntime|sherpa|Hearing|ReactNativeJS|libc  |F DEBUG" | tail -90 || true
