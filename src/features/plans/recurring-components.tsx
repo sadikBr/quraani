@@ -5,8 +5,9 @@ import { readerShape } from '../quran-reader/design';
 import { GoalCardFrame, GoalProgress, useGoalStart, type TrailState } from './goal-card';
 import { shortDate } from './presentation';
 import { t } from '@/i18n';
-import { addDays } from './dates';
-import { completedOccurrences, occurrenceProgress, scheduledOn, WEEKDAYS, weekdaysLabel } from './recurring';
+import { addDays, minuteText } from './dates';
+import { usePlans } from './provider';
+import { completedOccurrences, occurrenceProgress, recurringMoment, scheduledOn, WEEKDAYS, weekdaysLabel, windowLabel } from './recurring';
 import type { RecurringPlan } from './types';
 
 /** Days of the week as chips, with quick choices above them and what is chosen said under them. */
@@ -36,8 +37,8 @@ export function WeekdayPicker({ days, onChange, quickOptions = [{ label: t('comm
   </View>;
 }
 
-/** A goal's last appointments (up to `count`, today's last when it is one), each as it went. */
-export function recentAppointments(plan: RecurringPlan, today: string, count = 7) {
+/** A goal's last appointments (up to `count`, today's last when it is one), each as it went. `waiting`: today's can still be read. */
+export function recentAppointments(plan: RecurringPlan, today: string, count = 7, waiting = true) {
   const dates: string[] = [];
   for (let back = 1; back <= 7 * count && dates.length < count - 1; back++) {
     const date = addDays(today, -back);
@@ -47,7 +48,7 @@ export function recentAppointments(plan: RecurringPlan, today: string, count = 7
   if (scheduledOn(plan, today)) dates.push(today);
   return dates.map(date => {
     const state = occurrenceProgress(plan, date);
-    const trail: TrailState = state.done ? 'done' : state.read ? 'partial' : date === today ? 'today' : 'missed';
+    const trail: TrailState = state.done ? 'done' : state.read ? 'partial' : date === today && waiting ? 'today' : 'missed';
     return { date, state: trail };
   });
 }
@@ -55,10 +56,12 @@ export function recentAppointments(plan: RecurringPlan, today: string, count = 7
 /** A recurring reading on the list: its last appointments as beads, today's ringed while it waits. */
 export function RecurringGoalCard({ plan, today }: { plan: RecurringPlan; today: string }) {
   const { index, next, start } = useGoalStart(plan, today);
-  const progress = occurrenceProgress(plan, today);
-  const status = plan.status === 'paused' ? t('goals.status.paused') : progress.done ? t('recurring.card.status.done') : next?.due ? t('recurring.card.status.dueToday') : next ? t('recurring.card.status.upcoming', { date: shortDate(next.date) }) : t('goals.status.archived');
-  const recent = recentAppointments(plan, today);
-  return <GoalCardFrame id={plan.id} name={plan.name} kind="recurring" summary={t('recurring.summary', { days: weekdaysLabel(plan.weekdays) })}
+  const { minute } = usePlans();
+  const { day, phase } = recurringMoment(plan, today, minute), { window } = plan;
+  const progress = occurrenceProgress(plan, day);
+  const status = plan.status === 'paused' ? t('goals.status.paused') : progress.done ? t('recurring.card.status.done') : next?.due ? window ? t('recurring.card.status.openUntil', { to: minuteText(window.to) }) : t('recurring.card.status.dueToday') : next && window && next.date === today ? t('recurring.card.status.laterToday', { window: windowLabel(window) }) : next ? t('recurring.card.status.upcoming', { date: shortDate(next.date) }) : t('goals.status.archived');
+  const recent = recentAppointments(plan, day, 7, phase !== 'after');
+  return <GoalCardFrame id={plan.id} name={plan.name} kind="recurring" summary={[t('recurring.summary', { days: weekdaysLabel(plan.weekdays) }), ...(window ? [windowLabel(window)] : [])].join(' · ')}
     status={status} due={!!next?.due} done={progress.done} muted={plan.status !== 'active'} start={start}
     portion={next?.due && index ? index.surahNames[plan.ranges[next.slot].surah] : undefined}
     progress={<GoalProgress trail={recent.map(x => x.state)} label={t('recurring.card.completedOccurrences', { count: completedOccurrences(plan) })} quiet

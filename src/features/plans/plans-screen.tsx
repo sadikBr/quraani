@@ -34,10 +34,10 @@ import { ArchivedGoals } from './archive-components';
  */
 export function PlansScreen() {
   const { palette: p } = useReadingPreferences();
-  const { plans, ready, today, error, reminderError, retry } = usePlans();
+  const { plans, ready, today, minute, error, reminderError, retry } = usePlans();
   const [view, setView] = useState<GoalsView>('today');
-  const overview = goalsOverview(plans, today);
-  const shown = view === 'today' ? overview.due : overview[view];
+  const overview = goalsOverview(plans, today, minute);
+  const shown = view === 'today' ? [...overview.due, ...overview.later] : overview[view];
   const create = () => router.push('/plans/new');
   const canCreate = ready;
   const embedded = useEmbedded();

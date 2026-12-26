@@ -131,6 +131,14 @@ session cannot record progress against another date or surah. Saves recheck the
 current local date. Today's last progress entry can be undone. Pausing cancels
 reminders; resuming uses the original weekdays without shifting the calendar.
 Editing weekdays changes availability while preserving earlier progress logs.
+
+A goal may be open only part of the day (`window`, in minutes of the day). One that runs past
+midnight belongs to the day it opened on (`recurringMoment`): a reading at 00:30 is recorded for
+the evening before. Outside its window the goal is not due; today's still to come are listed after
+the due ones. A reading begun in the window can be finished, or taken back, for two hours after it
+closes (`WINDOW_GRACE`). The functions take the minute beside the day; without one they answer for
+the day as a whole (the home screen widget). `usePlans().minute` changes only when a window opens
+or closes. A reminder must fall inside the window.
 Names and reminders are editable; the selected surahs and riwayah stay fixed.
 
 ## Revision goals

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { buildPlanIndex, createPlan, finishesGoal, nextPortion, recordProgress, setPlanPaused } from '../src/features/plans/engine';
-import { canUndoRecurringProgress, createRecurringPlan, occurrenceProgress, completedOccurrences, nextScheduledDate, undoRecurringProgress } from '../src/features/plans/recurring';
+import { canUndoRecurringProgress, createRecurringPlan, occurrenceProgress, completedOccurrences, inWindow, recurringMoment, windowsKey, nextScheduledDate, undoRecurringProgress } from '../src/features/plans/recurring';
 import { createReadingSession, saveReadingSession, sessionPageEnd } from '../src/features/plans/reading-session';
 import { createPlansRepository, decodePlans } from '../src/features/plans/repository';
 import { currentGoal, DuplicateGoalError } from '../src/features/plans/goal-limit';
@@ -160,4 +160,72 @@ test('invalid recurring data is rejected without accepting skipped ranges or fab
     { occurrences: [{ date: 'invalid', progress: [] }] },
     { ranges: [{ surah: 1, start: 0, end: 3 }, { surah: 67, start: 2, end: 12 }] },
   ]) expect(() => roundTrip({ ...plan, ...changes })).toThrow();
+});
+
+// «11pm to 1am»
+const at = (h, m = 0) => h * 60 + m, saturday = '2026-10-10';
+const night = (changes = {}) => make({ window: { from: at(23), to: at(1) }, weekdays: [0, 1, 2, 3, 4, 5, 6], reminder: { enabled: true, hour: 23, minute: 0 }, ...changes });
+test('a window past midnight is open from its evening to its end, and belongs to that evening', () => {
+  const plan = night();
+  expect(roundTrip(plan)).toEqual(plan);
+  expect(nextPortion(plan, friday, at(22, 59))).toMatchObject({ date: friday, due: false });
+  expect(nextPortion(plan, friday, at(23))).toMatchObject({ date: friday, due: true });
+  expect(nextPortion(plan, saturday, at(0, 30))).toMatchObject({ date: friday, due: true });
+  // It closes; what was missed is not owed, and tonight's is next.
+  expect(nextPortion(plan, saturday, at(1))).toMatchObject({ date: saturday, due: false });
+  const next = nextPortion(plan, saturday, at(0, 30));
+  const read = recordProgress(plan, { cycle: next.cycle, slot: 0, to: next.end }, saturday, at(0, 30));
+  expect(read.occurrences.map(o => o.date)).toEqual([friday]);
+  expect(nextPortion(read, saturday, at(0, 31))).toMatchObject({ date: saturday, due: false });
+  expect(nextPortion(read, saturday, at(23, 10))).toMatchObject({ date: saturday, due: true });
+  expect(canUndoRecurringProgress(read, saturday, at(0, 40))).toBe(true);
+  expect(undoRecurringProgress(read, saturday, at(0, 40)).occurrences).toEqual([]);
+  expect(canUndoRecurringProgress(read, saturday, at(12))).toBe(false);
+  expect(goalsOverview([read], saturday, at(0, 40))).toMatchObject({ completedToday: 1, due: [] });
+});
+test('only the chosen evenings carry past midnight, and never one before the goal began', () => {
+  const fridays = night({ weekdays: [5] });
+  expect(nextPortion(fridays, saturday, at(0, 30))).toMatchObject({ date: friday, due: true });
+  expect(nextPortion(fridays, friday, at(0, 30))).toMatchObject({ date: friday, due: false });
+  expect(nextPortion(fridays, saturday, at(23, 30)).date).toBe('2026-10-16');
+});
+test('a window within the day: before it later today, after it the next day', () => {
+  const plan = night({ window: { from: at(5), to: at(7) }, reminder: { enabled: false, hour: 20, minute: 0 } });
+  expect(nextPortion(plan, friday, at(4))).toMatchObject({ date: friday, due: false });
+  expect(goalsOverview([plan], friday, at(4))).toMatchObject({ due: [], later: [plan] });
+  expect(goalsOverview([plan], friday, at(6))).toMatchObject({ due: [plan], later: [] });
+  expect(nextPortion(plan, friday, at(7))).toMatchObject({ date: saturday, due: false });
+  // The day as a whole (the widget), and a goal without a window: open.
+  expect(nextPortion(plan, friday).due).toBe(true);
+  expect(nextPortion(make(), friday, at(3)).due).toBe(true);
+  const midnight = { from: at(22), to: 0 };
+  expect([at(21, 59), at(22), at(23, 59), 0].map(m => inWindow(midnight, m))).toEqual([false, true, true, false]);
+});
+test('a reading begun in its window can be finished a while after it closes', () => {
+  const plan = night(), next = nextPortion(plan, saturday, at(0, 55));
+  const session = createReadingSession(plan, content, String(next.cycle), String(next.slot), saturday, at(0, 55));
+  expect(createReadingSession(plan, content, String(next.cycle), String(next.slot), saturday, at(1, 10)).portion).toEqual(session.portion);
+  expect(saveReadingSession(plan, session, session.portion.end, saturday, at(1, 20)).occurrences[0].date).toBe(friday);
+  expect(() => saveReadingSession(plan, session, session.portion.end, saturday, at(3))).toThrow();
+  // One that ends near midnight, saved after it.
+  const evening = night({ window: { from: at(21), to: at(23, 30) }, reminder: draft.reminder && { enabled: false, hour: 20, minute: 0 } }), open = nextPortion(evening, friday, at(23, 20));
+  const late = createReadingSession(evening, content, String(open.cycle), String(open.slot), friday, at(23, 20));
+  expect(saveReadingSession(evening, late, late.portion.end, saturday, at(0, 10)).occurrences[0].date).toBe(friday);
+});
+test('the reminder keeps to the window: one after midnight is the evening before\'s', () => {
+  const plan = night({ weekdays: [5], reminder: { enabled: true, hour: 0, minute: 15 } });
+  const first = planReminderQueue([plan], new Date(`${friday}T12:00:00`))[0];
+  expect([first.date.getDay(), first.date.getHours(), first.date.getMinutes()]).toEqual([6, 0, 15]);
+  expect(planReminderQueue([plan], new Date(`${saturday}T00:05:00`))[0].date.getTime()).toBe(first.date.getTime());
+  const next = nextPortion(plan, saturday, at(0, 5));
+  expect(planReminderQueue([recordProgress(plan, { cycle: next.cycle, slot: 0, to: next.end }, saturday, at(0, 5))], new Date(`${saturday}T00:06:00`))[0].date > first.date).toBe(true);
+  expect(() => night({ reminder: { enabled: true, hour: 12, minute: 0 } })).toThrow();
+});
+test('a window that is not one is refused, and its opening and closing are noticed', () => {
+  expect(() => night({ window: { from: 60, to: 60 } })).toThrow();
+  for (const window of [{ from: 60, to: 60 }, { from: -1, to: 60 }, { from: 0, to: 1440 }, null, {}]) expect(() => roundTrip({ ...night(), window })).toThrow();
+  const key = (m, day = friday) => windowsKey([night(), make()], day, m);
+  expect(key(at(12))).toBe(key(at(22, 59))); expect(key(at(22, 59))).not.toBe(key(at(23)));
+  expect(key(at(0, 59), saturday)).not.toBe(key(at(1), saturday)); expect(key(at(2, 59), saturday)).not.toBe(key(at(3), saturday));
+  expect(recurringMoment(night(), saturday, at(0, 30))).toEqual({ day: friday, phase: 'open' });
 });

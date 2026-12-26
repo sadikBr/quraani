@@ -6,7 +6,8 @@ import { nextPortion, type PlanIndex } from '@/features/plans/engine';
 import { goalsOverview } from '@/features/plans/overview';
 import { shortDate } from '@/features/plans/presentation';
 import { usePlans } from '@/features/plans/provider';
-import type { ReadingPlan } from '@/features/plans/types';
+import { windowLabel } from '@/features/plans/recurring';
+import { isRecurringPlan, type ReadingPlan } from '@/features/plans/types';
 import { usePlanIndex } from '@/features/plans/use-plan-index';
 import { athanModule, setWirdWidget, type WirdWidgetContent } from '@/features/prayers/athan-native';
 import { describePortion } from '@/features/quran-reader/components/home/home-screen';
@@ -26,9 +27,10 @@ export function wirdWords(plans: ReadingPlan[], day: string, index: PlanIndex | 
   const portion = (plan: ReadingPlan, start: number, end: number) => index && plan.riwayah === riwayah ? describePortion(plan, index, start, end) : '';
   const due = overview.due[0];
   if (due) {
-    const next = nextPortion(due, day)!;
+    // The widget speaks of the day as a whole: a goal of one part of it says which.
+    const next = nextPortion(due, day)!, window = isRecurringPlan(due) ? due.window : undefined;
     const text = portion(due, next.start, next.end);
-    return { plan: due, words: { heading: next.date < day ? t('prayers.widget.wirdWidget.overdue') : t('prayers.widget.wirdWidget.due'), title: text || due.name, detail: text ? due.name : '' } };
+    return { plan: due, words: { heading: next.date < day ? t('prayers.widget.wirdWidget.overdue') : t('prayers.widget.wirdWidget.due'), title: text || due.name, detail: [text ? due.name : '', window ? windowLabel(window) : ''].filter(Boolean).join(' · ') } };
   }
   const upcoming = overview.all.map((plan) => ({ plan, next: nextPortion(plan, day) })).filter((x) => x.next)
     .sort((a, b) => a.next!.date.localeCompare(b.next!.date))[0];

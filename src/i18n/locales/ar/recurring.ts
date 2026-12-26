@@ -22,6 +22,16 @@ export default {
     reminderTime: 'حدّد وقت التذكير بشكل صحيح.',
     invalidData: 'بيانات القراءة المتكررة غير صالحة.',
   },
+  /** The part of the day a goal is open in; {{from}} and {{to}} are times, «23:00». */
+  window: {
+    label: 'من {{from}} إلى {{to}}',
+    toggle: 'وقت محدد للقراءة',
+    toggleDetail: 'يظهر الهدف بين وردك في هذا الوقت فقط.',
+    from: 'من الساعة', to: 'إلى الساعة',
+    crosses: 'ينتهي بعد منتصف الليل. ما تقرؤه عندئذ يُحسب لليوم الذي بدأ فيه.',
+    same: 'اختر وقتين مختلفين للبداية والنهاية.',
+    reminderOutside: 'اختر وقتًا للتذكير بين {{from}} و{{to}}.',
+  },
   weekdayPicker: {
     /** Quick option chip, next to "كل يوم". */
     fridayOnly: 'الجمعة فقط',
@@ -31,6 +41,10 @@ export default {
     status: {
       done: 'أتممت قراءة اليوم',
       dueToday: 'موعدك اليوم',
+      /** Open now, in a goal with a time of day. */
+      openUntil: 'متاح الآن حتى {{to}}',
+      /** Later today; {{window}} is «من 23:00 إلى 01:00». */
+      laterToday: 'اليوم {{window}}',
       upcoming: 'موعدك القادم · {{date}}',
     },
     /** Number of occurrences read in full since the goal began. */
@@ -83,7 +97,7 @@ export default {
     },
     sessions: {
       several: 'تقرأ السور بالترتيب، كل سورة على حدة.',
-      single: 'يُحتفظ بموضع توقفك في السورة حتى نهاية اليوم.',
+      single: 'يُحتفظ بموضع توقفك في السورة حتى ينتهي الموعد.',
     },
     firstDates: 'المواعيد الأولى',
     reminder: 'ذكّرني بالقراءة',
@@ -127,6 +141,9 @@ export default {
       starting: 'التالية',
       /** Disabled reading button before the date: "تُتاح يوم ١٧ أكتوبر". */
       availableOn: 'تُتاح يوم {{date}}',
+      /** The same, later today: a time. */
+      availableAt: 'تُتاح الساعة {{time}}',
+      openUntil: 'متاحة حتى الساعة {{time}}. إن بدأت القراءة قبلها فلديك ساعتان لإتمامها.',
       finishSurah: 'أتممت هذه السورة',
       several: 'تقرأ كل سورة على حدة، ثم تنتقل إلى التي تليها.',
       single: 'لا يتراكم عليك ما فاتك، فكل موعد بداية جديدة.',

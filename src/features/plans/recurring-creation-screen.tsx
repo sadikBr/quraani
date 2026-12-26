@@ -12,7 +12,7 @@ import { ReaderButton } from '../quran-reader/components/reading/reader-button';
 import { RIWAYAT, type Riwayah } from '../quran-reader/riwayat';
 import { usePlans } from './provider';
 import { usePlanIndex } from './use-plan-index';
-import { createRecurringPlan, nextScheduledDate, RECURRING_PRESETS, weekdaysLabel, type RecurringPreset } from './recurring';
+import { createRecurringPlan, nextScheduledDate, RECURRING_PRESETS, weekdaysLabel, windowLabel, type RecurringPreset } from './recurring';
 import { addDays, dateLabel, localDate } from './dates';
 import { formatList, t } from '@/i18n';
 import { PlanField, PlanLoading, PlanNotice, SwitchRow } from './components';
@@ -21,6 +21,8 @@ import { HeroPanel, SurahFrames } from './plan-detail-components';
 import { PlanDateField } from './plan-date-field';
 import { SurahSelectionSheet } from './surah-selection-sheet';
 import { WeekdayPicker } from './recurring-components';
+import type { ReadingWindow } from './types';
+import { timeInWindow, WindowFields } from './window-fields';
 import { saveWithReminder } from './save-with-reminder';
 import { remindersSupported, requestPlanReminders } from './notifications';
 
@@ -36,6 +38,8 @@ export function RecurringCreationScreen({ preset }: { preset?: RecurringPreset }
   const [startDate, setStartDate] = useState(localDate);
   const [reminder, setReminder] = useState(false);
   const [time, setTime] = useState(`${String(initial?.hour ?? 20).padStart(2, '0')}:00`);
+  const [window, setWindow] = useState<ReadingWindow>();
+  const changeWindow = (value: ReadingWindow | undefined) => { setWindow(value); setTime(old => timeInWindow(value, old)); };
   const [step, setStep] = useState<0 | 1>(0), [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
   const saving = useRef(false), scroll = useRef<ScrollView>(null);
@@ -47,9 +51,9 @@ export function RecurringCreationScreen({ preset }: { preset?: RecurringPreset }
       if (startDate < today) throw new Error(t('goals.errors.startDate'));
       if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new Error(t('goals.errors.reminderTime'));
       const [hour, minute] = time.split(':').map(Number);
-      return { plan: createRecurringPlan({ name: name.trim() || fallbackName, riwayah, surahs, weekdays: days, startDate, reminder: { enabled: reminder, hour, minute } }, index, id) };
+      return { plan: createRecurringPlan({ name: name.trim() || fallbackName, riwayah, surahs, weekdays: days, startDate, ...(window ? { window } : {}), reminder: { enabled: reminder, hour, minute } }, index, id) };
     } catch (e) { return { error: e instanceof Error ? e.message : t('goals.errors.checkChoices') }; }
-  }, [index, startDate, today, time, name, fallbackName, riwayah, surahs, days, reminder, id]);
+  }, [index, startDate, today, time, name, fallbackName, riwayah, surahs, days, window, reminder, id]);
   const changeStep = (value: 0 | 1) => {
     if (busy || (value === 1 && !preview.plan)) return;
     Keyboard.dismiss(); setStep(value); setMessage(''); scroll.current?.scrollTo({ y: 0, animated: false });
@@ -90,10 +94,10 @@ export function RecurringCreationScreen({ preset }: { preset?: RecurringPreset }
               </View>
             </CreationBoard>
             <CreationSection title={t('recurring.creation.when.title')} description={t('recurring.creation.when.description')}>
-              <WeekdayPicker days={days} onChange={setDays} /><PlanDateField label={t('goals.startingFrom')} mode="date" value={startDate} onChange={setStartDate} minimum={today} />
+              <WeekdayPicker days={days} onChange={setDays} /><WindowFields window={window} usualHour={initial?.hour ?? 20} onChange={changeWindow} /><PlanDateField label={t('goals.startingFrom')} mode="date" value={startDate} onChange={setStartDate} minimum={today} />
             </CreationSection>
           </> : <>
-            {preview.plan && index && <HeroPanel figure={<SurahFrames index={index} surahs={surahs} />} title={weekdaysLabel(days)}
+            {preview.plan && index && <HeroPanel figure={<SurahFrames index={index} surahs={surahs} />} title={window ? `${weekdaysLabel(days)} · ${windowLabel(window)}` : weekdaysLabel(days)}
               detail={surahs.length > 1 ? t('recurring.creation.sessions.several') : t('recurring.creation.sessions.single')}>
               <Text style={{ color: p.mutedForeground, fontSize: 12, marginTop: 6 }}>{t('common.riwayahOf', { riwayah: RIWAYAT[riwayah].label })}</Text>
             </HeroPanel>}

@@ -95,9 +95,10 @@ export function createPlan(draft: PlanDraft, index: PlanIndex, id: string): Sequ
     repeat: draft.repeat, reminder: draft.reminder, status: 'active', weekdays: [0, 1, 2, 3, 4, 5, 6],
     corpus: index.corpus, totalAyahs: index.ayahs.length, cycle: createCycle(draft, index, start), history: [] };
 }
-export function nextPortion(plan: ReadingPlan, today: string) {
+/** `minute`: the minute of the day, for a goal open only part of it; without it, the day as a whole. */
+export function nextPortion(plan: ReadingPlan, today: string, minute?: number, grace = 0) {
   if (isMemorizationPlan(plan)) return nextMemorizationPortion(plan, today);
-  if (isRecurringPlan(plan)) return nextRecurringPortion(plan, today);
+  if (isRecurringPlan(plan)) return nextRecurringPortion(plan, today, minute, grace);
   if (isRevisionPlan(plan)) return nextRevisionPortion(plan, today);
   if (plan.status !== 'active') return null;
   const slot = plan.cycle.sessions.findIndex(s => s.end > plan.cycle.cursor);
@@ -107,12 +108,12 @@ export function nextPortion(plan: ReadingPlan, today: string) {
   return { ...session, start: plan.cycle.cursor, slot, cycle: plan.cycle.number, date, due: date <= today };
 }
 /** A receipt binds a tap to one portion. Repeated taps cannot complete the next day's reading. */
-export function recordProgress(plan: SequentialPlan, receipt: { cycle: number; slot: number; to: number }, today: string): SequentialPlan;
-export function recordProgress(plan: RecurringPlan, receipt: { cycle: number; slot: number; to: number }, today: string): RecurringPlan;
-export function recordProgress(plan: ReadingPlan, receipt: { cycle: number; slot: number; to: number }, today: string): ReadingPlan;
-export function recordProgress(plan: ReadingPlan, receipt: { cycle: number; slot: number; to: number }, today: string): ReadingPlan {
+export function recordProgress(plan: SequentialPlan, receipt: { cycle: number; slot: number; to: number }, today: string, minute?: number): SequentialPlan;
+export function recordProgress(plan: RecurringPlan, receipt: { cycle: number; slot: number; to: number }, today: string, minute?: number): RecurringPlan;
+export function recordProgress(plan: ReadingPlan, receipt: { cycle: number; slot: number; to: number }, today: string, minute?: number): ReadingPlan;
+export function recordProgress(plan: ReadingPlan, receipt: { cycle: number; slot: number; to: number }, today: string, minute?: number): ReadingPlan {
   if (isMemorizationPlan(plan)) return recordMemorizationProgress(plan, receipt, today);
-  if (isRecurringPlan(plan)) return recordRecurringProgress(plan, receipt, today);
+  if (isRecurringPlan(plan)) return recordRecurringProgress(plan, receipt, today, minute);
   if (isRevisionPlan(plan)) return recordRevisionProgress(plan, receipt, today);
   const next = nextPortion(plan, today);
   if (!next || !next.due || receipt.cycle !== next.cycle || receipt.slot !== next.slot || !Number.isInteger(receipt.to) || receipt.to <= next.start || receipt.to > next.end) return plan;

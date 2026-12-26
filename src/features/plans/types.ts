@@ -48,9 +48,16 @@ export interface RecurringOccurrence {
   /** How long `progress` was after an undo: the entry now last is not undone in turn. */
   undoneAt?: number;
 }
+/**
+ * The part of the day a recurring reading is open in, in minutes of the day. One that ends at or
+ * before its start ends the day after: its reading belongs to the day it opened on.
+ */
+export interface ReadingWindow { from: number; to: number }
 export interface RecurringPlan extends PlanBase {
   goal: { type: 'recurring'; surahs: number[] };
   ranges: RecurringRange[];
+  /** Unset: open all day. */
+  window?: ReadingWindow;
   occurrences: RecurringOccurrence[];
 }
 export interface AyahSpan { start: number; end: number }
@@ -153,5 +160,6 @@ export interface RecurringDraft {
   surahs: number[];
   weekdays: number[];
   startDate: string;
+  window?: ReadingWindow;
   reminder: ReadingPlan['reminder'];
 }

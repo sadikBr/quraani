@@ -24,6 +24,7 @@ import { usePlanIndex } from '@/features/plans/use-plan-index';
 import { useMistakes } from '@/features/plans/use-mistakes';
 import { ayahRangeLabel, nextPortion, rangeLabel, type PlanIndex } from '@/features/plans/engine';
 import { goalsOverview } from '@/features/plans/overview';
+import { windowLabel } from '@/features/plans/recurring';
 import { isMemorizationPlan, isRecurringPlan, isRevisionPlan, isSequentialPlan, type ReadingPlan } from '@/features/plans/types';
 import { shortDate } from '@/features/plans/presentation';
 import { PlansScreen } from '@/features/plans/plans-screen';
@@ -122,19 +123,20 @@ function TodayTab({ onTab }: { onTab: (tab: Tab) => void }) {
  */
 function NowTiles({ onTab }: { onTab: (tab: Tab) => void }) {
   const { width } = useWindowDimensions();
-  const { plans, ready, today } = usePlans();
+  const { plans, ready, today, minute } = usePlans();
   const { state: prayers } = usePrayers();
   const now = useNow(60_000);
-  const overview = goalsOverview(plans, today);
+  const overview = goalsOverview(plans, today, minute);
   // The halaqat that meet today, or whose session has begun (signed out, the halaqat wait).
   const { signedIn } = useMembership();
   const halaqat = useHalaqat().state.halaqat.filter((h) => signedIn && activeStudents(h).length && (sessionOn(h, today) || nextMeeting(h, today) === today));
   const tile = Math.round(Math.min(188, Math.min(width, readerLayout.maxWidth) * 0.47));
   const current = prayers.location ? prayerWindow(prayers.location, now, prayers).current?.prayer : undefined;
   // With nothing due today, the goal that comes next.
-  const upcoming = overview.all.map((plan) => ({ plan, next: nextPortion(plan, today) })).filter((x) => x.next && !x.next.due)
+  const upcoming = overview.all.map((plan) => ({ plan, next: nextPortion(plan, today, minute) })).filter((x) => x.next && !x.next.due)
     .sort((a, b) => a.next!.date.localeCompare(b.next!.date))[0];
-  const later = upcoming ? t('home.today.upcoming', { name: upcoming.plan.name, date: shortDate(upcoming.next!.date) }) : t('home.now.goalsLater');
+  const window = upcoming && isRecurringPlan(upcoming.plan) && upcoming.next!.date === today ? upcoming.plan.window : undefined;
+  const later = upcoming ? t('home.today.upcoming', { name: upcoming.plan.name, date: window ? windowLabel(window) : shortDate(upcoming.next!.date) }) : t('home.now.goalsLater');
   return <HorizontalControl><ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={tile + 12} decelerationRate="fast"
     style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
     <AdhkarTile id={adhkarNow(current, now.getHours())} width={tile} />
@@ -222,7 +224,8 @@ const goalMotifs = { memorization: 'lattice', revision: 'arches', recurring: 'ri
 function GoalTile({ plan, today, width }: { plan: ReadingPlan; today: string; width: number }) {
   const { update, palette: p } = useReadingPreferences();
   const { index } = usePlanIndex(plan.riwayah);
-  const next = nextPortion(plan, today);
+  const { minute } = usePlans();
+  const next = nextPortion(plan, today, minute);
   const mistakes = useMistakes(isRevisionPlan(plan) ? plan : undefined, index).today.filter((x) => !x.revised).length;
   if (!next) return null;
   const type = isMemorizationPlan(plan) ? 'memorization' : isRevisionPlan(plan) ? 'revision' : isRecurringPlan(plan) ? 'recurring' : plan.goal.type === 'khatma' ? 'khatma' : 'wird';
@@ -236,7 +239,7 @@ function GoalTile({ plan, today, width }: { plan: ReadingPlan; today: string; wi
   const surah = index?.ayahs[next.start]?.surahNumber;
   const portion = index ? describePortion(plan, index, next.start, next.end) : '';
   return <NowTile width={width} motif={goalMotifs[type]} figure={surah ? { surah } : { icon: 'calendar' }} title={plan.name}
-    detail={[next.date < today ? `${kind} · ${t('home.today.overdue')}` : mistakes ? t('home.today.mistakes', { count: mistakes }) : kind, portion].filter(Boolean).join('\n')}
+    detail={[next.date < today && !isRecurringPlan(plan) ? `${kind} · ${t('home.today.overdue')}` : mistakes ? t('home.today.mistakes', { count: mistakes }) : kind, portion].filter(Boolean).join('\n')}
     footer={index ? <Pill text={t('home.today.start')} /> : <ActivityIndicator size="small" color={artColors(p).ink} />}
     label={t('home.today.startGoal', { name: plan.name })} onPress={start} />;
 }

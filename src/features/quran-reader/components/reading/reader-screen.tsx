@@ -82,14 +82,14 @@ function RiwayahReaderScreen({ paging }: { paging: ReaderPaging }) {
   const data = useMemo(() => content && paging === 'thumun' && content.data.quran.id === RIWAYAT.warsh.mushafId
     ? paginateByThumun(content.data) : content?.data, [content, paging]);
   const thumun = data?.paging === 'thumun';
-  const { plans, ready: plansReady, today, error: plansError, retry: retryPlans } = usePlans();
+  const { plans, ready: plansReady, today, minute, error: plansError, retry: retryPlans } = usePlans();
   const plan = plans.find(p => p.id === planId);
   const reading = useMemo(() => {
     if (!planId || !plansReady || !content) return {};
     if (!plan) return { error: t('goals.unavailable') };
-    try { return { session: createReadingSession(plan, content.data, planCycle, planSlot, today) }; }
+    try { return { session: createReadingSession(plan, content.data, planCycle, planSlot, today, minute) }; }
     catch (e) { return { error: e instanceof Error ? e.message : t('reader.screen.sessionError') }; }
-  }, [planId, plansReady, content, plan, planCycle, planSlot, today]);
+  }, [planId, plansReady, content, plan, planCycle, planSlot, today, minute]);
   const session = reading.session;
   const planActions = usePlanReadingActions(session);
   const readerPages = session?.pages ?? data?.pages;

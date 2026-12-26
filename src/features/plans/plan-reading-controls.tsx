@@ -11,7 +11,7 @@ import { readerShape } from '../quran-reader/design';
 import { usePlans } from './provider';
 import { rangeLabel } from './engine';
 import { t } from '@/i18n';
-import { localDate } from './dates';
+import { localDate, minuteOf } from './dates';
 import { saveReadingSession, sessionPageEnd, type PlanReadingSession } from './reading-session';
 import { FinishGoalDialog } from './finish-goal-dialog';
 
@@ -38,7 +38,7 @@ export function usePlanReadingActions(session: PlanReadingSession | undefined) {
     try {
       await commit(items => {
         if (!items.some(p => p.id === session.id)) throw new Error(t('goals.unavailable'));
-        return items.map(p => p.id === session.id ? saveReadingSession(p, session, to, localDate()) : p);
+        return items.map(p => p.id === session.id ? saveReadingSession(p, session, to, localDate(), minuteOf()) : p);
       });
       // A khatma finished from the mushaf: its page opens on the du'a of finishing the Quran.
       router.replace({ pathname: '/plans/[id]', params: { id: session.id, ...(finished && !session.memorization && !session.recurring ? { finished: '1' } : {}) } });

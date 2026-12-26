@@ -151,7 +151,7 @@ test('goal overview separates due, future, paused, completed and archived goals'
   expect(overview.all).toEqual([due, future, paused, completed]);
   expect(overview.archived).toEqual([archived]);
   expect(overview.completedToday).toBe(0);
-  expect(goalsOverview([], '2026-10-09')).toEqual({ all: [], due: [], archived: [], completedToday: 0 });
+  expect(goalsOverview([], '2026-10-09')).toEqual({ all: [], due: [], later: [], archived: [], completedToday: 0 });
 });
 
 test('daily overview counts catch-up portions without treating partial reading as completion', () => {

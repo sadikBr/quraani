@@ -11,6 +11,7 @@ import { readerShape, withAlpha } from '../quran-reader/design';
 import type { ReaderPalette } from '../quran-reader/theme';
 import { t } from '@/i18n';
 import { assertPlanIndex, nextPortion } from './engine';
+import { usePlans } from './provider';
 import type { ReadingPlan } from './types';
 import { usePlanIndex } from './use-plan-index';
 
@@ -47,7 +48,8 @@ export function GoalMark({ kind, width = 46, muted = false }: { kind: GoalKind; 
 export function useGoalStart(plan: ReadingPlan, today: string) {
   const { update } = useReadingPreferences();
   const { index, error } = usePlanIndex(plan.riwayah);
-  const next = nextPortion(plan, today);
+  const { minute } = usePlans();
+  const next = nextPortion(plan, today, minute);
   let valid = !!index;
   if (index) { try { assertPlanIndex(plan, index); } catch { valid = false; } }
   const open = () => {
@@ -139,8 +141,9 @@ export type TrailState = 'done' | 'partial' | 'missed' | 'today' | 'off';
  */
 export function Trail({ states, palette: p, size = 12, labels }: { states: TrailState[]; palette: ReaderPalette; size?: number; labels?: string[] }) {
   const [width, setWidth] = useState(0);
-  const n = states.length, r = size / 2, step = n > 1 ? (width - size) / (n - 1) : 0;
-  const x = (i: number) => width - r - i * step;
+  const n = states.length, r = size / 2, edge = r + 1, step = n > 1 ? (width - 2 * edge) / (n - 1) : 0;
+  // Within the drawing by a little, so the end beads are not cut.
+  const x = (i: number) => width - edge - i * step;
   return <View style={{ gap: 4 }}>
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: size + 4, alignSelf: 'stretch' }} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {width > 0 && <Svg width={width} height={size + 4}>

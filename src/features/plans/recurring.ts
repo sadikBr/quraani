@@ -1,8 +1,8 @@
 import { formatList, t } from '@/i18n';
 import { RIWAYAT } from '../quran-reader/riwayat';
-import { addDays, validDate } from './dates';
+import { addDays, DAY_MINUTES, minuteText, validDate } from './dates';
 import type { PlanIndex } from './engine';
-import type { RecurringDraft, RecurringPlan } from './types';
+import { isRecurringPlan, type ReadingPlan, type ReadingWindow, type RecurringDraft, type RecurringPlan } from './types';
 
 /** Monday first. Labels are read from the catalog when used, so they follow the language. */
 export const WEEKDAYS = ([1, 2, 3, 4, 5, 6, 0] as const).map(value => ({
@@ -27,6 +27,32 @@ export function nextScheduledDate(plan: Pick<RecurringPlan, 'weekdays' | 'startD
   for (let i = 0; i < 7; i++) { const date = addDays(first, i); if (scheduledOn(plan, date)) return date; }
   throw new Error(t('recurring.errors.weekdays'));
 }
+/** After a window closes, how long a reading begun in it can still be finished and saved (or taken back). */
+export const WINDOW_GRACE = 120;
+export const validWindow = (window: unknown): window is ReadingWindow => {
+  const { from, to } = (window ?? {}) as ReadingWindow;
+  return [from, to].every((x) => Number.isInteger(x) && x >= 0 && x < DAY_MINUTES) && from !== to;
+};
+export const windowLabel = ({ from, to }: ReadingWindow) => t('recurring.window.label', { from: minuteText(from), to: minuteText(to) });
+/** Whether it runs past midnight (ending at midnight itself does not). */
+export const windowCrosses = ({ from, to }: ReadingWindow) => to > 0 && to < from;
+export const inWindow = (window: ReadingWindow, minute: number) => (minute - window.from + DAY_MINUTES) % DAY_MINUTES < (window.to - window.from + DAY_MINUTES) % DAY_MINUTES;
+/**
+ * The day a reading done now belongs to, and whether the goal is open: at 00:30 a window from 23:00
+ * to 01:00 is still the evening before's. Without a window, or without a `minute` (the day taken as
+ * a whole), the goal is open all day. `grace`: minutes it is held open past its end.
+ */
+export function recurringMoment(plan: Pick<RecurringPlan, 'weekdays' | 'startDate' | 'window'>, today: string, minute?: number, grace = 0): { day: string; phase: 'before' | 'open' | 'after' } {
+  const { window } = plan;
+  if (!window || minute === undefined) return { day: today, phase: 'open' };
+  const end = (window.to <= window.from ? window.to + DAY_MINUTES : window.to) + grace;
+  if (minute >= window.from) return { day: today, phase: minute < end ? 'open' : 'after' };
+  const yesterday = addDays(today, -1);
+  return minute + DAY_MINUTES < end && scheduledOn(plan, yesterday) ? { day: yesterday, phase: 'open' } : { day: today, phase: 'before' };
+}
+/** What of the goals' windows a minute changes: the same text, nothing to draw again. */
+export const windowsKey = (plans: readonly ReadingPlan[], today: string, minute: number) => plans.flatMap((plan) => isRecurringPlan(plan) && plan.window ? [plan] : [])
+  .map((plan) => [0, WINDOW_GRACE].map((grace) => { const { day, phase } = recurringMoment(plan, today, minute, grace); return `${plan.id}:${day}:${phase}`; }).join()).join();
 export function occurrenceProgress(plan: RecurringPlan, date: string) {
   const logs = plan.occurrences.find(o => o.date === date)?.progress ?? [];
   const cursors = plan.ranges.map((range, slot) => logs.findLast(log => log.range === slot)?.to ?? range.start);
@@ -49,35 +75,39 @@ export function createRecurringPlan(draft: RecurringDraft, index: PlanIndex, id:
   });
   const { hour, minute } = draft.reminder;
   if (!Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(minute) || minute < 0 || minute > 59) throw new Error(t('recurring.errors.reminderTime'));
+  if (draft.window && !validWindow(draft.window)) throw new Error(t('recurring.window.same'));
+  if (draft.window && draft.reminder.enabled && !inWindow(draft.window, hour * 60 + minute)) throw new Error(t('recurring.window.reminderOutside', { from: minuteText(draft.window.from), to: minuteText(draft.window.to) }));
   return { id, name: draft.name.trim(), riwayah: draft.riwayah, goal: { type: 'recurring', surahs }, startDate: draft.startDate,
-    status: 'active', weekdays, reminder: { ...draft.reminder }, corpus: index.corpus, totalAyahs: index.ayahs.length, ranges, occurrences: [] };
+    status: 'active', weekdays, reminder: { ...draft.reminder }, corpus: index.corpus, totalAyahs: index.ayahs.length, ranges, ...(draft.window ? { window: { from: draft.window.from, to: draft.window.to } } : {}), occurrences: [] };
 }
 /** Each date is independent. An unfinished occurrence never creates missed-day debt. */
-export function nextRecurringPortion(plan: RecurringPlan, today: string) {
+export function nextRecurringPortion(plan: RecurringPlan, today: string, minute?: number, grace = 0) {
   if (plan.status !== 'active') return null;
-  let date = nextScheduledDate(plan, today);
+  const { day, phase } = recurringMoment(plan, today, minute, grace);
+  let date = nextScheduledDate(plan, phase === 'after' ? addDays(day, 1) : day);
   while (occurrenceProgress(plan, date).done) date = nextScheduledDate(plan, addDays(date, 1));
   const progress = occurrenceProgress(plan, date);
   const slot = plan.ranges.findIndex((range, i) => progress.cursors[i] < range.end);
   const range = plan.ranges[slot];
-  return { start: progress.cursors[slot], end: range.end, slot, cycle: Number(date.replaceAll('-', '')), date, due: date === today };
+  return { start: progress.cursors[slot], end: range.end, slot, cycle: Number(date.replaceAll('-', '')), date, due: date === day && phase === 'open' };
 }
-export function recordRecurringProgress(plan: RecurringPlan, receipt: { cycle: number; slot: number; to: number }, today: string): RecurringPlan {
-  const next = nextRecurringPortion(plan, today);
+export function recordRecurringProgress(plan: RecurringPlan, receipt: { cycle: number; slot: number; to: number }, today: string, minute?: number): RecurringPlan {
+  const next = nextRecurringPortion(plan, today, minute, WINDOW_GRACE);
   if (!next?.due || receipt.cycle !== next.cycle || receipt.slot !== next.slot || !Number.isInteger(receipt.to) || receipt.to <= next.start || receipt.to > next.end) return plan;
-  const occurrence = plan.occurrences.find(o => o.date === today) ?? { date: today, progress: [] };
+  const occurrence = plan.occurrences.find(o => o.date === next.date) ?? { date: next.date, progress: [] };
   const updated = { ...occurrence, progress: [...occurrence.progress, { range: next.slot, from: next.start, to: receipt.to }] };
-  return { ...plan, occurrences: [...plan.occurrences.filter(o => o.date !== today), updated].sort((a, b) => a.date.localeCompare(b.date)) };
+  return { ...plan, occurrences: [...plan.occurrences.filter(o => o.date !== next.date), updated].sort((a, b) => a.date.localeCompare(b.date)) };
 }
-/** Only the last thing recorded today, once (see `canUndoProgress` in engine.ts). */
-export function canUndoRecurringProgress(plan: RecurringPlan, today: string): boolean {
-  const occurrence = plan.occurrences.find(o => o.date === today);
+/** Only the last thing recorded today (or in the window still open), once (see `canUndoProgress` in engine.ts). */
+export function canUndoRecurringProgress(plan: RecurringPlan, today: string, minute?: number): boolean {
+  const { day } = recurringMoment(plan, today, minute, WINDOW_GRACE), occurrence = plan.occurrences.find(o => o.date === day);
   return plan.status !== 'archived' && !!occurrence?.progress.length && occurrence.undoneAt !== occurrence.progress.length;
 }
-export function undoRecurringProgress(plan: RecurringPlan, today: string): RecurringPlan {
-  if (!canUndoRecurringProgress(plan, today)) return plan;
+export function undoRecurringProgress(plan: RecurringPlan, today: string, minute?: number): RecurringPlan {
+  if (!canUndoRecurringProgress(plan, today, minute)) return plan;
+  const { day } = recurringMoment(plan, today, minute, WINDOW_GRACE);
   return { ...plan, occurrences: plan.occurrences.map(o => {
-    if (o.date !== today) return o;
+    if (o.date !== day) return o;
     const progress = o.progress.slice(0, -1);
     return { ...o, progress, undoneAt: progress.length };
   }).filter(o => o.progress.length) };
@@ -92,7 +122,7 @@ export function validateRecurringPlan(plan: RecurringPlan) {
   const invalid = () => { throw new Error(t('recurring.errors.invalidData')); };
   if (plan.status === 'completed' || !Array.isArray(plan.goal.surahs) || !plan.goal.surahs.length || plan.goal.surahs.length > 114 ||
     !Array.isArray(plan.ranges) || plan.ranges.length !== plan.goal.surahs.length || !Array.isArray(plan.occurrences) ||
-    new Set(plan.weekdays).size !== plan.weekdays.length) invalid();
+    new Set(plan.weekdays).size !== plan.weekdays.length || (plan.window !== undefined && !validWindow(plan.window))) invalid();
   let lastSurah = 0, lastEnd = 0;
   for (const [slot, range] of plan.ranges.entries()) {
     if (!range || !Number.isInteger(range.surah) || range.surah <= lastSurah || range.surah > 114 || plan.goal.surahs[slot] !== range.surah ||
