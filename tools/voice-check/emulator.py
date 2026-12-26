@@ -30,7 +30,7 @@ def wait(*names, seconds=60, tap=True):
             return at
         time.sleep(1.5)
     fail(f'not found: {names}')
-adb('install', '-r', 'android/app/build/outputs/apk/release/app-release.apk')
+adb('install', '-r', 'app.apk')
 for scale in ('window_animation_scale', 'transition_animation_scale', 'animator_duration_scale'): adb('shell', 'settings', 'put', 'global', scale, '0')
 adb('shell', 'cmd', 'appops', 'get', P, check=False)
 adb('logcat', '-c')
@@ -43,10 +43,16 @@ time.sleep(12)  # Long enough for the silence to be read a few times.
 wait('أنهيت')
 wait('لم نسمع تلاوة', seconds=30, tap=False)
 # The same surah recited by العيون الكوشي, played into the microphone: what comes of it is told, not required.
+print('AUDIO log', [l for l in open('emulator.log').read().split('\n') if 'udio' in l or 'pulse' in l.lower()][:12])
 print(adb('emu', 'avd', 'hostmicon', check=False))
 wait('إعادة القراءة')
 wait('أستمع إليك', 'لا أسمعك', seconds=60, tap=False)
-subprocess.run(['paplay', '--device=voice', 'duha.wav'], timeout=150)
+play = subprocess.Popen(['paplay', '--device=voice', 'duha.wav'])
+time.sleep(12)
+for ask in (['pactl', 'list', 'short', 'source-outputs'], ['pactl', 'list', 'short', 'sources'], ['pactl', 'list', 'short', 'sink-inputs'], ['ffmpeg', '-v', 'info', '-f', 'pulse', '-i', 'voice.monitor', '-t', '3', '-af', 'volumedetect', '-f', 'null', '-']):
+    got = subprocess.run(ask, capture_output=True, text=True); print('AUDIO', ask[-1], (got.stdout + '\n'.join(l for l in got.stderr.split('\n') if 'volume' in l))[:900])
+print('SEEN', ' | '.join(dict.fromkeys(re.findall(r'(?:text|content-desc)="([^"]+)"', screen())))[:900])
+play.wait(150)
 time.sleep(4)
 wait('أنهيت'); time.sleep(8); alive()
 print('HEARD:', ' | '.join(dict.fromkeys(re.findall(r'(?:text|content-desc)="([^"]+)"', screen())))[:1800])

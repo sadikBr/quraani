@@ -33,10 +33,18 @@ jobs:
           export QEMU_AUDIO_DRV=pa
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -memory 4096 -allow-host-audio > emulator.log 2>&1 &
           timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulator.log; exit 1; }
-      - run: bun install --frozen-lockfile
-      - run: bunx expo prebuild --platform android --no-install --clean
-      - working-directory: android
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -Pandroid.enableMinifyInReleaseBuilds=true -Pandroid.enableShrinkResourcesInReleaseBuilds=true
+      - id: built
+        uses: actions/cache@v4
+        with:
+          path: app.apk
+          key: emulator-apk-${{ hashFiles('src/**', 'modules/**', 'plugins/**', 'app.json', 'bun.lock') }}
+      - if: steps.built.outputs.cache-hit != 'true'
+        run: bun install --frozen-lockfile
+      - if: steps.built.outputs.cache-hit != 'true'
+        run: bunx expo prebuild --platform android --no-install --clean
+      - if: steps.built.outputs.cache-hit != 'true'
+        working-directory: android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -Pandroid.enableMinifyInReleaseBuilds=true -Pandroid.enableShrinkResourcesInReleaseBuilds=true && mv app/build/outputs/apk/release/app-release.apk ../app.apk
       - name: Recite (in silence)
         run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 tools/voice-check/emulator.py
       - if: always()
