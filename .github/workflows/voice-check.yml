@@ -21,7 +21,7 @@ jobs:
           for f in model.int8.onnx tokens.txt LICENSE README.md; do curl -sfL "$base/$f" -o "$f"; done
           curl -sf https://huggingface.co/api/models/Abdou/quran-asr-small | jq -r .sha > revision
           cat revision LICENSE; ls -l; md5sum model.int8.onnx tokens.txt; sha256sum model.int8.onnx
-      - run: pip install -q sherpa-onnx numpy && sudo apt-get install -yq ffmpeg > /dev/null
+      - run: pip install -q sherpa-onnx==1.13.2 numpy && sudo apt-get update -q > /dev/null && sudo apt-get install -yq ffmpeg > /dev/null
       - run: python3 tools/voice-check/hear.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
