@@ -2,6 +2,7 @@ import { mergeSpans } from '@/features/plans/memorization';
 import type { AyahSpan } from '@/features/plans/types';
 import { ayahWords } from '@/features/quran-reader/utils/page-practice';
 import { normalizeArabicSearch } from '@/features/quran-reader/utils/search';
+import { forkOf, type Ending } from './similar';
 
 /**
  * Tasmee' (التسميع): a place in the mushaf is shown by its first words (or by a whole ayah), and
@@ -14,15 +15,16 @@ import { normalizeArabicSearch } from '@/features/quran-reader/utils/search';
  * What is asked at a place. "complete": the first words of an ayah are shown, and the rest is
  * recited. "next": a whole ayah is shown, and what follows is recited. "previous": a whole ayah
  * is shown, and what comes before it is recited. "surah": a whole ayah is shown, and its surah is
- * chosen among a few.
+ * chosen among a few. "similar": an ayah is shown up to where it parts from the ones like it, and
+ * how it goes on is chosen among them (see `similar.ts`).
  */
-export type CueMode = 'complete' | 'next' | 'previous' | 'surah';
+export type CueMode = 'complete' | 'next' | 'previous' | 'surah' | 'similar';
 /** How far to recite: to the end of the ayah, about three ayahs, or to the end of the page. */
 export type Reach = 'ayah' | 'ayahs' | 'page';
 export type Grade = 'good' | 'hesitant' | 'wrong';
-export const CUE_MODES = ['complete', 'next', 'previous', 'surah'] as const satisfies readonly CueMode[];
-/** Kinds where a passage is recited from memory (the surah question is answered by choosing). */
-export const recites = (kind: CueMode) => kind !== 'surah';
+export const CUE_MODES = ['complete', 'next', 'previous', 'surah', 'similar'] as const satisfies readonly CueMode[];
+/** Kinds where a passage is recited from memory (the others are answered by choosing). */
+export const recites = (kind: CueMode) => kind !== 'surah' && kind !== 'similar';
 export const REACHES = ['ayah', 'ayahs', 'page'] as const satisfies readonly Reach[];
 export const PLACE_COUNTS = [5, 10, 20] as const;
 /** Questions in an exam. */
@@ -59,6 +61,8 @@ export interface PracticePlace {
   from?: number;
   /** "surah": the surah numbers offered, in the order shown, the ayah's own among them. */
   choices?: number[];
+  /** "similar": the ways on offered, in the order shown, the ayah's own among them. */
+  endings?: Ending[];
 }
 
 /** Fewest words shown of an ayah (all of a shorter one). */
@@ -145,6 +149,8 @@ export function cueFor(source: PracticeSource, ayah: number, mode: CueMode): Pic
   const length = c.words[ayah].length;
   // The surah question shows the ayah alone: it is asked only of ayahs found in one surah.
   if (mode === 'surah') return { shown: length, context: 0, surah: false };
+  // Similar ayahs are told apart by where they are: the place is always named.
+  if (mode === 'similar') return { shown: forkOf(source, ayah)?.shown ?? length, context: 0, surah: true };
   const first = mode === 'complete' ? Math.min(length, MIN_CUE) : length;
   for (let context = 0; context <= MAX_CONTEXT && contextAvailable(source, ayah, context, mode); context++) {
     for (let shown = first; shown <= length; shown++) {
@@ -221,6 +227,10 @@ export function placeFor(source: PracticeSource, ayah: number, options: Pick<Pra
   const a = source.ayahs[ayah];
   const key = `${a.surahNumber}:${a.ayahNumber}`;
   const cue = cueFor(source, ayah, kind);
+  if (kind === 'similar') {
+    const fork = forkOf(source, ayah);
+    return fork && { key, kind, ayah, ...cue, end: ayah + 1, endings: fork.endings };
+  }
   if (kind === 'surah') {
     const c = corpus(source);
     if (c.words[ayah].length < MIN_SURAH_WORDS || c.words[ayah].length > MAX_WHOLE_CUE || !inOneSurah(source, c, ayah)) return null;
@@ -245,6 +255,7 @@ export function candidates(source: PracticeSource, ranges: AyahSpan[], mode: Cue
       // In "next" mode something must follow, in "previous" something must come before (in the
       // same surah); a long enough ayah can be completed on its own, or asked about.
       const usable = mode === 'previous' ? i > span.start && source.ayahs[i - 1].surahNumber === source.ayahs[i].surahNumber
+        : mode === 'similar' ? !!forkOf(source, i)
         : mode === 'surah' ? c.words[i].length >= MIN_SURAH_WORDS && c.words[i].length <= MAX_WHOLE_CUE
           : i < span.end - 1 || (mode === 'complete' && c.words[i].length > MIN_CUE + 1);
       if (usable) list.push(i);
@@ -292,17 +303,24 @@ export const surahQuestionFits = (source: PracticeSource, ranges: AyahSpan[]) =>
 
 /** The same places, surah choices in a new order (asked again just after the answer was shown). */
 export function reshuffled(places: PracticePlace[], random: () => number = Math.random) {
-  return places.map((place) => {
-    if (!place.choices) return place;
-    const choices = [...place.choices];
-    for (let i = choices.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [choices[i], choices[j]] = [choices[j], choices[i]]; }
-    return { ...place, choices };
-  });
+  return places.map((place) => place.choices ? { ...place, choices: shuffled(place.choices, random) }
+    : place.endings ? { ...place, endings: shuffled(place.endings, random) } : place);
 }
 
-/** Surah questions given their choices, the other surahs drawn from `scopeSurahs`. */
+function shuffled<T>(items: readonly T[], random: () => number) {
+  const list = [...items];
+  for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  return list;
+}
+
+/** Whether an answer chosen (a surah's number, or the ayah whose way on it is) is the right one. */
+export const answersRight = (place: PracticePlace, answer: number) =>
+  place.kind === 'similar' ? answer === place.ayah : answer === Number(place.key.split(':')[0]);
+
+/** Surah questions given their choices, the other surahs drawn from `scopeSurahs`; the ways on of similar ayahs in random order. */
 export const withChoices = (source: PracticeSource, places: PracticePlace[], scopeSurahs: readonly number[], random: () => number = Math.random) =>
-  places.map((place) => place.kind === 'surah' ? { ...place, choices: surahChoices(source, place.ayah, scopeSurahs, random) } : place);
+  places.map((place) => place.kind === 'surah' ? { ...place, choices: surahChoices(source, place.ayah, scopeSurahs, random) }
+    : place.endings ? { ...place, endings: shuffled(place.endings, random) } : place);
 
 /** The surah numbers a selection touches. */
 export function surahsOf(source: PracticeSource, ranges: AyahSpan[]) {

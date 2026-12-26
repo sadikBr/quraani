@@ -27,6 +27,9 @@ const datasetName = (key: string) => {
   if (key.startsWith('practice:')) return t('account.datasets.practice');
   if (key.startsWith('reader:warsh-bookmarks')) return t('account.datasets.bookmarksWarsh');
   if (key.startsWith('reader:hafs-bookmarks')) return t('account.datasets.bookmarksHafs');
+  if (key.startsWith('ayah-notes:')) return t('account.datasets.notes');
+  if (key.startsWith('reader:places')) return t('account.datasets.places');
+  if (key.startsWith('ramadan:')) return t('account.datasets.ramadan');
   return t('account.datasets.preferences');
 };
 

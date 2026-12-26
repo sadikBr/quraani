@@ -11,3 +11,7 @@ with the shift the user set in the prayer settings, so it follows the announced 
   a time), the card opens that goal instead.
 
 `ramadan.ts` is pure (`tests/ramadan.test.js`).
+
+## The user's log
+
+`log.ts` keeps each day's fast, wird and tarawih by calendar date (shifting the Hijri date loses nothing), and the days made up since, by Hijri year. The wird also counts from a khatma's or daily wird's goal. The home card shows from `PREPARE_DAYS` before the month, during it, and after it while days are left to make up. Synced as `ramadan:v1`.

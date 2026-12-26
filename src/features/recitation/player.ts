@@ -4,7 +4,7 @@ import { clearPreloadedSource, createAudioPlayer, preload, requestNotificationPe
 import type { Reciter } from '@/lib/quranpedia/reciters';
 import type { AyahReference, Quran } from '@/lib/quranpedia/types';
 import { t } from '@/i18n';
-import { afterFinished, skipTo, startAt, type QueueAyah, type QueuePlan, type QueuePosition } from './queue';
+import { afterFinished, runStart, skipRun, skipTo, startAt, type BuildUp, type QueueAyah, type QueuePlan, type QueuePosition } from './queue';
 import { ayahAtTime, needsBasmala, segmentFor, surahFileName, surahStartFor, type Segment, type SurahTimings } from './sources';
 import { isMissing, localUri } from './downloads';
 import { loadTimings } from './timings';
@@ -35,9 +35,20 @@ export interface RecitationState {
   heard: number;
   /** Last ayah of a limited stretch (a single ayah, or a goal's portion). */
   end: RecitationAyah | null;
+  /** «التلقين»: the run of ayahs under way, null otherwise. */
+  build: BuildState | null;
   /** When the recitation pauses on its own (to fall asleep to it), if asked. */
   sleep: SleepTimer | null;
   error: string | null;
+}
+
+export interface BuildState {
+  /** The run recited: its first and last ayahs. */
+  from: RecitationAyah; to: RecitationAyah;
+  /** Which run it is, of how many. */
+  step: number; steps: number;
+  /** The listener's turn: the run goes by without a voice. */
+  silent: boolean;
 }
 
 /** Pausing on its own: at a time (`at`, epoch milliseconds), or when the surah being recited ends. */
@@ -45,7 +56,7 @@ export type SleepTimer = { at: number } | { surah: true };
 /** The minutes offered for it. */
 export const SLEEP_MINUTES = [15, 30, 45, 60] as const;
 
-const idle: RecitationState = { status: 'idle', kind: 'ayah', reciter: null, mushafId: null, current: null, surah: null, basmala: false, repeat: 1, heard: 0, end: null, sleep: null, error: null };
+const idle: RecitationState = { status: 'idle', kind: 'ayah', reciter: null, mushafId: null, current: null, surah: null, basmala: false, repeat: 1, heard: 0, end: null, build: null, sleep: null, error: null };
 let state = idle;
 const listeners = new Set<() => void>();
 const publish = (change: Partial<RecitationState>) => { state = { ...state, ...change }; listeners.forEach((l) => l()); };
@@ -175,15 +186,27 @@ function quietly(call: () => unknown) {
 }
 const release = (uri: string) => quietly(() => clearPreloadedSource({ uri }));
 
+/** The run under way, for the state shown. */
+function buildAt(s: AyahSession, at: QueuePosition): BuildState | null {
+  const { build, end } = s.plan;
+  if (!build) return null;
+  const step = at.step ?? at.index;
+  return { from: { ...s.ayahs[runStart(build, step)] }, to: { ...s.ayahs[step] }, step: step - build.start + 1, steps: end - build.start + 1, silent: !!at.silent };
+}
+
+/** The listener's turn plays the same recording without a voice: the silence lasts as long as the ayahs. */
+function mute(silent: boolean) { try { audio().muted = silent; } catch { /* The recitation is heard instead. */ } }
+
 /** Buffers the next ayah's file so it starts without a pause. */
 function preloadNext(s: AyahSession) {
-  const next = afterFinished(s.ayahs, { ...s.position, heard: Math.max(s.position.heard, s.plan.repeat - 1) }, s.plan);
+  const next = afterFinished(s.ayahs, s.plan.build ? s.position : { ...s.position, heard: Math.max(s.position.heard, s.plan.repeat - 1) }, s.plan);
   const segment = next && segmentAt(s, next);
   if (!segment) return;
   const uri = sourceUri(s, segment.file);
   // Release what is no longer needed, but never the file playing now (on the web it is read from the preloaded copy).
   for (const old of s.preloaded) {
-    if (old === s.uri || old === uri) continue;
+    // Building up comes back to the same ayahs again and again: they are kept.
+    if (old === s.uri || old === uri || s.plan.build) continue;
     s.preloaded.delete(old);
     release(old);
   }
@@ -218,16 +241,17 @@ function begin(s: AyahSession, position: QueuePosition) {
     if (segment && !isMissing(s.reciter.id, segment.file)) break;
     // No basmala recording: go straight to the ayah. An ayah the reciter lacks is skipped.
     const following: number = at.index + 1;
-    at = at.basmala ? { ...at, basmala: false } : following <= s.plan.end && following < s.ayahs.length ? startAt(s.ayahs, following, s.plan) : null;
+    at = s.plan.build ? afterFinished(s.ayahs, at, s.plan) : at.basmala ? { ...at, basmala: false } : following <= s.plan.end && following < s.ayahs.length ? startAt(s.ayahs, following, s.plan) : null;
   }
   if (!at || !segment) { stop(); return; }
   s.position = at;
   s.segment = segment;
   s.finishing = false;
+  mute(!!at.silent);
   load(s, sourceUri(s, segment.file), segment.start ?? 0);
   const ayah = s.ayahs[at.index];
   lockScreen(s, ayahTitle(s, ayah));
-  publish({ status: state.status === 'paused' ? 'playing' : state.status === 'idle' ? 'loading' : state.status, current: { ...ayah }, basmala: at.basmala, heard: at.heard, error: null });
+  publish({ status: state.status === 'paused' ? 'playing' : state.status === 'idle' ? 'loading' : state.status, current: { ...ayah }, basmala: at.basmala, heard: at.heard, build: buildAt(s, at), error: null });
   preloadNext(s);
 }
 
@@ -254,12 +278,12 @@ function finished(s: AyahSession) {
   const segment = segmentAt(s, next);
   const repeating = next.index === s.position.index && !s.position.basmala;
   // Within a surah file, the next ayah usually follows on directly: keep playing instead of seeking.
-  if (!repeating && segment && s.segment && segment.file === s.segment.file && segment.start !== undefined
+  if (!repeating && !next.silent === !s.position.silent && segment && s.segment && segment.file === s.segment.file && segment.start !== undefined
     && s.segment.end !== undefined && Math.abs(segment.start - s.segment.end) < 400) {
     s.position = next; s.segment = segment; s.finishing = false;
     const ayah = s.ayahs[next.index];
     lockScreen(s, ayahTitle(s, ayah));
-    publish({ current: { ...ayah }, basmala: next.basmala, heard: next.heard });
+    publish({ current: { ...ayah }, basmala: next.basmala, heard: next.heard, build: buildAt(s, next) });
     return;
   }
   begin(s, next);
@@ -393,16 +417,18 @@ export interface PlayOptions {
   /** Stop after this ayah (a single ayah, or the end of a goal's portion). */
   to?: Pick<AyahReference, 'surahNumber' | 'ayahNumber'> | null;
   repeat: number;
+  /** «التلقين»: the ayahs are heard in growing runs, each recited `repeat` times (see `BuildUp`). */
+  build?: Omit<BuildUp, 'start'>;
 }
 
 /** Recites from an ayah onward (to the end of the mushaf, or `to`), repeating each ayah `repeat` times. */
-export async function playFrom({ quran, reciter: choose, from, to, repeat }: PlayOptions) {
+export async function playFrom({ quran, reciter: choose, from, to, repeat, build }: PlayOptions) {
   const ayahs = ayahsOf(quran);
   const start = indexOf(ayahs, from);
   if (start < 0) return;
   const endIndex = to ? Math.max(start, indexOf(ayahs, to)) : ayahs.length - 1;
   const counts = fatihaCountsBasmala(quran);
-  const plan: QueuePlan = { end: endIndex, repeat, basmalaBefore: (surah) => needsBasmala(surah, counts) };
+  const plan: QueuePlan = { end: endIndex, repeat, basmalaBefore: (surah) => needsBasmala(surah, counts), ...(build ? { build: { ...build, start } } : {}) };
   const own = ++token;
   stopAudio();
   claimAudio('recitation', stop);
@@ -482,7 +508,7 @@ export function step(delta: 1 | -1) {
     if (target !== null) playSurahFile(s, target, 0, 0);
     return;
   }
-  const target = skipTo(s.ayahs, s.position.index + delta, s.plan);
+  const target = s.plan.build ? skipRun(s.ayahs, s.position, delta, s.plan) : skipTo(s.ayahs, s.position.index + delta, s.plan);
   if (target) begin(s, target);
 }
 
@@ -503,7 +529,7 @@ export function seekTo(ms: number) {
  * of the other kind keeps its own (`kind` is the kind of repetition being set).
  */
 export function setRepeat(repeat: number, kind: RecitationKind = state.kind) {
-  if (kind !== state.kind) return;
+  if (kind !== state.kind || state.build) return;
   if (session?.kind === 'ayah') session.plan = { ...session.plan, repeat };
   else if (session) session.repeat = repeat;
   publish({ repeat });
@@ -524,6 +550,7 @@ function stopAudio() {
   publishProgress(0, 0);
   if (!player) return;
   player.pause();
+  mute(false);
   if (s?.kind === 'ayah') for (const uri of s.preloaded) release(uri);
 }
 

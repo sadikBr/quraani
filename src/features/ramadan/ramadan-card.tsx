@@ -10,12 +10,17 @@ import { usePlans } from '@/features/plans/provider';
 import { useNow, usePrayers } from '@/features/prayers/provider';
 import { clock, countdown, dayOf, dayTimes } from '@/features/prayers/times';
 import { formatList, t } from '@/i18n';
+import { Row, RowGroup } from '@/components/craft/page';
+import { PREPARE_DAYS, ramadanMonth, ramadanTotals } from './log';
+import { useRamadan } from './provider';
 import { fastAt, ramadanDay } from './ramadan';
+import { DayForm, yearText } from './ramadan-screen';
 
 /**
  * In Ramadan, on the home screen: which day of the month it is, when the fast stops and when it
  * is broken at the user's place, the time left to the one that comes next, and a khatma for the
- * month (a juz' a day) while no khatma or daily wird is under way. Nothing outside Ramadan.
+ * month (a juz' a day) while no khatma or daily wird is under way, and the day's log. In the weeks
+ * before it, how long is left; after it, the days still to make up. Nothing the rest of the year.
  */
 export function RamadanCard() {
   const { palette: p } = useReadingPreferences();
@@ -24,6 +29,7 @@ export function RamadanCard() {
   const now = useNow(30_000);
   const today = dayOf(now);
   const day = ready ? ramadanDay(today, state.hijriOffset) : null;
+  if (ready && !day) return <AroundCard today={today} offset={state.hijriOffset} />;
   if (!day) return null;
   const place = state.location;
   const fast = place ? fastAt((date) => dayTimes(place, date, state), today, now) : null;
@@ -45,6 +51,10 @@ export function RamadanCard() {
       </View>
       <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 19, textAlign: 'center' }}>{t('ramadan.note')}</Text>
     </> : <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{t('ramadan.noPlace')}</Text>}
+    <View style={[s.khatma, { borderColor: p.border, gap: 10 }]}>
+      <DayForm date={today} />
+      <Button variant="ghost" icon="calendar" palette={p} block onPress={() => router.push('/ramadan')}>{t('ramadan.log.open')}</Button>
+    </View>
     {plansReady && <View style={[s.khatma, { borderColor: p.border }]}>
       {goal ? <Button variant="outline" icon="book" palette={p} block onPress={() => router.push({ pathname: '/plans/[id]', params: { id: goal.id } })}>{t('ramadan.khatma.open')}</Button> : <>
         <Text style={{ color: p.foreground, fontSize: 15, lineHeight: 24, fontWeight: '600' }}>{t('ramadan.khatma.title')}</Text>
@@ -53,6 +63,20 @@ export function RamadanCard() {
       </>}
     </View>}
   </View>;
+}
+
+/** Before Ramadan, the days left to it; after it, the days left to make up. It opens the month's page. */
+function AroundCard({ today, offset }: { today: string; offset: number }) {
+  const { palette: p } = useReadingPreferences();
+  const { log, ready } = useRamadan();
+  if (!ready) return null;
+  const month = ramadanMonth(today, offset), before = ramadanMonth(today, offset, true);
+  const { left } = ramadanTotals(log, before);
+  const soon = month.until <= PREPARE_DAYS;
+  if (!soon && !left) return null;
+  const title = soon ? t('ramadan.before.left', { count: month.until }) : t('ramadan.makeUp.title');
+  const detail = left ? `${t('ramadan.makeUp.left', { count: left })} ${t('ramadan.makeUp.of', { year: yearText(before.year) })}` : t('ramadan.before.khatmaDetail');
+  return <RowGroup palette={p}><Row icon="moon-star" title={title} detail={detail} role="link" palette={p} onPress={() => router.push('/ramadan')} /></RowGroup>;
 }
 
 function Time({ label, time, awaited, palette: p }: { label: string; time: string; awaited: boolean; palette: ReaderPalette }) {

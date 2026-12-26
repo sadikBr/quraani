@@ -75,3 +75,7 @@ people and code (`/halaqat/members`), its form
 student (`/halaqat/recite`, the portion's text to tap mistakes and prompts on), a student
 (`/halaqat/student`) and their form (`/halaqat/student-form`). A halaqa meeting today also shows on
 the home screen's «اليوم».
+
+## Monthly report
+
+`report.ts` sums a participant's month; `report-screen.tsx` draws it on a card (always light) and shares it as an image, for supervisors and for the participant themselves.

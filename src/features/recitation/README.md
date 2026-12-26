@@ -49,3 +49,7 @@ list closes.
 `downloads.ts` saves a reciter's surahs (ayah files or surah files) under
 `documents/recitations/<id>/`, with a manifest that keeps the reciter so it plays without the
 reciter list. Timings are saved beside them once loaded.
+
+## Talqin (التلقين)
+
+`playFrom({ build })` recites in runs that grow by one ayah (`BuildUp` in `queue.ts`). The pause after a run replays the same recordings muted, so the silence lasts as long as the ayahs and playback stays alive with the phone locked. `talqin-screen.tsx` sets it up and follows it.

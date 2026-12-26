@@ -40,6 +40,8 @@ import { createReadingSession } from '@/features/plans/reading-session';
 import { RecitationBar } from '@/features/recitation/recitation-bar';
 import { stop as stopRecitation, useRecitation } from '@/features/recitation/player';
 import { useListen, useWholeSurahs } from '@/features/recitation/use-listen';
+import { useReadingPlaces } from '../../state/reading-places-provider';
+import { ElsewhereOffer } from './elsewhere-offer';
 import { useCountsAsReading } from '@/features/activity/provider';
 import { t } from '@/i18n';
 
@@ -160,6 +162,9 @@ function RiwayahReaderScreen({ paging }: { paging: ReaderPaging }) {
   const openingHeight = useRef(0);
   const tapStart = useRef<{ x: number; y: number } | null>(null);
   const page = ready ? (session?.content.pages ?? readerPages)?.find((value) => value.number === pageNumber) : undefined;
+  // Where the user is, for their other phones; and a later place reached on one of them.
+  const { elsewhere, settle } = useReadingPlaces(riwayah, page ? position.ayah ?? page.ayahs[0] : undefined);
+  const elsewhereAyah = elsewhere && data && !session ? ayahDestination(data, elsewhere.surah, elsewhere.ayah) : undefined;
   const practiceActive = practice?.pageNumber === pageNumber;
   const practicePlan = useMemo(() => page ? createPagePractice(page,
     mode === 'page' && practiceActive && !session ? getCachedPrintedPage(page)?.regions : undefined) : null, [page, mode, practiceActive, session]);
@@ -507,6 +512,8 @@ function RiwayahReaderScreen({ paging }: { paging: ReaderPaging }) {
       </Animated.View>;
       })}
       </View>
+      {elsewhere && elsewhereAyah && ready && focused && !overlayOpen && !actionsVisible && !practiceActive && !listening && <ElsewhereOffer place={elsewhere} bottom={bottomInset} palette={palette}
+        surahName={content?.data.quran.surahs.find((x) => x.number === elsewhere.surah)?.name ?? ''} onGo={() => { settle(); navigate(elsewhereAyah.pageNumber, elsewhereAyah); }} onDismiss={settle} />}
       {ruleAt && <TajweedRuleDialog ayah={ruleAt.ayah} rule={ruleAt.rule} runs={ruleAt.runs} tapped={ruleAt.tapped} onClose={() => setRuleAt(null)}
         onListen={() => { const { ayah } = ruleAt; setRuleAt(null); setActionsVisible(true); void listen(ayah, { to: ayah, repeat: 1 }); }} />}
       {actionAyah && content && <AyahActionSheet key={ayahKey(actionAyah)} ayah={actionAyah} quran={content.data.quran} palette={palette} onClose={() => setActionAyah(null)} onListen={listenFrom} wholeSurah={wholeSurahs}

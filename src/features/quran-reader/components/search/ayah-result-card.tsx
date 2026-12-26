@@ -8,7 +8,7 @@ import type { ReaderPalette } from '../../theme';
 import { readerShape, withAlpha } from '../../design';
 import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography';
 import { ReaderIcon } from '../ui/reader-chrome';
-import { t } from '@/i18n';
+import { formatList, t } from '@/i18n';
 
 /**
  * The words of `text` (split at its spaces) that a search for `query` found, as runs of plain and
@@ -48,7 +48,7 @@ function foundRuns(text: string, query: string): { text: string; found: boolean 
  * closed by its own ayah mark, the words searched for written in gold (as a manuscript rubricates).
  * A gold ribbon hangs from a kept ayah. Below, keeping it and opening it in the mushaf.
  */
-export const AyahResultCard = memo(function AyahResultCard({ item, palette: p, fontFamily, display = (text) => text, marker, query = '', lines = 4, bookmarked, saved, canSave, onOpen, onSave }: {
+export const AyahResultCard = memo(function AyahResultCard({ item, palette: p, fontFamily, display = (text) => text, marker, query = '', lines = 4, bookmarked, saved, canSave, onOpen, onSave, note = '', groups = [], onNote }: {
   item: QuranSearchResult; palette: ReaderPalette; fontFamily: string; bookmarked: boolean; saved: boolean; canSave: boolean; onOpen: () => void; onSave: () => void;
   /** The text as the font draws it (see `quranScript`); applied word by word. */
   display?: (text: string) => string;
@@ -58,6 +58,8 @@ export const AyahResultCard = memo(function AyahResultCard({ item, palette: p, f
   query?: string;
   /** The most lines of the ayah shown. */
   lines?: number;
+  /** What the user wrote on it, the groups it is in, and the way to change them (on the bookmarks page). */
+  note?: string; groups?: readonly string[]; onNote?: () => void;
 }) {
   const runs = useMemo(() => foundRuns(item.text, query), [item.text, query]);
   const { surahNumber, ayahNumber } = item.reference;
@@ -75,6 +77,14 @@ export const AyahResultCard = memo(function AyahResultCard({ item, palette: p, f
         {!!marker && <QuranText style={{ color: p.ornament }}>{` ${marker}`}</QuranText>}
       </QuranText>
     </Pressable>
+    {onNote && <Pressable accessibilityRole="button" accessibilityLabel={t('notes.edit')} onPress={onNote} style={({ pressed }) => [s.note, { borderColor: p.border, backgroundColor: pressed ? p.accent : 'transparent' }]}>
+      <ReaderIcon name="note" color={p.ornament} size={16} />
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        {!!note && <Text numberOfLines={6} style={{ color: p.foreground, fontSize: 14, lineHeight: 23 }}>{note}</Text>}
+        {groups.length > 0 && <Text style={{ color: p.ornament, fontSize: 12, lineHeight: 19, fontWeight: '600' }}>{formatList(groups)}</Text>}
+        {!note && !groups.length && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{t('notes.title')}</Text>}
+      </View>
+    </Pressable>}
     {bookmarked && <Ribbon palette={p} />}
     <View style={[s.footer, { borderColor: p.border }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={bookmarked ? t('library.result.unsaveLabel', { surah: item.surahName, ayah: ayahNumber }) : t('library.result.saveLabel', { surah: item.surahName, ayah: ayahNumber })} accessibilityState={{ disabled: !canSave, selected: bookmarked }} aria-pressed={bookmarked} disabled={!canSave} onPress={onSave}
@@ -105,6 +115,7 @@ const s = StyleSheet.create({
   body: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 4 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ayah: { fontSize: 23, lineHeight: 46, writingDirection: 'rtl', textAlign: Platform.OS === 'android' ? 'auto' : 'right' },
+  note: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth },
   footer: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth },
   action: { flex: 1, minHeight: 46, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, paddingVertical: 6 },
   ribbon: { position: 'absolute', top: 0, end: 16 },

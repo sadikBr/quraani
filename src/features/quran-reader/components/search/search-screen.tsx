@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
@@ -13,11 +13,14 @@ import { createQuranSearch, normalizeArabicSearch, type QuranSearchResult } from
 import { filterSavedAyahs, savedAyahs, type SavedAyahOrder } from '../../utils/saved-ayahs';
 import { ayahKey } from '../../utils/references';
 import { RIWAYAT } from '../../riwayat';
-import { ReaderIcon } from '../ui/reader-chrome';
+import { IconButton, ReaderIcon } from '../ui/reader-chrome';
 import { LibraryEmpty, LibraryHeader, LibrarySearch, LibraryTabs, libraryStyles as l } from '../ui/library-chrome';
 import { ReaderButton } from '../reading/reader-button';
 import { readerElevation, readerShape, withAlpha } from '../../design';
 import { AyahResultCard } from './ayah-result-card';
+import { Chip } from '@/components/ui';
+import { groupsAt, groupsOf, noteAt, notedAyahs } from '@/features/notes/model';
+import { noteKey, useNotes } from '@/features/notes/provider';
 import { t } from '@/i18n';
 
 // eslint-disable-next-line no-restricted-syntax -- Quran words used as search queries
@@ -40,7 +43,18 @@ export function SearchScreen({ saved = false }: { saved?: boolean }) {
   const [limit, setLimit] = useState(50);
   useEffect(() => { const timer = setTimeout(() => setDebounced(query), 180); return () => clearTimeout(timer); }, [query]);
   const search = useMemo(() => content && !saved ? createQuranSearch(content.data.quran) : null, [content, saved]);
-  const savedItems = useMemo(() => content && saved ? savedAyahs(content.data.quran, bookmarks) : [], [content, saved, bookmarks]);
+  const { notes } = useNotes();
+  const groups = saved ? groupsOf(notes) : [], noted = useMemo(() => saved ? notedAyahs(notes) : [], [saved, notes]);
+  // What the list shows: every mark, the ayahs with a note, or a group's marks.
+  const [filter, setFilter] = useState('all');
+  const shownFilter = filter === 'noted' ? noted.length ? filter : 'all' : groups.some((g) => g.id === filter) ? filter : 'all';
+  const allSaved = useMemo(() => content && saved ? savedAyahs(content.data.quran, bookmarks) : [], [content, saved, bookmarks]);
+  const savedItems = useMemo(() => {
+    if (shownFilter === 'all') return allSaved;
+    // A note needs no mark: noted ayahs are found whether marked or not (the latest last, as marks are kept).
+    if (shownFilter === 'noted') return content ? savedAyahs(content.data.quran, noted.map((key) => `${content.data.quran.id}:${key}`).reverse()) : [];
+    return allSaved.filter((item) => notes.members[noteKey(item.reference)]?.groups.includes(shownFilter));
+  }, [allSaved, shownFilter, noted, notes, content]);
   const bookmarkSet = useMemo(() => new Set(bookmarks), [bookmarks]);
   // Each ayah's own end mark, as the mushaf's font draws it.
   const markerOf = useMemo(() => {
@@ -72,6 +86,13 @@ export function SearchScreen({ saved = false }: { saved?: boolean }) {
   return <SafeAreaView style={[l.root, { backgroundColor: p.background }]}>
     <StatusBar style={dark ? 'light' : 'dark'} />
     <LibraryHeader title={saved ? t('library.bookmarks.title') : t('library.search.title')} subtitle={t('common.riwayahOf', { riwayah: RIWAYAT[preferences.riwayah].label })} icon={saved ? 'bookmark' : 'search'} palette={p} />
+    {saved && (groups.length > 0 || noted.length > 0) && <View style={[l.filters, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={t('notes.filter.label')} style={{ flex: 1 }} contentContainerStyle={{ gap: 8 }}>
+        {[{ id: 'all', name: t('notes.filter.all') }, ...(noted.length ? [{ id: 'noted', name: t('notes.filter.noted') }] : []), ...groups].map((g) =>
+          <Chip key={g.id} label={g.name} selected={shownFilter === g.id} accessibilityRole="radio" palette={p} onPress={() => { setFilter(g.id); list.current?.scrollToOffset({ offset: 0, animated: false }); }} />)}
+      </ScrollView>
+      {groups.length > 0 && <IconButton name="pencil" label={t('notes.groups.manage')} palette={p} onPress={() => router.push('/bookmark-groups')} />}
+    </View>}
     {(!saved || savedItems.length > 0 || !!query) && <View style={l.filters}>
       <LibrarySearch value={query} onChange={changeQuery} label={saved ? t('library.bookmarks.search.label') : t('library.search.label')} placeholder={saved ? t('library.bookmarks.search.placeholder') : t('library.search.placeholder')} palette={p} />
       {saved ? <LibraryTabs options={orders} value={order} onChange={value => { setOrder(value); list.current?.scrollToOffset({ offset: 0, animated: false }); }} label={t('library.bookmarks.order.label')} palette={p} />
@@ -90,7 +111,7 @@ export function SearchScreen({ saved = false }: { saved?: boolean }) {
       ListHeaderComponent={<View>
         {storageError && <Text accessibilityRole="alert" style={{ color: p.destructive, fontSize: 13, marginBottom: 12 }}>{t('library.bookmarks.storageError')}</Text>}
         {content?.stale && <Text style={{ color: p.mutedForeground, fontSize: 12, marginBottom: 10 }}>{t('library.stale')}</Text>}
-        {available && saved && savedItems.length > 0 && !filtering && <View style={s.summary}>
+        {available && saved && shownFilter === 'all' && savedItems.length > 0 && !filtering && <View style={s.summary}>
           <Medallion value={savedItems.length} size={52} palette={p} current />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 19, lineHeight: 32, fontFamily: 'ReaderNaskhBold' }}>{t('library.bookmarks.summary.title')}</Text>
@@ -104,6 +125,7 @@ export function SearchScreen({ saved = false }: { saved?: boolean }) {
       </View>}
       ListEmptyComponent={error && !content || font.error ? <LibraryEmpty title={t('library.loadError')} description={t('common.checkConnection')} icon="book" palette={p}><ReaderButton palette={p} onPress={refresh}>{t('common.retry')}</ReaderButton></LibraryEmpty>
         : !available ? <View style={l.status}><ActivityIndicator accessibilityLabel={t('library.preparing')} color={p.primary} /></View>
+        : shownFilter !== 'all' && !filtering ? <LibraryEmpty title={t('notes.emptyFilter.title')} description={shownFilter === 'noted' ? t('notes.emptyFilter.notedDetail') : t('notes.emptyFilter.groupDetail')} icon={shownFilter === 'noted' ? 'note' : 'layers'} palette={p} />
         : <LibraryEmpty title={saved ? filtering ? t('library.bookmarks.empty.noMatchTitle') : t('library.bookmarks.empty.title') : hasSearch ? t('library.search.empty.noMatchTitle') : t('library.search.empty.title')}
           description={saved ? filtering ? t('library.bookmarks.empty.noMatchDescription') : t('library.bookmarks.empty.description') : hasSearch ? t('library.search.empty.noMatchDescription') : t('library.search.empty.description')}
           icon={saved ? 'bookmark' : 'search'} motif={saved ? 'arches' : 'khatam'} palette={p}>
@@ -118,9 +140,12 @@ export function SearchScreen({ saved = false }: { saved?: boolean }) {
       ListFooterComponent={available && !saved && matches.items.length > 0 && matches.items.length < matches.total ? <View style={s.more}><ReaderButton palette={p} onPress={() => setLimit(value => Math.min(value + 50, matches.total))}>{t('library.search.showMore')}</ReaderButton></View> : null}
       onEndReachedThreshold={0.5} onEndReached={() => { if (!saved && !searching && limit < matches.total) setLimit(value => Math.min(value + 50, matches.total)); }}
       renderItem={({ item }) => <AyahResultCard item={item} palette={p} fontFamily={font.fontFamily} display={font.display} marker={markerOf(item.reference.surahNumber, item.reference.ayahNumber)}
-        query={filtering ? debounced : ''} lines={saved ? 8 : 4} bookmarked={bookmarkSet.has(ayahKey(item.reference))} saved={saved} canSave={ready} onOpen={() => open(item)} onSave={() => save(item)} />} />
+        query={filtering ? debounced : ''} lines={saved ? 8 : 4} bookmarked={bookmarkSet.has(ayahKey(item.reference))} saved={saved && bookmarkSet.has(ayahKey(item.reference))} canSave={ready} note={saved ? noteAt(notes, noteKey(item.reference)) : ''} groups={saved ? groupsAt(notes, noteKey(item.reference)).map((g) => g.name) : none}
+        onNote={saved ? () => router.push({ pathname: '/ayah-note', params: { surah: item.reference.surahNumber, ayah: item.reference.ayahNumber } }) : undefined} onOpen={() => open(item)} onSave={() => save(item)} />} />
   </SafeAreaView>;
 }
+
+const none: string[] = [];
 
 function Gap() { return <View style={{ height: 12 }} />; }
 

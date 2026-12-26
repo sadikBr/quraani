@@ -3,7 +3,7 @@ import { contentStorage } from '@/features/quran-reader/storage/content-storage'
 import { createPersistedStore } from '@/features/quran-reader/state/persisted-store';
 import type { Riwayah } from '@/features/quran-reader/riwayat';
 import { usePlans } from '@/features/plans/provider';
-import { tally, type Grade, type PracticeOptions, type PracticePlace } from './engine';
+import { answersRight, recites, tally, type Grade, type PracticeOptions, type PracticePlace } from './engine';
 import { applyPractice, decodePractice, defaultPracticeState, PRACTICE_KEY, riwayahPractice, type PracticeChange, type PracticePick, type PracticeSettings, type PracticeState } from './progress';
 import { registerDocument } from '@/features/account/registry';
 import { storeDocument } from '@/features/account/sources';
@@ -15,7 +15,7 @@ export interface PracticeSession {
   options: PracticeOptions;
   places: PracticePlace[];
   grades: (Grade | null)[];
-  /** Surah questions: the surah chosen (its number), once answered. */
+  /** Questions answered by choosing: the surah's number, or (similar ayahs) the ayah whose way on was chosen. */
   answers: (number | null)[];
   /** Ayahs in the edition the places were chosen in. */
   total: number;
@@ -47,8 +47,8 @@ interface PracticeContext {
   deletePick: (riwayah: Riwayah, id: string) => void;
   begin: (riwayah: Riwayah, options: PracticeOptions, places: PracticePlace[], total: number, kind?: SessionKind) => void;
   grade: (position: number, grade: Grade) => void;
-  /** A surah question is answered: graded at once, right or wrong. */
-  answer: (position: number, surah: number) => void;
+  /** A question answered by choosing: graded at once, right or wrong. */
+  answer: (position: number, chosen: number) => void;
   /** The exam is finished: its result is saved, once. */
   finishExam: () => void;
 }
@@ -76,22 +76,21 @@ export function PracticeProvider({ children }: PropsWithChildren) {
   const grade = useCallback((position: number, value: Grade) => {
     const place = session?.places[position];
     // A finished exam's grades stand, as its saved result does.
-    if (!session || !place || place.kind === 'surah' || (session.exam && session.recorded)) return;
+    if (!session || !place || !recites(place.kind) || (session.exam && session.recorded)) return;
     const previous = session.grades[position];
     if (previous === value) return;
     if (!session.helper) store.update({ type: 'grade', riwayah: session.riwayah, key: place.key, grade: value, previous, date: today });
     setSession({ ...session, grades: session.grades.map((g, i) => i === position ? value : g) });
   }, [store, today, session]);
-  const answer = useCallback((position: number, surah: number) => {
+  const answer = useCallback((position: number, chosen: number) => {
     const place = session?.places[position];
     // One answer per question: the first choice counts.
-    if (!session || !place || place.kind !== 'surah' || session.answers[position] !== null) return;
-    // The key names the ayah's own surah («2:255»).
-    const value: Grade = surah === Number(place.key.split(':')[0]) ? 'good' : 'wrong';
-    // Knowing an ayah's surah does not clear a recitation missed there: that stays to review.
+    if (!session || !place || recites(place.kind) || session.answers[position] !== null) return;
+    const value: Grade = answersRight(place, chosen) ? 'good' : 'wrong';
+    // Choosing right does not clear a recitation missed there: that stays to review.
     const saved = riwayahPractice(state, session.riwayah).places[place.key];
     if (!session.helper && (value === 'wrong' || !saved || saved.last === 'good')) store.update({ type: 'grade', riwayah: session.riwayah, key: place.key, grade: value, previous: null, date: today });
-    setSession({ ...session, grades: session.grades.map((g, i) => i === position ? value : g), answers: session.answers.map((a, i) => i === position ? surah : a) });
+    setSession({ ...session, grades: session.grades.map((g, i) => i === position ? value : g), answers: session.answers.map((a, i) => i === position ? chosen : a) });
   }, [store, today, session, state]);
   const finishExam = useCallback(() => {
     if (!session?.exam || session.recorded || session.grades.some((g) => g === null)) return;

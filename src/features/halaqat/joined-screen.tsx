@@ -23,7 +23,7 @@ import { DoorPill, HalaqaDoor, RingCount, type Seat } from './ring';
 import { Scoreboard } from './scoreboard';
 import { KhatmaCard } from './khatma-card';
 import { backOrHalaqat, halaqaFacts, LawhBoard, useHalaqaIndex } from './shared';
-import { StudentRecord } from './student-screen';
+import { ReportRow, StudentRecord } from './student-screen';
 
 /**
  * A halaqa as one of its members sees it, from their own phone: its door (its ring with their
@@ -82,6 +82,7 @@ export function JoinedHalaqaScreen({ joined }: { joined: JoinedHalaqa }) {
           {joined.roster.length > 0 && <Section title={t('halaqat.sharing.board')} palette={p}>
             <Scoreboard palette={p} rows={joined.roster.map((r) => ({ key: r.student, name: r.name, photo: photoOf(membership, r.avatar), cacheKey: r.avatar, total: r.total, recent: r.recent, me: r.me }))} />
           </Section>}
+          <ReportRow halaqa={halaqa.id} student={student.id} />
           <StudentRecord halaqa={halaqa} student={student} index={index} shape={shape} self />
         </>}
 

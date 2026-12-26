@@ -26,6 +26,13 @@ export function ModeDiagram({ mode, palette: p, active, width = 104 }: { mode: C
   if (mode === 'complete') lines = [line(y1, 0.02, 0.4, true, 'a'), line(y1, 0.5, 0.98, false, 'b'), line(y2, 0.02, 0.7, false, 'c')];
   else if (mode === 'next') lines = [line(y1, 0.02, 0.98, true, 'a'), line(y2, 0.02, 0.76, false, 'b')];
   else if (mode === 'previous') lines = [line(y1, 0.02, 0.98, false, 'a'), line(y2, 0.02, 0.76, true, 'b')];
+  else if (mode === 'similar') {
+    // One line that parts into two: one shown, the other what it could be taken for.
+    const cx = x(0.52);
+    lines = [line(height / 2, 0.02, 0.44, true, 'a'),
+      <Path key="b" d={`M ${cx} ${height / 2} C ${cx - w * 0.08} ${height / 2} ${cx - w * 0.06} ${y1} ${cx - w * 0.16} ${y1} H ${x(0.98)}`} stroke={hidden} strokeWidth={3} strokeLinecap="round" strokeDasharray="0.5 6" fill="none" />,
+      <Path key="c" d={`M ${cx} ${height / 2} C ${cx - w * 0.08} ${height / 2} ${cx - w * 0.06} ${y2} ${cx - w * 0.16} ${y2} H ${x(0.98)}`} stroke={hidden} strokeWidth={3} strokeLinecap="round" strokeDasharray="0.5 6" fill="none" />];
+  }
   else {
     const fw = w * 0.42, fh = height * 0.34, fx = (w - fw) / 2, fy = height * 0.56;
     lines = [line(height * 0.22, 0.02, 0.98, true, 'a'),

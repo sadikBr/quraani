@@ -1,18 +1,19 @@
 import { ayahWords } from '@/features/quran-reader/utils/page-practice';
 import { formatList, t } from '@/i18n';
-import type { PracticePlace, PracticeSource } from './engine';
+import { recites, type PracticePlace, type PracticeSource } from './engine';
 
 export type PlaceAyah = PracticeSource['ayahs'][number] & { marker?: string };
 
 /**
  * The words recited at a place, in reading order, with the cue's words counted out (`cue`):
  * the cue's ayah and those after it; in «ما قبلها», the ayahs before the cue (the cue is shown
- * whole after them); for the surah question, the ayah alone, all shown.
+ * whole after them); for the surah question, the ayah alone, all shown;
+ * for similar ayahs, the ayah alone, up to where they part.
  */
 export function placeWords(source: PracticeSource, place: PracticePlace) {
   const ayahs: { ayah: PlaceAyah; words: string[]; cue: number }[] = [];
   const first = place.kind === 'previous' ? place.from! : place.ayah;
-  const last = place.kind === 'previous' ? place.ayah : place.kind === 'surah' ? place.ayah + 1 : place.end;
+  const last = place.kind === 'previous' ? place.ayah : !recites(place.kind) ? place.ayah + 1 : place.end;
   for (let i = first; i < last; i++) {
     const words = ayahWords(source.ayahs[i].text);
     ayahs.push({ ayah: source.ayahs[i] as PlaceAyah, words, cue: i === place.ayah ? Math.min(place.shown, words.length) : 0 });

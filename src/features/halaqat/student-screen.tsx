@@ -4,7 +4,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { PageBar, PageTitle, Section, page } from '@/components/craft/page';
+import { PageBar, PageTitle, Row, RowGroup, Section, page } from '@/components/craft/page';
 import { Alert, Button, Empty, Progress } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { IconButton, ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
@@ -68,12 +68,19 @@ function StudentDetail({ halaqa, student }: { halaqa: Halaqa; student: Student }
             { title: t('halaqat.lawh.revision'), portion: assigned.revision, emptyText: t('halaqat.student.noRevision'), onChange: () => setChoosing('revision'), onClear: () => reassign('revision', undefined) },
           ]} />
         </Section>
+        <ReportRow halaqa={halaqa.id} student={student.id} />
         <StudentRecord halaqa={halaqa} student={student} index={index} shape={shape} editable />
       </>}
     </ScrollView>
     {choosing && index && shape && <PortionSheet index={index} shape={shape} value={assigned[choosing]} fallbackSurah={student.direction === 'forward' ? 1 : 114} title={t(choosing === 'new' ? 'halaqat.lawh.new' : 'halaqat.lawh.revision')}
       subtitle={t('halaqat.student.changeCurrent')} onClose={() => setChoosing(null)} onSave={(portion) => { reassign(choosing, portion); setChoosing(null); }} />}
   </SafeAreaView>;
+}
+
+/** The way to the participant's monthly report. */
+export function ReportRow({ halaqa, student }: { halaqa: string; student: string }) {
+  const { palette: p } = useReadingPreferences();
+  return <RowGroup palette={p}><Row icon="report" title={t('halaqat.report.open')} detail={t('halaqat.report.openDetail')} role="link" palette={p} onPress={() => router.push({ pathname: '/halaqat/report', params: { halaqa, student } })} /></RowGroup>;
 }
 
 /** A day's attendance as a bead of a trail: present full, late half, absent empty, excused a small dot. */

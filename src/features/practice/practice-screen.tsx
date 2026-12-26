@@ -26,7 +26,7 @@ import { MAX_PICKS, placesToReview, placeWeight, type ExamResult, type PracticeP
 import { usePractice, useRiwayahPractice } from './provider';
 import { gradeTone, placeLabel, useOpenInMushaf } from './session-screen';
 import { Lawh } from '@/components/craft/lawh';
-import { PageBar, PageTitle, Section } from '@/components/craft/page';
+import { PageBar, PageTitle, Row, RowGroup, Section } from '@/components/craft/page';
 import { ModeDiagram } from './mode-diagram';
 import { ArchTile, artColors, Emblem } from '@/components/craft/art';
 import { presetsFor, type Motif, type Preset } from './presets';
@@ -135,6 +135,13 @@ export function PracticeScreen() {
           </View>
         </Section>
 
+        {!helper && <Section title={t('practice.more')} palette={p}>
+          <RowGroup palette={p}>
+            <Row icon="map" title={t('map.title')} detail={t('map.detail')} role="link" palette={p} onPress={() => router.push('/memorization-map')} />
+            <Row icon="headphones" title={t('talqin.title')} detail={t('talqin.detail')} role="link" palette={p} onPress={() => router.push('/talqin')} />
+          </RowGroup>
+        </Section>}
+
         {!!review.length && <ReviewList index={index} riwayah={riwayah} review={review} palette={p} disabled={!!preparing}
           notice={notice('review')} onStart={() => startReview('review')} />}
       </>}
@@ -199,8 +206,8 @@ function TasmeePart({ settings, helper, palette: p, onChange }: { settings: Prac
           return <Pressable key={mode} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={t(`practice.cue.${mode}`)}
             accessibilityHint={mode === 'surah' ? `${detail(mode)}. ${t('practice.cue.surahScope')}` : detail(mode)} onPress={() => onChange({ cue: mode })}
             style={({ pressed }) => [s.kind, { backgroundColor: on ? withAlpha(p.ornament, 0.12) : pressed ? withAlpha(p.foreground, 0.05) : 'transparent', borderColor: on ? withAlpha(p.ornament, 0.6) : 'transparent' }]}>
-            <ModeDiagram mode={mode} palette={p} active={on} width={54} />
-            <Text numberOfLines={1} style={{ color: on ? p.foreground : p.mutedForeground, fontSize: 12, fontWeight: on ? '600' : '400', textAlign: 'center' }}>{t(`practice.cue.${mode}`)}</Text>
+            <ModeDiagram mode={mode} palette={p} active={on} width={48} />
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: on ? p.foreground : p.mutedForeground, fontSize: 12, fontWeight: on ? '600' : '400', textAlign: 'center' }}>{t(`practice.cue.${mode}`)}</Text>
           </Pressable>;
         })}
       </View>

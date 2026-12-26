@@ -22,6 +22,9 @@ import type { ReaderPalette } from '../../theme';
 import { ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
 import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography';
 import { formatList, t } from '@/i18n';
+import { Button } from '@/components/ui';
+import { groupsAt, noteAt } from '@/features/notes/model';
+import { noteKey, useNotes } from '@/features/notes/provider';
 import { useSurahFollows } from '@/features/recitation/use-listen';
 import { Arcade } from './ayah/arcade';
 import { ScienceView } from './ayah/science-view';
@@ -136,6 +139,8 @@ export function AyahActionSheet({ ayah, quran, palette, onClose, onListen, whole
                   <Text style={[styles.edition, { color: p.mutedForeground, marginTop: 28 }]}>{t('reader.related.sources', { references: formatList(hafsNumbers(ayah).map((hafs) => `${ayah.surahNumber}:${hafs}`)) })}</Text>
                 </View>
                 : <Hub ayah={ayah} quran={quran} surahName={surahName} palette={p} onListen={onListen} wholeSurah={wholeSurah} groups={groups} onOpen={open} long={long} onLong={() => setLong(true)}
+                  onNote={() => { onClose(); router.push({ pathname: '/ayah-note', params: { surah: ayah.surahNumber, ayah: ayah.ayahNumber } }); }}
+                  onTalqin={() => { onClose(); router.push({ pathname: '/talqin', params: { surah: ayah.surahNumber, ayah: ayah.ayahNumber } }); }}
                   onShare={() => { onClose(); router.push({ pathname: '/share-ayah', params: { surah: ayah.surahNumber, ayah: ayah.ayahNumber } }); }} />}
             </InnerBack.Provider>
           </Animated.View>
@@ -156,9 +161,11 @@ function SurahTitle({ surah, name, reference, palette: p }: { surah: number; nam
 }
 
 /** The sheet's first page: the ayah, what is done with it at once, and the arcade of its sciences. */
-function Hub({ ayah, quran, surahName, palette: p, onListen, wholeSurah, groups, onOpen, onShare, long, onLong }: {
+function Hub({ ayah, quran, surahName, palette: p, onListen, wholeSurah, groups, onOpen, onShare, onNote, onTalqin, long, onLong }: {
   ayah: Ayah; quran: Quran; surahName: string; palette: ReaderPalette; onListen?: (ayah: Ayah, single: boolean) => void; wholeSurah: boolean;
   groups: Parameters<typeof Arcade>[0]['groups']; onOpen: (science: Science) => void; onShare: () => void;
+  /** Its note and groups; its talqin (each a page of its own). */
+  onNote: () => void; onTalqin: () => void;
   /** The ayah is cut to its first lines; `onLong` once its whole text is found too tall. */
   long: boolean; onLong: () => void;
 }) {
@@ -170,6 +177,8 @@ function Hub({ ayah, quran, surahName, palette: p, onListen, wholeSurah, groups,
   const { bookmarks, toggle, ready, error: bookmarkError } = useBookmarks();
   const [message, setMessage] = useState('');
   const bookmarked = bookmarks.includes(ayahKey(ayah));
+  const { notes } = useNotes();
+  const note = noteAt(notes, noteKey(ayah)), inGroups = groupsAt(notes, noteKey(ayah));
   const copy = async () => {
     try {
       const ok = await Clipboard.setStringAsync(ayahShareText(ayah, surahName)); setMessage(ok ? t('reader.actions.copied') : t('reader.actions.copyFailed'));
@@ -209,6 +218,13 @@ function Hub({ ayah, quran, surahName, palette: p, onListen, wholeSurah, groups,
       <QuickAction palette={p} icon="copy" label={t('reader.actions.copy')} onPress={() => void copy()} />
       {separator}
       <QuickAction palette={p} icon="share" label={t('reader.actions.share')} onPress={onShare} />
+    </View>
+    {!!note && <Pressable accessibilityRole="button" accessibilityLabel={t('notes.edit')} onPress={onNote} style={({ pressed }) => [styles.note, { borderColor: withAlpha(p.ornament, 0.6), backgroundColor: pressed ? p.accent : 'transparent' }]}>
+      <Text numberOfLines={4} style={{ color: p.foreground, fontSize: 14, lineHeight: 23 }}>{note}</Text>
+    </Pressable>}
+    <View style={styles.more}>
+      <View style={{ flex: 1 }}><Button variant="outline" icon="note" label={t('notes.openLabel')} palette={p} block onPress={onNote}>{inGroups.length ? formatList(inGroups.slice(0, 2).map((g) => g.name)) : t('notes.open')}</Button></View>
+      {onListen && <View style={{ flex: 1 }}><Button variant="outline" icon="headphones" label={formatList([t('talqin.title'), t('talqin.detail')])} palette={p} block onPress={onTalqin}>{t('talqin.title')}</Button></View>}
     </View>
     {!!message && <Text accessibilityLiveRegion="polite" style={[styles.feedback, { color: p.primary }]}>{message}</Text>}
     {bookmarkError && <Text accessibilityRole="alert" style={[styles.feedback, { color: p.destructive }]}>{t('reader.actions.bookmarkStorageError')}</Text>}
@@ -283,6 +299,8 @@ const styles = StyleSheet.create({
   rule: { marginVertical: 14, marginHorizontal: 24 },
   quickActions: { flexDirection: 'row', alignItems: 'center', borderRadius: readerShape.card, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   quickAction: { flex: 1, minHeight: 84, paddingHorizontal: 2, paddingVertical: 12, gap: 8, alignItems: 'center', justifyContent: 'center' },
+  more: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  note: { marginTop: 12, borderStartWidth: 2, paddingStart: 10, paddingVertical: 4 },
   quickIcon: { width: 40, height: 40, borderRadius: readerShape.lg, alignItems: 'center', justifyContent: 'center' },
   actionLabel: { fontSize: 12, textAlign: 'center' },
   separator: { width: StyleSheet.hairlineWidth, height: 40 },

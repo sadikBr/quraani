@@ -7,7 +7,7 @@ import { readerShape } from '@/features/quran-reader/design';
 import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-chrome';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { REPEAT_CHOICES } from '@/features/quran-reader/state/reading-preferences';
-import { t } from '@/i18n';
+import { formatList, t } from '@/i18n';
 import { dismissError, setRepeat, setSleep, SLEEP_MINUTES, step, toggle, useRecitation, type SleepTimer } from './player';
 import { SeekBar } from './seek-bar';
 
@@ -34,7 +34,7 @@ function nextSleep(sleep: SleepTimer | null, now: number): number | 'surah' | nu
 export function RecitationBar({ palette, quran }: { palette: ReaderPalette; quran: Quran }) {
   const recitation = useRecitation();
   const { update } = useReadingPreferences();
-  const { status, kind, current, basmala, repeat, heard, reciter, error, sleep } = recitation;
+  const { status, kind, current, basmala, repeat, heard, reciter, error, sleep, build } = recitation;
   // The minutes left are counted again as they pass.
   const [now, setNow] = useState(Date.now);
   const timed = !!sleep && 'at' in sleep;
@@ -49,6 +49,7 @@ export function RecitationBar({ palette, quran }: { palette: ReaderPalette; qura
   const surah = surahNumber ? quran.surahs.find((s) => s.number === surahNumber)?.name ?? '' : '';
   const title = !current ? surah : basmala ? t('recitation.bar.basmala', { surah }) : t('recitation.bar.ayah', { surah, ayah: current.ayahNumber });
   const detail = status === 'loading' ? t('recitation.bar.loading')
+    : build ? formatList([build.silent ? t('talqin.yourTurn') : t('talqin.title'), t('talqin.step', { step: build.step, steps: build.steps })])
     // An ayah's repetitions start after its surah's basmala; a whole surah's include it.
     : [sleep ? t('recitation.sleep.pauses', { when: sleepText(sleep, now) }) : reciter?.name, (basmala && !whole) || repeat === 1 ? '' : repeat === 0 ? t('recitation.bar.repeatProgressEndless', { heard: heard + 1 })
       : t('recitation.bar.repeatProgress', { heard: Math.min(heard + 1, repeat), repeat })].filter(Boolean).join(' · ');
@@ -83,13 +84,13 @@ export function RecitationBar({ palette, quran }: { palette: ReaderPalette; qura
           : <ReaderIcon name={playing ? 'pause' : 'play'} color={palette.primaryForeground} size={20} />}
       </Pressable>
       {control('skip-back', whole ? t('recitation.nextSurah') : t('recitation.next'), () => step(1), status === 'loading')}
-      <Pressable accessibilityRole="button" accessibilityLabel={t(whole ? 'recitation.repeat.surahSpoken' : 'recitation.repeat.spoken', { times: repeatTimes(repeat) })} onPress={cycleRepeat} hitSlop={4}
+      {!build && <Pressable accessibilityRole="button" accessibilityLabel={t(whole ? 'recitation.repeat.surahSpoken' : 'recitation.repeat.spoken', { times: repeatTimes(repeat) })} onPress={cycleRepeat} hitSlop={4}
         style={({ pressed }) => [styles.repeat, { borderColor: repeat === 1 ? palette.input : palette.primary, backgroundColor: pressed ? palette.accent : repeat === 1 ? 'transparent' : palette.secondary }]}>
         <ReaderIcon name="loop" color={repeat === 1 ? palette.mutedForeground : palette.foreground} size={14} />
         <Text style={{ color: repeat === 1 ? palette.mutedForeground : palette.foreground, fontSize: 13, fontWeight: '600', lineHeight: 18 }}>
           {repeat === 0 ? t('recitation.repeat.chipEndless') : t('recitation.repeat.chip', { count: repeat })}
         </Text>
-      </Pressable>
+      </Pressable>}
       <Pressable accessibilityRole="button" accessibilityLabel={t('recitation.sleep.spoken', { when: sleep ? sleepText(sleep, now) : t('recitation.sleep.off') })}
         accessibilityHint={t('recitation.sleep.hint')} onPress={() => { const at = Date.now(); setNow(at); setSleep(nextSleep(sleep, at)); }} hitSlop={4}
         style={({ pressed }) => [styles.sleep, { borderColor: sleep ? palette.primary : palette.input, backgroundColor: pressed ? palette.accent : sleep ? palette.secondary : 'transparent' }]}>

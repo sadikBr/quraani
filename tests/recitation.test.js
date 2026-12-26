@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test';
 import { strToU8, zipSync } from 'fflate';
 import { decodeReciters, playsSingleAyahs, reciterNameParts } from '../src/lib/quranpedia/reciters';
 import { ayahAtTime, ayahFileName, needsBasmala, parseTimings, segmentFor, surahFileName, surahStartFor, timingsFromZip } from '../src/features/recitation/sources';
-import { afterFinished, skipTo, startAt } from '../src/features/recitation/queue';
+import { afterFinished, skipRun, skipTo, startAt } from '../src/features/recitation/queue';
 import { reactNative } from './helpers/react-native';
 
 // The player and catalog reach native modules and the network; replace them before loading.
@@ -234,6 +234,22 @@ describe('player', () => {
   const calls = () => player.calls.filter((call) => call !== 'pause');
   beforeEach(() => { recitation.stop(); player.calls = []; missing.clear(); });
 
+  test('talqin: the run just heard goes by muted, then the next is heard; stopping gives the voice back', async () => {
+    await recitation.playFrom({ quran, reciter: reciter(), from: { surahNumber: 2, ayahNumber: 2 }, to: { surahNumber: 2, ayahNumber: 3 }, repeat: 1, build: { window: 0, pause: true } });
+    const told = [];
+    const note = () => { const { build, current } = recitation.recitationState(); told.push(`${build.step}/${build.steps} ${current.ayahNumber}${build.silent ? ' muted' : ''}`); expect(player.muted).toBe(build.silent); };
+    const end = () => { status({ isLoaded: false }); status({ currentTime: 0 }); status({ currentTime: 0.1 }); status({ didJustFinish: true, playing: false, currentTime: 3 }); };
+    note();
+    for (let i = 0; i < 5; i++) { end(); note(); }
+    expect(told).toEqual(['1/2 2', '1/2 2 muted', '2/2 2', '2/2 3', '2/2 2 muted', '2/2 3 muted']);
+    // The reader's repetition does not apply here.
+    recitation.setRepeat(0);
+    expect(recitation.recitationState().repeat).toBe(1);
+    end();
+    expect(recitation.recitationState()).toMatchObject({ status: 'idle', build: null });
+    expect(player.muted).toBe(false);
+  });
+
   test('ayah files: basmala, repetitions, next ayah; stale statuses after a new file are ignored', async () => {
     await recitation.playFrom({ quran, reciter: async () => reciter({ id: 261 }), from: { surahNumber: 1, ayahNumber: 1 }, repeat: 2 });
     expect(calls()).toEqual(['replace 001000.mp3', 'play']);
@@ -415,5 +431,28 @@ describe('reciter samples', () => {
     sample.stopSample();
     await sample.playSample(voice, []);
     expect(own.calls.at(-1)).toBe('pause');
+  });
+});
+
+describe('building up (التلقين)', () => {
+  const ayahs = Array.from({ length: 6 }, (_, i) => ({ surahNumber: 1, ayahNumber: i + 1, pageNumber: 1 }));
+  const plan = (build, extra = {}) => ({ end: 2, repeat: 1, basmalaBefore: () => false, build: { start: 0, window: 0, pause: false, ...build }, ...extra });
+  /** What is heard, in order: «1», «(1)» when it goes by in silence. */
+  const heard = (p) => {
+    const list = [];
+    for (let at = startAt(ayahs, p.build.start, p); at && list.length < 99; at = afterFinished(ayahs, at, p)) list.push(at.basmala ? 'b' : at.silent ? `(${at.index + 1})` : `${at.index + 1}`);
+    return list.join(' ');
+  };
+  test('the runs grow by one ayah', () => { expect(heard(plan({}))).toBe('1 1 2 1 2 3'); });
+  test('each run is followed by its own silence', () => { expect(heard(plan({ pause: true }))).toBe('1 (1) 1 2 (1) (2) 1 2 3 (1) (2) (3)'); });
+  test('each run can be recited more than once', () => { expect(heard(plan({ pause: true }, { end: 1, repeat: 2 }))).toBe('1 (1) 1 (1) 1 2 (1) (2) 1 2 (1) (2)'); });
+  test('a run can hold the last few ayahs only', () => { expect(heard(plan({ window: 2 }, { end: 3 }))).toBe('1 1 2 2 3 3 4'); });
+  test('the basmala opens it once', () => { expect(heard(plan({ pause: true }, { end: 1, basmalaBefore: () => true }))).toBe('b 1 (1) 1 2 (1) (2)'); });
+  test('from the middle of a surah, to the last ayah there is', () => { expect(heard(plan({ start: 4 }, { end: 9 }))).toBe('5 5 6'); });
+  test('skipping goes a run on or back', () => {
+    const p = plan({ pause: true }), at = { index: 1, basmala: false, heard: 0, step: 1, silent: true };
+    expect(skipRun(ayahs, at, 1, p)).toEqual({ index: 0, basmala: false, heard: 0, step: 2, silent: false });
+    expect(skipRun(ayahs, at, -1, p)).toMatchObject({ index: 0, step: 0 });
+    expect(skipRun(ayahs, { ...at, step: 2 }, 1, p)).toBeNull();
   });
 });

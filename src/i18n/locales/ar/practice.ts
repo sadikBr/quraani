@@ -42,6 +42,8 @@ export default {
     previousDetail: 'تظهر آية لتقرأ ما قبلها',
     surah: 'في أي سورة؟',
     surahDetail: 'تظهر آية لتحدّد سورتها',
+    similar: 'المتشابهات',
+    similarDetail: 'تظهر بداية آية لها ما يشبهها لتختار تتمّتها',
     /** After the detail of «في أي سورة؟». */
     surahScope: 'اختر ثلاث سور على الأقل',
     /** A portion of fewer than three surahs started with «في أي سورة؟». */
@@ -180,6 +182,7 @@ export default {
       nextDetail: 'آية كاملة، ثم قراءة ما بعدها',
       previousDetail: 'آية كاملة، ثم قراءة ما قبلها',
       surahDetail: 'آية كاملة، ثم اختيار سورتها',
+      similarDetail: 'بداية آية لها ما يشبهها، ثم اختيار تتمّتها',
     },
     reach: 'مقدار التلاوة',
     examDescription: 'اطرح أسئلة متنوعة وقيّم الإجابات لتظهر النتيجة في النهاية.',
@@ -276,6 +279,8 @@ export default {
     reviewNote: 'ستظهر لك هذه المواضع في التسميع أكثر من غيرها لتتمكّن من إتقانها.',
   },
   noPlaces: 'تعذّر إعداد أسئلة من المقاطع المحددة. اختر سورًا أو مقاطع أطول.',
+  /** Beside the tasmee': other ways to work on what is memorized. */
+  more: 'أدوات الحفظ',
   review: {
     title: 'مواضع تحتاج إلى مراجعة',
     description: 'هذه المواضع التي أخطأت فيها أو تردّدت عند آخر تسميع. ستظهر لك أكثر من غيرها لتراجعها.',
@@ -325,6 +330,11 @@ export default {
     before_other: 'اقرأ {{count, number}} آية قبلها',
     beforePage: 'اقرأ ما قبلها من أول الصفحة',
     surahQuestion: 'في أي سورة هذه الآية؟',
+    similarQuestion: 'كيف تكتمل هذه الآية؟',
+    /** A way on, spoken. */
+    endingLabel: '{{text}}، الخيار {{position, number}} من {{total, number}}',
+    /** After a wrong choice: where the words chosen are from. {{place}} is «سورة البقرة · الآية ٢٥٥». */
+    similarWrong: 'ما اخترته في {{place}}',
     /** After a surah is chosen. */
     right: 'أصبت',
     /** {{surah}} includes the word سورة: «بل هي في سورة البقرة». */

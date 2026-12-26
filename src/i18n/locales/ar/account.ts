@@ -15,7 +15,7 @@ export default {
       halaqat: 'حلقاتك والمشاركون فيها',
       adhkar: 'الأذكار والمسبحة',
       practice: 'التسميع',
-      bookmarks: 'الآيات المعلَّمة',
+      bookmarks: 'العلامات والملاحظات وموضع القراءة',
       preferences: 'إعدادات القراءة',
     },
     prayers: 'تبقى إعدادات الصلاة على هذا الهاتف فقط لأنها تتضمن موقعك.',
@@ -125,6 +125,9 @@ export default {
     practice: 'التسميع',
     bookmarksWarsh: 'الآيات المعلَّمة في رواية ورش',
     bookmarksHafs: 'الآيات المعلَّمة في رواية حفص',
+    notes: 'الملاحظات والمجموعات',
+    places: 'موضع القراءة',
+    ramadan: 'سجلّ رمضان',
     preferences: 'إعدادات القراءة',
   },
   profile: {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useKeepAwakeWhileShown } from '@/hooks/use-keep-awake-while-shown';
@@ -20,8 +20,9 @@ import { formatList, formatNumber, t } from '@/i18n';
 import type { AyahReference, Quran } from '@/lib/quranpedia/types';
 import { calligraphyStyle, readerTextLineHeight, surahNameGlyph } from '@/features/quran-reader/utils/reader-typography';
 import Svg, { Path } from 'react-native-svg';
-import { examScore, GRADES, reshuffled, tally, wordCount, type Grade, type PracticePlace, type Reach } from './engine';
+import { answersRight, examScore, recites, GRADES, reshuffled, tally, wordCount, type Grade, type PracticePlace, type Reach } from './engine';
 import { usePracticeContent } from './content';
+import { endingText } from './similar';
 import { PlaceText, type PlaceFont } from './place-text';
 import { placeWords } from './place-view';
 import { usePractice, type PracticeSession } from './provider';
@@ -54,6 +55,7 @@ function NoSession() {
  */
 function taskLabel(index: PlanIndex, place: PracticePlace, reach: Reach, helper = false) {
   if (place.kind === 'surah') return t('practice.session.surahQuestion');
+  if (place.kind === 'similar') return t('practice.session.similarQuestion');
   // Listening to someone else: the task itself, not an order to the reciter.
   const k = helper ? 'practice.helper' : 'practice.session';
   if (place.kind === 'previous') {
@@ -137,7 +139,7 @@ function SessionPages({ session }: { session: PracticeSession }) {
   const place = places[position];
   const total = words[position]?.total ?? 0;
   // Listening to someone else, the whole place is shown at once, to follow the recitation.
-  const seen = (i: number) => helper ? words[i]?.total ?? 0 : revealed[i] ?? 0;
+  const seen = (i: number) => places[i]?.kind === 'similar' ? answers[i] === null ? 0 : words[i]?.total ?? 0 : helper ? words[i]?.total ?? 0 : revealed[i] ?? 0;
   const shown = seen(position);
   const update = <T,>(list: T[], value: T) => list.map((x, i) => i === position ? value : x);
   const reveal = (unit: 'word' | 'ayah' | 'all') => {
@@ -168,10 +170,12 @@ function SessionPages({ session }: { session: PracticeSession }) {
     if (first) { const next = following(); advance.current = setTimeout(() => pager.go(next), 450); }
   };
   // A surah question: the choice is shown right or wrong a moment before moving on.
-  const pick = (surah: number) => {
+  const pick = (chosen: number) => {
     if (answers[position] !== null) return;
-    answer(position, surah);
+    answer(position, chosen);
     clearTimeout(advance.current);
+    // A similar ayah mistaken for another: where the other is stays to be read.
+    if (place?.kind === 'similar' && !answersRight(place, chosen)) return;
     const next = following();
     advance.current = setTimeout(() => pager.go(next), 1400);
   };
@@ -179,7 +183,7 @@ function SessionPages({ session }: { session: PracticeSession }) {
     if (!index || !quran || !place) return;
     if (owns && listening!.position === position && recitation.status !== 'paused') { stop(); setListening(null); return; }
     // What was recited: the rest of the cue's ayah and on; in «ما قبلها», up to and through the cue; the ayah asked about.
-    const [from, to] = place.kind === 'previous' ? [place.from!, place.ayah] : place.kind === 'surah' ? [place.ayah, place.ayah]
+    const [from, to] = place.kind === 'previous' ? [place.from!, place.ayah] : !recites(place.kind) ? [place.ayah, place.ayah]
       : [place.shown >= words[position].ayahs[0].words.length ? place.ayah + 1 : place.ayah, place.end - 1];
     setListening({ position, to: index.ayahs[to] });
     void playFrom({ quran, reciter: () => resolveReciter(quran.riwayah.id, preferences.reciters[session.riwayah]), from: index.ayahs[from], to: index.ayahs[to], repeat: 1 });
@@ -230,7 +234,9 @@ function SessionPages({ session }: { session: PracticeSession }) {
         })}
       </View>
     </GestureDetector>}
-    {index && place ? place.kind === 'surah'
+    {index && place ? place.kind === 'similar'
+      ? <EndingChoices index={index} place={place} chosen={answers[position]} font={font} helper={helper} palette={p} onChoose={pick} />
+      : place.kind === 'surah'
       ? <SurahChoices index={index} place={place} chosen={answers[position]} calligraphy={fontsLoaded} helper={helper} palette={p} onChoose={pick} />
       : <Controls revealed={shown} total={total} grade={grades[position]} helped={helped[position]} exam={exam} helper={helper} locked={exam && session.recorded} palette={p} onReveal={reveal} onGrade={choose} position={position} />
       : <View style={s.controlsSpacer} />}
@@ -271,12 +277,12 @@ function PlacePage({ index, place, position, total, revealed, complete, helped, 
 }) {
   const scroll = useRef<ScrollView>(null);
   const viewHeight = useRef(0);
-  const asked = place.kind === 'surah';
+  const asked = !recites(place.kind);
   const previous = place.kind === 'previous';
   // The answer is checked: everything revealed, or the surah chosen.
   const checked = asked ? answered : complete;
   // The reference gives the surah away, and an exam gives no hints: it shows once checked (or when the cue needs it).
-  const showHint = checked || (!asked && (place.surah || (!exam && hinted)));
+  const showHint = checked || place.kind === 'similar' || (!asked && (place.surah || (!exam && hinted)));
   const label = placeLabel(index, place.ayah);
   const open = useOpenInMushaf(riwayah);
   const head = <View style={s.cardHead}>
@@ -307,7 +313,7 @@ function PlacePage({ index, place, position, total, revealed, complete, helped, 
     <View style={s.cardFoot}>
       {showHint ? <View style={{ alignItems: 'center', gap: 2 }}>
         <View style={[s.reference, { backgroundColor: p.muted }]}><ReaderIcon name="book" color={p.mutedForeground} size={14} /><Text style={{ color: p.foreground, fontSize: 13, fontWeight: '500' }}>{label}</Text></View>
-        {place.surah && !checked && <Text style={{ color: p.mutedForeground, fontSize: 12, textAlign: 'center' }}>{t('practice.session.named')}</Text>}
+        {place.surah && !checked && !asked && <Text style={{ color: p.mutedForeground, fontSize: 12, textAlign: 'center' }}>{t('practice.session.named')}</Text>}
       </View> : !exam && !asked ? <Button variant="ghost" size="sm" palette={p} icon="hint" label={t('practice.session.hintLabel')} onPress={onHint}>{t('practice.session.hint')}</Button> : null}
       {checked && <View style={s.footActions}>
         <Button variant="ghost" size="sm" palette={p} icon={playing ? 'pause' : 'headphones'} disabled={!canListen} label={playing ? t('practice.session.stopListening') : t('practice.session.listenLabel')} onPress={onListen}>{t('practice.session.listen')}</Button>
@@ -348,6 +354,35 @@ function SurahChoices({ index, place, chosen, calligraphy, helper, palette: p, o
     </View>
     <Text accessibilityLiveRegion="polite" style={{ color: answered ? (chosen === own ? p.success : p.destructive) : p.mutedForeground, fontSize: 14, fontWeight: '600', textAlign: 'center', minHeight: 22 }}>
       {answered ? chosen === own ? helper ? t('practice.helper.right') : t('practice.session.right') : t('practice.session.wrongAnswer', { surah: index.surahNames[own] }) : ''}
+    </Text>
+  </View>;
+}
+
+/**
+ * Similar ayahs: the ways on, each on its own line in the Quran's letters. Once one is chosen the
+ * right one is marked, and under a wrong one, the place its words belong to.
+ */
+function EndingChoices({ index, place, chosen, font, helper, palette: p, onChoose }: {
+  index: PlanIndex; place: PracticePlace; chosen: number | null; font: PlaceFont; helper: boolean; palette: ReaderPalette; onChoose: (ayah: number) => void;
+}) {
+  const endings = place.endings ?? [];
+  const answered = chosen !== null, right = chosen === place.ayah;
+  return <View style={s.controls}>
+    <View style={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={t('practice.session.similarQuestion')}>
+      {endings.map((ending, i) => {
+        const own = ending.ayah === place.ayah, picked = ending.ayah === chosen;
+        const tone = answered && own ? p.success : picked ? p.destructive : null;
+        const text = endingText(index, ending);
+        return <Pressable key={ending.ayah} accessibilityRole="radio" accessibilityState={{ checked: picked, disabled: answered }} aria-checked={picked} disabled={answered}
+          accessibilityLabel={t('practice.session.endingLabel', { text, position: i + 1, total: endings.length })} onPress={() => onChoose(ending.ayah)}
+          style={({ pressed }) => [s.ending, { borderColor: tone ?? withAlpha(p.ornament, 0.5), backgroundColor: tone ? withAlpha(tone, 0.12) : pressed ? p.accent : p.card, opacity: answered && !tone ? 0.5 : 1 }]}>
+          <NativeText numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, fontFamily: font.fontFamily, fontSize: 22, lineHeight: 42, color: tone ?? p.foreground, textAlign: 'center', writingDirection: 'rtl' }}>{font.display(text)}</NativeText>
+          {tone && <ReaderIcon name={own ? 'done' : 'wrong'} color={tone} size={18} />}
+        </Pressable>;
+      })}
+    </View>
+    <Text accessibilityLiveRegion="polite" style={{ color: right ? p.success : p.destructive, fontSize: 14, fontWeight: '600', textAlign: 'center', minHeight: 22 }}>
+      {!answered ? '' : right ? helper ? t('practice.helper.right') : t('practice.session.right') : t('practice.session.similarWrong', { place: placeLabel(index, chosen) })}
     </Text>
   </View>;
 }
@@ -435,7 +470,7 @@ function Summary({ index, session, palette: p, onPrevious, onRetry, onClose }: {
         {counts.good === total ? helper ? t('practice.helper.perfect') : t('practice.summary.perfect') : helper ? t('practice.helper.done') : t('practice.summary.done')}
       </Text>
       <Text style={{ color: p.mutedForeground, fontSize: 15, textAlign: 'center' }}>
-        {t(session.places.every((place) => place.kind === 'surah') ? helper ? 'practice.helper.rightScore' : 'practice.summary.rightScore'
+        {t(session.places.every((place) => !recites(place.kind)) ? helper ? 'practice.helper.rightScore' : 'practice.summary.rightScore'
           : helper ? 'practice.helper.score' : 'practice.summary.score', { good: counts.good, total })}
       </Text>
       <View style={s.stats}>
@@ -563,6 +598,7 @@ const s = StyleSheet.create({
   helperBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: readerShape.pill },
   marks: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', minHeight: 16 },
   markHit: { width: 18, height: 16, alignItems: 'center', justifyContent: 'center' },
+  ending: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, borderWidth: 1, borderRadius: readerShape.lg },
   choices: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
   cartouche: { width: '47%', minHeight: 60, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 8 },
   verdict: { position: 'absolute', top: -6, left: 10, width: 20, height: 20, borderRadius: readerShape.pill, alignItems: 'center', justifyContent: 'center' },

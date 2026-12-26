@@ -1,5 +1,13 @@
 /** The mushaf reader: pages, toolbars, quick jump, ayah actions and tajweed. */
 export default {
+  /** Another phone of the user's read further, later. */
+  elsewhere: {
+    title: 'وصلت على جهازك الآخر إلى',
+    /** {{surah}} already includes the word سورة. */
+    place: '{{surah}} · الآية {{ayah, number}}',
+    go: 'تابع من هناك',
+    dismiss: 'البقاء في هذا الموضع',
+  },
   /** A surah referred to by its number, e.g. "السورة 2". */
   surahNumber: 'السورة {{surah}}',
   ayah: {

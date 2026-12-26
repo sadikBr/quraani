@@ -1,0 +1,38 @@
+/** «خريطة المحفوظ»: every page of the mushaf, by how well it is known. */
+export default {
+  title: 'خريطة المحفوظ',
+  subtitle: 'كل مربع صفحة من المصحف، ولونه بحسب آخر تسميع لك في التطبيق أو في الحلقة.',
+  detail: 'صفحات المصحف كلها بحسب إتقانك لها',
+  strength: {
+    none: 'خارج محفوظك',
+    strong: 'متقنة',
+    due: 'لم تُسمَّع منذ شهر',
+    shaky: 'فيها تردّد',
+    weak: 'فيها خطأ',
+  },
+  /** The legend's counts: «متقنة: ١٢ صفحة». */
+  pages_zero: 'لا صفحات',
+  pages_one: 'صفحة واحدة',
+  pages_two: 'صفحتان',
+  pages_few: '{{count, number}} صفحات',
+  pages_many: '{{count, number}} صفحة',
+  pages_other: '{{count, number}} صفحة',
+  juz: 'الجزء {{juz, number}}',
+  /** Spoken for a juz' row. */
+  juzLabel: '{{juz}}، {{detail}}',
+  juzHint: 'فتح صفحات الجزء',
+  page: 'الصفحة {{page, number}}',
+  pageLabel: '{{page}}، {{state}}',
+  partly: 'تحفظ {{known, number}} من {{total, number}} من آياتها',
+  whole: 'تحفظها كاملة',
+  last: 'آخر تسميع: {{date}}',
+  never: 'لم تُسمَّع في التطبيق بعد',
+  mistakes: 'مواضع المراجعة: {{places}}',
+  open: 'فتح في المصحف',
+  recite: 'تسميع الصفحة',
+  noPlaces: 'لا تكفي آيات هذه الصفحة لتسميعها وحدها.',
+  close: 'إغلاق',
+  empty: 'لم تُسجّل محفوظك بعد',
+  emptyDetail: 'سجّل ما تحفظه عند إنشاء هدف حفظ أو مراجعة، أو سمّع ما تحفظ، لتظهر صفحاته هنا.',
+  emptyAction: 'إنشاء هدف',
+} as const;

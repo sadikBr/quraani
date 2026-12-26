@@ -57,3 +57,7 @@ the account), `/account/profile` (the name and photo, changed together with «ت
 `/account/sign-in` (sign in, or a new account), `/account/callback` (where email links open the
 app) and `/account/password`. The home
 screen's top bar opens the account, with a gold dot when a choice waits.
+
+## Datasets made into one
+
+`ayah-notes:v1` (notes and groups of marks), `reader:places:v1` (the last ayah read on each phone) and `ramadan:v1` stamp each record with when it changed, and merge by keeping the latest of each; deletions are kept as empty records. They never ask the user to choose. Another phone's later place is offered in the reader, not jumped to (`state/reading-places.ts`).

@@ -1,4 +1,5 @@
 import khatma from './halaqat-khatma';
+import report from './halaqat-report';
 
 /**
  * Halaqat: study circles, a mosque's or a family's, for children or grown-ups, kept in the
@@ -10,6 +11,7 @@ import khatma from './halaqat-khatma';
  */
 export default {
   khatma,
+  report,
   storage: {
     unsupportedVersion: 'صيغة بيانات الحلقات غير مدعومة في هذا الإصدار من التطبيق.',
     invalid: 'بيانات الحلقات المسجّلة غير صالحة.',

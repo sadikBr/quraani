@@ -9,6 +9,8 @@ import { withAlpha } from '../quran-reader/design';
 import { Medallion } from '@/components/craft/marks';
 import { PageTitle, Row, RowGroup, Section } from '@/components/craft/page';
 import { ReaderButton } from '../quran-reader/components/reading/reader-button';
+import { PREPARE_DAYS, ramadanMonth } from '@/features/ramadan/log';
+import { usePrayers } from '@/features/prayers/provider';
 import { RIWAYAT, readingPositionKey, type Riwayah } from '../quran-reader/riwayat';
 import { contentStorage } from '../quran-reader/storage/content-storage';
 import { usePlans } from './provider';
@@ -48,6 +50,7 @@ export function NewPlanScreen() {
 function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: SequentialGoal['type']; ramadan?: boolean }) {
   const { palette: p, preferences } = useReadingPreferences();
   const { commit, plans, today } = usePlans();
+  const { state: prayers } = usePrayers();
   const [id] = useState(() => `plan-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
   const [kind, setKind] = useState<SequentialGoal['type']>(initialKind);
   const [step, setStep] = useState<0 | 1>(0);
@@ -57,7 +60,8 @@ function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: Seque
   const [weeks, setWeeks] = useState('4');
   const [amount, setAmount] = useState(ramadan ? '1' : '5');
   const [start, setStart] = useState<PlanStart>({ kind: 'page', number: 1 });
-  const [startDate, setStartDate] = useState(localDate);
+  // «ختمة رمضان» made ahead begins with the month.
+  const [startDate, setStartDate] = useState(() => { const month = ramadan ? ramadanMonth(localDate(), prayers.hijriOffset) : null; return month?.phase === 'before' && month.until <= PREPARE_DAYS ? month.days[0] : localDate(); });
   const [repeat, setRepeat] = useState(false);
   const [reminder, setReminder] = useState(false);
   const [time, setTime] = useState('20:00');
