@@ -1,0 +1,38 @@
+# The recitation model (modules/hearing): run over Warsh reciters it was not trained on, to see how it
+# hears them (artifact `heard`); and, asked for (`mirror`), copied to a GitHub release the app
+# downloads it from, so that it stays the same file. The app's own releases stay the latest.
+name: Voice check
+on:
+  push:
+    branches: [voice-recitation]
+    paths: ['tools/voice-check/**', '.github/workflows/voice-check.yml']
+  workflow_dispatch:
+jobs:
+  hear:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write # for the model's release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The model
+        run: |
+          base=https://huggingface.co/Abdou/quran-asr-small/resolve/main
+          for f in model.int8.onnx tokens.txt LICENSE README.md; do curl -sfL "$base/$f" -o "$f"; done
+          curl -sf https://huggingface.co/api/models/Abdou/quran-asr-small | jq -r .sha > revision
+          cat revision LICENSE; ls -l; md5sum model.int8.onnx tokens.txt; sha256sum model.int8.onnx
+      - run: pip install -q sherpa-onnx numpy && sudo apt-get install -yq ffmpeg > /dev/null
+      - run: python3 tools/voice-check/hear.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: heard
+          path: heard.json
+      - name: Keep the model beside the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=hearing-model-1
+          if gh release view "$tag" > /dev/null 2>&1; then exit 0; fi
+          printf 'النموذج الصوتي الذي يستمع به «قرآني» إلى التلاوة: Abdou/quran-asr-small (%s)، برخصة MIT. يُنزّله التطبيق عند تفعيل التسميع بالصوت.\n' "$(cat revision)" > notes.md
+          cp LICENSE MODEL-LICENSE
+          gh release create "$tag" model.int8.onnx tokens.txt MODEL-LICENSE --target "$GITHUB_SHA" --prerelease --latest=false --title "نموذج التسميع بالصوت 1" --notes-file notes.md
