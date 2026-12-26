@@ -1,8 +1,7 @@
-/** «خريطة المحفوظ»: every page of the mushaf, by how well it is known. */
+/** «روضة المحفوظ»: the user's memorization as a garden: each juz' a flower, each page a petal. */
 export default {
-  title: 'خريطة المحفوظ',
-  subtitle: 'كل مربع صفحة من المصحف، ولونه بحسب آخر تسميع لك في التطبيق أو في الحلقة.',
-  detail: 'صفحات المصحف كلها بحسب إتقانك لها',
+  title: 'روضة المحفوظ',
+  detail: 'لكل جزء زهرة، ولكل صفحة تحفظها بتلة تتفتح',
   strength: {
     none: 'خارج محفوظك',
     strong: 'متقنة',
@@ -17,6 +16,39 @@ export default {
   pages_few: '{{count, number}} صفحات',
   pages_many: '{{count, number}} صفحة',
   pages_other: '{{count, number}} صفحة',
+  /** «تحفظ ٢٣ صفحة»: {{pages}} is «٢٣ صفحة». */
+  known: 'المحفوظ: {{pages}}',
+  /** What the garden has grown to, by whole juz' memorized. */
+  stages: {
+    now: 'روضتك الآن',
+    seed: 'بذرة',
+    sprout: 'غرسة',
+    shrub: 'شجيرة',
+    tree: 'شجرة',
+    orchard: 'بستان',
+    meadow: 'مرج',
+    garden: 'روضة',
+    next_zero: '',
+    next_one: 'أتمّ حفظ جزء لتصبح «{{stage}}»',
+    next_two: 'أتمّ حفظ جزأين لتصبح «{{stage}}»',
+    next_few: 'أتمّ حفظ {{count, number}} أجزاء لتصبح «{{stage}}»',
+    next_many: 'أتمّ حفظ {{count, number}} جزءًا لتصبح «{{stage}}»',
+    next_other: 'أتمّ حفظ {{count, number}} جزء لتصبح «{{stage}}»',
+    last: 'اكتملت روضتك. حفظ الله عليك القرآن',
+  },
+  /** Pages mastered since the last visit. */
+  opened_zero: '',
+  opened_one: 'أتقنت صفحة منذ زيارتك الأخيرة',
+  opened_two: 'أتقنت صفحتين منذ زيارتك الأخيرة',
+  opened_few: 'أتقنت {{count, number}} صفحات منذ زيارتك الأخيرة',
+  opened_many: 'أتقنت {{count, number}} صفحة منذ زيارتك الأخيرة',
+  opened_other: 'أتقنت {{count, number}} صفحة منذ زيارتك الأخيرة',
+  /** The page to recite today. */
+  care: { title: 'اسقِ روضتك اليوم', action: 'سمّعها', none: 'روضتك مزهرة: كل ما تحفظه متقن هذا الشهر.' },
+  complete: 'جزء كامل',
+  legendHint: 'إبراز هذه الصفحات',
+  petals: 'صفحات الجزء',
+  byVoice: 'التسميع بالصوت من أول الصفحة',
   juz: 'الجزء {{juz, number}}',
   /** Spoken for a juz' row. */
   juzLabel: '{{juz}}، {{detail}}',

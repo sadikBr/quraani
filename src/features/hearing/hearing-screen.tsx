@@ -264,7 +264,7 @@ function Result({ index, words, problem, palette: p, onAgain, onOther }: {
   const text = (ayah: number, spot?: Spot) => font.loaded && <QuranText style={[s.ayah, { fontSize: 22, lineHeight: 46, fontFamily: font.fontFamily, color: p.foreground }]}>
     {ayahs.get(ayah)!.map((w, i) => {
       const marked = spot ? w.word >= spot.first && w.word <= spot.last : w.status !== 'ok' && !!w.status;
-      return <QuranText key={i} style={marked ? { color: toneOf(w.status, p), backgroundColor: withAlpha(toneOf(w.status, p), 0.13) } : undefined}>{font.display(w.text)}</QuranText>;
+      return <QuranText key={i} style={marked ? { color: w.status === 'unclear' ? p.foreground : toneOf(w.status, p), backgroundColor: withAlpha(toneOf(w.status, p), w.status === 'unclear' ? 0.28 : 0.13) } : undefined}>{font.display(w.text)}</QuranText>;
     })}
   </QuranText>;
   const actions = <View style={{ gap: 8 }}>

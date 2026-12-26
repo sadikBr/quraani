@@ -156,4 +156,4 @@ Tests: `tests/practice.test.js`, `tests/practice-text.test.js`, `tests/practice-
 
 `similar.ts` finds, in the edition's own text, where an ayah parts from others after at least four shared words. The question kind `similar` shows the ayah up to that point and offers the ways on (its own and the others'). A wrong answer is recorded as a missed place, like any other. Tested on both bundled mushafs in `tests/similar-ayahs.test.js`.
 
-`../memorization-map` colours every page from the same records (plus the recitations heard in the halaqat): `strength.ts` is pure, `map-screen.tsx` draws it.
+`../memorization-map` colours every page from the same records (plus the recitations heard in the halaqat): `strength.ts` and `garden.ts` are pure; `flower.tsx` and `map-screen.tsx` draw it as «روضة المحفوظ»: a flower for each juz', a petal for each page.
