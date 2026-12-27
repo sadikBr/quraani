@@ -26,5 +26,11 @@ def one(kind, n):
     SH=y+rowh; sw,shh=math.ceil(SW/2)*2,math.ceil(SH/2)*2; C=np.zeros((int(shh*k),int(sw*k),3),np.float32)+np.array([.7,.52,.22],np.float32); A=np.zeros(C.shape[:2],np.float32)
     for (px_,py_),(cc,aa) in zip(pos,cuts): Y,X=int(round(py_*k)),int(round(px_*k)); C[Y:Y+aa.shape[0],X:X+aa.shape[1]]=cc; A[Y:Y+aa.shape[0],X:X+aa.shape[1]]=aa
     E.save(f'{name}-gold',C,A,sw,shh,sc); r=lambda v:round(float(v),2); ALL[f'{kind}{n}']=dict(sheet=[sw,shh],parts=[[r(b_[0]),r(b_[1]),r(b_[2]),r(b_[3]),r(p_[0]),r(p_[1])] for b_,p_ in zip(box,pos)]); json.dump(ALL,open(OUTJ,'w'))
+def seats():
+    """the halaqa's board: like the others, its gold all in one picture"""
+    d=load('seats'); k=3.; paper=np.clip(d['m2'][...,2],0,1); skin=1-paper; H,W=skin.shape; yy,xx=(np.mgrid[0:H,0:W].astype(np.float32)+.5)/k-175; w=np.hypot(xx,yy)<80
+    c,a=gold(d); c=bleed(c,a); L=d['L']*np.median(load('cover_b')['L'][141:168])/np.median(d['L'][w]); m=cv2.dilate((a>.05).astype(np.uint8),np.ones((5,5))); L=cv2.inpaint((np.clip(L,0,1)*255).astype(np.uint8),m,4,cv2.INPAINT_TELEA).astype(np.float32)/255*m+L*(1-m)
+    ad,al=split(L,'leather'); sh=cast(skin,k); E.save('seats-shade',None,np.clip(ad*skin+sh*paper,0,1),350,350,2.2,aq=95); E.save('seats-light',None,al*skin,350,350,2.2,aq=80); E.save('seats-skin',None,skin,350,350,1.6); E.save('seats-gold',c,a,350,350,2.5)
+if 'seats' in ARG: seats(); ARG.remove('seats')
 for a in ARG: one(a[:2],int(a[2:]))
 print({k:v//1024 for k,v in E.SIZES.items()})

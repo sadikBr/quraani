@@ -20,4 +20,10 @@ def small(n, gold, k=4., spp=28):
     s.strapwork(seg, np.array([[1., 0, cx], [0, 1., cy]]), 3., (rr < ro + 1.6) & (rr > ri - 1.4), gilt_x=-9999 if gold else 9999, rise=1.1, pillow=1.5, pearls=None, flowers=1.7, fmax=6.4, petals=8)
     s.line(27. - rr, 0, 1.15, gold=1., hgt=1.1); s.line(24.4 - rr, 0, .5, gold=1., hgt=.5)
     s.render(f'p_sm{n}_' + 'bg'[gold], spp, worn=.08)
-if __name__ == '__main__': {'big': big, 'small': small}[sys.argv[1]](int(sys.argv[2]), int(sys.argv[3]), *(float(v) for v in sys.argv[4:5]), *(int(v) for v in sys.argv[5:6]))
+def seats(k=3., spp=24, R=R0, win=WIN):
+    """the board the halaqa sits round: bare leather between the rim and the edge, a shallow trough for the seats"""
+    s = Scene(W0=350, H0=350, k=k, ss=2); x, y = s.X - 175, s.Y - 175; rr = np.hypot(x, y); a = np.arctan2(x, -y); lobe = np.abs(np.sin(a * 24 / 2)); edge = sdf((R - 7 + 7 * lobe ** .75) - rr > 0) / s.K
+    s.skin(edge, base=1.2, thick=3.4, r=4.); s.line(edge, 4.2, .75, gold=1.); ro, ri = R - 14, win + 13
+    s.z -= 1.1 * (sm(ro - rr, 0, 2.2) * sm(rr - ri, 0, 2.2)); s.line(ro + 1.6 - rr, 0, .6, gold=1.); c = rr - win
+    s.rope(c, a * (win + 6), 1.6, 9.4, 2 * math.pi * (win + 6) / ROPE, gold=1.); s.line(c, .4, .7, gold=1.); s.line(c, 10.4, .6, gold=1.); s.z -= 1.2 * sm(-c, 0, 2.5); s.render('p_seats', spp)
+if __name__ == '__main__': {'big': big, 'small': small, 'seats': lambda *a: seats()}[sys.argv[1]](int(sys.argv[2]), int(sys.argv[3]), *(float(v) for v in sys.argv[4:5]), *(int(v) for v in sys.argv[5:6]))
