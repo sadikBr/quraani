@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,7 +11,7 @@ import { ArchPanel } from '@/components/craft/panels';
 import { Alert, Button, Empty } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
-import { readerShape, withAlpha } from '@/features/quran-reader/design';
+import { readerShape } from '@/features/quran-reader/design';
 import { validDate } from '@/features/plans/dates';
 import { usePlans } from '@/features/plans/provider';
 import { weekdayDateLabel } from '@/features/plans/presentation';
@@ -99,10 +100,10 @@ function Session({ halaqa, date }: { halaqa: Halaqa; date: string }) {
               assigned.new && { kind: t('halaqat.lawh.new'), portion: portionLabel(index, shape, assigned.new) },
               assigned.revision && { kind: t('halaqat.lawh.revision'), portion: portionLabel(index, shape, assigned.revision) },
             ].filter((x): x is { kind: string; portion: string } => !!x) : [];
-            return <View key={student.id} style={[s.card, { backgroundColor: p.card, borderColor: done ? withAlpha(p.ornament, 0.55) : p.border }]}>
+            return <Surface key={student.id} palette={p}>
               <Pressable accessibilityRole="button" accessibilityLabel={formatList([student.name, ...(done ? [t('halaqat.session.heard')] : lines.map((l) => formatList([l.kind, l.portion])))])}
                 accessibilityHint={closed ? t('halaqat.session.recordHint') : t('halaqat.session.hearHint')} onPress={hear}
-                style={({ pressed }) => [s.main, { backgroundColor: pressed ? p.accent : 'transparent', opacity: missing ? 0.6 : 1 }]}>
+                style={({ pressed }) => [s.main, { opacity: pressed || missing ? 0.6 : 1 }]}>
                 <Medallion value={studentNumber(halaqa.students, student.id)} size={40} palette={p} current={done} tone={missing ? p.mutedForeground : undefined} />
                 <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
                   <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 17, lineHeight: 28, fontFamily: 'ReaderNaskhBold' }}>{displayName(student)}</Text>
@@ -120,10 +121,10 @@ function Session({ halaqa, date }: { halaqa: Halaqa; date: string }) {
                   <Text style={{ color: done ? p.foreground : p.primaryForeground, fontSize: 13, fontWeight: '600' }}>{done ? t('halaqat.session.edit') : t('halaqat.session.hear')}</Text>
                 </View>}
               </Pressable>
-              {!closed && <View style={[s.foot, { borderColor: p.border }]}>
+              {!closed && <View>
                 <AttendancePicker compact name={student.name} value={entry?.attendance} onChange={(value) => mark(student, value)} palette={p} />
               </View>}
-            </View>;
+            </Surface>;
           })}
         </View>
       </Section>
@@ -139,10 +140,8 @@ function Session({ halaqa, date }: { halaqa: Halaqa; date: string }) {
 
 const s = StyleSheet.create({
   hero: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 46, paddingHorizontal: 18, paddingBottom: 18 },
-  card: { borderWidth: 1, borderRadius: readerShape.card, overflow: 'hidden' },
-  main: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  main: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   line: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   grades: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   hear: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: readerShape.pill, borderWidth: 1 },
-  foot: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingVertical: 10 },
 });

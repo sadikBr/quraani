@@ -5,7 +5,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { ArchPanel } from '@/components/craft/panels';
 import { Beads } from '@/components/craft/marks';
-import { AddRow, page, PageBar, PageTitle, Row, RowGroup, Section } from '@/components/craft/page';
+import { page, PageBar, PageTitle, Row, RowGroup, Section, ValueRow } from '@/components/craft/page';
+import { Setting, Surface } from '@/components/craft/surface';
 import { Alert, Button, SwitchMark, Tabs } from '@/components/ui';
 import { useKeepAwakeWhileShown } from '@/hooks/use-keep-awake-while-shown';
 import { ordinal, portionAyahs, shapeOf, validPortion, type Portion } from '@/features/halaqat/model';
@@ -14,15 +15,16 @@ import { portionLabel } from '@/features/halaqat/shared';
 import { usePracticeContent } from '@/features/practice/content';
 import { RiwayahChoice, usePracticeRiwayah } from '@/features/practice/riwayah';
 import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-chrome';
-import { readerShape, withAlpha } from '@/features/quran-reader/design';
+import { readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
 import { useQuranFont } from '@/features/quran-reader/hooks/use-quran-font';
 import { RIWAYAT, type Riwayah } from '@/features/quran-reader/riwayat';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { t } from '@/i18n';
 import { dismissError, playFrom, step, stop, toggle, useRecitation } from './player';
-import { ReciterChip, ReciterField, ReciterPicker } from './reciter-choice';
+import { ReciterChip, ReciterPicker, useReciterChoice } from './reciter-choice';
 import { resolveReciter } from './reciter-source';
+import { StepsDrawing } from './steps-drawing';
 
 /** Ayahs taken in one talqin at most (each is heard again in every run after it). */
 const MAX_AYAHS = 20;
@@ -67,35 +69,42 @@ export function TalqinScreen() {
       from: { surahNumber: portion.from.surah, ayahNumber: portion.from.ayah }, to: { surahNumber: portion.to.surah, ayahNumber: portion.to.ayah },
       repeat: Number(times), build: { window: Number(window), pause } });
   };
+  const loaded = !!index && !!shape && !!quran, setting = loaded && !live && recitation.status !== 'loading';
+  const count = shape && portion && !long ? portionAyahs(shape, portion) : 0;
+  const { reciter, loading, failed, retry: again } = useReciterChoice(quran, riwayah);
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <PageBar title={t('talqin.title')} back={{ label: t('common.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/home') }} palette={p} />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={page.content}>
-      {!live && <PageTitle subtitle={t('talqin.subtitle')} palette={p} />}
       {error && <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} icon="restore" onPress={retry}>{t('common.retry')}</Button>}>{error}</Alert>}
+      {failed && setting && <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} onPress={again}>{t('common.retry')}</Button>}>{t('recitation.errors.reciters')}</Alert>}
       {recitation.error && <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} onPress={dismissError}>{t('common.close')}</Button>}>{recitation.error}</Alert>}
-      {!index || !shape || !quran ? !error && <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 40 }} />
+      {!loaded ? !error && <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 40 }} />
         : live ? <Live ayahs={index.ayahs.slice(ordinal(shape, refOf(recitation.build!.from)), ordinal(shape, refOf(recitation.build!.to)) + 1)} riwayah={riwayah} onReciter={() => setChanging(true)} palette={p} />
-        : recitation.status === 'loading' ? <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 40 }} /> : <>
-          <RiwayahChoice value={riwayah} palette={p} onChange={(next) => { setChosen(null); choose(next); }} />
-          <Section title={t('recitation.settings.reciter.title')} palette={p}><ReciterField quran={quran} riwayah={riwayah} palette={p} /></Section>
-          <Section title={t('talqin.portion')} palette={p}>
-            {portion ? <RowGroup palette={p}><Row icon="lines" title={portionLabel(index, shape, portion)} detail={t('halaqat.ayahCount', { count: portionAyahs(shape, portion) })} hint={t('talqin.change')} palette={p} onPress={() => setChoosing(true)} /></RowGroup>
-              : <AddRow title={t('talqin.choose')} palette={p} onPress={() => setChoosing(true)} />}
+        : !setting ? <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 40 }} /> : <>
+          <PageTitle subtitle={t('talqin.subtitle')} palette={p} />
+          <Section title={t('talqin.what')} palette={p}>
+            <RowGroup palette={p}>
+              <ValueRow title={t('talqin.portion')} value={portion ? portionLabel(index, shape, portion) : t('talqin.choose')} hint={t('talqin.change')} palette={p} onPress={() => setChoosing(true)} />
+              <ValueRow title={t('recitation.settings.reciter.title')} value={reciter?.name ?? (loading ? '…' : t('recitation.settings.reciter.change'))} hint={t('recitation.settings.reciter.change')} disabled={!reciter} palette={p} onPress={() => setChanging(true)} />
+              <RiwayahChoice value={riwayah} palette={p} onChange={(next) => { setChosen(null); choose(next); }} />
+            </RowGroup>
             {long && <Alert palette={p}>{t('talqin.tooLong')}</Alert>}
           </Section>
-          <Section title={t('talqin.times.title')} palette={p}>
-            <Tabs role="radio" palette={p} label={t('talqin.times.title')} value={times} onChange={setTimes} options={TIMES.map((value) => ({ value, label: t('recitation.repeat.times', { count: Number(value) }) }))} />
+          <Section title={t('talqin.how')} palette={p}>
+            <Surface palette={p}>
+              {count > 0 && <StepsDrawing count={count} window={Number(window)} pause={pause} palette={p} />}
+              <Setting under title={t('talqin.times.title')} palette={p}>
+                <Tabs role="radio" palette={p} label={t('talqin.times.title')} value={times} onChange={setTimes} options={TIMES.map((value) => ({ value, label: t('recitation.repeat.times', { count: Number(value) }) }))} />
+              </Setting>
+              <Setting under title={t('talqin.window.title')} detail={t('talqin.window.detail')} palette={p}>
+                <Tabs role="radio" palette={p} label={t('talqin.window.title')} value={window} onChange={setWindow} options={WINDOWS.map((value) => ({ value, label: value === '0' ? t('talqin.window.all') : t('talqin.window.last', { count: Number(value) }) }))} />
+              </Setting>
+              <Row title={t('talqin.pause')} detail={t('talqin.pauseDetail')} role="switch" selected={pause} palette={p} trailing={<SwitchMark checked={pause} palette={p} />} onPress={() => setPause(!pause)} />
+            </Surface>
           </Section>
-          <Section title={t('talqin.window.title')} palette={p}>
-            <Tabs role="radio" palette={p} label={t('talqin.window.title')} value={window} onChange={setWindow} options={WINDOWS.map((value) => ({ value, label: value === '0' ? t('talqin.window.all') : t('talqin.window.last', { count: Number(value) }) }))} />
-            <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{t('talqin.window.detail')}</Text>
-          </Section>
-          <RowGroup palette={p}>
-            <Row icon="hint" title={t('talqin.pause')} detail={t('talqin.pauseDetail')} role="switch" selected={pause} palette={p} trailing={<SwitchMark checked={pause} palette={p} />} onPress={() => setPause(!pause)} />
-          </RowGroup>
-          <Button size="lg" icon="play" palette={p} block disabled={!portion || long} onPress={start}>{t('talqin.start')}</Button>
         </>}
     </ScrollView>
+    {setting && <View style={s.foot}><Button size="lg" icon={portion ? 'play' : 'lines'} palette={p} block disabled={long} onPress={portion ? start : () => setChoosing(true)}>{portion ? t('talqin.start') : t('talqin.choose')}</Button></View>}
     {changing && quran && <ReciterPicker quran={quran} riwayah={riwayah} palette={p} onClose={() => setChanging(false)} />}
     {choosing && index && shape && <PortionSheet index={index} shape={shape} value={portion} title={t('talqin.portion')} subtitle={t('talqin.tooLong')} onClose={() => setChoosing(false)} onSave={(value) => { setChosen(value); setChoosing(false); }} />}
   </SafeAreaView>;
@@ -148,6 +157,7 @@ function Live({ ayahs, riwayah, onReciter, palette: p }: { ayahs: readonly { sur
 }
 
 const s = StyleSheet.create({
+  foot: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 },
   turn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18 },
   control: { width: 48, height: 48, borderRadius: readerShape.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

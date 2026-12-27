@@ -8,10 +8,11 @@ import type { PropsWithChildren, ReactNode, Ref } from 'react';
 import { Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
-import { readerElevation, readerShape, withAlpha } from '@/features/quran-reader/design';
+import { mixColor, readerElevation, readerShape, withAlpha } from '@/features/quran-reader/design';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-icon';
 import { Niche, type Motif } from '@/components/craft/art';
+import { useOnSurface } from '@/components/craft/surface';
 
 /** Components inside the reader receive the palette explicitly; elsewhere it comes from the provider. */
 export function usePalette(palette?: ReaderPalette) {
@@ -82,11 +83,11 @@ export function CardHeader({ title, description, icon, action, palette }: { titl
   </View>;
 }
 
-/** The 40px icon tile used by list rows and card headers: the icon in the theme's gold on a wash of it (or in `tone`). */
+/** An icon at the head of a row or a page, in the theme's gold (or in `tone`), in the room of a tile. */
 export function IconTile({ name, palette, size = 40, tone }: { name: ReaderIconName; palette?: ReaderPalette; size?: number; tone?: string }) {
   const p = usePalette(palette);
   const color = tone ?? p.ornament;
-  return <View style={[ui.tile, { width: size, height: size, backgroundColor: withAlpha(color, 0.12) }]}><ReaderIcon name={name} color={color} size={size >= 40 ? 20 : 16} /></View>;
+  return <View style={[ui.tile, { width: size, height: size }]}><ReaderIcon name={name} color={color} size={Math.round(size * 0.62)} /></View>;
 }
 
 export type BadgeVariant = 'default' | 'secondary' | 'outline' | 'destructive' | 'success';
@@ -141,7 +142,7 @@ export function Separator({ palette, vertical = false, style }: { palette?: Read
 export function Alert({ title, children, variant = 'default', icon, palette, action }: PropsWithChildren<{ title?: string; variant?: 'default' | 'destructive'; icon?: ReaderIconName; palette?: ReaderPalette; action?: ReactNode }>) {
   const p = usePalette(palette);
   const tone = variant === 'destructive' ? p.destructive : p.foreground;
-  return <View accessibilityLiveRegion="polite" style={[ui.alert, { backgroundColor: p.card, borderColor: variant === 'destructive' ? withAlpha(p.destructive, 0.4) : p.border }]}>
+  return <View accessibilityLiveRegion="polite" style={[ui.alert, { backgroundColor: withAlpha(variant === 'destructive' ? p.destructive : p.ornament, 0.1) }]}>
     <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
       <View style={{ paddingTop: 3 }}><ReaderIcon name={icon ?? (variant === 'destructive' ? 'alert' : 'info')} color={tone} size={16} /></View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
@@ -164,39 +165,33 @@ export function Empty({ icon, title, description, children, palette, motif }: Pr
   </View>;
 }
 
-/** Segmented tabs: `muted` track, the active trigger on `background` with shadow-sm. */
+/** One of a few: side by side on a track, the chosen one raised on it in gold. The track takes the page's colour on a surface, and a surface's on the page. */
 export function Tabs<T extends string>({ options, value, onChange, palette, label, role = 'tab' }: {
   options: readonly { value: T; label: string; badge?: ReactNode; icon?: ReaderIconName; hint?: string }[]; value: T; onChange: (value: T) => void; palette?: ReaderPalette; label?: string; role?: 'tab' | 'button' | 'radio';
 }) {
-  const p = usePalette(palette);
-  return <View accessibilityRole={role === 'tab' ? 'tablist' : role === 'radio' ? 'radiogroup' : undefined} accessibilityLabel={label} style={[ui.tabs, { backgroundColor: p.muted }]}>
+  const p = usePalette(palette), within = useOnSurface();
+  return <View accessibilityRole={role === 'tab' ? 'tablist' : role === 'radio' ? 'radiogroup' : undefined} accessibilityLabel={label} style={[ui.tabs, { backgroundColor: within ? p.background : p.card }]}>
     {options.map(option => {
       const selected = option.value === value;
       return <Pressable key={option.value} accessibilityRole={role} accessibilityLabel={option.label} accessibilityHint={option.hint} accessibilityState={role === 'radio' ? { checked: selected } : { selected }}
         aria-selected={role === 'tab' ? selected : undefined} aria-pressed={role === 'button' ? selected : undefined} aria-checked={role === 'radio' ? selected : undefined}
         onPress={() => onChange(option.value)} hitSlop={{ top: 5, bottom: 5 }}
-        style={({ pressed }) => [ui.trigger, { backgroundColor: selected ? p.background : 'transparent', borderColor: selected ? p.border : 'transparent', opacity: pressed && !selected ? 0.7 : 1 }, selected && readerElevation(2, p)]}>
-        {option.icon && <ReaderIcon name={option.icon} color={selected ? p.foreground : p.mutedForeground} size={16} />}
-        <Text numberOfLines={role === 'tab' ? 1 : undefined} style={{ color: selected ? p.foreground : p.mutedForeground, fontSize: 14, fontWeight: '500', textAlign: 'center' }}>{option.label}</Text>
+        style={({ pressed }) => [ui.trigger, { backgroundColor: selected ? mixColor(within ? p.background : p.card, p.ornament, 0.24) : 'transparent', opacity: pressed && !selected ? 0.6 : 1 }]}>
+        {option.icon && <ReaderIcon name={option.icon} color={selected ? p.ornament : p.mutedForeground} size={16} />}
+        <Text numberOfLines={role === 'tab' ? 1 : undefined} style={{ color: selected ? p.foreground : p.mutedForeground, fontSize: 14, lineHeight: 22, fontWeight: selected ? '700' : '500', textAlign: 'center' }}>{option.label}</Text>
         {option.badge}
       </Pressable>;
     })}
   </View>;
 }
 
-/** A pressable chip in a set. `solid` (single choice): selected = `primary`. `soft` (several
- * at once): selected = `secondary` fill with a `primary` outline, so a full week stays light. */
-export function Chip({ label, selected, onPress, palette, accessibilityRole = 'button', flex = false, soft = false }: { label: string; selected: boolean; onPress: () => void; palette?: ReaderPalette; accessibilityRole?: 'button' | 'checkbox' | 'radio'; flex?: boolean; soft?: boolean }) {
+/** A pressable chip in a set, a rounded gold line round its word; washed with gold when chosen. */
+export function Chip({ label, selected, onPress, palette, accessibilityRole = 'button', flex = false }: { label: string; selected: boolean; onPress: () => void; palette?: ReaderPalette; accessibilityRole?: 'button' | 'checkbox' | 'radio'; flex?: boolean }) {
   const p = usePalette(palette);
-  if (soft) return <Pressable accessibilityRole={accessibilityRole} accessibilityLabel={label} accessibilityState={accessibilityRole === 'button' ? { selected } : { checked: selected }}
-    aria-pressed={accessibilityRole === 'button' ? selected : undefined} aria-checked={accessibilityRole !== 'button' ? selected : undefined} onPress={onPress} hitSlop={4}
-    style={({ pressed }) => [ui.chip, flex && { flex: 1, minWidth: 0 }, { backgroundColor: selected ? p.secondary : pressed ? p.accent : p.background, borderColor: selected ? p.primary : p.input }, !selected && readerElevation(1, p)]}>
-    <Text numberOfLines={1} style={{ color: selected ? p.secondaryForeground : p.mutedForeground, fontSize: 14, fontWeight: selected ? '600' : '500', textAlign: 'center' }}>{label}</Text>
-  </Pressable>;
   return <Pressable accessibilityRole={accessibilityRole} accessibilityLabel={label} accessibilityState={accessibilityRole === 'button' ? { selected } : { checked: selected }}
     aria-pressed={accessibilityRole === 'button' ? selected : undefined} aria-checked={accessibilityRole !== 'button' ? selected : undefined} onPress={onPress} hitSlop={4}
-    style={({ pressed }) => [ui.chip, flex && { flex: 1, minWidth: 0 }, { backgroundColor: selected ? p.primary : pressed ? p.accent : p.background, borderColor: selected ? p.primary : p.input }, !selected && readerElevation(1, p)]}>
-    <Text numberOfLines={1} style={{ color: selected ? p.primaryForeground : p.foreground, fontSize: 14, fontWeight: '500', textAlign: 'center' }}>{label}</Text>
+    style={({ pressed }) => [ui.chip, flex && { flex: 1, minWidth: 0 }, { backgroundColor: selected ? withAlpha(p.ornament, 0.16) : 'transparent', borderColor: selected ? p.ornament : withAlpha(p.ornament, 0.35), opacity: pressed ? 0.6 : 1 }]}>
+    <Text numberOfLines={1} style={{ color: selected ? p.foreground : p.mutedForeground, fontSize: 14, fontWeight: selected ? '700' : '500', textAlign: 'center' }}>{label}</Text>
   </Pressable>;
 }
 
@@ -209,9 +204,9 @@ export const ui = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: readerShape.pill, borderWidth: 1 },
   track: { width: 44, height: 24, borderRadius: readerShape.pill, padding: 2, justifyContent: 'center', ...Platform.select({ native: { direction: 'ltr' as const } }) },
   thumb: { width: 20, height: 20, borderRadius: readerShape.pill },
-  alert: { borderWidth: 1, borderRadius: readerShape.lg, paddingHorizontal: 16, paddingVertical: 12, gap: 10 },
+  alert: { borderRadius: 14, padding: 14, gap: 12 },
   empty: { alignItems: 'center', gap: 6, paddingHorizontal: 24, paddingVertical: 28 },
-  tabs: { flexDirection: 'row', padding: 3, gap: 3, borderRadius: readerShape.lg },
-  trigger: { flex: 1, minWidth: 0, minHeight: 38, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, borderRadius: readerShape.control, borderWidth: StyleSheet.hairlineWidth },
-  chip: { minHeight: 40, paddingHorizontal: 14, justifyContent: 'center', borderRadius: readerShape.control, borderWidth: 1 },
+  tabs: { flexDirection: 'row', borderRadius: 12, padding: 3 },
+  trigger: { flex: 1, minWidth: 0, minHeight: 38, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 9, paddingHorizontal: 6 },
+  chip: { minHeight: 38, paddingHorizontal: 14, justifyContent: 'center', borderRadius: readerShape.pill, borderWidth: 1 },
 });

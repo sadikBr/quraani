@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -88,7 +88,7 @@ export function RecurringCreationScreen({ preset }: { preset?: RecurringPreset }
                   : <View style={[c.row, { gap: 10 }]}><ReaderIcon name="book" color={p.ornament} size={20} /><Text style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{t('recurring.creation.what.placeholder')}</Text></View>}
                 <View style={[c.row, { gap: 6 }]}><ReaderIcon name={surahs.length ? 'pencil' : 'search'} size={14} color={p.primary} /><Text style={{ color: p.primary, fontSize: 14, fontWeight: '600' }}>{surahs.length ? t('recurring.creation.what.change') : t('recurring.creation.what.browse')}</Text></View>
               </Pressable>
-              <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderColor: withAlpha(p.ornament, 0.35), paddingTop: 14, gap: 8 }}>
+              <View style={{ borderColor: withAlpha(p.ornament, 0.35), paddingTop: 14, gap: 8 }}>
                 <Text style={{ color: p.mutedForeground, fontSize: 13, fontWeight: '600' }}>{t('recurring.creation.what.riwayah')}</Text>
                 <Segments palette={p} value={riwayah} onChange={setRiwayah} options={[{ value: 'warsh', label: t('common.riwayah.warsh.name') }, { value: 'hafs', label: t('common.riwayah.hafs.name') }]} />
               </View>

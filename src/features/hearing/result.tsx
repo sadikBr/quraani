@@ -1,8 +1,9 @@
+import { Surface } from '@/components/craft/surface';
 import { useEffect, useMemo, useState } from 'react';
 import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text as QuranText, View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { ArchPanel } from '@/components/craft/panels';
-import { page, Section } from '@/components/craft/page';
+import { page, Section, RowGroup } from '@/components/craft/page';
 import { Alert, Button, Empty } from '@/components/ui';
 import { refAt, shapeOf } from '@/features/halaqat/model';
 import type { PlanIndex } from '@/features/plans/engine';
@@ -10,7 +11,7 @@ import type { Grade } from '@/features/practice/engine';
 import { usePractice } from '@/features/practice/provider';
 import { placeLabel, useOpenInMushaf } from '@/features/practice/session-screen';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
-import { readerShape, withAlpha } from '@/features/quran-reader/design';
+import { withAlpha } from '@/features/quran-reader/design';
 import { useQuranFont } from '@/features/quran-reader/hooks/use-quran-font';
 import type { Riwayah } from '@/features/quran-reader/riwayat';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
@@ -75,17 +76,17 @@ export function Result({ index, words, ms, problem, riwayah, palette: p, onAgain
       <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center' }}>{clean ? t('hearing.result.cleanDetail') : summary.done ? t('hearing.result.titleDetail') : t('hearing.result.reached', { at: whole, count: summary.ayahs.length })}</Text>
       <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 19, textAlign: 'center' }}>{t('hearing.result.flower')}</Text>
     </ArchPanel>
-    <View style={s.figures}>
+    <Surface palette={p} style={s.figures}>
       {([[t('hearing.result.percent', { value: Math.floor(100 * summary.first / summary.total) }), t('hearing.result.first')], [t('hearing.result.words', { count: summary.streak }), t('hearing.result.streak')],
-        [String(summary.spots.length), t('hearing.result.stops')], [formatClock(ms), t('hearing.result.time')]] as const).map(([value, label]) => <View key={label} accessible style={[s.figure, { backgroundColor: p.card, borderColor: p.border }]}>
-        <Text style={{ color: p.foreground, fontSize: 20, lineHeight: 32, fontWeight: '700' }}>{value}</Text>
+        [String(summary.spots.length), t('hearing.result.stops')], [formatClock(ms), t('hearing.result.time')]] as const).map(([value, label]) => <View key={label} accessible style={s.figure}>
+        <Text style={{ color: p.foreground, fontSize: 24, lineHeight: 38, fontFamily: 'ReaderNaskhBold' }}>{value}</Text>
         <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 19, textAlign: 'center' }}>{label}</Text>
       </View>)}
-    </View>
+    </Surface>
     {summary.spots.length > 0 && <Section title={t('hearing.result.stops')} palette={p}>
       {summary.spots.map((spot) => {
         const off = !!dismissed[spot.id];
-        return <View key={spot.id} style={[s.spot, { backgroundColor: p.card, borderColor: p.border, opacity: off ? 0.6 : 1 }]}>
+        return <Surface key={spot.id} palette={p} style={{ gap: 8, opacity: off ? 0.6 : 1 }}>
           <Pressable accessibilityRole="link" accessibilityHint={t('hearing.result.openInMushaf')} onPress={() => open(index, spot.ayah)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text style={{ flex: 1, color: p.mutedForeground, fontSize: 13 }}>{placeLabel(index, spot.ayah)}</Text>
             <ReaderIcon name="chevron" color={p.mutedForeground} size={15} />
@@ -98,14 +99,14 @@ export function Result({ index, words, ms, problem, riwayah, palette: p, onAgain
             </View>
             {!saved && spot.kind !== 'hint' && <Button size="sm" variant={off ? 'secondary' : 'outline'} selected={off} palette={p} onPress={() => setDismissed({ ...dismissed, [spot.id]: !off })}>{off ? t('hearing.result.dismissed') : t('hearing.result.dismiss')}</Button>}
           </View>
-        </View>;
+        </Surface>;
       })}
     </Section>}
     {summary.unclear.length > 0 && <Section title={t('hearing.result.unclearTitle')} palette={p}>
       <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{t('hearing.result.unclearDetail')}</Text>
-      {summary.unclear.slice(0, 12).map((ayah) => <Pressable key={ayah} accessibilityRole="link" accessibilityLabel={placeLabel(index, ayah)} accessibilityHint={t('hearing.result.openInMushaf')} onPress={() => open(index, ayah)} style={[s.spot, { backgroundColor: p.card, borderColor: p.border }]}>
+      <RowGroup palette={p}>{summary.unclear.slice(0, 12).map((ayah) => <Pressable key={ayah} accessibilityRole="link" accessibilityLabel={placeLabel(index, ayah)} accessibilityHint={t('hearing.result.openInMushaf')} onPress={() => open(index, ayah)} style={s.spot}>
         <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{placeLabel(index, ayah)}</Text>{text(ayah)}
-      </Pressable>)}
+      </Pressable>)}</RowGroup>
     </Section>}
     {saved ? <Text accessibilityLiveRegion="polite" style={{ color: p.success, fontSize: 14, fontWeight: '600', textAlign: 'center' }}>{t('hearing.result.saved')}</Text>
       : grades.length > 0 && <View style={{ gap: 8 }}>
@@ -118,7 +119,7 @@ export function Result({ index, words, ms, problem, riwayah, palette: p, onAgain
 
 const s = StyleSheet.create({
   ayah: { fontSize: 22, lineHeight: 46, textAlign: 'center', writingDirection: 'rtl' },
-  figures: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  figure: { flexGrow: 1, flexBasis: '46%', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 8, borderRadius: readerShape.card, borderWidth: 1 },
-  spot: { borderWidth: 1, borderRadius: readerShape.card, padding: 14, gap: 8 },
+  figures: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
+  figure: { flexBasis: '50%', alignItems: 'center', paddingHorizontal: 8 },
+  spot: { paddingVertical: 14, gap: 8 },
 });

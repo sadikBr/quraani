@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import type { PropsWithChildren, ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -9,7 +10,7 @@ import { Row, Section, type Back } from '@/components/craft/page';
 import { Button } from '@/components/ui';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { ReaderIcon } from '../quran-reader/components/ui/reader-chrome';
-import { mixColor, readerLayout, readerShape, withAlpha } from '../quran-reader/design';
+import { readerLayout, withAlpha } from '../quran-reader/design';
 import { formatNumber, t } from '@/i18n';
 import { GoalMark, type GoalKind } from './goal-card';
 import { weekdayDateLabel } from './presentation';
@@ -22,7 +23,7 @@ import type { SequentialGoal, SequentialPlan } from './types';
 export function CreationBar({ back, kind, label, disabled = false }: { back: Back; kind: GoalKind; label: string; disabled?: boolean }) {
   const { palette: p } = useReadingPreferences();
   return <View style={c.bar}>
-    <Button variant="outline" icon="back" label={back.label} palette={p} disabled={disabled} onPress={back.onPress}>{back.text}</Button>
+    <Button variant="ghost" style={{ marginStart: -10 }} icon="back" label={back.label} palette={p} disabled={disabled} onPress={back.onPress}>{back.text}</Button>
     <View style={{ flex: 1 }} />
     <View style={[c.row, { gap: 8 }]}>
       <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{label}</Text>
@@ -31,11 +32,11 @@ export function CreationBar({ back, kind, label, disabled = false }: { back: Bac
   </View>;
 }
 
-/** A part of a creation form: its title in Naskh, its fields on a card, and a line under the card. */
+/** A part of a creation form: its title in Naskh, its fields, and a line under them. */
 export function CreationSection({ title, children, description }: PropsWithChildren<{ title: string; description?: string }>) {
   const { palette: p } = useReadingPreferences();
   return <Section title={title} palette={p}>
-    <View style={[c.panel, { backgroundColor: p.card, borderColor: p.border }]}>{children}</View>
+    <Surface palette={p} style={{ gap: 18 }}>{children}</Surface>
     {!!description && <Text style={{ fontSize: 13, lineHeight: 21, color: p.mutedForeground, paddingHorizontal: 2, marginTop: -2 }}>{description}</Text>}
   </Section>;
 }
@@ -88,7 +89,7 @@ export function CreationSteps({ step, canReview, onChange }: { step: 0 | 1; canR
   const steps = [['setup', t('goals.setup')], ['review', t('plans.creation.steps.review')]] as const;
   return <View accessibilityRole="tablist" accessibilityLabel={t('plans.creation.steps.label')} style={c.steps}>
     {steps.map(([id, label], i) => [
-      i > 0 && <View key={`${id}-thread`} aria-hidden style={[c.thread, { borderColor: withAlpha(p.ornament, 0.5) }]} />,
+      i > 0 && <View key={`${id}-thread`} aria-hidden style={c.thread} />,
       <Pressable key={id} accessibilityRole="tab" accessibilityLabel={label}
         accessibilityState={{ selected: step === i, disabled: i === 1 && !canReview }} aria-selected={step === i} disabled={i === 1 && !canReview} onPress={() => onChange(i as 0 | 1)}
         style={({ pressed }) => [c.step, { opacity: pressed ? 0.6 : i === 1 && !canReview ? 0.5 : 1 }]}>
@@ -132,8 +133,9 @@ export function AmountPicker({ label, value, onChange, unit, presets, minimum, m
       {presets.map(preset => {
         const selected = amount === Number(preset);
         return <Pressable key={preset} accessibilityRole="button" accessibilityLabel={presetLabel ? presetLabel(Number(preset)) : t('plans.creation.amount.preset', { amount: Number(preset), unit })} accessibilityState={{ selected }} aria-pressed={selected} onPress={() => onChange(preset)} hitSlop={4}
-          style={({ pressed }) => [c.preset, { backgroundColor: selected ? p.primary : pressed ? p.accent : p.background, borderColor: selected ? p.primary : p.input }]}>
-          <Text style={{ color: selected ? p.primaryForeground : p.foreground, fontSize: 14, fontWeight: '600', textAlign: 'center' }}>{formatNumber(Number(preset))}</Text>
+          style={({ pressed }) => [c.preset, { opacity: pressed ? 0.6 : 1 }]}>
+          <Text style={{ color: selected ? p.foreground : p.mutedForeground, fontSize: 18, lineHeight: 28, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{formatNumber(Number(preset))}</Text>
+          <BrushStroke on={selected} width={30} color={p.ornament} />
         </Pressable>;
       })}
     </View>
@@ -150,17 +152,17 @@ function AmountButton({ label, plus = false, disabled, onPress }: { label: strin
 /** The reading goal already in progress, in place of the form: what it is, and the way to it. */
 export function ExistingGoalCard({ goal, onOpen }: { goal: SequentialPlan; onOpen: () => void }) {
   const { palette: p } = useReadingPreferences();
-  return <View style={[c.panel, { backgroundColor: p.card, borderColor: withAlpha(p.ornament, 0.5), gap: 14 }]}>
+  return <Surface palette={p}>
     <View style={[c.row, { gap: 12 }]}><GoalMark kind={goal.goal.type} />
       <View style={c.grow}><Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{goal.goal.type === 'khatma' ? t('plans.creation.existing.khatma') : t('plans.creation.existing.wird')}</Text>
         <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{t('plans.creation.existing.detail')}</Text></View>
     </View>
     <Pressable accessibilityRole="button" accessibilityLabel={t('plans.creation.existing.viewLabel', { name: goal.name })} onPress={onOpen}
-      style={({ pressed }) => [c.existingLink, { borderColor: p.border, backgroundColor: pressed ? p.accent : p.background }]}>
+      style={({ pressed }) => [c.existingLink, { opacity: pressed ? 0.6 : 1 }]}>
       <View style={c.grow}><Text style={{ color: p.foreground, fontSize: 15, fontWeight: '600' }}>{goal.name}</Text><Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('goals.viewCurrent')}</Text></View>
       <ReaderIcon name="chevron" color={p.mutedForeground} size={16} />
     </Pressable>
-  </View>;
+  </Surface>;
 }
 
 /**
@@ -171,20 +173,20 @@ export function MemoryPicker({ title, detail, action, label, disabled = false, o
   const { palette: p } = useReadingPreferences();
   const body = <>
     <View style={[c.row, { gap: 12 }]}>
-      <View style={[c.memoryMark, { backgroundColor: withAlpha(p.ornament, 0.12) }]}><ReaderIcon name="check" color={p.ornament} size={20} /></View>
+      <ReaderIcon name="check" color={p.ornament} size={22} />
       <View style={c.grow}>
         <Text style={{ color: p.foreground, fontSize: 16, fontWeight: '700' }}>{title}</Text>
         <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{detail}</Text>
       </View>
       {onPress && <ReaderIcon name="chevron" color={p.mutedForeground} size={16} />}
     </View>
-    {onPress && !!action && <View style={[c.row, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: p.border, paddingTop: 10 }]}>
+    {onPress && !!action && <View style={c.row}>
       <ReaderIcon name="pencil" size={14} color={p.primary} /><Text style={{ color: p.primary, fontSize: 14, fontWeight: '600' }}>{action}</Text>
     </View>}
   </>;
-  if (!onPress) return <View style={[c.memory, { borderColor: p.border, backgroundColor: p.background }]}>{body}</View>;
+  if (!onPress) return <View style={c.memory}>{body}</View>;
   return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [c.memory, { borderColor: withAlpha(p.ornament, 0.45), backgroundColor: pressed ? p.accent : mixColor(p.card, p.ornament, 0.04), opacity: disabled ? 0.55 : 1 }]}>{body}</Pressable>;
+    style={({ pressed }) => [c.memory, { opacity: disabled ? 0.55 : pressed ? 0.6 : 1 }]}>{body}</Pressable>;
 }
 
 /** A day of a first schedule, as a row: the day of the month in a star, the day, what it holds, and how many ayahs. */
@@ -197,7 +199,7 @@ export function ScheduleRow({ date, lines, count }: { date: string; lines: strin
 /** The foot of a creation form: what to know, then the button to the next step. */
 export function CreationFooter({ children }: { children: ReactNode }) {
   const { palette: p } = useReadingPreferences();
-  return <View style={[c.footer, { backgroundColor: p.card, borderColor: p.border }]}>{children}</View>;
+  return <View style={[c.footer, { backgroundColor: p.background }]}>{children}</View>;
 }
 
 export const c = StyleSheet.create({
@@ -205,17 +207,15 @@ export const c = StyleSheet.create({
   content: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 4, paddingBottom: 28, gap: 24 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   grow: { flex: 1, minWidth: 0 },
-  panel: { borderWidth: 1, borderRadius: readerShape.card, padding: 16, gap: 18 },
   words: { flexDirection: 'row', justifyContent: 'center', gap: 32 },
   word: { alignItems: 'center' },
   steps: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   step: { alignItems: 'center', minHeight: 44, justifyContent: 'center' },
-  thread: { flex: 1, borderTopWidth: 1.5, borderStyle: 'dashed', marginBottom: 8 },
+  thread: { flex: 1 },
   star: { width: 112, height: 112, alignItems: 'center', justifyContent: 'center' },
   amountButton: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  preset: { flex: 1, minWidth: 0, minHeight: 40, borderWidth: 1, borderRadius: readerShape.control, justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 4 },
-  memory: { borderWidth: 1, borderRadius: readerShape.card, padding: 14, gap: 10 },
-  memoryMark: { width: 40, height: 40, borderRadius: readerShape.lg, alignItems: 'center', justifyContent: 'center' },
-  existingLink: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderWidth: 1, borderRadius: readerShape.control, padding: 14 },
-  footer: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
+  preset: { flex: 1, minWidth: 0, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  memory: { gap: 8 },
+  existingLink: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingTop: 10 },
+  footer: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
 });

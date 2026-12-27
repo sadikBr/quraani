@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,7 +10,6 @@ import { Alert, Button } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-chrome';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
-import { readerShape, withAlpha } from '@/features/quran-reader/design';
 import { ConfirmDialog } from '@/features/halaqat/confirm-dialog';
 import { shortDate } from '@/features/plans/presentation';
 import { localDate } from '@/features/plans/dates';
@@ -57,12 +57,12 @@ function SignedOut() {
   return <>
     <PageTitle subtitle={t('account.signedOut.lead')} palette={p} />
     <Section title={t('account.signedOut.what')} palette={p}>
-      <View style={[s.list, { backgroundColor: p.card, borderColor: p.border }]}>
+      <Surface palette={p} style={{ gap: 0 }}>
         {items.map(([icon, label]) => <View key={label} style={s.item}>
-          <View style={[s.mark, { backgroundColor: withAlpha(p.ornament, 0.14) }]}><ReaderIcon name={icon} color={p.ornament} size={16} /></View>
+          <ReaderIcon name={icon} color={p.ornament} size={20} />
           <Text style={{ flex: 1, color: p.foreground, fontSize: 15 }}>{label}</Text>
         </View>)}
-      </View>
+      </Surface>
       <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{t('account.signedOut.prayers')}</Text>
     </Section>
     <View style={{ gap: 10 }}>
@@ -142,7 +142,7 @@ function Conflict({ dataset, palette: p }: { dataset: string; palette: ReaderPal
   const { settle } = useAccount();
   const [busy, setBusy] = useState(false);
   const choose = (keep: 'phone' | 'account') => { setBusy(true); void settle(keep, dataset).finally(() => setBusy(false)); };
-  return <View style={[s.conflict, { borderColor: withAlpha(p.warning, 0.5), backgroundColor: withAlpha(p.warning, 0.08) }]}>
+  return <Surface palette={p}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <ReaderIcon name="cloud-alert" color={p.warning} size={20} />
       <Text accessibilityRole="header" style={{ flex: 1, color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{t('account.conflicts.title')}</Text>
@@ -152,7 +152,7 @@ function Conflict({ dataset, palette: p }: { dataset: string; palette: ReaderPal
       <Choice icon="home" title={t('account.conflicts.phone')} detail={t('account.conflicts.phoneDetail')} palette={p} onPress={() => choose('phone')} />
       <Choice icon="cloud" title={t('account.conflicts.account')} detail={t('account.conflicts.accountDetail')} palette={p} onPress={() => choose('account')} />
     </View>}
-  </View>;
+  </Surface>;
 }
 
 function Choice({ icon, title, detail, palette: p, onPress }: { icon: ReaderIconName; title: string; detail: string; palette: ReaderPalette; onPress: () => void }) {
@@ -160,9 +160,6 @@ function Choice({ icon, title, detail, palette: p, onPress }: { icon: ReaderIcon
 }
 
 const s = StyleSheet.create({
-  list: { borderWidth: 1, borderRadius: readerShape.card, paddingVertical: 6 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 9 },
-  mark: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  conflict: { borderWidth: 1, borderRadius: readerShape.card, padding: 16, gap: 12 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 },
   hero: { alignItems: 'center', gap: 2, paddingTop: 54, paddingHorizontal: 18, paddingBottom: 20 },
 });

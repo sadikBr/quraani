@@ -70,7 +70,7 @@ export function HomeScreen() {
       <AccountButton />
       <IconButton name="settings" label={t('common.settings')} palette={p} onPress={() => router.push('/settings')} />
     </View>
-    <View style={[s.tabBar, { borderColor: p.border }]}>
+    <View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={s.tabs}>
         {TABS.map((id) => {
           const active = id === tab;
@@ -166,9 +166,9 @@ function NowTile({ width, motif, figure, title, detail, footer, label, onPress }
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
     style={({ pressed }) => [{ width, height, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
     <ArchTile w={width} h={height} rise={rise} motif={motif} palette={p} focus={focus} medallion={'icon' in figure ? medallion : undefined} cartouche={surah ? frame : undefined} />
-    {'icon' in figure && <View style={[s.figure, { top: focus - medallion, height: medallion * 2 }]}><ReaderIcon name={figure.icon} color={p.ornament} size={Math.round(medallion * 0.95)} /></View>}
+    {'icon' in figure && <View style={[s.figure, { top: focus - medallion, height: medallion * 2 }]}><ReaderIcon name={figure.icon} color={colors.gold} size={Math.round(medallion * 0.95)} /></View>}
     {surah !== null && <View style={[s.figure, { top: focus - frame.height / 2, height: frame.height }]}>
-      <Text style={[calligraphyStyle(Math.round(frame.height * 0.78)), { color: p.ornament, textAlign: 'center' }]}>{surahNameGlyph(surah)}</Text>
+      <Text style={[calligraphyStyle(Math.round(frame.height * 0.78)), { color: colors.gold, textAlign: 'center' }]}>{surahNameGlyph(surah)}</Text>
     </View>}
     <View style={[StyleSheet.absoluteFill, s.tileBody]}>
       <View style={{ flex: 1, justifyContent: 'flex-end', gap: 2 }}>
@@ -195,7 +195,7 @@ function Done({ text }: { text: string }) {
   const { palette: p } = useReadingPreferences();
   const colors = artColors(p);
   return <View style={s.done}>
-    <ReaderIcon name="done" color={p.ornament} size={16} />
+    <ReaderIcon name="done" color={colors.gold} size={16} />
     <Text numberOfLines={1} style={{ flexShrink: 1, color: colors.ink, fontSize: 13, fontWeight: '600' }}>{text}</Text>
   </View>;
 }
@@ -209,7 +209,7 @@ function AdhkarTile({ id, width }: { id: CollectionId; width: number }) {
   const status = progress.complete ? t('adhkar.completed') : progress.started ? t('adhkar.progress', { done: progress.done, total: progress.total }) : t('adhkar.size', { count: collections[id].length });
   const footer = progress.complete ? <Done text={t('adhkar.completed')} />
     : progress.started ? <View style={{ gap: 6 }}>
-      <Beads count={progress.total} done={progress.done} palette={p} size={7} tone={p.ornament} />
+      <Beads count={progress.total} done={progress.done} palette={p} size={7} tone={colors.gold} />
       <Text style={{ color: colors.soft, fontSize: 12 }}>{status}</Text>
     </View>
     : <Pill text={t('home.now.begin')} />;
@@ -255,7 +255,7 @@ function HalaqaTile({ halaqa, today, width }: { halaqa: Halaqa; today: string; w
   const progress = t('halaqat.detail.heardOf', { done, total: students.length });
   const footer = finished ? <Done text={progress} />
     : session ? <View style={{ gap: 6 }}>
-      <Beads count={students.length} done={done} palette={p} size={7} tone={p.ornament} />
+      <Beads count={students.length} done={done} palette={p} size={7} tone={colors.gold} />
       <Text style={{ color: colors.soft, fontSize: 12 }}>{progress}</Text>
     </View>
     : <Pill text={t('home.now.halaqaStart')} icon="users" />;
@@ -284,7 +284,6 @@ export function describePortion(plan: ReadingPlan, index: PlanIndex, start: numb
 const s = StyleSheet.create({
   dot: { position: 'absolute', top: 2, end: 2, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
   header: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 2 },
-  tabBar: { borderBottomWidth: StyleSheet.hairlineWidth },
   // All six on the screen: spread over it, and closer together on a narrow one.
   tabs: { minWidth: '100%', justifyContent: 'space-between', paddingHorizontal: 14, gap: 10 },
   tab: { paddingTop: 6, alignItems: 'center', minHeight: 44 },

@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -8,7 +9,7 @@ import { FlowerDrawing } from '@/features/memorization-map/flower';
 import { stageOf } from '@/features/memorization-map/garden';
 import { useGarden } from '@/features/memorization-map/use-garden';
 import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-chrome';
-import { readerElevation, readerLayout, readerShape } from '@/features/quran-reader/design';
+import { readerLayout } from '@/features/quran-reader/design';
 import type { Riwayah } from '@/features/quran-reader/riwayat';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatList, t } from '@/i18n';
@@ -29,7 +30,7 @@ export function Ways({ palette: p }: { palette: ReaderPalette }) {
     {WAYS.map(({ id, icon, motif, to }) => <Pressable key={id} accessibilityRole="button" accessibilityLabel={formatList([t(`practice.ways.${id}`), t(`practice.ways.${id}Detail`)])} onPress={() => router.push(to)}
       style={({ pressed }) => ({ width: card, height, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       <ArchTile w={card} h={height} rise={rise} motif={motif} palette={p} focus={focus} medallion={medallion} />
-      <View style={[s.figure, { top: focus - medallion, height: medallion * 2 }]}><ReaderIcon name={icon} color={p.ornament} size={Math.round(medallion * 0.95)} /></View>
+      <View style={[s.figure, { top: focus - medallion, height: medallion * 2 }]}><ReaderIcon name={icon} color={colors.gold} size={Math.round(medallion * 0.95)} /></View>
       <View style={[StyleSheet.absoluteFill, s.body]}>
         <Text numberOfLines={1} style={{ color: colors.ink, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{t(`practice.ways.${id}`)}</Text>
         <Text style={{ color: colors.soft, fontSize: 12, lineHeight: 18, minHeight: 36, textAlign: 'center' }}>{t(`practice.ways.${id}Detail`)}</Text>
@@ -47,8 +48,8 @@ export function GardenCard({ riwayah, palette: p }: { riwayah: Riwayah; palette:
   const flower = flowers.filter((f) => !f.complete && f.known).sort((a, b) => b.known - a.known)[0] ?? flowers.filter((f) => f.complete).at(-1) ?? flowers[0];
   const way = !known ? t('map.detail') : next ? t('map.stages.next', { count: left, stage: t(`map.stages.${next}`) }) : t('map.stages.last');
   return <Pressable accessibilityRole="link" accessibilityLabel={formatList([t('map.title'), ...(known ? [t(`map.stages.${stage}`)] : []), way])} onPress={() => router.push('/memorization-map')}
-    style={({ pressed }) => [s.garden, { backgroundColor: pressed ? p.accent : p.card, borderColor: p.border }, readerElevation(1, p)]}>
-    <FlowerDrawing pages={flower.pages} size={84} complete={flower.complete} palette={p} />
+    style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1 })}><Surface palette={p} style={s.garden}>
+    <FlowerDrawing pages={flower.pages} size={92} complete={flower.complete} palette={p} />
     <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
       <Text style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{t('map.title')}</Text>
       {known > 0 && <Text style={{ color: p.ornament, fontSize: 13, lineHeight: 20, fontWeight: '600' }}>{`${t(`map.stages.${stage}`)} · ${t('map.known', { pages: t('map.pages', { count: known }) })}`}</Text>}
@@ -56,11 +57,11 @@ export function GardenCard({ riwayah, palette: p }: { riwayah: Riwayah; palette:
       <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 19 }}>{way}</Text>
     </View>
     <ReaderIcon name="chevron" color={p.mutedForeground} size={16} />
-  </Pressable>;
+  </Surface></Pressable>;
 }
 
 const s = StyleSheet.create({
   figure: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
   body: { justifyContent: 'flex-end', paddingHorizontal: 8, paddingBottom: 14 },
-  garden: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderWidth: 1, borderRadius: readerShape.card },
+  garden: { flexDirection: 'row', alignItems: 'center', gap: 16 },
 });

@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import { useId, useState } from 'react';
 import { RIWAYAT, type Riwayah } from '../../riwayat';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -19,7 +20,7 @@ import { ReaderThemePicker } from './reader-theme-picker';
 import { ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
 import { QuranTextSettings } from './quran-text-settings';
 import { ModeDrawing } from './settings-ui';
-import { isDarkColor, mixColor, readerLayout, readerShape, withAlpha } from '../../design';
+import { mixColor, isDarkColor, readerLayout, withAlpha } from '../../design';
 import { RecitationSettings } from '@/features/recitation/recitation-settings';
 import { PrayerSettings } from '@/features/prayers/prayer-settings';
 import { t } from '@/i18n';
@@ -54,7 +55,7 @@ export function SettingsScreen() {
     <StatusBar style={dark ? 'light' : 'dark'} />
     <PageHeader back={back}
       title={t('common.settings')} palette={p} />
-    <View style={[s.tabBar, { borderColor: p.border }]}>
+    <View>
       {/* Laid out evenly across the page; a large text size lets the row scroll instead of clipping. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={t('settings.tabs.label')}
         style={s.tabScroll} contentContainerStyle={s.tabs}>
@@ -115,10 +116,10 @@ function ReadingSettings() {
       <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{t('settings.riwayah.savedSeparately')}</Text>
     </Section>
     <Section title={t('settings.mode.title')} palette={p}>
-      <View accessibilityRole="radiogroup" accessibilityLabel={t('settings.mode.title')} style={[s.pair, { width: width * 2 + 12, alignSelf: 'center' }]}>
+      <Surface palette={p} style={s.modes} radiogroup={t('settings.mode.title')}>
         {(['page', 'text'] as const).map((value) => <ModeTile key={value} mode={value} kind={value === 'page' ? 'page' : textLayout} selected={mode === value} palette={p}
           onPress={() => update({ mode: value })} />)}
-      </View>
+      </Surface>
       {riwayah === 'warsh' && mode === 'text' && <RowGroup palette={p}>
         <Row title={t('settings.mode.thumun.label')} detail={t('settings.mode.thumun.detail', { count: 480 })} label={t('settings.mode.thumun.label')} hint={t('settings.mode.thumun.detail', { count: 480 })}
           role="switch" selected={preferences.thumunPages} onPress={() => update({ thumunPages: !preferences.thumunPages })}
@@ -177,7 +178,6 @@ function OpenArch({ w, h, rise, motif, focus, medallion, palette: p }: { w: numb
       <Rect x={0} y={0} width={w} height={h} fill={`url(#openFade${id})`} />
     </G>
     <Path d={outline} fill={withAlpha(p.ornament, 0.04)} stroke={withAlpha(p.ornament, dark ? 0.42 : 0.55)} strokeWidth={1.2} />
-    <Path d={archPath(w - 12, h - 12, rise - 5, 6, 6, 11)} stroke={withAlpha(p.ornament, 0.25)} strokeWidth={0.8} fill="none" />
     <Circle cx={w / 2} cy={focus} r={medallion} fill={p.background} stroke={withAlpha(p.ornament, 0.5)} strokeWidth={1} />
     <Circle cx={w / 2} cy={focus} r={medallion - 5} fill="none" stroke={withAlpha(p.ornament, 0.4)} strokeWidth={1} strokeDasharray="1 4" strokeLinecap="round" />
   </Svg>;
@@ -187,13 +187,10 @@ function OpenArch({ w, h, rise, motif, focus, medallion, palette: p }: { w: numb
 function ModeTile({ mode, kind, selected, palette: p, onPress }: { mode: ReaderMode; kind: 'page' | 'ayah' | 'flowing'; selected: boolean; palette: ReaderPalette; onPress: () => void }) {
   const label = t(`settings.mode.${mode}.label`), detail = t(`settings.mode.${mode}.detail`);
   return <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityHint={detail} accessibilityState={{ checked: selected }} aria-checked={selected} onPress={onPress}
-    style={({ pressed }) => [s.mode, {
-      backgroundColor: selected ? mixColor(p.card, p.ornament, 0.1) : pressed ? p.accent : p.card,
-      borderColor: selected ? withAlpha(p.ornament, 0.65) : p.border,
-    }]}>
+    style={({ pressed }) => [s.mode, { backgroundColor: selected ? mixColor(p.card, p.ornament, 0.2) : 'transparent', opacity: pressed ? 0.65 : 1 }]}>
     <ModeDrawing kind={kind} palette={p} active={selected} />
     <View style={{ gap: 1 }}>
-      <Text style={{ color: p.foreground, fontSize: 15, lineHeight: 24, fontWeight: selected ? '700' : '600', textAlign: 'center' }}>{label}</Text>
+      <Text style={{ color: p.foreground, fontSize: 17, lineHeight: 28, fontFamily: selected ? 'ReaderNaskhBold' : 'ReaderNaskhSemibold', textAlign: 'center' }}>{label}</Text>
       <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18, textAlign: 'center' }}>{detail}</Text>
     </View>
   </Pressable>;
@@ -219,7 +216,6 @@ function Colophon({ palette: p }: { palette: ReaderPalette }) {
 
 const s = StyleSheet.create({
   root: { flex: 1, ...Platform.select({ native: { direction: 'rtl' as const } }) },
-  tabBar: { borderBottomWidth: StyleSheet.hairlineWidth },
   tabScroll: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', flexGrow: 0 },
   tabs: { flexGrow: 1, paddingHorizontal: 8 },
   tab: { flexGrow: 1, alignItems: 'center', paddingTop: 2, paddingHorizontal: 6, minHeight: 44 },
@@ -228,7 +224,8 @@ const s = StyleSheet.create({
   pair: { flexDirection: 'row', justifyContent: 'center', gap: 12 },
   figure: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
   archBody: { justifyContent: 'flex-end', paddingHorizontal: 12, paddingBottom: 14 },
-  mode: { flex: 1, minWidth: 0, gap: 8, paddingTop: 12, paddingBottom: 12, paddingHorizontal: 10, borderWidth: 1.5, borderRadius: readerShape.card },
+  modes: { flexDirection: 'row', gap: 6, padding: 6 },
+  mode: { flex: 1, minWidth: 0, gap: 8, paddingVertical: 14, paddingHorizontal: 8, borderRadius: 13 },
   colophon: { alignItems: 'center', paddingTop: 6, gap: 2 },
   saved: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   links: { flexDirection: 'row', gap: 20 },

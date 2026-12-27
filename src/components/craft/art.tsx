@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { isDarkColor, mixColor, withAlpha } from '@/features/quran-reader/colors';
+import { contrastRatio, isDarkColor, mixColor, withAlpha } from '@/features/quran-reader/colors';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 
 /**
@@ -23,12 +23,15 @@ export type EmblemName = 'star' | 'crescent' | 'arch' | 'lantern' | 'drop' | 'le
  */
 export function artColors(p: ReaderPalette) {
   const dark = isDarkColor(p.background);
-  const surface = dark ? mixColor(p.card, p.ornament, 0.1) : mixColor(p.primary, p.foreground, 0.42);
+  const surface = dark ? mixColor(p.card, p.ornament, 0.03) : mixColor(p.primary, p.foreground, 0.42);
   const ink = dark ? p.foreground : p.card;
+  // The theme's gold, lightened toward the ink where it would sink into the tile (a brown on brown).
+  let gold = p.ornament;
+  for (let share = 0.15; contrastRatio(gold, surface) < 3.4 && share < 1; share += 0.15) gold = mixColor(p.ornament, ink, share);
   return {
-    surface, ink, soft: withAlpha(ink, 0.74),
-    line: withAlpha(mixColor(p.ornament, ink, dark ? 0.15 : 0.35), dark ? 0.42 : 0.5),
-    edge: withAlpha(p.ornament, dark ? 0.6 : 0.7),
+    surface, ink, gold, soft: withAlpha(ink, 0.74),
+    line: withAlpha(mixColor(gold, ink, dark ? 0.15 : 0.35), dark ? 0.42 : 0.5),
+    edge: withAlpha(gold, dark ? 0.6 : 0.7),
   };
 }
 
@@ -167,8 +170,6 @@ export function ArchTile({ w, h, rise, motif, palette: p, faded = 0.62, focus, m
     </G>}
     {cartouche && focus !== undefined && <Path d={cartoucheFrame(cartouche.width, cartouche.height)} transform={`translate(${(w - cartouche.width) / 2} ${focus - cartouche.height / 2})`}
       fill={colors.surface} stroke={colors.edge} strokeWidth={1.25} />}
-    {/* Drawn inside the tile, so no part of it falls outside the drawing. */}
-    <Path d={archPath(w - 12, h - 12, rise - 5, 6, 6, 11)} stroke={colors.edge} strokeWidth={1} fill="none" />
   </Svg>;
 }
 

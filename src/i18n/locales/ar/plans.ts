@@ -139,8 +139,8 @@ export default {
       title: 'سور تعود إليها',
       description: 'اختر سورًا تقرؤها بانتظام في أيام تناسبك، أو ابدأ بأحد الاقتراحات.',
       customLabel: 'إنشاء قراءة متكررة',
-      customTitle: 'قراءة متكررة',
-      customDetail: 'سورة أو أكثر · أيام تختارها',
+      customTitle: 'سور أخرى',
+      customDetail: 'في أيام تختارها',
     },
     presets: {
       kahf: { surah: 'سورة الكهف', when: 'كل جمعة' },

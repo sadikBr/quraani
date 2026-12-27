@@ -17,7 +17,7 @@ import { readerIndexItems, type IndexKind, type ReaderIndexItem, type Revelation
 import { readerLayout, withAlpha } from '../../design';
 import type { ReaderPalette } from '../../theme';
 import { ReaderButton } from '../reading/reader-button';
-import { Leader, LibraryEmpty, LibraryHeader, LibrarySearch, WordTabs, libraryStyles as l } from '../ui/library-chrome';
+import { LibraryEmpty, LibraryHeader, LibrarySearch, WordTabs, libraryStyles as l } from '../ui/library-chrome';
 import { RIWAYAT } from '../../riwayat';
 import { formatList, t } from '@/i18n';
 
@@ -54,7 +54,6 @@ export function IndexScreen() {
     <FlatList key={grid ? 'grid' : 'list'} ref={list} data={content ? items : []} keyExtractor={item => `${kind}:${item.number}`} style={l.list}
       contentContainerStyle={[l.content, { paddingTop: 10 }]} numColumns={grid ? COLUMNS : 1} columnWrapperStyle={grid ? s.columns : undefined}
       keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'} showsVerticalScrollIndicator={false} initialNumToRender={grid ? 15 : 12} windowSize={7}
-      ItemSeparatorComponent={grid ? undefined : Separator}
       ListHeaderComponent={content ? <View style={[l.results, { marginBottom: grid ? 14 : 4 }, kind === 'surah' && { alignItems: 'center', marginBottom: 8 }]}>
         {kind === 'surah' ? <RevelationChoice value={revelation} onChange={changeRevelation} palette={p} />
           : <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{query.trim() ? t('library.searchResults') : t('library.index.prompt')}</Text>}
@@ -85,11 +84,6 @@ function RevelationChoice({ value, onChange, palette: p }: { value: RevelationFi
   </View>;
 }
 
-function Separator() {
-  const { palette: p } = useReadingPreferences();
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: p.border, marginStart: 56 }} />;
-}
-
 /** What a row says to a screen reader: the item, and that the reader is there. */
 function itemLabel(item: ReaderIndexItem, current: boolean) {
   const label = t('library.index.item.label', { title: item.title, detail: item.detail, page: item.pageNumber });
@@ -98,8 +92,8 @@ function itemLabel(item: ReaderIndexItem, current: boolean) {
 
 /**
  * A surah or a hizb, as in the index at the end of a printed mushaf: its number on the
- * eight-pointed star, its name (a surah's in the calligraphy of its title) and, after a dotted
- * leader, its page; under the name its size or where it starts. The one being read is filled.
+ * eight-pointed star, its name (a surah's in the calligraphy of its title) and, at the end
+ * of the line, its page; under the name its size or where it starts. The one being read is filled.
  */
 const IndexRow = memo(function IndexRow({ item, kind, current, quarter, calligraphy, palette: p, onOpen }: {
   item: ReaderIndexItem; kind: IndexKind; current: boolean; quarter: number | null; calligraphy: boolean; palette: ReaderPalette; onOpen: (item: ReaderIndexItem) => void;
@@ -113,7 +107,7 @@ const IndexRow = memo(function IndexRow({ item, kind, current, quarter, calligra
         {surah && calligraphy
           ? <Text accessibilityLabel={item.title} numberOfLines={1} style={[calligraphyStyle(34), { color: p.ornament, lineHeight: 42 }]}>{surahNameGlyph(item.number)}</Text>
           : <Text numberOfLines={1} style={{ flexShrink: 1, color: p.foreground, fontSize: 17, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{item.title}</Text>}
-        <Leader palette={p} />
+        <View style={{ flex: 1 }} />
         <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('library.index.item.page', { page: item.pageNumber })}</Text>
       </View>
       <View style={s.detail}>

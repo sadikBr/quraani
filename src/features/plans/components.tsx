@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import { useState, type PropsWithChildren } from 'react';
 import { Alert, Button, Progress, SwitchMark } from '@/components/ui';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -5,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { PageBar, PageTitle, Row, page } from '@/components/craft/page';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
-import { fieldElevation, readerShape, withAlpha } from '../quran-reader/design';
+import { fieldElevation, readerShape } from '../quran-reader/design';
 import type { ReaderIconName } from '../quran-reader/components/ui/reader-chrome';
 import { t } from '@/i18n';
 import { rtlInput } from '@/lib/ui-text-alignment';
@@ -21,10 +22,10 @@ export function PlanScreen({ title, subtitle, onBack, children }: PropsWithChild
     </ScrollView>
   </SafeAreaView>;
 }
-/** A card of the goal's page. `prominent` marks the one card a screen is about (what is due) with a line of gold. */
-export function PlanCard({ children, prominent = false }: PropsWithChildren<{ prominent?: boolean }>) {
+/** What a goal's page is about at the moment, on its surface. */
+export function PlanCard({ children }: PropsWithChildren) {
   const { palette } = useReadingPreferences();
-  return <View style={[styles.card, { backgroundColor: palette.card, borderColor: prominent ? withAlpha(palette.ornament, 0.55) : palette.border }]}>{children}</View>;
+  return <Surface palette={palette}>{children}</Surface>;
 }
 export function Copy({ children, muted = false, title = false }: PropsWithChildren<{ muted?: boolean; title?: boolean }>) {
   const { palette } = useReadingPreferences();
@@ -63,18 +64,12 @@ export function ProgressBar({ value }: { value: number }) {
 }
 export const planStyles = StyleSheet.create({ row: { flexDirection: 'row', alignItems: 'center', gap: 10 }, column: { flex: 1, minWidth: 0 }, section: { gap: 12 }, actionRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' } });
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: readerShape.card, padding: 16, gap: 16 },
   input: { minHeight: 44, borderWidth: 1, borderRadius: readerShape.control, paddingHorizontal: 12, fontSize: 16, fontFamily: 'UiSans', ...rtlInput },
   switch: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingVertical: 6 },
 });
-/**
- * Selection-sheet chrome. Rows draw their own edges so a virtualised list still reads as one card
- * of rows, a hairline between them, as `RowGroup` draws them.
- */
+/** Selection-sheet chrome: its head, its rows (a chosen one washed with gold) and its foot. */
 export const sheet = StyleSheet.create({
   header: { paddingHorizontal: 16, paddingBottom: 12, gap: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10, minHeight: 60, borderStartWidth: StyleSheet.hairlineWidth, borderEndWidth: StyleSheet.hairlineWidth },
-  rowFirst: { borderTopStartRadius: readerShape.card, borderTopEndRadius: readerShape.card },
-  rowLast: { borderBottomStartRadius: readerShape.card, borderBottomEndRadius: readerShape.card },
-  footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, gap: 10, borderTopWidth: StyleSheet.hairlineWidth },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10, minHeight: 60, borderRadius: readerShape.lg },
+  footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, gap: 10 },
 });

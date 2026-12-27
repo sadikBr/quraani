@@ -1,7 +1,8 @@
+import { OnSurface } from './surface';
 import { useId, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
-import { mixColor, withAlpha } from '@/features/quran-reader/colors';
+import { isDarkColor, mixColor } from '@/features/quran-reader/colors';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { archPath } from './art';
 
@@ -29,10 +30,9 @@ export function ArchPanel({ palette: p, rise = 44, sky, tone, style, contentStyl
         </LinearGradient>
       </Defs>
       {/* Drawn a line's width inside its box, so no part of the outline is cut off. */}
-      <Path d={archPath(size.width - 2, size.height - 2, rise, 1, 1, 18)} fill={mixColor(p.card, p.ornament, 0.03)} stroke={tone ?? p.border} strokeWidth={tone ? 1.5 : 1} />
+      <Path d={archPath(size.width - 2, size.height - 2, rise, 1, 1, 18)} fill={mixColor(p.card, p.ornament, 0.03)} stroke={tone ?? (isDarkColor(p.background) ? 'none' : p.border)} strokeWidth={tone ? 1.5 : 1} />
       {wash && <Path d={archPath(size.width - 2, size.height - 2, rise, 1, 1, 18)} fill={`url(#sky${id})`} />}
-      <Path d={archPath(size.width - 14, size.height - 14, rise - 5, 7, 7, 12)} fill="none" stroke={withAlpha(p.ornament, 0.45)} strokeWidth={1} />
     </Svg>}
-    <View style={[{ paddingTop: rise + 6, paddingHorizontal: 20, paddingBottom: 20 }, contentStyle]}>{children}</View>
+    <View style={[{ paddingTop: rise + 6, paddingHorizontal: 20, paddingBottom: 20 }, contentStyle]}><OnSurface>{children}</OnSurface></View>
   </View>;
 }

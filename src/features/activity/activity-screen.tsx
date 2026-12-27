@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -41,18 +42,17 @@ export function ActivityScreen() {
         <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 19, lineHeight: 32, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{t('activity.run', { count: streak.current })}</Text>
         <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 23, textAlign: 'center' }}>{streakMessage(streak)}</Text>
       </ArchPanel>
-      <View style={[s.stats, { backgroundColor: p.card, borderColor: p.border }]}>
+      <Surface palette={p} style={s.stats}>
         <Stat label={t('activity.stats.best')} value={t('activity.days', { count: streak.best })} palette={p} />
-        <View style={[s.divider, { backgroundColor: p.border }]} />
         <Stat label={t('activity.stats.total')} value={t('activity.days', { count: streak.total })} palette={p} />
-      </View>
+      </Surface>
       <Section title={formatDate(`${month}-01`, { month: 'long', year: 'numeric' })} detail={done ? t('activity.month.count', { days: t('activity.days', { count: done }) }) : t('activity.month.none')} palette={p}
         action={<View style={{ flexDirection: 'row', gap: 6 }}>
           {/* Reading runs right to left: the earlier month is to the right. */}
           <Arrow icon="chevron-right" label={t('activity.month.previous')} disabled={month <= first} onPress={() => setMonth(shiftMonth(month, -1))} palette={p} />
           <Arrow icon="chevron" label={t('activity.month.next')} disabled={month >= thisMonth} onPress={() => setMonth(shiftMonth(month, 1))} palette={p} />
         </View>}>
-        <View style={[s.calendar, { backgroundColor: p.card, borderColor: p.border }]}>
+        <Surface palette={p} style={s.calendar}>
           <View style={s.week} aria-hidden>
             {WEEK.map((day) => <Text key={day} style={[s.cell, { color: p.mutedForeground, fontSize: 12, lineHeight: 18, textAlign: 'center' }]}>{t(`common.weekdays.letter.${day}`)}</Text>)}
           </View>
@@ -67,7 +67,7 @@ export function ActivityScreen() {
               </View>;
             })}
           </View>)}
-        </View>
+        </Surface>
       </Section>
       <View style={{ gap: 4, alignItems: 'center', paddingHorizontal: 12 }}>
         <Text style={{ color: p.foreground, fontSize: 17, lineHeight: 32, fontFamily: 'ReaderNaskh', textAlign: 'center' }}>{t('activity.hadith')}</Text>
@@ -94,9 +94,8 @@ function Arrow({ icon, label, disabled, onPress, palette: p }: { icon: 'chevron'
 
 const s = StyleSheet.create({
   hero: { alignItems: 'center', gap: 4, paddingTop: 46, paddingHorizontal: 18, paddingBottom: 20 },
-  stats: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: readerShape.card, paddingVertical: 12 },
-  divider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch' },
-  calendar: { borderWidth: 1, borderRadius: readerShape.card, paddingHorizontal: 8, paddingVertical: 10, gap: 4 },
+  stats: { flexDirection: 'row', alignItems: 'center' },
+  calendar: { gap: 4 },
   week: { flexDirection: 'row' },
   cell: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 40 },
   day: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },

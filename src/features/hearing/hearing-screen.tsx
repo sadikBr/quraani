@@ -4,9 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { ArchPanel } from '@/components/craft/panels';
-import { page, PageBar, Row, RowGroup, Section } from '@/components/craft/page';
+import { page, PageBar, Row, RowGroup, ValueRow } from '@/components/craft/page';
 import { Alert, Badge, Button, Empty, IconTile, Progress } from '@/components/ui';
-import { portionAyahs, shapeOf, spanOf, surahPortion, validPortion, type Portion } from '@/features/halaqat/model';
+import { shapeOf, spanOf, surahPortion, validPortion, type Portion } from '@/features/halaqat/model';
 import { PortionSheet } from '@/features/halaqat/portion-sheet';
 import { portionLabel } from '@/features/halaqat/shared';
 import { usePracticeContent } from '@/features/practice/content';
@@ -174,11 +174,11 @@ function Recitation() {
   return <>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={page.content}>
       {problem && <Alert variant="destructive" palette={p} action={problem === 'permission' ? <Button variant="outline" size="sm" palette={p} icon="settings" onPress={() => void Linking.openSettings()}>{t('common.settings')}</Button> : undefined}>{t(`hearing.problems.${problem}`)}</Alert>}
-      <RiwayahChoice value={riwayah} palette={p} onChange={(next) => { if (stage.kind === 'preparing') return; setChosen(null); choose(next); }} />
-      <Section title={t('hearing.portion')} palette={p}>
-        <RowGroup palette={p}><Row icon="lines" title={portionLabel(index, shape, portion)} detail={t('halaqat.ayahCount', { count: portionAyahs(shape, portion) })} hint={t('hearing.choose')} palette={p} onPress={() => setPicking(true)} /></RowGroup>
-        {long && <Alert palette={p}>{t('hearing.tooLong')}</Alert>}
-      </Section>
+      <RowGroup palette={p}>
+        <ValueRow title={t('hearing.portion')} value={portionLabel(index, shape, portion)} hint={t('hearing.choose')} palette={p} onPress={() => setPicking(true)} />
+        <RiwayahChoice value={riwayah} palette={p} onChange={(next) => { if (stage.kind === 'preparing') return; setChosen(null); choose(next); }} />
+      </RowGroup>
+      {long && <Alert palette={p}>{t('hearing.tooLong')}</Alert>}
       <View style={{ alignItems: 'center', gap: 14, paddingVertical: 10 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('hearing.start')} accessibilityState={{ disabled: long || stage.kind === 'preparing' }} disabled={long || stage.kind === 'preparing'} onPress={() => void begin()}
           style={({ pressed }) => ({ opacity: long ? 0.4 : pressed ? 0.85 : 1 })}>

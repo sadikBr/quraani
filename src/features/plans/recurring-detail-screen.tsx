@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Medallion } from '@/components/craft/marks';
@@ -95,10 +95,10 @@ export function RecurringDetail({ plan, initialReminderIssue }: { plan: Recurrin
       </View>
     </HeroPanel>
     {!index && !error && <PlanLoading />}
-    {next && index && !mismatch && <PlanCard prominent>
+    {next && index && !mismatch && <PlanCard>
       <PortionHeading due={next.due} title={next.due ? t('recurring.detail.next.today') : t('recurring.detail.next.upcoming')}
         aside={<Text style={{ color: p.mutedForeground, fontSize: 13 }}>{shortDate(next.date)}</Text>} />
-      {plan.ranges.length > 1 && <View>{plan.ranges.map((range, slot) => <View key={range.surah} style={[d.row, { paddingVertical: 10, borderTopWidth: slot ? StyleSheet.hairlineWidth : 0, borderColor: p.border }]}>
+      {plan.ranges.length > 1 && <View>{plan.ranges.map((range, slot) => <View key={range.surah} style={[d.row, { paddingVertical: 10 }]}>
         <Medallion value={slot + 1} size={30} palette={p} current={upcomingProgress.cursors[slot] === range.end} />
         <Text style={{ color: slot === next.slot ? p.foreground : p.mutedForeground, fontSize: 15, fontWeight: slot === next.slot ? '700' : '400', flex: 1 }}>{index.surahNames[range.surah]}</Text>
         {slot === next.slot && <Badge variant="secondary">{next.start > range.start ? t('recurring.detail.next.continuing') : t('recurring.detail.next.starting')}</Badge>}

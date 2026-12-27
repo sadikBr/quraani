@@ -109,7 +109,7 @@ export function MemorizationDetail({ plan, initialReminderIssue }: { plan: Memor
     <PlanNotice message={message || mismatch || error} retry={error ? retry : undefined} /><PlanNotice message={reminderError} />
     {!index && !error && <PlanLoading />}
     {index && !mismatch && <MemorizationHero index={index} ranges={ranges} />}
-    {index && !mismatch && next && first && last && <PlanCard prominent>
+    {index && !mismatch && next && first && last && <PlanCard>
       <View style={[d.row, { alignItems: 'flex-start', gap: 14 }]}>
         <View style={[d.grow, { gap: 2 }]}>
           <PortionHeading due={next.due} title={next.due ? t('memorization.detail.next.todayTitle') : t('memorization.detail.next.upcomingTitle')} />

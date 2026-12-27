@@ -3,10 +3,11 @@ import { router } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { ArchTile, artColors, Emblem, type EmblemName, type Motif } from '@/components/craft/art';
-import { Row, RowGroup, Section } from '@/components/craft/page';
+import { Section } from '@/components/craft/page';
 import { readerLayout } from '../quran-reader/design';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { calligraphyStyle, surahNameGlyph } from '../quran-reader/utils/reader-typography';
+import { ReaderIcon } from '../quran-reader/components/ui/reader-chrome';
 import { PlanScreen } from './components';
 import { usePlans } from './provider';
 import { currentGoal, currentMemorizationGoal, currentRevisionGoal } from './goal-limit';
@@ -15,8 +16,8 @@ import { goalEmblems, goalMotifs } from './goal-card';
 import { SURAH_NAME_FONT_FAMILY } from '../quran-reader/config';
 import { t } from '@/i18n';
 
-/** What an arch of the chooser holds: a goal's mark on a medallion, or a surah's name in calligraphy in its frame. */
-type Figure = { emblem: EmblemName } | { surah: number; name: string };
+/** What an arch of the chooser holds: a goal's mark on a medallion, a surah's name in calligraphy in its frame, or the frame left for one to choose. */
+type Figure = { emblem: EmblemName } | { surah: number; name: string } | 'other';
 
 /**
  * Choosing a new goal: each kind is a door, an arch drawn with its own pattern. The surahs one
@@ -33,19 +34,19 @@ export function GoalChooser() {
   const memorization = currentMemorizationGoal(plans);
   const revision = currentRevisionGoal(plans, preferences.riwayah);
   const tile = Math.min(210, Math.floor((Math.min(width, readerLayout.maxWidth) - 32 - 12) / 2));
+  // The surahs to return to stand three in a row, all the one size.
+  const third = Math.min(150, Math.floor((Math.min(width, readerLayout.maxWidth) - 32 - 16) / 3));
   const presets = Object.entries(RECURRING_PRESETS) as [keyof typeof RECURRING_PRESETS, typeof RECURRING_PRESETS[keyof typeof RECURRING_PRESETS]][];
   return <PlanScreen title={t('goals.newGoal')} subtitle={t('plans.chooser.subtitle')} onBack={() => router.dismissTo('/plans')}>
     <Section title={t('plans.chooser.recurring.title')} palette={p}>
       <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, marginTop: -6 }}>{t('plans.chooser.recurring.description')}</Text>
-      <View style={s.pair}>
-        {presets.map(([key, preset]) => <ChoiceArch key={key} width={tile} motif={key === 'mulk' ? 'crescent' : 'arches'} calligraphy={calligraphyReady}
+      <View style={[s.pair, { gap: 8 }]}>
+        {presets.map(([key, preset]) => <ChoiceArch key={key} width={third} motif={key === 'mulk' ? 'crescent' : 'arches'} calligraphy={calligraphyReady}
           figure={{ surah: preset.surahs[0], name: t(`plans.chooser.presets.${key}.surah`) }} title={t(`plans.chooser.presets.${key}.when`)} detail={t('plans.chooser.presets.review')}
           label={preset.name} onPress={() => router.push({ pathname: '/plans/new', params: { type: 'recurring', preset: key } })} />)}
+        <ChoiceArch width={third} motif={goalMotifs.recurring} figure="other" title={t('plans.chooser.recurring.customTitle')} detail={t('plans.chooser.recurring.customDetail')}
+          label={t('plans.chooser.recurring.customLabel')} onPress={() => router.push({ pathname: '/plans/new', params: { type: 'recurring' } })} />
       </View>
-      <RowGroup palette={p}>
-        <Row icon="restore" palette={p} title={t('plans.chooser.recurring.customTitle')} detail={t('plans.chooser.recurring.customDetail')} label={t('plans.chooser.recurring.customLabel')}
-          onPress={() => router.push({ pathname: '/plans/new', params: { type: 'recurring' } })} />
-      </RowGroup>
     </Section>
     <Section title={t('plans.chooser.memory')} palette={p}>
       <View style={s.pair}>
@@ -77,23 +78,23 @@ function ChoiceArch({ width, motif, figure, title, detail, label, disabled = fal
   width: number; motif: Motif; figure: Figure; title: string; detail: string; label: string; disabled?: boolean; calligraphy?: boolean; onPress: () => void;
 }) {
   const { palette: p } = useReadingPreferences();
-  const height = Math.round(width * 1.24), rise = Math.round(width * 0.5);
+  const small = width < 140, height = small ? Math.max(166, Math.round(width * 1.52)) : Math.round(width * 1.24), rise = Math.round(width * 0.5);
   const colors = artColors(p);
   const focus = Math.round(rise * 0.74 + 8), medallion = Math.round(width * 0.19);
-  const surah = 'surah' in figure;
-  const frame = { width: Math.round(width * 0.8), height: 46 };
+  const surah = figure === 'other' || 'surah' in figure;
+  const frame = { width: Math.round(width * (small ? 0.88 : 0.8)), height: small ? 34 : 46 };
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={detail} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
     style={({ pressed }) => [{ width, height, opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
     <ArchTile w={width} h={height} rise={rise} motif={motif} palette={p} focus={focus} medallion={surah ? undefined : medallion} cartouche={surah ? frame : undefined} />
     <View style={[s.figure, { top: focus - (surah ? frame.height / 2 : medallion), height: surah ? frame.height : medallion * 2 }]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {'surah' in figure
-        ? calligraphy ? <Glyph style={[calligraphyStyle(Math.round(frame.height * 0.78)), { color: p.ornament, textAlign: 'center' }]}>{surahNameGlyph(figure.surah)}</Glyph>
-          : <Text style={{ color: p.ornament, fontSize: 17, fontWeight: '600', textAlign: 'center' }}>{figure.name}</Text>
-        : <Emblem name={figure.emblem} size={Math.round(medallion * 1.05)} color={p.ornament} />}
+      {figure === 'other' ? <ReaderIcon name="plus" color={colors.gold} size={20} /> : 'surah' in figure
+        ? calligraphy ? <Glyph style={[calligraphyStyle(Math.round(Math.min(frame.height * 0.78, frame.width * 0.26))), { color: colors.gold, textAlign: 'center' }]}>{surahNameGlyph(figure.surah)}</Glyph>
+          : <Text style={{ color: colors.gold, fontSize: 17, fontWeight: '600', textAlign: 'center' }}>{figure.name}</Text>
+        : <Emblem name={figure.emblem} size={Math.round(medallion * 1.05)} color={colors.gold} />}
     </View>
-    <View style={[StyleSheet.absoluteFill, s.body]}>
+    <View style={[StyleSheet.absoluteFill, s.body, small && { paddingHorizontal: 10, paddingBottom: 12 }]}>
       <View style={{ flex: 1, justifyContent: 'flex-end', gap: 2 }}>
-        <Text numberOfLines={1} style={{ color: colors.ink, fontSize: 19, lineHeight: 32, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
+        <Text numberOfLines={1} style={{ color: colors.ink, fontSize: small ? 17 : 19, lineHeight: small ? 28 : 32, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
         <Text numberOfLines={2} style={{ color: colors.soft, fontSize: 12, lineHeight: 18 }}>{detail}</Text>
       </View>
     </View>

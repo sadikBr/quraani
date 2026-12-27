@@ -56,7 +56,7 @@ export function ModeDrawing({ kind, palette: p, active }: { kind: 'page' | 'ayah
 }
 
 export const settingsStyles = StyleSheet.create({
-  block: { paddingHorizontal: 14, paddingVertical: 14, gap: 10 },
+  block: { paddingVertical: 14, gap: 10 },
   blockHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   value: { fontSize: 12, lineHeight: 20, fontWeight: '600', paddingHorizontal: 10, paddingVertical: 1, borderRadius: readerShape.pill, overflow: 'hidden', textAlign: 'center' },
 });

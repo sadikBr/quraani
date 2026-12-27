@@ -85,7 +85,7 @@ export function PickEditor({ index, pick, memorized, helper, used, palette: p, o
             <ShareRing share={share} palette={p} />
           </View>
           <FocusRow units={units} draft={draft} focus={focus} palette={p} onChange={setDraft} />
-          <View style={[s.panel, { backgroundColor: p.card, borderColor: p.border }]}>
+          <View style={s.panel}>
             <Text accessibilityLiveRegion="polite" numberOfLines={2} style={{ color: ayahs ? p.foreground : p.mutedForeground, fontSize: 14, fontWeight: ayahs ? '600' : '400', lineHeight: 22 }}>
               {summary}
             </Text>
@@ -142,7 +142,7 @@ function FocusRow({ units, draft, focus, palette: p, onChange }: { units: DialUn
   const focused = units[at];
   if (!focused) return null;
   const state = unitState(draft, focused);
-  return <View style={[s.focus, { borderColor: p.border }]}>
+  return <View style={s.focus}>
     <View style={{ flex: 1, minWidth: 0 }}>
       <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 15, fontWeight: '600' }}>{focused.label}</Text>
       <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 12 }}>
@@ -172,8 +172,8 @@ function ShareRing({ share, palette: p }: { share: number; palette: ReaderPalett
 const s = StyleSheet.create({
   header: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
   kinds: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 2 },
-  focus: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth },
-  panel: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, gap: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet },
+  focus: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
+  panel: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, gap: 12 },
   mark: { width: 44, height: 44, borderRadius: readerShape.control, alignItems: 'center', justifyContent: 'center' },
   input: { flex: 1, minWidth: 0, height: 44, borderWidth: 1, borderRadius: readerShape.control, paddingHorizontal: 12, fontSize: 15, fontFamily: 'UiSans', ...rtlInput },
   emblems: { flexDirection: 'row', justifyContent: 'space-between' },

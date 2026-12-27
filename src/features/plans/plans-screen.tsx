@@ -7,7 +7,7 @@ import { ArabicText as Text } from '@/components/arabic-text';
 import { useEmbedded } from '@/components/embedded';
 import { ArchPanel } from '@/components/craft/panels';
 import { Medallion } from '@/components/craft/marks';
-import { AddRow, PageBar, PageTitle, page } from '@/components/craft/page';
+import { AddRow, PageBar, PageTitle, page, RowGroup } from '@/components/craft/page';
 import { Button, Empty, Tabs } from '@/components/ui';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { ReaderButton } from '../quran-reader/components/reading/reader-button';
@@ -63,7 +63,7 @@ export function PlansScreen() {
             : <EmptyGoals view={view} hasGoals={!!overview.all.length} completed={overview.completedToday} onCreate={create} onShowAll={() => setView('all')} />}
           {/* The way to a new goal: at the foot when shown in the home tab; on its own page, the bar has it;
               the empty list without goals offers its own. */}
-          {embedded && (view === 'archived' || !!overview.all.length) && <AddRow title={t('goals.newGoal')} detail={t('plans.list.subtitle')} disabled={!canCreate} onPress={create} palette={p} />}
+          {embedded && (view === 'archived' || !!overview.all.length) && <RowGroup palette={p}><AddRow title={t('goals.newGoal')} detail={t('plans.list.subtitle')} disabled={!canCreate} onPress={create} palette={p} /></RowGroup>}
         </View>
       </>}
     </ScrollView>
@@ -87,7 +87,6 @@ function DailyOverview({ today, due, completed, hasGoals }: { today: string; due
       {due + completed > 0 && <DayThread due={due} completed={completed} />}
       <View style={[s.stats, { borderColor: withAlpha(p.ornament, 0.3) }]}>
         <Stat value={due} label={t('plans.list.overview.due')} />
-        <View style={{ width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: withAlpha(p.ornament, 0.3) }} />
         <Stat value={completed} filled={completed > 0} label={t('plans.list.overview.completed', { count: completed })} />
       </View>
     </>}
@@ -160,7 +159,7 @@ function EmptyGoals({ view, hasGoals, completed, onCreate, onShowAll }: { view: 
 
 const s = StyleSheet.create({
   hero: { alignItems: 'center', gap: 2, paddingTop: 54, paddingHorizontal: 18, paddingBottom: 18 },
-  stats: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 14, marginTop: 10, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth },
+  stats: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 14, marginTop: 10, paddingTop: 14 },
   stat: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   count: { minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: readerShape.pill, justifyContent: 'center', borderWidth: 1 },
 });

@@ -36,12 +36,11 @@ export function SurahSelectionSheet({ index, selected, onSave, onClose }: { inde
           </View>
           <GestureDetector gesture={swipe.scrollGesture}><FlatList {...swipe.scrollProps} data={filtered} keyExtractor={item => String(item.number)} extraData={draft} keyboardShouldPersistTaps="handled" initialNumToRender={12} windowSize={5} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16 }}
             ListEmptyComponent={<Text style={{ color: p.mutedForeground, textAlign: 'center', padding: 16 }}>{t('plans.surahSheet.empty')}</Text>}
-            renderItem={({ item, index: position }) => {
+            renderItem={({ item }) => {
               const checked = draft.includes(item.number);
-              const first = position === 0, last = position === filtered.length - 1;
               return <Pressable accessibilityRole="checkbox" accessibilityLabel={index.surahNames[item.number]} accessibilityState={{ checked }} aria-checked={checked}
                 onPress={() => setDraft(items => checked ? items.filter(n => n !== item.number) : [...items, item.number])}
-                style={({ pressed }) => [sheet.row, { borderColor: p.border, backgroundColor: pressed ? p.accent : checked ? withAlpha(p.ornament, 0.08) : p.card, borderTopWidth: first ? StyleSheet.hairlineWidth : 0, borderBottomWidth: StyleSheet.hairlineWidth }, first && sheet.rowFirst, last && sheet.rowLast]}>
+                style={({ pressed }) => [sheet.row, { backgroundColor: pressed ? p.accent : checked ? withAlpha(p.ornament, 0.08) : 'transparent' }]}>
                 <Medallion value={item.number} size={38} palette={p} current={checked} />
                 <Text style={{ color: p.foreground, fontSize: 16, fontWeight: checked ? '700' : '500', flex: 1 }}>{index.surahNames[item.number]}</Text>
                 <CheckMark checked={checked} palette={p} />

@@ -3,6 +3,13 @@ export default {
   title: 'التلقين',
   detail: 'استمع إلى الآيات وردّدها، وتزيد آية في كل مرة',
   subtitle: 'تسمع الآية الأولى ثم ترددها، ثم الأولى والثانية، ثم الثلاث، حتى تكتمل الآيات التي اخترتها.',
+  /** The page's two groups: what is heard, then how it is repeated. */
+  what: 'ماذا تسمع؟',
+  how: 'كيف يتكرر؟',
+  drawing: {
+    reciter: 'القارئ', you: 'دورك',
+    runs_zero: 'لا مراحل', runs_one: 'مرحلة واحدة', runs_two: 'مرحلتان', runs_few: '{{count, number}} مراحل', runs_many: '{{count, number}} مرحلة', runs_other: '{{count, number}} مرحلة',
+  },
   portion: 'الآيات',
   choose: 'اختيار الآيات',
   change: 'تغيير الآيات',

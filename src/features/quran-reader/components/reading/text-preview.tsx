@@ -53,7 +53,6 @@ export function TextPreview({ palette, fontSize, spacious, textLayout }: { palet
           <Text style={{ color: palette.primary, fontSize: 12, fontWeight: '600' }}>{t('settings.textComfort.preview.live')}</Text>
         </View>
       </View>
-      <View style={[styles.rule, { backgroundColor: withAlpha(palette.ornament, 0.35) }]} />
       {loading || (!loaded && !fontError) ? <PreviewWindow paper={board} centred><ActivityIndicator color={palette.primary} accessibilityLabel={t('settings.textComfort.preview.loading')} /></PreviewWindow>
         : error || fontError || !ayahs?.length ? <PreviewWindow paper={board} centred>
           <View style={{ gap: 10 }}><Text style={{ color: palette.mutedForeground, fontSize: 13 }}>{t('settings.textComfort.preview.error')}</Text>{error && <ReaderButton palette={palette} onPress={refresh}>{t('settings.textComfort.preview.reload')}</ReaderButton>}</View>
@@ -114,7 +113,6 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6, minHeight: 36 },
   live: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, paddingVertical: 2, borderRadius: 999 },
   liveDot: { width: 5, height: 5, borderRadius: 3 },
-  rule: { height: StyleSheet.hairlineWidth, marginBottom: 4 },
   window: { height: WINDOW, overflow: 'hidden' },
   centred: { justifyContent: 'center' },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE },

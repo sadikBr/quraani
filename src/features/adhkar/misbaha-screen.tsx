@@ -130,7 +130,6 @@ export function MisbahaScreen() {
       </Animated.View>}
       <View style={s.stats} accessible accessibilityLabel={formatList([t('adhkar.misbaha.totalLabel', { count }), t('adhkar.misbaha.roundsLabel', { count: rounds })])}>
         <Stat label={t('adhkar.misbaha.total')} value={count} palette={p} />
-        <View style={[s.divider, { backgroundColor: withAlpha(p.ornament, 0.45) }]} />
         <Stat label={t('adhkar.misbaha.rounds')} value={rounds} palette={p} />
       </View>
     </Pressable>
@@ -192,7 +191,6 @@ const s = StyleSheet.create({
   count: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
   stats: { flexDirection: 'row', alignItems: 'center', gap: 28 },
   stat: { alignItems: 'center', minWidth: 104 },
-  divider: { width: StyleSheet.hairlineWidth, height: 40 },
   toastWrap: { position: 'absolute', left: 0, right: 0, bottom: 24, alignItems: 'center', paddingHorizontal: 16 },
   toast: { width: '100%', maxWidth: 520, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderRadius: readerShape.lg },
   undo: { minHeight: 32, justifyContent: 'center', paddingHorizontal: 4 },

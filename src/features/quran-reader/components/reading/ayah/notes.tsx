@@ -71,7 +71,6 @@ export function SayingsView({ ayah, palette: p }: ScienceProps) {
         onPress={() => { setKind(option); setShown(PAGE); }} />)}
     </View>}
     {chosen.slice(0, shown).map((saying, i) => <Fragment key={saying.id}>
-      {i > 0 && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: p.border }} />}
       <Narration saying={saying} showKind={kinds.length > 1 && !kind} palette={p} />
     </Fragment>)}
     {chosen.length > shown && <Button variant="outline" palette={p} onPress={() => setShown(shown + PAGE)}>{t('reader.sciences.notes.more')}</Button>}

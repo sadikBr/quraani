@@ -1,3 +1,4 @@
+import { OnSurface } from './surface';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -57,7 +58,7 @@ export function Lawh({ palette: p, tone, style, contentStyle, children }: {
         fill={colors.board} stroke={tone ?? colors.edge} strokeWidth={stroke} />
       <Circle cx={size.width / 2} cy={HEAD * 0.4 + stroke} r={4} fill={p.background} stroke={tone ?? colors.edge} strokeWidth={1} />
     </Svg>}
-    <View style={[{ paddingTop: HEAD + 12, paddingHorizontal: 18, paddingBottom: 18 }, contentStyle]}>{children}</View>
+    <View style={[{ paddingTop: HEAD + 12, paddingHorizontal: 18, paddingBottom: 18 }, contentStyle]}><OnSurface>{children}</OnSurface></View>
   </View>;
 }
 

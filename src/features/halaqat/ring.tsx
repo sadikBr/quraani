@@ -30,7 +30,7 @@ export function seatsOf(halaqa: Halaqa, session: HalaqaSession | undefined, stud
 function ringColors(p: ReaderPalette, tile: boolean) {
   if (!tile) return { gold: p.ornament, seat: p.card, line: withAlpha(p.ornament, 0.38), faint: withAlpha(p.ornament, 0.45), away: withAlpha(p.mutedForeground, 0.75), star: withAlpha(p.ornament, 0.1) };
   const c = artColors(p);
-  return { gold: p.ornament, seat: c.surface, line: c.line, faint: withAlpha(c.ink, 0.4), away: withAlpha(c.ink, 0.55), star: withAlpha(p.ornament, 0.16) };
+  return { gold: c.gold, seat: c.surface, line: c.line, faint: withAlpha(c.ink, 0.4), away: withAlpha(c.ink, 0.55), star: withAlpha(p.ornament, 0.16) };
 }
 
 type RingColors = ReturnType<typeof ringColors>;

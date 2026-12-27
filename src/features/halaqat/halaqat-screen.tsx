@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import { type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -5,13 +6,12 @@ import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useEmbedded } from '@/components/embedded';
 import { Medallion } from '@/components/craft/marks';
-import { AddRow, PageBar, PageTitle, Section, page } from '@/components/craft/page';
+import { AddRow, PageBar, PageTitle, Section, page, RowGroup } from '@/components/craft/page';
 import { Alert, Button, Empty } from '@/components/ui';
 import { useBack } from '@/components/back';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-chrome';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
-import { readerShape, withAlpha } from '@/features/quran-reader/design';
 import { usePlans } from '@/features/plans/provider';
 import { weekdayDateLabel } from '@/features/plans/presentation';
 import { PlanLoading } from '@/features/plans/components';
@@ -56,13 +56,15 @@ export function HalaqatScreen() {
             <Button size="lg" variant="outline" icon="user-plus" palette={p} onPress={join} block>{t('halaqat.list.join')}</Button>
           </Empty> : <>
             {halaqat.length > 0 && (joined.length ? <Section title={t('halaqat.list.supervised')} palette={p}>
-              {halaqat.map((halaqa) => <HalaqaCard key={halaqa.id} halaqa={halaqa} />)}
-            </Section> : halaqat.map((halaqa) => <HalaqaCard key={halaqa.id} halaqa={halaqa} />))}
+              <View style={s.list}>{halaqat.map((halaqa) => <HalaqaCard key={halaqa.id} halaqa={halaqa} />)}</View>
+            </Section> : <View style={s.list}>{halaqat.map((halaqa) => <HalaqaCard key={halaqa.id} halaqa={halaqa} />)}</View>)}
             {joined.length > 0 && (halaqat.length ? <Section title={t('halaqat.list.joined')} palette={p}>
-              {joined.map((j) => <JoinedCard key={j.halaqa.id} joined={j} />)}
-            </Section> : joined.map((j) => <JoinedCard key={j.halaqa.id} joined={j} />))}
+              <View style={s.list}>{joined.map((j) => <JoinedCard key={j.halaqa.id} joined={j} />)}</View>
+            </Section> : <View style={s.list}>{joined.map((j) => <JoinedCard key={j.halaqa.id} joined={j} />)}</View>)}
+            <RowGroup palette={p}>
             {embedded && <AddRow title={t('halaqat.list.create')} detail={t('halaqat.list.createDetail')} onPress={create} palette={p} icon="users" />}
             <AddRow title={t('halaqat.list.join')} detail={t('halaqat.list.joinDetail')} onPress={join} palette={p} icon="user-plus" />
+            </RowGroup>
           </>}
       </>}
     </ScrollView>
@@ -78,20 +80,20 @@ function HalaqaCardFrame({ id, name, summary, status, live, progress, start, lab
   id: string; name: string; summary: string; status: string; live: boolean; progress?: ReactNode;
   start?: { label: string; icon: ReaderIconName; onPress: () => void }; label: string; palette: ReaderPalette;
 }) {
-  return <View style={[s.card, { backgroundColor: p.card, borderColor: live ? withAlpha(p.ornament, 0.5) : p.border }]}>
+  return <Surface palette={p}>
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push({ pathname: '/halaqat/[id]', params: { id } })}
-      style={({ pressed }) => [s.main, { backgroundColor: pressed ? p.accent : 'transparent' }]}>
+      style={({ pressed }) => [s.main, { opacity: pressed ? 0.65 : 1 }]}>
       <View style={s.head}>
         <HalaqaMark palette={p} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={2} style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{name}</Text>
           <Text numberOfLines={2} style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18 }}>{summary}</Text>
         </View>
-        {/* Room for the start button laid over the card's corner. */}
+        {/* Room for the start button laid over the end. */}
         {start && <View style={{ width: 44 }} />}
       </View>
       {progress}
-      <View style={[s.foot, { borderColor: p.border }]}>
+      <View style={s.foot}>
         {live ? <View style={[s.dot, { backgroundColor: p.ornament }]} /> : <ReaderIcon name="calendar" color={p.mutedForeground} size={14} />}
         <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, color: live ? p.foreground : p.mutedForeground, fontSize: 13, fontWeight: live ? '700' : '400' }}>{status}</Text>
         <ReaderIcon name="chevron" color={p.mutedForeground} size={15} />
@@ -101,7 +103,7 @@ function HalaqaCardFrame({ id, name, summary, status, live, progress, start, lab
       style={({ pressed }) => [s.play, { backgroundColor: p.primary, opacity: pressed ? 0.85 : 1 }]}>
       <ReaderIcon name={start.icon} color={p.primaryForeground} size={17} />
     </Pressable>}
-  </View>;
+  </Surface>;
 }
 
 /** A halaqa the user supervises: its participants as beads (those heard today filled), and today's session a tap away. */
@@ -150,11 +152,11 @@ function JoinedCard({ joined }: { joined: JoinedHalaqa }) {
 }
 
 const s = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: readerShape.card, overflow: 'hidden' },
-  main: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 0, gap: 12 },
+  list: { gap: 10 },
+  main: { gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  foot: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, minHeight: 44, marginHorizontal: -14, paddingHorizontal: 14 },
+  foot: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 7, height: 7, borderRadius: 4 },
-  play: { position: 'absolute', top: 20, end: 12, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  play: { position: 'absolute', top: 20, end: 14, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   points: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 });

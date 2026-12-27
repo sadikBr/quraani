@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -116,12 +117,12 @@ export function DayForm({ date }: { date: string }) {
 
 function Totals({ totals }: { totals: ReturnType<typeof ramadanTotals> }) {
   const { palette: p } = useReadingPreferences();
-  return <View style={{ flexDirection: 'row', gap: 8 }}>
-    {(['fasted', 'wird', 'tarawih'] as const).map((x) => <View key={x} accessible style={[s.total, { backgroundColor: p.card, borderColor: p.border }]}>
+  return <Surface palette={p} style={{ flexDirection: 'row' }}>
+    {(['fasted', 'wird', 'tarawih'] as const).map((x) => <View key={x} accessible style={s.total}>
       <Text style={{ color: p.foreground, fontSize: 24, lineHeight: 38, fontFamily: 'ReaderNaskhBold' }}>{formatNumber(totals[x])}</Text>
       <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18 }}>{t(`ramadan.log.totals.${x}`)}</Text>
     </View>)}
-  </View>;
+  </Surface>;
 }
 
 /** The days of a Ramadan to make up, counted down as they are fasted. Nothing when there are none. */
@@ -132,11 +133,11 @@ export function MakeUp({ month }: { month: RamadanMonth }) {
   const made = Math.min(missed, log.made[month.year]?.count ?? 0);
   if (!missed) return null;
   return <Section title={t('ramadan.makeUp.title')} detail={t('ramadan.makeUp.of', { year: yearText(month.year) })} palette={p}>
-    <View style={[s.makeUp, { backgroundColor: p.card, borderColor: p.border }]}>
+    <Surface palette={p} style={s.makeUp}>
       <Text accessibilityLiveRegion="polite" style={{ flex: 1, color: p.foreground, fontSize: 15, lineHeight: 24, fontWeight: '600' }}>{t('ramadan.makeUp.left', { count: left })}</Text>
       {made > 0 && <Button variant="ghost" size="sm" icon="undo" palette={p} onPress={() => setMade(month.year, made - 1)}>{t('ramadan.makeUp.undo')}</Button>}
       {left > 0 && <Button size="sm" icon="check" palette={p} onPress={() => setMade(month.year, made + 1)}>{t('ramadan.makeUp.done')}</Button>}
-    </View>
+    </Surface>
   </Section>;
 }
 
@@ -144,6 +145,6 @@ const s = StyleSheet.create({
   days: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   day: { width: '15%', flexGrow: 1, minHeight: 54, borderRadius: readerShape.control, alignItems: 'center', justifyContent: 'center', gap: 4 },
   dot: { width: 7, height: 7, borderRadius: 4, borderWidth: 1 },
-  total: { flex: 1, minWidth: 0, alignItems: 'center', paddingVertical: 8, borderRadius: readerShape.lg, borderWidth: StyleSheet.hairlineWidth },
-  makeUp: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingHorizontal: 14, paddingVertical: 12, borderRadius: readerShape.card, borderWidth: StyleSheet.hairlineWidth },
+  total: { flex: 1, minWidth: 0, alignItems: 'center' },
+  makeUp: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
 });

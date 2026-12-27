@@ -1,10 +1,11 @@
+import { Surface } from '@/components/craft/surface';
 import { useRef, useState } from 'react';
 import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { ReaderIcon } from '../quran-reader/components/ui/reader-chrome';
-import { mixColor, readerElevation, readerLayout, readerShape, withAlpha } from '../quran-reader/design';
+import { readerElevation, readerLayout, readerShape, withAlpha } from '../quran-reader/design';
 import { Medallion } from '@/components/craft/marks';
 import { Button } from '@/components/ui';
 import { GoalMark, goalKind } from './goal-card';
@@ -27,8 +28,8 @@ import { completedOccurrences, weekdaysLabel } from './recurring';
  */
 export function ArchivedGoals({ plans, onOpen }: { plans: ReadingPlan[]; onOpen: (id: string) => void }) {
   const { palette: p } = useReadingPreferences();
-  return <View style={{ gap: 16 }}>
-    <View style={[s.notice, { backgroundColor: mixColor(p.card, p.ornament, 0.05), borderColor: withAlpha(p.ornament, 0.35) }]}>
+  return <View style={{ gap: 12 }}>
+    <View style={s.notice}>
       <View style={{ alignItems: 'center' }} accessible accessibilityLabel={`${formatNumber(ARCHIVE_RETENTION_DAYS)} ${t('plans.archive.notice.days', { count: ARCHIVE_RETENTION_DAYS })}`}>
         <Medallion value={ARCHIVE_RETENTION_DAYS} size={50} palette={p} />
         <Text style={{ color: p.mutedForeground, fontSize: 12, textAlign: 'center' }}>{t('plans.archive.notice.days', { count: ARCHIVE_RETENTION_DAYS })}</Text>
@@ -36,9 +37,7 @@ export function ArchivedGoals({ plans, onOpen }: { plans: ReadingPlan[]; onOpen:
       <View style={s.grow}><Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 17, lineHeight: 28, fontFamily: 'ReaderNaskhBold' }}>{t('plans.archive.notice.title')}</Text>
         <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{t('plans.archive.notice.description')}</Text></View>
     </View>
-    <View style={[s.list, { backgroundColor: p.card, borderColor: p.border }]}>
-      {plans.map((plan, i) => <View key={plan.id} style={i ? { borderTopWidth: StyleSheet.hairlineWidth, borderColor: p.border } : undefined}><ArchivedGoalCard plan={plan} onOpen={onOpen} /></View>)}
-    </View>
+    {plans.map((plan) => <Surface key={plan.id} palette={p}><ArchivedGoalCard plan={plan} onOpen={onOpen} /></Surface>)}
   </View>;
 }
 
@@ -62,7 +61,7 @@ function ArchivedGoalCard({ plan, onOpen }: { plan: ReadingPlan; onOpen: (id: st
     finally { setBusy(false); }
   };
   return <View>
-    <Pressable accessibilityRole="button" accessibilityLabel={t('plans.archive.card.openLabel', { name: plan.name })} onPress={() => onOpen(plan.id)} style={({ pressed }) => [s.cardBody, { backgroundColor: pressed ? p.accent : 'transparent' }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('plans.archive.card.openLabel', { name: plan.name })} onPress={() => onOpen(plan.id)} style={({ pressed }) => [s.cardBody, { opacity: pressed ? 0.65 : 1 }]}>
       <View style={s.row}>
         <GoalMark kind={goalKind(plan)} width={40} muted />
         <View style={s.grow}><Text style={{ color: p.foreground, fontSize: 17, lineHeight: 28, fontFamily: 'ReaderNaskhBold' }}>{plan.name}</Text>
@@ -78,10 +77,10 @@ function ArchivedGoalCard({ plan, onOpen }: { plan: ReadingPlan; onOpen: (id: st
           <Text style={{ color: p.mutedForeground, fontSize: 13, flexShrink: 1 }}>{t('plans.archive.card.kept')}</Text></View>}
       </View>
     </Pressable>
-    {!!error && <View style={{ paddingHorizontal: 14, paddingBottom: 12 }}><PlanNotice message={error} />
+    {!!error && <View style={{ paddingBottom: 12 }}><PlanNotice message={error} />
       {conflictId && <Button variant="link" onPress={() => onOpen(conflictId)}>{t('goals.viewCurrent')}</Button>}
     </View>}
-    <View style={[s.row, { paddingHorizontal: 14, paddingBottom: 14, gap: 8 }]}>
+    <View style={[s.row, { gap: 8 }]}>
       <Button variant="outline" icon="restore" label={t('plans.archive.card.restoreLabel', { name: plan.name })} disabled={busy} onPress={() => void restore()} style={s.grow}>{busy ? t('plans.archive.card.restoring') : t('plans.archive.card.restore')}</Button>
       <Button variant="ghost" icon="trash" tone={p.destructive} label={t('plans.archive.card.deleteLabel', { name: plan.name })} disabled={busy} onPress={() => setDeleting(true)} style={s.grow}>{t('plans.archive.card.delete')}</Button>
     </View>
@@ -127,9 +126,8 @@ export function DeleteArchivedGoalDialog({ plan, onClose, onDeleted }: { plan: R
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   grow: { flex: 1, minWidth: 0 },
-  notice: { flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 1, borderRadius: readerShape.card, padding: 14 },
-  list: { borderWidth: 1, borderRadius: readerShape.card, overflow: 'hidden' },
-  cardBody: { paddingHorizontal: 14, paddingVertical: 12, gap: 10 },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  cardBody: { paddingBottom: 12, gap: 10 },
   warn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   backdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16 },
   dialog: { width: '100%', maxWidth: Math.min(readerLayout.maxWidth, 512), maxHeight: '90%', borderWidth: 1, borderRadius: readerShape.card, overflow: 'hidden' },

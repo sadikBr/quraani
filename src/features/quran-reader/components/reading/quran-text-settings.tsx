@@ -84,7 +84,7 @@ export function QuranTextSettings({ palette: p }: { palette: ReaderPalette }) {
 
 /** The tajweed row's mark: three strokes in the tajweed colours themselves (a madd, a ghunna, a qalqala), on the gold tile of a row. */
 function TajweedInks({ palette: p, dark }: { palette: ReaderPalette; dark: boolean }) {
-  return <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.inks, { backgroundColor: withAlpha(p.ornament, 0.12) }]}>
+  return <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.inks}>
     {['madda_normal', 'ghn', 'qlq'].map((rule, i) => <View key={rule} style={{ width: 4, height: 12 + i * 4, borderRadius: 2, backgroundColor: tajweedColor(rule, dark, p.foreground) }} />)}
   </View>;
 }

@@ -118,7 +118,7 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
     <PlanNotice message={message || mismatch || error} retry={error ? retry : undefined} /><PlanNotice message={reminderError} />
     {!index && !error && <PlanLoading />}
     {index && !mismatch && <RevisionHero plan={plan} index={index} />}
-    {index && !mismatch && day && first && last && <PlanCard prominent>
+    {index && !mismatch && day && first && last && <PlanCard>
       <View style={[d.row, { alignItems: 'flex-start', gap: 14 }]}>
         <View style={[d.grow, { gap: 2 }]}>
           <PortionHeading due={day.due} title={day.due ? t('revision.detail.portion.due') : doneToday ? t('revision.detail.portion.doneNext') : t('revision.detail.portion.next')} />
@@ -148,7 +148,7 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
     </PlanCard>}
     {index && !mismatch && !!mistakes.today.length && <MistakesSection plan={plan} index={index} places={mistakes.today} busy={busy}
       onMark={(place, revised) => void mutate(current => reviewMistake(current, place, revised, localDate(), mistakes.standing))} />}
-    {plan.status === 'active' && index && !mismatch && !plan.memorized.length && <PlanCard prominent>
+    {plan.status === 'active' && index && !mismatch && !plan.memorized.length && <PlanCard>
       <View style={[d.row, { gap: 12, alignItems: 'flex-start' }]}><IconTile name="loop" /><View style={d.grow}><Copy title>{t('revision.detail.empty.title')}</Copy><Copy muted>{owner ? t('revision.detail.empty.owner', { name: owner.name }) : t('revision.detail.empty.choose')}</Copy></View></View>
       {owner ? <DetailAction label={t('revision.detail.actions.openGoal', { name: owner.name })} onPress={() => router.push({ pathname: '/plans/[id]', params: { id: owner.id } })} />
         : <DetailAction primary label={t('revision.chooseMemorized')} disabled={busy} onPress={() => { setMessage(''); setChoosing(true); }} />}

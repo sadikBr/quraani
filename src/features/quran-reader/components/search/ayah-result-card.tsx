@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import { memo, useMemo } from 'react';
 import { Platform, Pressable, StyleSheet, Text as QuranText, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -5,7 +6,7 @@ import { ArabicText as Text } from '@/components/arabic-text';
 import { Medallion } from '@/components/craft/marks';
 import { createArabicMatcher, normalizeArabicSearch, searchableArabic, type QuranSearchResult } from '../../utils/search';
 import type { ReaderPalette } from '../../theme';
-import { readerShape, withAlpha } from '../../design';
+import { withAlpha } from '../../design';
 import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography';
 import { ReaderIcon } from '../ui/reader-chrome';
 import { formatList, t } from '@/i18n';
@@ -63,9 +64,9 @@ export const AyahResultCard = memo(function AyahResultCard({ item, palette: p, f
 }) {
   const runs = useMemo(() => foundRuns(item.text, query), [item.text, query]);
   const { surahNumber, ayahNumber } = item.reference;
-  return <View style={[s.card, { backgroundColor: p.card, borderColor: p.border }]}>
+  return <Surface palette={p} style={s.card}>
     <Pressable accessibilityRole="button" accessibilityLabel={t('library.result.label', { surah: item.surahName, ayah: ayahNumber, page: item.pageNumber, text: item.text })} accessibilityHint={t('library.result.hint')} onPress={onOpen}
-      style={({ pressed }) => [s.body, { backgroundColor: pressed ? p.accent : 'transparent' }]}>
+      style={({ pressed }) => [s.body, { opacity: pressed ? 0.65 : 1 }]}>
       <View style={s.heading}>
         <QuranText accessibilityLabel={item.surahName} numberOfLines={1} style={[calligraphyStyle(30), { color: p.ornament, lineHeight: 40, flexShrink: 1 }]}>{surahNameGlyph(surahNumber)}</QuranText>
         <Medallion value={ayahNumber} size={34} palette={p} />
@@ -77,7 +78,7 @@ export const AyahResultCard = memo(function AyahResultCard({ item, palette: p, f
         {!!marker && <QuranText style={{ color: p.ornament }}>{` ${marker}`}</QuranText>}
       </QuranText>
     </Pressable>
-    {onNote && <Pressable accessibilityRole="button" accessibilityLabel={t('notes.edit')} onPress={onNote} style={({ pressed }) => [s.note, { borderColor: p.border, backgroundColor: pressed ? p.accent : 'transparent' }]}>
+    {onNote && <Pressable accessibilityRole="button" accessibilityLabel={t('notes.edit')} onPress={onNote} style={({ pressed }) => [s.note, { opacity: pressed ? 0.65 : 1 }]}>
       <ReaderIcon name="note" color={p.ornament} size={16} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         {!!note && <Text numberOfLines={6} style={{ color: p.foreground, fontSize: 14, lineHeight: 23 }}>{note}</Text>}
@@ -86,18 +87,17 @@ export const AyahResultCard = memo(function AyahResultCard({ item, palette: p, f
       </View>
     </Pressable>}
     {bookmarked && <Ribbon palette={p} />}
-    <View style={[s.footer, { borderColor: p.border }]}>
+    <View style={s.footer}>
       <Pressable accessibilityRole="button" accessibilityLabel={bookmarked ? t('library.result.unsaveLabel', { surah: item.surahName, ayah: ayahNumber }) : t('library.result.saveLabel', { surah: item.surahName, ayah: ayahNumber })} accessibilityState={{ disabled: !canSave, selected: bookmarked }} aria-pressed={bookmarked} disabled={!canSave} onPress={onSave}
-        style={({ pressed }) => [s.action, { backgroundColor: pressed ? p.accent : 'transparent', opacity: canSave ? 1 : 0.4 }]}>
+        style={({ pressed }) => [s.action, { opacity: !canSave ? 0.4 : pressed ? 0.6 : 1 }]}>
         <ReaderIcon name={bookmarked && !saved ? 'check' : 'bookmark'} color={bookmarked && !saved ? p.primary : p.mutedForeground} size={17} />
         <Text style={{ color: bookmarked && !saved ? p.primary : p.mutedForeground, fontSize: 13, fontWeight: '500' }}>{saved ? t('library.result.unsave') : bookmarked ? t('library.result.saved') : t('library.result.save')}</Text>
       </Pressable>
-      <View style={{ width: StyleSheet.hairlineWidth, height: 20, backgroundColor: p.border }} />
-      <Pressable accessibilityRole="button" accessibilityLabel={t('library.result.openLabel', { surah: item.surahName, ayah: ayahNumber })} onPress={onOpen} style={({ pressed }) => [s.action, { backgroundColor: pressed ? p.accent : 'transparent' }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('library.result.openLabel', { surah: item.surahName, ayah: ayahNumber })} onPress={onOpen} style={({ pressed }) => [s.action, { opacity: pressed ? 0.6 : 1 }]}>
         <Text style={{ color: p.primary, fontSize: 13, fontWeight: '600' }}>{t('library.result.open')}</Text><ReaderIcon name="chevron" color={p.primary} size={15} />
       </Pressable>
     </View>
-  </View>;
+  </Surface>;
 });
 
 /** The silk ribbon of a kept ayah, hanging from the card's top edge at its end. */
@@ -111,12 +111,12 @@ function Ribbon({ palette: p }: { palette: ReaderPalette }) {
 }
 
 const s = StyleSheet.create({
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: readerShape.card, overflow: 'hidden' },
-  body: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 4 },
+  card: { paddingTop: 10, paddingBottom: 6, gap: 4, overflow: 'hidden' },
+  body: { gap: 4 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ayah: { fontSize: 23, lineHeight: 46, writingDirection: 'rtl', textAlign: Platform.OS === 'android' ? 'auto' : 'right' },
-  note: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth },
-  footer: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth },
-  action: { flex: 1, minHeight: 46, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, paddingVertical: 6 },
+  note: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 4 },
+  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  action: { minHeight: 44, flexDirection: 'row', gap: 7, alignItems: 'center', paddingVertical: 6 },
   ribbon: { position: 'absolute', top: 0, end: 16 },
 });

@@ -1,3 +1,4 @@
+import { Setting, Surface } from '@/components/craft/surface';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -26,9 +27,10 @@ import { MAX_PICKS, placesToReview, placeWeight, type ExamResult, type PracticeP
 import { usePractice, useRiwayahPractice } from './provider';
 import { gradeTone, placeLabel, useOpenInMushaf } from './session-screen';
 import { Lawh } from '@/components/craft/lawh';
-import { PageBar, PageTitle, Section } from '@/components/craft/page';
+import { AddRow, PageBar, PageTitle, Section, RowGroup } from '@/components/craft/page';
 import { ModeDiagram } from './mode-diagram';
 import { ArchTile, artColors, Emblem } from '@/components/craft/art';
+import { BrushStroke } from '@/components/craft/marks';
 import { presetsFor, type Motif, type Preset } from './presets';
 import { PickEditor } from './pick-editor';
 import { RiwayahChoice, usePracticeRiwayah } from './riwayah';
@@ -106,29 +108,25 @@ function Practice({ questions }: { questions: boolean }) {
   const startReview = (from: From) => run('review', from, (i) => placesAt(i, review.slice(0, REVIEW_LIMIT).map(({ key }) => ayahOf(i, key)), { ...options, cue: recites(settings.cue) ? settings.cue : 'complete' }), false);
   const notice = (from: From) => message?.from === from ? <Alert variant="destructive" palette={p}>{message.text}</Alert> : null;
 
+  const riwayahSetting = <RiwayahChoice value={riwayah} palette={p} onChange={(next) => { setMessage(null); setEditing(null); choose(next); }} />;
   const Frame = embedded ? View : SafeAreaView;
   return <Frame style={{ flex: 1, backgroundColor: p.background }}>
     {!embedded && <PageBar title={questions ? t('practice.questionsTitle') : t('practice.title')} back={questions ? { label: t('common.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/practice') }
       : { label: t('common.backToReading'), text: t('common.mushaf'), onPress: () => router.dismissTo('/') }} palette={p} />}
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[s.content, embedded && { paddingTop: 16 }]}>
       {!embedded && <PageTitle palette={p} />}
-      <RiwayahChoice value={riwayah} palette={p} onChange={(next) => { setMessage(null); setEditing(null); choose(next); }} />
+      {!questions && <Surface palette={p} style={{ paddingVertical: 6 }}>{riwayahSetting}</Surface>}
       {!questions && <Section title={t('practice.ways.title')} palette={p}><Ways palette={p} /></Section>}
-      {questions && <View style={{ gap: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Text style={{ color: p.foreground, fontSize: 15, fontWeight: '600' }}>{t('practice.helper.title')}</Text>
-          <View style={{ flex: 1 }}>
-            <Tabs role="radio" palette={p} label={t('practice.helper.title')} value={helper ? 'other' : 'self'} onChange={(value) => change({ helper: value === 'other' })}
-              options={[{ value: 'self', label: t('practice.helper.self'), icon: 'practice' }, { value: 'other', label: t('practice.helper.other'), icon: 'headphones' }] as const} />
-          </View>
-        </View>
-        <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{helper ? t('practice.helper.otherDetail') : t('practice.helper.selfDetail')}</Text>
-      </View>}
       {storageError && <Alert variant="destructive" palette={p}>{t('practice.storageError')}</Alert>}
       {error && <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} icon="restore" onPress={retry}>{t('common.retry')}</Button>}>{error}</Alert>}
+      {questions && <SessionBoard settings={settings} helper={helper} exams={helper ? [] : record.exams} palette={p} onChange={change}>
+        <Setting title={t('practice.helper.title')} detail={helper ? t('practice.helper.otherDetail') : t('practice.helper.selfDetail')} palette={p}>
+          <Tabs role="radio" palette={p} label={t('practice.helper.title')} value={helper ? 'other' : 'self'} onChange={(value) => change({ helper: value === 'other' })}
+            options={[{ value: 'self', label: t('practice.helper.self') }, { value: 'other', label: t('practice.helper.other') }] as const} />
+        </Setting>
+        {riwayahSetting}
+      </SessionBoard>}
       {!index ? !error && <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 24 }} /> : questions ? <>
-        <SessionBoard settings={settings} helper={helper} exams={helper ? [] : record.exams} palette={p} onChange={change} />
-
         <Section title={t('practice.presets.title')} detail={t('practice.riwayah', { riwayah: RIWAYAT[riwayah].label })} palette={p}>
           {notice('presets')}
           <Presets presets={presets} index={index} review={review.length} exam={settings.exam} helper={helper} calligraphy={fontsLoaded}
@@ -137,11 +135,11 @@ function Practice({ questions }: { questions: boolean }) {
 
         <Section title={t('practice.picks.title')} detail={picks.length ? t('practice.picks.count', { count: picks.length }) : undefined} palette={p}>
           {notice('picks')}
-          <View style={{ gap: 10 }}>
+          <RowGroup palette={p}>
             {picks.map((pick) => <PickRow key={pick.id} pick={pick} index={index} exam={settings.exam} helper={helper} preparing={preparing === pick.id} disabled={!!preparing}
               palette={p} onStart={() => start(pick.id, 'picks', pick.ranges)} onEdit={() => setEditing(pick)} />)}
-            <NewPick full={picks.length >= MAX_PICKS} first={!picks.length} palette={p} onPress={() => setEditing('new')} />
-          </View>
+            <AddRow title={t('practice.picks.new')} detail={picks.length >= MAX_PICKS ? t('practice.picks.full') : picks.length ? t('practice.picks.newDetail') : t('practice.picks.firstDetail')} disabled={picks.length >= MAX_PICKS} palette={p} onPress={() => setEditing('new')} />
+          </RowGroup>
         </Section>
       </> : <>
         <GardenCard riwayah={riwayah} palette={p} />
@@ -161,8 +159,9 @@ function Practice({ questions }: { questions: boolean }) {
  * under them, the tasmee's kind of question (each drawn as what it shows and hides), how far to
  * recite and how many places; or the exam's questions, and its latest results.
  */
-function SessionBoard({ settings, helper, exams, palette: p, onChange }: {
-  settings: PracticeSettings; helper: boolean; exams: ExamResult[]; palette: ReaderPalette; onChange: (value: Partial<PracticeSettings>) => void;
+function SessionBoard({ settings, helper, exams, palette: p, onChange, children }: {
+  /** Who recites and in which riwayah, set on the board with the rest. */
+  children: ReactNode; settings: PracticeSettings; helper: boolean; exams: ExamResult[]; palette: ReaderPalette; onChange: (value: Partial<PracticeSettings>) => void;
 }) {
   const exam = settings.exam;
   return <Lawh palette={p} contentStyle={{ gap: 16, paddingTop: 44 }}>
@@ -179,6 +178,7 @@ function SessionBoard({ settings, helper, exams, palette: p, onChange }: {
     </View>
     {exam ? <ExamPart exams={exams} helper={helper} count={settings.examCount} palette={p} onCount={(examCount) => onChange({ examCount })} />
       : <TasmeePart settings={settings} helper={helper} palette={p} onChange={onChange} />}
+    <View>{children}</View>
     <View style={s.then}>
       <Text style={{ color: p.mutedForeground, fontSize: 12, textAlign: 'center' }}>{helper ? t('practice.board.thenHelper') : t('practice.board.then')}</Text>
       <View style={{ transform: [{ rotate: '-90deg' }] }}><ReaderIcon name="chevron" color={p.mutedForeground} size={14} /></View>
@@ -208,9 +208,10 @@ function TasmeePart({ settings, helper, palette: p, onChange }: { settings: Prac
           const on = mode === cue;
           return <Pressable key={mode} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={t(`practice.cue.${mode}`)}
             accessibilityHint={mode === 'surah' ? `${detail(mode)}. ${t('practice.cue.surahScope')}` : detail(mode)} onPress={() => onChange({ cue: mode })}
-            style={({ pressed }) => [s.kind, { backgroundColor: on ? withAlpha(p.ornament, 0.12) : pressed ? withAlpha(p.foreground, 0.05) : 'transparent', borderColor: on ? withAlpha(p.ornament, 0.6) : 'transparent' }]}>
+            style={({ pressed }) => [s.kind, { opacity: pressed ? 0.6 : 1 }]}>
             <ModeDiagram mode={mode} palette={p} active={on} width={48} />
             <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: on ? p.foreground : p.mutedForeground, fontSize: 12, fontWeight: on ? '600' : '400', textAlign: 'center' }}>{t(`practice.cue.${mode}`)}</Text>
+            <BrushStroke on={on} width={36} color={p.ornament} />
           </Pressable>;
         })}
       </View>
@@ -313,10 +314,10 @@ function PresetCard({ preset, index, review, width, exam, helper, calligraphy, p
     style={({ pressed }) => [{ width, height, opacity: disabled && !preparing ? 0.6 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
     <ArchTile w={width} h={height} rise={rise} motif={preset.motif} palette={p} focus={focus} medallion={number !== null ? medallion : undefined} cartouche={surah ? frame : undefined} />
     {number !== null && <View style={[s.figure, { top: focus - medallion, height: medallion * 2 }]}>
-      <Text style={{ color: p.ornament, fontSize: number > 99 ? 24 : 32, lineHeight: medallion * 2, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{formatNumber(number)}</Text>
+      <Text style={{ color: colors.gold, fontSize: number > 99 ? 24 : 32, lineHeight: medallion * 2, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{formatNumber(number)}</Text>
     </View>}
     {surah && <View style={[s.figure, { top: focus - frame.height / 2, height: frame.height }]}>
-      <Text style={[calligraphyStyle(Math.round(frame.height * 0.78)), { color: p.ornament, textAlign: 'center' }]}>{surahNameGlyph(preset.number!)}</Text>
+      <Text style={[calligraphyStyle(Math.round(frame.height * 0.78)), { color: colors.gold, textAlign: 'center' }]}>{surahNameGlyph(preset.number!)}</Text>
     </View>}
     <View style={[StyleSheet.absoluteFill, s.cardBody]}>
       <View style={{ flex: 1, justifyContent: 'flex-end', gap: 2 }}>
@@ -341,7 +342,7 @@ function PickRow({ pick, index, exam, helper, preparing, disabled, palette: p, o
   const label = scopeLabel(index, pick.ranges);
   const name = pick.name || label;
   const motif = motifs[[...pick.id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % motifs.length];
-  return <View style={[s.pick, { backgroundColor: p.card, borderColor: p.border }]}>
+  return <View style={s.pick}>
     <Pressable accessibilityRole="button" accessibilityLabel={t('practice.picks.startLabel', { action: action(exam, helper), name })} accessibilityHint={pick.name ? label : undefined}
       disabled={disabled} onPress={onStart} onLongPress={onEdit} style={({ pressed }) => [s.pickMain, { opacity: pressed ? 0.75 : disabled && !preparing ? 0.6 : 1 }]}>
       <View style={{ width: 46, height: 56 }}>
@@ -365,18 +366,6 @@ function PickRow({ pick, index, exam, helper, preparing, disabled, palette: p, o
   </View>;
 }
 
-/** A new selection: a dashed outline waiting to be filled. */
-function NewPick({ full, first, palette: p, onPress }: { full: boolean; first: boolean; palette: ReaderPalette; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={t('practice.picks.new')} accessibilityHint={full ? t('practice.picks.full') : t('practice.picks.newDetail')} disabled={full} onPress={onPress}
-    style={({ pressed }) => [s.newPick, { borderColor: withAlpha(p.ornament, 0.7), backgroundColor: pressed ? withAlpha(p.ornament, 0.08) : 'transparent', opacity: full ? 0.6 : 1 }]}>
-    <View style={[s.plus, { backgroundColor: withAlpha(p.ornament, 0.16) }]}><ReaderIcon name="plus" color={p.ornament} size={20} /></View>
-    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-      <Text style={{ color: p.foreground, fontSize: 15, fontWeight: '600' }}>{t('practice.picks.new')}</Text>
-      <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18 }}>{full ? t('practice.picks.full') : first ? t('practice.picks.firstDetail') : t('practice.picks.newDetail')}</Text>
-    </View>
-  </Pressable>;
-}
-
 /** The places last missed or hesitated over, to open in the mushaf, or to recite again. */
 function ReviewList({ index, riwayah, review, palette: p, disabled, notice, onStart }: {
   index: PlanIndex; riwayah: Riwayah; review: ReturnType<typeof placesToReview>; palette: ReaderPalette; disabled: boolean; notice: ReactNode; onStart: () => void;
@@ -385,16 +374,17 @@ function ReviewList({ index, riwayah, review, palette: p, disabled, notice, onSt
   const shown = review.slice(0, 5).map((item) => ({ ...item, ayah: ayahOf(index, item.key) })).filter((item) => item.ayah >= 0);
   const more = review.length - shown.length;
   return <Section title={t('practice.review.title')} palette={p}>
+    <Surface palette={p}>
     <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{t('practice.review.description')}</Text>
     {notice}
     <View>
-      {shown.map(({ key, stat, ayah }, i) => {
+      {shown.map(({ key, stat, ayah }) => {
         const label = placeLabel(index, ayah);
         const last = t(stat.last === 'wrong' ? 'practice.review.wrong' : 'practice.review.hesitant', { date: shortDate(stat.date) });
         return <Pressable key={key} accessibilityRole="link" accessibilityLabel={formatList([label, last])} accessibilityHint={t('practice.session.open')}
           onPress={() => open(index, ayah)}
-          style={({ pressed }) => [s.place, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: p.border }, { backgroundColor: pressed ? p.accent : 'transparent' }]}>
-          <View style={[s.grade, { backgroundColor: withAlpha(gradeTone(stat.last, p), 0.14) }]}><ReaderIcon name={stat.last === 'wrong' ? 'wrong' : 'alert'} color={gradeTone(stat.last, p)} size={16} /></View>
+          style={({ pressed }) => [s.place, { backgroundColor: pressed ? p.accent : 'transparent' }]}>
+          <View style={s.grade}><ReaderIcon name={stat.last === 'wrong' ? 'wrong' : 'alert'} color={gradeTone(stat.last, p)} size={20} /></View>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text style={{ color: p.foreground, fontSize: 15 }}>{label}</Text>
             <Text style={{ color: p.mutedForeground, fontSize: 12 }}>{last}</Text>
@@ -405,6 +395,7 @@ function ReviewList({ index, riwayah, review, palette: p, disabled, notice, onSt
     </View>
     {more > 0 && <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('practice.review.more', { count: more })}</Text>}
     <Button variant="outline" palette={p} icon="restore" block disabled={disabled} onPress={onStart}>{t('practice.review.start')}</Button>
+    </Surface>
   </Section>;
 }
 
@@ -413,7 +404,7 @@ const s = StyleSheet.create({
   types: { flexDirection: 'row', justifyContent: 'center', gap: 28 },
   type: { alignItems: 'center' },
   kinds: { flexDirection: 'row', justifyContent: 'space-between', gap: 4 },
-  kind: { flex: 1, minWidth: 0, alignItems: 'center', gap: 6, paddingTop: 10, paddingBottom: 8, borderRadius: readerShape.lg, borderWidth: 1 },
+  kind: { flex: 1, minWidth: 0, alignItems: 'center', gap: 6, paddingTop: 10 },
   then: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: -4 },
   history: { flexDirection: 'row', alignItems: 'flex-end', gap: 7, height: 50, paddingHorizontal: 6, borderBottomWidth: 1.5 },
   bar: { width: 12, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
@@ -421,12 +412,10 @@ const s = StyleSheet.create({
   cardBody: { paddingHorizontal: 14, paddingBottom: 14 },
   figure: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
   pill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 12, height: 30, borderRadius: readerShape.pill, borderWidth: 1 },
-  pick: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: readerShape.card, paddingEnd: 6 },
+  pick: { flexDirection: 'row', alignItems: 'center' },
   pickMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingStart: 12, paddingEnd: 6 },
   play: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   edit: { width: 40, height: 40, borderRadius: readerShape.control, alignItems: 'center', justifyContent: 'center' },
-  newPick: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: readerShape.card, paddingVertical: 14, paddingHorizontal: 14 },
-  plus: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   place: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 4, minHeight: 60 },
   grade: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
 });

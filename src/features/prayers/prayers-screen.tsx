@@ -52,8 +52,8 @@ export function PrayersScreen() {
         <DayTimes onAlert={(prayer) => setSheet({ alert: prayer })} />
         <QiblaSection />
       </> : <LocationSetup onChoose={() => setSheet('location')} />}
-      {ready && <RamadanRow />}
       {ready && <RowGroup palette={p}>
+        <RamadanRow />
         <Row palette={p} icon="settings" role="link" title={t('prayers.settingsLink.title')} detail={t('prayers.settingsLink.detail')}
           onPress={() => router.push({ pathname: '/settings', params: { tab: 'prayers' } })} />
       </RowGroup>}
@@ -313,7 +313,7 @@ const s = StyleSheet.create({
   next: { alignItems: 'center', marginTop: -2 },
   nextName: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 14 },
   left: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 6, marginTop: -6 },
-  dates: { alignItems: 'center', gap: 2, marginTop: 14, paddingTop: 12, marginHorizontal: 24, borderTopWidth: StyleSheet.hairlineWidth },
+  dates: { alignItems: 'center', gap: 2, marginTop: 14, paddingTop: 12, marginHorizontal: 24 },
   setup: { alignItems: 'center', gap: 8, paddingTop: 32, paddingBottom: 22 },
   pin: { position: 'absolute', top: 18 - 24, width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   setupActions: { alignSelf: 'stretch', gap: 8, marginTop: 10 },

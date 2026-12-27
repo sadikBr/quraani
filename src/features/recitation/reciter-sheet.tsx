@@ -99,7 +99,7 @@ export function ReciterSheet({ reciters, selected, subtitle, quran, listening = 
             keyboardShouldPersistTaps="handled" initialNumToRender={14} windowSize={7} contentContainerStyle={styles.list}
             accessibilityRole="radiogroup" accessibilityLabel={t('recitation.reciterSheet.title')}
             ListEmptyComponent={<Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center', padding: 20 }}>{t('recitation.reciterSheet.empty')}</Text>}
-            renderItem={({ item, index }) => <ReciterRow reciter={item} listening={listening} checked={item.id === selected} first={index === 0} last={index === filtered.length - 1} palette={p}
+            renderItem={({ item }) => <ReciterRow reciter={item} listening={listening} checked={item.id === selected} palette={p}
               sample={sample.reciter === item.id ? (sample.loading ? 'loading' : 'playing') : sample.failed === item.id ? 'failed' : null}
               onListen={() => listen(item)} onPress={() => { stopSample(); onSelect(item); }} />} /></GestureDetector>
         </AnimatedSafeAreaView></GestureDetector>
@@ -110,14 +110,13 @@ export function ReciterSheet({ reciters, selected, subtitle, quran, listening = 
 }
 
 /** A reciter to choose (the row) and to hear first (the listen button beside it). */
-function ReciterRow({ reciter, listening, checked, first, last, sample, palette: p, onPress, onListen }: {
-  reciter: Reciter; listening: ListeningMode; checked: boolean; first: boolean; last: boolean;
+function ReciterRow({ reciter, listening, checked, sample, palette: p, onPress, onListen }: {
+  reciter: Reciter; listening: ListeningMode; checked: boolean;
   sample: 'loading' | 'playing' | 'failed' | null; palette: ReaderPalette; onPress: () => void; onListen: () => void;
 }) {
   const saved = useDownload(reciter.id).surahs.length > 0;
   const heard = sample === 'loading' || sample === 'playing';
-  return <View style={[styles.row, { borderColor: p.border, backgroundColor: checked ? withAlpha(p.ornament, 0.08) : p.card }, first && styles.rowFirst, last && styles.rowLast]}>
-    {!first && <View style={[styles.separator, { backgroundColor: p.border }]} />}
+  return <View style={[styles.row, { backgroundColor: checked ? withAlpha(p.ornament, 0.08) : 'transparent' }]}>
     <Pressable accessibilityRole="radio" accessibilityLabel={reciter.name} accessibilityHint={reciterDetail(reciter, listening)} accessibilityState={{ checked }} aria-checked={checked} onPress={onPress}
       style={({ pressed }) => [styles.choose, { opacity: pressed ? 0.7 : 1 }]}>
       <ReciterStar name={reciter.name} size={44} palette={p} current={checked} />
@@ -144,12 +143,9 @@ const styles = StyleSheet.create({
   sheet: { height: '88%', width: '100%', maxWidth: readerLayout.maxWidth, borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet, borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0 },
   header: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 14, gap: 12 },
   list: { paddingHorizontal: 16, paddingBottom: 24 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingStart: 14, paddingEnd: 12, minHeight: 72, borderStartWidth: StyleSheet.hairlineWidth, borderEndWidth: StyleSheet.hairlineWidth },
-  separator: { position: 'absolute', top: 0, start: 70, end: 0, height: StyleSheet.hairlineWidth },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingStart: 14, paddingEnd: 12, minHeight: 72, borderRadius: readerShape.lg },
   choose: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   listen: { width: 40, height: 40, borderRadius: readerShape.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  rowFirst: { borderTopWidth: StyleSheet.hairlineWidth, borderTopStartRadius: readerShape.card, borderTopEndRadius: readerShape.card },
-  rowLast: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomStartRadius: readerShape.card, borderBottomEndRadius: readerShape.card },
   saved: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   initial: { alignItems: 'center', justifyContent: 'center' },
 });

@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
@@ -7,7 +8,7 @@ import { ArchTile, artColors, Emblem, type EmblemName, type Motif } from '@/comp
 import { Beads } from '@/components/craft/marks';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { ReaderIcon } from '../quran-reader/components/ui/reader-chrome';
-import { readerShape, withAlpha } from '../quran-reader/design';
+import { withAlpha } from '../quran-reader/design';
 import type { ReaderPalette } from '../quran-reader/theme';
 import { t } from '@/i18n';
 import { assertPlanIndex, nextPortion } from './engine';
@@ -80,21 +81,21 @@ export function GoalCardFrame({ id, name, kind, summary, status, due, done = fal
   accessibilityDetail?: string; muted?: boolean;
 }) {
   const { palette: p } = useReadingPreferences();
-  return <View style={[g.card, { backgroundColor: p.card, borderColor: due ? withAlpha(p.ornament, 0.45) : p.border }]}>
+  return <Surface palette={p}>
     <Pressable accessibilityRole="button" accessibilityLabel={t('plans.card.openLabel', { name, status, detail: accessibilityDetail })} accessibilityHint={portion}
       onPress={() => router.push({ pathname: '/plans/[id]', params: { id } })}
-      style={({ pressed }) => [g.main, { backgroundColor: pressed ? p.accent : 'transparent' }]}>
+      style={({ pressed }) => [g.main, { opacity: pressed ? 0.65 : 1 }]}>
       <View style={g.head}>
         <GoalMark kind={kind} muted={muted} />
         <View style={g.grow}>
           <Text numberOfLines={2} style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{name}</Text>
           <Text numberOfLines={2} style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18 }}>{summary}</Text>
         </View>
-        {/* Room for the start button laid over the card's corner. */}
+        {/* Room for the start button laid over the end. */}
         {start && <View style={{ width: 44 }} />}
       </View>
       {progress}
-      <View style={[g.foot, { borderColor: p.border }]}>
+      <View style={g.foot}>
         {due ? <View style={[g.dot, { backgroundColor: p.ornament }]} /> : done ? <ReaderIcon name="check" color={p.ornament} size={15} /> : <ReaderIcon name="calendar" color={p.mutedForeground} size={14} />}
         <Text numberOfLines={1} style={{ color: due || done ? p.foreground : p.mutedForeground, fontSize: 13, fontWeight: due ? '700' : done ? '600' : '400', flexShrink: portion ? 0 : 1 }}>{status}</Text>
         {!!portion && <Text numberOfLines={2} style={{ flex: 1, minWidth: 0, color: p.mutedForeground, fontSize: 13, paddingVertical: 4 }}>{portion}</Text>}
@@ -106,7 +107,7 @@ export function GoalCardFrame({ id, name, kind, summary, status, due, done = fal
       style={({ pressed }) => [g.play, { backgroundColor: p.primary, opacity: pressed ? 0.85 : 1 }]}>
       {start.ready ? <ReaderIcon name="play" color={p.primaryForeground} size={17} /> : <ActivityIndicator size="small" color={p.primaryForeground} />}
     </Pressable>}
-  </View>;
+  </Surface>;
 }
 
 /**
@@ -168,12 +169,11 @@ export function Trail({ states, palette: p, size = 12, labels }: { states: Trail
 }
 
 const g = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: readerShape.card, overflow: 'hidden' },
-  main: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 0, gap: 12 },
+  main: { gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  foot: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, minHeight: 44, marginHorizontal: -14, paddingHorizontal: 14 },
+  foot: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 7, height: 7, borderRadius: 4 },
-  play: { position: 'absolute', top: 20, end: 12, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  play: { position: 'absolute', top: 20, end: 14, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   grow: { flex: 1, minWidth: 0 },
 });

@@ -1,11 +1,12 @@
-import { Children, Fragment, isValidElement, type ReactNode, type Ref } from 'react';
+import { Fragment, type ReactNode, type Ref } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Button } from '@/components/ui';
-import { readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
+import { readerLayout, readerShape } from '@/features/quran-reader/design';
 import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-icon';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatList } from '@/i18n';
+import { Surface, useOnSurface } from './surface';
 
 /**
  * The parts every page is built from, so that all of them read as one book: a bar with the way
@@ -23,7 +24,7 @@ export interface Back { label: string; text?: string; onPress: () => void }
 export function PageBar({ back, title, actions, palette: p, style }: { back?: Back; title?: string; actions?: ReactNode; palette: ReaderPalette; style?: StyleProp<ViewStyle> }) {
   return <View style={[s.bar, style]}>
     {/* Beside a title the way back is the arrow alone (its name is still spoken): the title needs the room. */}
-    {back && <Button variant="outline" icon="back" label={back.label} palette={p} onPress={back.onPress}>{title ? undefined : back.text}</Button>}
+    {back && <Button variant="ghost" icon="back" label={back.label} palette={p} onPress={back.onPress} style={{ marginStart: -10 }}>{title ? undefined : back.text}</Button>}
     {title ? <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, minWidth: 0, color: p.foreground, fontSize: 22, lineHeight: 38, fontFamily: 'ReaderNaskhBold' }}>{title}</Text> : <View style={{ flex: 1 }} />}
     {actions}
   </View>;
@@ -56,29 +57,24 @@ export function PageHeader({ back, actions, title, subtitle, palette: p, childre
 export function Section({ title, detail, action, palette: p, children, style }: {
   title: string; detail?: string; action?: ReactNode; palette: ReaderPalette; children: ReactNode; style?: StyleProp<ViewStyle>;
 }) {
-  return <View style={[{ gap: 12 }, style]}>
+  return <View style={[{ gap: 10 }, style]}>
     <View style={s.sectionHead}>
-      <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 18, fontFamily: 'ReaderNaskhBold', lineHeight: 30 }}>{title}</Text>
-      {detail ? <Text numberOfLines={1} style={{ flex: 1, color: p.mutedForeground, fontSize: 12 }}>{detail}</Text> : <View style={{ flex: 1 }} />}
+      <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 20, fontFamily: 'ReaderNaskhBold', lineHeight: 34 }}>{title}</Text>
+      {detail ? <Text numberOfLines={1} style={{ flex: 1, color: p.mutedForeground, fontSize: 13 }}>{detail}</Text> : <View style={{ flex: 1 }} />}
       {action}
     </View>
     {children}
   </View>;
 }
 
-/** Rows on one card, a hairline between them. */
+/** Rows that belong together, on one surface, with no lines between them. */
 export function RowGroup({ palette: p, children, style }: { palette: ReaderPalette; children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const rows = Children.toArray(children).filter(isValidElement);
-  return <View style={[s.group, { backgroundColor: p.card, borderColor: p.border }, style]}>
-    {rows.map((row, i) => <Fragment key={row.key ?? i}>
-      {i > 0 && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: p.border, marginStart: 16 }} />}
-      {row}
-    </Fragment>)}
-  </View>;
+  const within = useOnSurface();
+  return <Surface palette={p} style={[{ gap: 0 }, !within && { paddingVertical: 6 }, style]}>{children}</Surface>;
 }
 
 /**
- * A row: what it is at the start (an icon on a gold tile, or `leading`), its title and a line,
+ * A row: what it is at the start (an icon in gold, or `leading`), its title and a line,
  * and at the end a value, a control, or the way in (a chevron, when it opens something).
  */
 export function Row({ title, detail, icon, leading, trailing, onPress, label, hint, role = 'button', selected, disabled, palette: p, tone, chevron }: {
@@ -90,7 +86,7 @@ export function Row({ title, detail, icon, leading, trailing, onPress, label, hi
   chevron?: boolean;
 }) {
   const body = <>
-    {leading ?? (icon && <View style={[s.icon, { backgroundColor: withAlpha(tone ?? p.ornament, 0.12) }]}><ReaderIcon name={icon} color={tone ?? p.ornament} size={19} /></View>)}
+    {leading ?? (icon && <View style={s.icon}><ReaderIcon name={icon} color={tone ?? p.ornament} size={22} /></View>)}
     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
       <Text numberOfLines={2} style={{ color: tone ?? p.foreground, fontSize: 16, fontWeight: '600', lineHeight: 24 }}>{title}</Text>
       {!!detail && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{detail}</Text>}
@@ -102,23 +98,33 @@ export function Row({ title, detail, icon, leading, trailing, onPress, label, hi
   const state = role === 'switch' || role === 'checkbox' || role === 'radio' ? { checked: !!selected, disabled } : { selected, disabled };
   return <Pressable accessibilityRole={role} accessibilityLabel={label ?? (detail ? formatList([title, detail]) : title)} accessibilityHint={hint} accessibilityState={state}
     aria-checked={role === 'switch' || role === 'checkbox' || role === 'radio' ? !!selected : undefined} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [s.row, { backgroundColor: pressed ? p.accent : 'transparent', opacity: disabled ? 0.55 : 1 }]}>
+    style={({ pressed }) => [s.row, { opacity: disabled ? 0.55 : pressed ? 0.6 : 1 }]}>
     {body}
   </Pressable>;
 }
 
-/** Something new to make: a dashed outline in gold, waiting to be filled. */
+/** A setting on a row: its name at the start, what it is set to in gold at the end; it opens what changes it. */
+export function ValueRow({ title, value, hint, disabled, palette: p, onPress }: { title: string; value: string; hint?: string; disabled?: boolean; palette: ReaderPalette; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={formatList([title, value])} accessibilityHint={hint} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+    style={({ pressed }) => [s.row, { gap: 8, opacity: disabled ? 0.55 : pressed ? 0.6 : 1 }]}>
+    <Text style={{ color: p.foreground, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{title}</Text>
+    <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}><Text numberOfLines={2} style={{ color: p.ornament, fontSize: 15, lineHeight: 24, fontWeight: '600' }}>{value}</Text></View>
+    <ReaderIcon name="chevron" color={p.mutedForeground} size={16} />
+  </Pressable>;
+}
+
+/** Something new to make: a row that opens with its icon in gold. */
 export function AddRow({ title, detail, onPress, disabled, palette: p, icon = 'plus' }: {
   title: string; detail?: string; onPress: () => void; disabled?: boolean; palette: ReaderPalette; icon?: ReaderIconName;
 }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={detail} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [s.add, { borderColor: withAlpha(p.ornament, 0.7), backgroundColor: pressed ? withAlpha(p.ornament, 0.08) : 'transparent', opacity: disabled ? 0.6 : 1 }]}>
-    <View style={[s.plus, { backgroundColor: withAlpha(p.ornament, 0.16) }]}><ReaderIcon name={icon} color={p.ornament} size={20} /></View>
+  return <RowGroup palette={p}><Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={detail} disabled={disabled} onPress={onPress}
+    style={({ pressed }) => [s.add, { opacity: disabled ? 0.55 : pressed ? 0.6 : 1 }]}>
+    <View style={s.icon}><ReaderIcon name={icon} color={p.ornament} size={24} /></View>
     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-      <Text style={{ color: p.foreground, fontSize: 15, fontWeight: '600' }}>{title}</Text>
-      {!!detail && <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18 }}>{detail}</Text>}
+      <Text style={{ color: p.foreground, fontSize: 17, lineHeight: 28, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
+      {!!detail && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{detail}</Text>}
     </View>
-  </Pressable>;
+  </Pressable></RowGroup>;
 }
 
 /** The grabber at the top of a bottom sheet, which says it can be dragged down. */
@@ -148,18 +154,16 @@ export function SheetTitle({ title, subtitle, palette: p, onClose, closeLabel, c
 
 /** The common measure of a page's content: centred, the app's width at most, its gutter. */
 export const page = StyleSheet.create({
-  content: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 4, paddingBottom: 40, gap: 26 },
+  content: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 4, paddingBottom: 40, gap: 28 },
 });
 
 const s = StyleSheet.create({
   bar: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 8, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8 },
   header: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 8 },
-  sectionHead: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
-  group: { borderWidth: StyleSheet.hairlineWidth, borderRadius: readerShape.card, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, minHeight: 64 },
-  icon: { width: 40, height: 40, borderRadius: readerShape.lg, alignItems: 'center', justifyContent: 'center' },
-  add: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: readerShape.card, paddingVertical: 14, paddingHorizontal: 14 },
-  plus: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, minHeight: 60 },
+  icon: { width: 34, alignItems: 'center', justifyContent: 'center' },
+  add: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   sheetTitle: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   close: { width: 40, height: 40, borderRadius: readerShape.control, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

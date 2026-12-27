@@ -57,7 +57,6 @@ function Translations({ ayah, language, palette: p }: { ayah: ScienceProps['ayah
   if (translations.status !== 'ready' || !list.length) return <Status loaded={translations} empty={!list.length} palette={p} />;
   return <View style={{ gap: 20 }}>
     {list.map((entry, i) => <Fragment key={`${entry.hafs}:${entry.text.book.id}:${i}`}>
-      {i > 0 && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: p.border }} />}
       <View style={{ gap: 8 }}>
         <View>
           <Text style={{ color: p.foreground, fontSize: 15, lineHeight: 26, fontFamily: 'ReaderNaskhBold' }}>{entry.text.book.name}</Text>

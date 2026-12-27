@@ -123,11 +123,13 @@ function Members({ halaqa }: { halaqa: Halaqa }) {
       {!!error && <Alert variant="destructive" palette={p}>{error}</Alert>}
 
       <Section title={t('halaqat.sharing.teachers')} palette={p}>
+        <RowGroup palette={p}>
         {list ? <RowGroup palette={p}>
           {teachers.map((person) => personRow(person, person.role === 'owner' ? t('halaqat.sharing.owner') : t('halaqat.sharing.coTeacher'), owner && person.role === 'teacher'))}
         </RowGroup> : !peopleFailed && <ActivityIndicator color={p.mutedForeground} />}
         {owner && <AddRow title={t('halaqat.sharing.inviteTeacher')} detail={t('halaqat.sharing.inviteTeacherDetail')} icon="user-plus" palette={p} disabled={busy}
           onPress={() => void act(async () => { const c = await invite(halaqa.id, 'teacher'); setSheet({ kind: 'teacher', code: c.code, expiresAt: c.expiresAt }); }, t('halaqat.sharing.codeFailed'))} />}
+        </RowGroup>
       </Section>
 
       <Section title={t('halaqat.sharing.members')} detail={t('halaqat.sharing.membersDetail')} palette={p}>

@@ -57,15 +57,13 @@ export function SurahDownloadSheet({ quran, available, saved, palette: p, onDown
           <GestureDetector gesture={swipe.scrollGesture}><FlatList {...swipe.scrollProps} data={filtered} keyExtractor={(item) => String(item.number)} extraData={draft}
             keyboardShouldPersistTaps="handled" initialNumToRender={14} windowSize={7} contentContainerStyle={styles.list}
             ListEmptyComponent={<Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center', padding: 20 }}>{t('recitation.surahSheet.empty')}</Text>}
-            renderItem={({ item, index }) => {
+            renderItem={({ item }) => {
               const onDevice = saved.includes(item.number);
               const checked = onDevice || draft.includes(item.number);
-              const first = index === 0, last = index === filtered.length - 1;
               return <Pressable accessibilityRole="checkbox" accessibilityLabel={item.name} accessibilityHint={onDevice ? t('recitation.surahSheet.onDevice') : undefined}
                 accessibilityState={{ checked, disabled: onDevice }} aria-checked={checked} disabled={onDevice}
                 onPress={() => setDraft((items) => items.includes(item.number) ? items.filter((n) => n !== item.number) : [...items, item.number])}
-                style={({ pressed }) => [styles.row, { borderColor: p.border, backgroundColor: pressed ? p.accent : checked && !onDevice ? withAlpha(p.primary, 0.06) : p.card }, first && styles.rowFirst, last && styles.rowLast]}>
-                {!first && <View style={[styles.separator, { backgroundColor: p.border }]} />}
+                style={({ pressed }) => [styles.row, { backgroundColor: pressed ? p.accent : checked && !onDevice ? withAlpha(p.ornament, 0.08) : 'transparent' }]}>
                 <Medallion value={item.number} size={40} palette={p} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   {calligraphy
@@ -93,9 +91,6 @@ const styles = StyleSheet.create({
   progress: { gap: 6 },
   list: { paddingHorizontal: 16, paddingBottom: 24 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 8, minHeight: 60,
-    borderStartWidth: StyleSheet.hairlineWidth, borderEndWidth: StyleSheet.hairlineWidth },
-  separator: { position: 'absolute', top: 0, start: 66, end: 0, height: StyleSheet.hairlineWidth },
-  rowFirst: { borderTopWidth: StyleSheet.hairlineWidth, borderTopStartRadius: readerShape.card, borderTopEndRadius: readerShape.card },
-  rowLast: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomStartRadius: readerShape.card, borderBottomEndRadius: readerShape.card },
-  footer: { padding: 16, borderTopWidth: StyleSheet.hairlineWidth },
+    borderEndWidth: StyleSheet.hairlineWidth },
+  footer: { padding: 16 },
 });

@@ -113,9 +113,9 @@ export function HeroPanel({ figure, title, detail, stats, children }: { figure: 
 }
 
 /** One of a hero's figures: what it is, then its value. */
-export function HeroStat({ label, value, divided = false }: { label: string; value: string; divided?: boolean }) {
+export function HeroStat({ label, value }: { label: string; value: string }) {
   const { palette: p } = useReadingPreferences();
-  return <View style={[d.grow, { alignItems: 'center', gap: 2 }, divided && { borderStartWidth: StyleSheet.hairlineWidth, borderColor: withAlpha(p.ornament, 0.3) }]}>
+  return <View style={[d.grow, { alignItems: 'center', gap: 2 }]}>
     <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 12 }}>{label}</Text>
     <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 16, lineHeight: 26, fontFamily: 'ReaderNaskhBold' }}>{value}</Text>
   </View>;
@@ -141,7 +141,7 @@ export function ProgressHero({ plan, index }: { plan: SequentialPlan; index?: Pl
     </JuzRing>}
     stats={<>
       <HeroStat label={plan.goal.type === 'khatma' ? t('plans.detail.hero.duration') : t('plans.detail.hero.dailyWird')} value={plan.goal.type === 'khatma' ? t('plans.units.weeks', { count: plan.goal.weeks }) : t(`plans.units.${plan.unit}`, { count: plan.goal.amount })} />
-      <HeroStat divided label={plan.cycle.completedOn ? t('plans.detail.hero.completedOn') : plan.goal.type === 'khatma' ? t('plans.detail.hero.completionDate') : t('plans.detail.hero.remainingLabel')} value={plan.cycle.completedOn ? shortDate(plan.cycle.completedOn) : plan.goal.type === 'khatma' ? shortDate(plan.cycle.sessions.at(-1)!.date) : t('plans.detail.hero.remaining', { count: total - finished })} />
+      <HeroStat label={plan.cycle.completedOn ? t('plans.detail.hero.completedOn') : plan.goal.type === 'khatma' ? t('plans.detail.hero.completionDate') : t('plans.detail.hero.remainingLabel')} value={plan.cycle.completedOn ? shortDate(plan.cycle.completedOn) : plan.goal.type === 'khatma' ? shortDate(plan.cycle.sessions.at(-1)!.date) : t('plans.detail.hero.remaining', { count: total - finished })} />
     </>} />;
 }
 
@@ -189,8 +189,8 @@ export function DateSeal({ date, due }: { date: string; due: boolean }) {
 /** A portion's figures in a row: ayahs, words, pages. */
 export function PortionStats({ items }: { items: { id: string; label: string; value: string }[] }) {
   const { palette: p } = useReadingPreferences();
-  return <View style={[d.row, { gap: 0, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: p.border }]}>
-    {items.map((stat, i) => <View key={stat.id} style={[d.grow, { alignItems: 'center', borderStartWidth: i ? StyleSheet.hairlineWidth : 0, borderColor: p.border }]}>
+  return <View style={[d.row, { gap: 0 }]}>
+    {items.map((stat) => <View key={stat.id} style={[d.grow, { alignItems: 'center' }]}>
       <Text style={{ color: p.mutedForeground, fontSize: 12 }}>{stat.label}</Text>
       <Text style={{ color: p.foreground, fontSize: 16, lineHeight: 26, fontFamily: 'ReaderNaskhBold' }}>{stat.value}</Text>
     </View>)}
@@ -243,7 +243,7 @@ export const d = StyleSheet.create({
   state: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 26, borderRadius: readerShape.pill },
   dot: { width: 7, height: 7, borderRadius: 4 },
   hero: { alignItems: 'center', gap: 2, paddingTop: 52, paddingHorizontal: 18, paddingBottom: 18 },
-  heroStats: { flexDirection: 'row', alignSelf: 'stretch', gap: 12, marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth },
+  heroStats: { flexDirection: 'row', alignSelf: 'stretch', gap: 12, marginTop: 14, paddingTop: 14 },
   bounds: { flexDirection: 'row', gap: 10 },
   sheet: { width: '100%', maxWidth: readerLayout.maxWidth, maxHeight: '90%', borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet, borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0, overflow: 'hidden' },
 });

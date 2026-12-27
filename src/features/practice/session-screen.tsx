@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -480,7 +481,7 @@ function Summary({ index, session, palette: p, onPrevious, onRetry, onClose }: {
           : helper ? 'practice.helper.score' : 'practice.summary.score', { good: counts.good, total })}
       </Text>
       <View style={s.stats}>
-        {GRADES.map((g) => <View key={g} style={[s.stat, { borderColor: p.border }]}>
+        {GRADES.map((g) => <View key={g} style={s.stat}>
           <Text style={{ color: gradeTone(g, p), fontSize: 26, lineHeight: 42, fontFamily: 'ReaderNaskhBold' }}>{formatNumber(counts[g])}</Text>
           <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{gradeName(g, helper)}</Text>
         </View>)}
@@ -492,17 +493,17 @@ function Summary({ index, session, palette: p, onPrevious, onRetry, onClose }: {
       {!!missed.length && <View style={{ alignSelf: 'stretch', gap: 8 }}>
         <Text style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{helper ? t('practice.helper.review') : t('practice.summary.review')}</Text>
         {helper && <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('practice.helper.notRecorded')}</Text>}
-        <View style={[s.list, { borderColor: p.border, backgroundColor: p.card }]}>
-          {missed.map((place, i) => {
+        <Surface palette={p} style={s.list}>
+          {missed.map((place) => {
             const g = session.grades[session.places.indexOf(place)]!;
             return <Pressable key={place.key} accessibilityRole="link" accessibilityLabel={formatList([placeLabel(index, place.ayah), gradeName(g, helper)])} accessibilityHint={t('practice.session.open')} onPress={() => open(index, place.ayah)}
-              style={({ pressed }) => [s.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: p.border }, { backgroundColor: pressed ? p.accent : 'transparent' }]}>
+              style={({ pressed }) => [s.row, { backgroundColor: pressed ? p.accent : 'transparent' }]}>
               <ReaderIcon name={gradeIcon[g]} color={gradeTone(g, p)} size={18} />
               <Text style={{ flex: 1, color: p.foreground, fontSize: 14 }}>{placeLabel(index, place.ayah)}</Text>
               <ReaderIcon name="chevron" color={p.mutedForeground} size={16} />
             </Pressable>;
           })}
-        </View>
+        </Surface>
       </View>}
       <View style={{ alignSelf: 'stretch', gap: 8, marginTop: 4 }}>
         {!!missed.length && <Button palette={p} block icon="restore" onPress={() => onRetry(missed)}>{helper ? t('practice.helper.retry') : t('practice.summary.retry')}</Button>}
@@ -572,18 +573,18 @@ function ExamSummary({ index, session, active, reduceMotion, palette: p, onPrevi
           <Text style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{helper ? t('practice.helper.review') : t('practice.summary.review')}</Text>
           <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{helper ? t('practice.helper.notRecorded') : t('practice.exam.reviewNote')}</Text>
         </View>
-        <View style={[s.list, { borderColor: p.border, backgroundColor: p.card }]}>
-          {missed.map((place, i) => {
+        <Surface palette={p} style={s.list}>
+          {missed.map((place) => {
             const g = session.grades[session.places.indexOf(place)]!;
             return <Pressable key={place.key} accessibilityRole="link" accessibilityLabel={formatList([placeLabel(index, place.ayah), gradeName(g, helper)])} accessibilityHint={t('practice.session.open')} onPress={() => open(index, place.ayah)}
-              style={({ pressed }) => [s.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: p.border }, { backgroundColor: pressed ? p.accent : 'transparent' }]}>
+              style={({ pressed }) => [s.row, { backgroundColor: pressed ? p.accent : 'transparent' }]}>
               <ReaderIcon name={gradeIcon[g]} color={gradeTone(g, p)} size={18} />
               <Text style={{ flex: 1, color: p.foreground, fontSize: 14 }}>{placeLabel(index, place.ayah)}</Text>
               <Text style={{ color: p.mutedForeground, fontSize: 12 }}>{t(`practice.cue.${place.kind}`)}</Text>
               <ReaderIcon name="chevron" color={p.mutedForeground} size={16} />
             </Pressable>;
           })}
-        </View>
+        </Surface>
       </View>}
       <View style={{ gap: 8 }}>
         {!!missed.length && !unanswered && <Button palette={p} block icon="restore" onPress={() => onRetry(missed)}>{helper ? t('practice.helper.retry') : t('practice.summary.retry')}</Button>}
@@ -629,7 +630,7 @@ const s = StyleSheet.create({
   summary: { alignItems: 'center', gap: 10, paddingHorizontal: 18, paddingBottom: 22 },
   summaryIcon: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
   stats: { flexDirection: 'row', gap: 8, alignSelf: 'stretch', marginVertical: 6 },
-  stat: { flex: 1, alignItems: 'center', paddingVertical: 10, borderWidth: StyleSheet.hairlineWidth, borderRadius: readerShape.lg },
-  list: { borderWidth: StyleSheet.hairlineWidth, borderRadius: readerShape.lg, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 12, paddingVertical: 8 },
+  stat: { flex: 1, alignItems: 'center' },
+  list: { gap: 2, paddingVertical: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 8 },
 });

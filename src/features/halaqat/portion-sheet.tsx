@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import { useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -64,11 +65,10 @@ export function PortionSheet({ index, shape, value, fallbackSurah = 114, title, 
           <View onLayout={swipe.onHeaderLayout} style={sheet.header}>
             <SheetGrabber palette={p} />
             <SheetTitle title={title} subtitle={subtitle} palette={p} onClose={onClose} closeLabel={t('halaqat.portionSheet.close')} closeRef={close} />
-            <View style={[s.ends, { backgroundColor: p.card, borderColor: withAlpha(p.ornament, 0.4) }]}>
+            <Surface palette={p} style={s.ends}>
               <End edge="from" value={draft.from} shape={shape} index={index} onChange={setFrom} />
-              <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: p.border }} />
               <End edge="to" value={draft.to} shape={shape} index={index} onChange={setTo} />
-            </View>
+            </Surface>
             <LibraryTabs palette={p} label={t('halaqat.portionSheet.unitsLabel')} value={unit} onChange={(value) => { setUnit(value as Unit); setQuery(''); list.current?.scrollToOffset({ offset: 0, animated: false }); }}
               options={[{ value: 'surahs', label: t('halaqat.portionSheet.units.surahs') }, { value: 'hizbs', label: t('halaqat.portionSheet.units.hizbs') }, { value: 'quarters', label: t('halaqat.portionSheet.units.quarters') }]} />
             <LibrarySearch palette={p} value={query} onChange={setQuery} label={t('halaqat.portionSheet.searchLabel')} placeholder={t('halaqat.portionSheet.searchPlaceholder')} />
@@ -79,11 +79,9 @@ export function PortionSheet({ index, shape, value, fallbackSurah = 114, title, 
             renderItem={({ item, index: position }) => {
               const chosen = samePortion(item.portion, draft);
               const inside = !chosen && spanOf(shape, item.portion).start < spanOf(shape, draft).end && spanOf(shape, item.portion).end > spanOf(shape, draft).start;
-              const first = position === 0, last = position === filtered.length - 1;
               return <Pressable accessibilityRole="radio" accessibilityLabel={item.label} accessibilityHint={item.detail} accessibilityState={{ checked: chosen }} aria-checked={chosen}
                 onPress={() => setDraft(item.portion)}
-                style={({ pressed }) => [sheet.row, { borderColor: p.border, backgroundColor: pressed ? p.accent : chosen ? withAlpha(p.ornament, 0.1) : inside ? withAlpha(p.ornament, 0.04) : p.card,
-                  borderTopWidth: first ? StyleSheet.hairlineWidth : 0, borderBottomWidth: StyleSheet.hairlineWidth }, first && sheet.rowFirst, last && sheet.rowLast]}>
+                style={({ pressed }) => [sheet.row, { backgroundColor: pressed ? p.accent : chosen ? withAlpha(p.ornament, 0.1) : inside ? withAlpha(p.ornament, 0.04) : 'transparent' }]}>
                 <Medallion value={item.number} size={36} palette={p} current={chosen} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 16, fontWeight: chosen ? '700' : '500' }}>{item.label}</Text>
@@ -155,7 +153,7 @@ function Stepper({ value, min, max, label, caption, onChange, wide = false }: {
 
 const s = StyleSheet.create({
   sheet: { height: '94%', width: '100%', maxWidth: readerLayout.maxWidth, borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet, borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0, overflow: 'hidden' },
-  ends: { borderWidth: 1, borderRadius: readerShape.card, paddingHorizontal: 12, paddingVertical: 4 },
+  ends: { paddingHorizontal: 12, paddingVertical: 4, gap: 0 },
   end: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   step: { width: 30, height: 34, borderRadius: readerShape.control, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

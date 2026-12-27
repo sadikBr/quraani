@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text as NativeText, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,7 +8,7 @@ import { page, PageBar, Section } from '@/components/craft/page';
 import { Alert, Button, Chip, Empty } from '@/components/ui';
 import type { Ayah } from '@/lib/quranpedia/types';
 import { rtlInput } from '@/lib/ui-text-alignment';
-import { readerShape, withAlpha } from '@/features/quran-reader/design';
+import { readerShape } from '@/features/quran-reader/design';
 import { useQuranFont } from '@/features/quran-reader/hooks/use-quran-font';
 import { useReaderContent } from '@/features/quran-reader/hooks/use-reader-content';
 import { useBookmarks } from '@/features/quran-reader/state/bookmarks-provider';
@@ -71,10 +72,10 @@ function Editor({ ayah, surahName }: { ayah: Ayah; surahName: string }) {
   const suggestions = (['memorize', 'reflect', 'dua'] as const).map((x) => t(`notes.groups.suggestions.${x}`)).filter((x) => !groups.some((g) => g.name === x));
   return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={page.content}>
-      <View style={[s.quote, { backgroundColor: p.card, borderColor: withAlpha(p.ornament, 0.5) }]}>
+      <Surface palette={p} style={s.quote}>
         <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20, textAlign: 'center' }}>{t('reader.ayah.reference', { surah: surahName, ayah: ayah.ayahNumber })}</Text>
         {font.loaded && <NativeText numberOfLines={5} style={{ fontFamily: font.fontFamily, fontSize: 24, lineHeight: 48, color: p.foreground, textAlign: 'center', writingDirection: 'rtl' }}>{font.display(ayah.text)}{' '}<NativeText style={{ color: p.ornament }}>{ayah.marker}</NativeText></NativeText>}
-      </View>
+      </Surface>
       {error && <Alert variant="destructive" palette={p}>{t('notes.storageError')}</Alert>}
       <Section title={t('notes.note.title')} palette={p}>
         <TextInput accessibilityLabel={t('notes.note.title')} value={text} onChangeText={(value) => { pending.current = value; setText(value); }} placeholder={t('notes.note.placeholder')} placeholderTextColor={p.mutedForeground}
@@ -100,7 +101,7 @@ function Editor({ ayah, surahName }: { ayah: Ayah; surahName: string }) {
 }
 
 const s = StyleSheet.create({
-  quote: { borderWidth: 1, borderRadius: readerShape.card, paddingHorizontal: 14, paddingVertical: 12, gap: 6 },
+  quote: { gap: 6 },
   note: { minHeight: 140, borderWidth: 1, borderRadius: readerShape.control, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, lineHeight: 27, fontFamily: 'UiSans', ...rtlInput },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   name: { flex: 1, minWidth: 0, minHeight: 48, borderWidth: 1, borderRadius: readerShape.control, paddingHorizontal: 12, fontSize: 16, fontFamily: 'UiSans', ...rtlInput },

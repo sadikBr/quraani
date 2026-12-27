@@ -70,6 +70,7 @@ function HalaqaDetail({ halaqa }: { halaqa: Halaqa }) {
       {error && <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} icon="restore" onPress={retry}>{t('common.retry')}</Button>}>{error}</Alert>}
       <TodayDoor halaqa={halaqa} today={today} />
       <Section title={t('halaqat.detail.students')} detail={students.length ? t('halaqat.studentCount', { count: students.length }) : undefined} palette={p}>
+        <RowGroup palette={p}>
         {students.length ? <RowGroup palette={p}>
           {students.map((student) => {
             const assigned = currentAssignment(halaqa, student);
@@ -83,6 +84,7 @@ function HalaqaDetail({ halaqa }: { halaqa: Halaqa }) {
           })}
         </RowGroup> : <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t('halaqat.detail.noStudents')}</Text>}
         <AddRow title={t('halaqat.detail.addStudent')} detail={t('halaqat.detail.addStudentDetail')} onPress={invite} palette={p} icon="user-plus" />
+        </RowGroup>
       </Section>
       <KhatmaCard halaqa={halaqa.id} />
       {students.length > 0 && <Section title={t('halaqat.sharing.board')} palette={p}>

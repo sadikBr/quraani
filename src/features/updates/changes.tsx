@@ -27,7 +27,7 @@ export function ChangeList({ versions, headed, palette: p }: { versions: readonl
         <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{shortDate(v.date)}</Text>
       </View>}
       {v.changes.map((change) => <View key={change.title} accessible accessibilityLabel={formatList([t(`updates.kinds.${change.kind}`), change.title, ...(change.detail ? [change.detail] : [])])} style={s.change}>
-        <View style={[s.icon, { backgroundColor: withAlpha(p.ornament, 0.12) }]}><ReaderIcon name={icons[change.kind]} color={p.ornament} size={17} /></View>
+        <View style={s.icon}><ReaderIcon name={icons[change.kind]} color={p.ornament} size={21} /></View>
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <View style={s.title}>
             <Text style={{ flexShrink: 1, color: p.foreground, fontSize: 16, lineHeight: 25, fontWeight: '600' }}>{change.title}</Text>
@@ -54,7 +54,7 @@ export function ChangeHistory({ versions, palette: p }: { versions: readonly Ver
           <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{shortDate(v.date)}</Text>
           <View style={{ transform: [{ rotate: shown ? '90deg' : '-90deg' }] }}><ReaderIcon name="chevron" color={p.mutedForeground} size={16} /></View>
         </Pressable>
-        {shown && <View style={{ paddingHorizontal: 16, paddingBottom: 18, paddingTop: 4 }}><ChangeList versions={[v]} headed={false} palette={p} /></View>}
+        {shown && <View style={{ paddingBottom: 18, paddingTop: 4 }}><ChangeList versions={[v]} headed={false} palette={p} /></View>}
       </View>;
     })}
   </RowGroup>;
@@ -83,12 +83,12 @@ export function WhatsNew() {
 }
 
 const s = StyleSheet.create({
-  version: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 16 },
+  version: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 },
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 },
   change: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   icon: { width: 34, height: 34, borderRadius: readerShape.lg, alignItems: 'center', justifyContent: 'center' },
   title: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   dialog: { width: '100%', maxWidth: Math.min(440, readerLayout.maxWidth), maxHeight: '90%', borderRadius: readerShape.sheet, borderWidth: 1, overflow: 'hidden' },
-  foot: { padding: 16, borderTopWidth: StyleSheet.hairlineWidth },
+  foot: { padding: 16 },
 });

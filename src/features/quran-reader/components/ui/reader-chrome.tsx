@@ -6,7 +6,7 @@ export { ReaderIcon, type ReaderIconName } from './reader-icon';
 
 /** Outline icon button (`icon-lg`, 40px) with hit slop to 48. */
 export function IconButton({ name, label, onPress, palette }: { name: ReaderIconName; label: string; onPress: () => void; palette: ReaderPalette }) {
-  return <Button icon={name} label={label} onPress={onPress} palette={palette} variant="outline" />;
+  return <Button icon={name} label={label} onPress={onPress} palette={palette} variant="ghost" />;
 }
 
 /** In-page switching between a few options: the design system's segmented Tabs. */

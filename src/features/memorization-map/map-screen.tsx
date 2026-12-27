@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import { memo, useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -81,8 +82,10 @@ export function MemorizationMapScreen() {
           <Button size="lg" icon="plus" palette={p} block onPress={() => router.push('/plans/new')}>{t('map.emptyAction')}</Button>
         </Empty> : <>
           <Growth flowers={flowers} pages={pages} opened={opened.length} />
-          <Care pages={pages} />
-          <Legend pages={pages} only={only} onOnly={setOnly} />
+          <Surface palette={p}>
+            <Care pages={pages} />
+            <Legend pages={pages} only={only} onOnly={setOnly} />
+          </Surface>
           <Garden flowers={flowers} fresh={fresh} only={only} onOpen={setJuz} />
         </>}
     </ScrollView>
@@ -121,12 +124,12 @@ function Care({ pages }: { pages: PageStrength[] }) {
   const open = useOpenInMushaf(riwayah);
   const x = neediest(pages);
   if (!index) return null;
-  if (!x) return <View style={[s.care, { backgroundColor: withAlpha(p.success, 0.1), borderColor: withAlpha(p.success, 0.4) }]}>
+  if (!x) return <View style={s.care}>
     <ReaderIcon name="done" color={p.success} size={24} />
     <Text style={{ flex: 1, color: p.foreground, fontSize: 15, lineHeight: 24, fontWeight: '600' }}>{t('map.care.none')}</Text>
   </View>;
   const why = x.strength === 'due' ? x.last ? t('map.last', { date: shortDate(x.last) }) : t('map.never') : t(`map.strength.${x.strength}`);
-  return <View style={[s.care, { backgroundColor: p.card, borderColor: withAlpha(petalColor(x.strength, p), 0.9) }]}>
+  return <View style={s.care}>
     <View style={[s.careMark, { backgroundColor: petalColor(x.strength, p) }]}><Emblem name="drop" size={24} color={p.card} /></View>
     <View style={{ flex: 1, minWidth: 0 }}>
       <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18 }}>{t('map.care.title')}</Text>
@@ -145,9 +148,9 @@ function Legend({ pages, only, onOnly }: { pages: PageStrength[]; only: Strength
       const count = pages.filter((y) => y.strength === x).length, on = only === x;
       return <Pressable key={x} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !count }} aria-pressed={on} accessibilityHint={t('map.legendHint')} accessibilityLabel={formatList([t(`map.strength.${x}`), t('map.pages', { count })])}
         disabled={!count} onPress={() => onOnly(on ? null : x)}
-        style={({ pressed }) => [s.key, { backgroundColor: on ? withAlpha(petalColor(x, p), 0.2) : pressed ? p.accent : p.card, borderColor: on ? petalColor(x, p) : p.border, opacity: count ? 1 : 0.5 }]}>
+        style={({ pressed }) => [s.key, { opacity: pressed ? 0.6 : !count || (only && !on) ? 0.45 : 1 }]}>
         <View style={[s.dot, { backgroundColor: petalColor(x, p) }]} />
-        <Text numberOfLines={1} style={{ flexShrink: 1, color: p.foreground, fontSize: 13, lineHeight: 20 }}>{t(`map.strength.${x}`)}</Text>
+        <Text numberOfLines={1} style={{ flexShrink: 1, color: p.foreground, fontSize: 14, lineHeight: 22, fontWeight: on ? '700' : '400' }}>{t(`map.strength.${x}`)}</Text>
         <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20, fontWeight: '700' }}>{formatNumber(count)}</Text>
       </Pressable>;
     })}
@@ -254,7 +257,7 @@ function JuzSheet({ flower, onClose }: { flower: Flower; onClose: () => void }) 
         </Pressable>;
       })}
     </Animated.View>
-    <View accessibilityLiveRegion="polite" style={[s.detail, { backgroundColor: p.card, borderColor: p.border }]}>
+    <Surface palette={p} style={s.detail}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={[s.dot, { backgroundColor: petalColor(current.strength, p) }]} />
         <Text style={{ color: p.foreground, fontSize: 17, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{t('map.page', { page: current.page })}</Text>
@@ -262,7 +265,7 @@ function JuzSheet({ flower, onClose }: { flower: Flower; onClose: () => void }) 
       </View>
       {current.memorized > 0 && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{formatList([current.memorized === total ? t('map.whole') : t('map.partly', { known: current.memorized, total }), current.last ? t('map.last', { date: shortDate(current.last) }) : t('map.never')])}</Text>}
       {current.mistakes.length > 0 && <Text style={{ color: p.foreground, fontSize: 13, lineHeight: 21 }}>{t('map.mistakes', { places: formatList(current.mistakes.slice(0, 4).map((m) => placeLabel(index, m.ordinal))) })}</Text>}
-    </View>
+    </Surface>
     {!!message && <Alert palette={p}>{message}</Alert>}
     <View style={{ flexDirection: 'row', gap: 8 }}>
       <View style={{ flex: 1 }}><Button icon="practice" palette={p} block onPress={() => { if (recite(current)) onClose(); else setMessage(t('map.noPlaces')); }}>{t('map.recite')}</Button></View>
@@ -278,11 +281,11 @@ const DARK = '#1C1917';
 const s = StyleSheet.create({
   emblem: { width: 62, height: 62, borderRadius: 31, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   opened: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 7, borderRadius: readerShape.pill, marginTop: 10 },
-  care: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderWidth: 1.5, borderRadius: readerShape.card },
+  care: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   careMark: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  key: { flexGrow: 1, flexBasis: '46%', minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: readerShape.pill, borderWidth: 1 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 },
+  key: { flexBasis: '46%', flexGrow: 1, minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 13, height: 13, borderRadius: 7 },
   new: { position: 'absolute', top: 4, right: 6, width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  detail: { padding: 14, gap: 4, borderRadius: readerShape.card, borderWidth: StyleSheet.hairlineWidth },
+  detail: { gap: 4 },
 });

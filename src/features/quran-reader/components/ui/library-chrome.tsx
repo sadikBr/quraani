@@ -1,9 +1,8 @@
 import { useState, type PropsWithChildren, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import Svg, { Line } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
 import type { ReaderPalette } from '../../theme';
-import { fieldElevation, readerLayout, readerShape, withAlpha } from '../../design';
+import { fieldElevation, readerLayout, readerShape } from '../../design';
 import { Empty, Tabs } from '@/components/ui';
 import { PageHeader } from '@/components/craft/page';
 import { BrushStroke } from '@/components/craft/marks';
@@ -61,18 +60,6 @@ export function LibraryEmpty({ title, description, icon, motif, palette: p, chil
   return <Empty icon={icon} title={title} description={description} motif={motif} palette={p}>{children}</Empty>;
 }
 
-/**
- * The dotted line that leads the eye from a name to its page, as in the index at the end of a
- * printed mushaf. It takes the room left between them.
- */
-export function Leader({ palette: p }: { palette: ReaderPalette }) {
-  return <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={l.leader}>
-    <Svg width="100%" height={4}>
-      <Line x1="2" y1="2" x2="100%" y2="2" stroke={withAlpha(p.ornament, 0.55)} strokeWidth={1.6} strokeDasharray="0.1 5" strokeLinecap="round" />
-    </Svg>
-  </View>;
-}
-
 export const libraryStyles = StyleSheet.create({
   root: { flex: 1 },
   filters: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: readerLayout.gutter, paddingTop: 6, gap: 12 },
@@ -87,5 +74,4 @@ const l = StyleSheet.create({
   clear: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   words: { flexDirection: 'row', alignItems: 'flex-end', gap: 28 },
   word: { alignItems: 'center', minHeight: 44, justifyContent: 'flex-end' },
-  leader: { flex: 1, minWidth: 16, height: 4, marginHorizontal: 6 },
 });

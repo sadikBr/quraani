@@ -1,9 +1,9 @@
+import { Surface } from '@/components/craft/surface';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Lozenge } from '@/components/craft/lawh';
-import { Rule } from '@/components/craft/marks';
 import { page, PageBar } from '@/components/craft/page';
 import { withAlpha } from '@/features/quran-reader/design';
 import { QuranniLogo } from '@/features/quran-reader/components/ui/quranni-logo';
@@ -28,13 +28,12 @@ export function CreditsScreen() {
       <View style={s.head}>
         <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 28, lineHeight: 46, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{t('credits.title')}</Text>
         <Text style={{ color: p.mutedForeground, fontSize: 16, lineHeight: 30, fontFamily: 'ReaderNaskhSemibold', textAlign: 'center', maxWidth: 330 }}>{t('credits.subtitle')}</Text>
-        <Rule palette={p} style={{ alignSelf: 'stretch', marginTop: 10, marginHorizontal: 40 }} />
       </View>
       {CREDIT_SECTIONS.map((section) => <View key={section.id} style={{ gap: 6 }}>
         <Heading title={t(`credits.sections.${section.id as SectionId}`)} palette={p} />
-        {section.items.map((item, i) => {
+        <Surface palette={p}>{section.items.map((item) => {
           const title = t(`credits.items.${item.id as ItemId}.title`);
-          return <View key={item.id} style={[s.item, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: p.border }]}>
+          return <View key={item.id} style={s.item}>
             <View style={s.title}>
               <View style={{ paddingTop: 9 }}><Lozenge size={8} fill={withAlpha(p.ornament, 0.25)} stroke={p.ornament} /></View>
               <Text style={{ flex: 1, color: p.foreground, fontSize: 15, lineHeight: 26, fontWeight: '600' }}>{title}</Text>
@@ -50,11 +49,10 @@ export function CreditsScreen() {
               </View>
             </View>
           </View>;
-        })}
+        })}</Surface>
       </View>)}
       {/* The seal at the end of the book. */}
       <View style={s.seal}>
-        <Rule palette={p} style={{ alignSelf: 'stretch', marginHorizontal: 40 }} />
         <QuranniLogo color={p.ornament} size={40} />
         <Text style={{ color: p.foreground, fontSize: 20, lineHeight: 34, fontFamily: 'ReaderNaskhBold' }}>{t('common.appName')}</Text>
       </View>
@@ -62,13 +60,10 @@ export function CreditsScreen() {
   </SafeAreaView>;
 }
 
-/** A part's title between two short gold rules, as a manuscript heads its chapters. */
+/** A part's title. */
 function Heading({ title, palette: p }: { title: string; palette: ReaderPalette }) {
-  const line = { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: withAlpha(p.ornament, 0.5) };
   return <View style={s.heading}>
-    <View style={line} />
     <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold', textAlign: 'center', flexShrink: 1 }}>{title}</Text>
-    <View style={line} />
   </View>;
 }
 

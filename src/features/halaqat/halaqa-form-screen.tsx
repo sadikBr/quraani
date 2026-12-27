@@ -81,7 +81,7 @@ export function HalaqaFormScreen() {
             : <Segments palette={p} value={riwayah} onChange={setRiwayah} options={[{ value: 'warsh', label: t('common.riwayah.warsh.name') }, { value: 'hafs', label: t('common.riwayah.hafs.name') }]} />}
         </Section>
         <Section title={t('halaqat.form.days')} palette={p}
-          action={<Chip soft palette={p} label={t('common.weekdays.everyDay')} selected={days.length === 7} onPress={() => setDays(days.length === 7 ? [] : EVERY_DAY)} />}>
+          action={<Chip palette={p} label={t('common.weekdays.everyDay')} selected={days.length === 7} onPress={() => setDays(days.length === 7 ? [] : EVERY_DAY)} />}>
           <DayArcade days={days} onChange={setDays} palette={p} />
           <Text accessibilityLiveRegion="polite" style={{ color: days.length ? p.foreground : p.mutedForeground, fontSize: 14, fontWeight: '600', textAlign: 'center' }}>
             {days.length ? weekdaysLabel(days) : t('halaqat.list.noDays')}

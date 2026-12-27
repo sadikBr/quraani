@@ -141,5 +141,5 @@ const s = StyleSheet.create({
   bar: { width: '100%', maxWidth: page.content.maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 56 },
   content: { flexGrow: 1, justifyContent: 'center', gap: 28, paddingTop: 12, paddingBottom: 24 },
   pair: { flexDirection: 'row', justifyContent: 'center', gap: 12 },
-  foot: { width: '100%', maxWidth: page.content.maxWidth, alignSelf: 'center', flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  foot: { width: '100%', maxWidth: page.content.maxWidth, alignSelf: 'center', flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
 });

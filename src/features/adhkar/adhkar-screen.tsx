@@ -5,10 +5,10 @@ import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Alert, Button, Progress, SwitchMark } from '@/components/ui';
 import { ArchTile, artColors, type Motif } from '@/components/craft/art';
-import { Beads, Rule } from '@/components/craft/marks';
+import { Beads } from '@/components/craft/marks';
 import { page, PageBar, PageTitle, Row, RowGroup } from '@/components/craft/page';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
-import { readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
+import { readerLayout, readerShape } from '@/features/quran-reader/design';
 import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-chrome';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { useEmbedded } from '@/components/embedded';
@@ -85,12 +85,13 @@ export function AdhkarScreen() {
         <FeaturedCollection id={now} palette={p} />
         <RowGroup palette={p}>
           {COLLECTION_IDS.filter((id) => id !== now).map((id) => <CollectionRow key={id} id={id} palette={p} />)}
+          <MisbahaRow palette={p} />
         </RowGroup>
       </View>
-      <RowGroup palette={p}><MisbahaRow palette={p} /></RowGroup>
-      <Rule palette={p} style={{ marginHorizontal: 24 }} />
-      <Reminders palette={p} />
-      <OfflineAudio palette={p} />
+      <RowGroup palette={p}>
+        <Reminders palette={p} />
+        <OfflineAudio palette={p} />
+      </RowGroup>
       <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 20, textAlign: 'center', paddingHorizontal: 12 }}>{t('adhkar.source')}</Text>
     </ScrollView>
   </Frame>;
@@ -123,11 +124,11 @@ function FeaturedCollection({ id, palette: p }: { id: CollectionId; palette: Rea
   const top = focus + medallion + 8;
   const height = top + 160;
   // The empty beads take the tile's colour, so they read as holes in a string, not as dots of paper.
-  const beads = { ...p, card: colors.surface };
+  const beads = { ...p, card: colors.surface, ornament: colors.gold };
   return <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={() => openCollection(id)}
     style={({ pressed }) => [{ width, height, alignSelf: 'center', transform: [{ scale: pressed ? 0.985 : 1 }] }]}>
     <ArchTile w={width} h={height} rise={rise} motif={collectionMotifs[id]} palette={p} focus={focus} medallion={medallion} faded={0.5} />
-    <View style={[s.figure, { top: focus - medallion, height: medallion * 2 }]}><ReaderIcon name={collectionIcons[id]} color={p.ornament} size={Math.round(medallion * 0.95)} /></View>
+    <View style={[s.figure, { top: focus - medallion, height: medallion * 2 }]}><ReaderIcon name={collectionIcons[id]} color={colors.gold} size={Math.round(medallion * 0.95)} /></View>
     <View style={[StyleSheet.absoluteFill, s.featured, { paddingTop: top }]}>
       <Text numberOfLines={1} style={{ color: colors.ink, fontSize: 26, lineHeight: 44, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{title}</Text>
       <Text numberOfLines={1} style={{ color: colors.soft, fontSize: 13, lineHeight: 20, textAlign: 'center' }}>{progress.started || progress.complete ? t(`adhkar.collections.${id}.detail`) : detail}</Text>
@@ -168,7 +169,7 @@ function CollectionRow({ id, palette: p }: { id: CollectionId; palette: ReaderPa
     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
       <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 16, fontWeight: '600', lineHeight: 24 }}>{title}</Text>
       <Text numberOfLines={1} style={{ color: progress.complete ? p.ornament : p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{detail}</Text>
-      <View style={{ marginTop: 6 }}><Beads count={progress.total} done={progress.done} size={7} palette={p} /></View>
+      {progress.started && !progress.complete && <View style={{ marginTop: 6 }}><Beads count={progress.total} done={progress.done} size={7} palette={p} /></View>}
     </View>
     {progress.complete ? <ReaderIcon name="done" color={p.ornament} size={20} /> : <ReaderIcon name="chevron" color={p.mutedForeground} size={16} />}
   </Pressable>;
@@ -193,7 +194,7 @@ function MisbahaRow({ palette: p }: { palette: ReaderPalette }) {
 /** The head of a quiet group: its icon, its name, what it does. */
 function GroupHead({ icon, title, detail, palette: p, children }: { icon: ReaderIconName; title: string; detail: string; palette: ReaderPalette; children?: ReactNode }) {
   return <View style={s.head}>
-    <View style={[s.icon, { backgroundColor: withAlpha(p.ornament, 0.12) }]}><ReaderIcon name={icon} color={p.ornament} size={19} /></View>
+    <View style={s.icon}><ReaderIcon name={icon} color={p.ornament} size={24} /></View>
     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
       <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 15, fontWeight: '600', lineHeight: 22 }}>{title}</Text>
       <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{detail}</Text>
@@ -290,14 +291,14 @@ const s = StyleSheet.create({
   featured: { alignItems: 'center', paddingHorizontal: 24 },
   pill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 16, height: 34, borderRadius: readerShape.pill, borderWidth: 1 },
   done: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, minHeight: 78 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, minHeight: 78 },
   smallArch: { width: 44, height: 54 },
   smallMark: { alignItems: 'center', justifyContent: 'center', paddingTop: 10 },
-  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 14, paddingVertical: 14 },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 14 },
   icon: { width: 40, height: 40, borderRadius: readerShape.lg, alignItems: 'center', justifyContent: 'center' },
   phoneOnly: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
-  time: { paddingHorizontal: 14, paddingBottom: 14 },
-  block: { gap: 10, padding: 14 },
+  time: { paddingBottom: 14 },
+  block: { gap: 10, paddingVertical: 14 },
   status: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   confirm: { gap: 10, padding: 14, borderWidth: StyleSheet.hairlineWidth, borderRadius: readerShape.lg },
   confirmActions: { flexDirection: 'row', gap: 8 },

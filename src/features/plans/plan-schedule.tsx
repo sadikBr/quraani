@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -33,13 +34,13 @@ function WeeklySchedule({ plan, index, today, current }: { plan: SequentialPlan;
   const navigate = (offset: number) => { setWeek(w => w + offset); setExpanded(null); };
   return <Section title={plan.goal.type === 'khatma' ? t('session.plan.khatmaTitle') : t('session.plan.wirdTitle')} detail={t('session.plan.total', { count: plan.cycle.sessions.length })} palette={p}>
     {plan.goal.type === 'wird' && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, marginTop: -4 }}>{t('session.plan.wirdNote')}</Text>}
-    <View style={[styles.calendar, { backgroundColor: p.card, borderColor: p.border }]}>
-      <View style={[styles.week, { borderColor: p.border }]}>
+    <Surface palette={p} style={{ gap: 4 }}>
+      <View style={styles.week}>
         <WeekButton previous disabled={week === 0} onPress={() => navigate(-1)} />
         <Text accessibilityLiveRegion="polite" style={{ color: p.foreground, fontSize: 16, lineHeight: 26, fontFamily: 'ReaderNaskhBold', flex: 1, textAlign: 'center' }}>{tRich('session.plan.week', { week: week + 1, of: <Text style={{ color: p.mutedForeground, fontSize: 13, fontFamily: 'UiSans' }}>{t('session.plan.weekOf', { total: weeks })}</Text> })}</Text>
         <WeekButton disabled={week === weeks - 1} onPress={() => navigate(1)} />
       </View>
-      <View style={{ paddingHorizontal: 8, paddingVertical: 6 }}>
+      <View style={{ paddingVertical: 6 }}>
         {plan.cycle.sessions.slice(week * 7, week * 7 + 7).map((session, offset, visible) => {
           const slot = week * 7 + offset;
           const done = session.end <= plan.cycle.cursor;
@@ -69,7 +70,7 @@ function WeeklySchedule({ plan, index, today, current }: { plan: SequentialPlan;
           </Pressable>;
         })}
       </View>
-    </View>
+    </Surface>
   </Section>;
 }
 function WeekButton({ previous = false, disabled, onPress }: { previous?: boolean; disabled: boolean; onPress: () => void }) {
@@ -80,10 +81,9 @@ function WeekButton({ previous = false, disabled, onPress }: { previous?: boolea
   </Pressable>;
 }
 const styles = StyleSheet.create({
-  calendar: { borderWidth: 1, borderRadius: readerShape.card, overflow: 'hidden' },
-  week: { flexDirection: 'row', alignItems: 'center', padding: 6, borderBottomWidth: StyleSheet.hairlineWidth },
+  week: { flexDirection: 'row', alignItems: 'center', padding: 6 },
   weekButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: readerShape.control },
-  session: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, borderRadius: readerShape.control, minHeight: 58 },
+  session: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: -8, paddingHorizontal: 8, borderRadius: 12, minHeight: 58 },
   marker: { width: 40, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   thread: { position: 'absolute', width: 1, left: 19.5 },
   // Each half of the thread stops at the star, which is drawn see-through.

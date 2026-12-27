@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -9,7 +10,7 @@ import { Alert, Button, Empty, Progress } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { IconButton, ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
-import { readerShape, withAlpha } from '@/features/quran-reader/design';
+import { withAlpha } from '@/features/quran-reader/design';
 import { spanCount } from '@/features/plans/memorization';
 import { weekdayDateLabel } from '@/features/plans/presentation';
 import { Trail, type TrailState } from '@/features/plans/goal-card';
@@ -120,7 +121,7 @@ export function StudentRecord({ halaqa, student, index, shape, editable = false,
   const trail = history.slice(0, TRAIL).reverse().map((h) => trailOf(h.entry.attendance));
   return <>
     <Section title={self ? t('halaqat.sharing.myProgress') : t('halaqat.student.progress')} palette={p}>
-      <View style={[s.card, { backgroundColor: p.card, borderColor: p.border }]}>
+      <Surface palette={p}>
         <View style={s.body}>
           <View style={s.figure}>
             <Text style={{ color: p.foreground, fontSize: 34, lineHeight: 48, fontFamily: 'ReaderNaskhBold' }}>{formatNumber(memorized)}</Text>
@@ -132,7 +133,7 @@ export function StudentRecord({ halaqa, student, index, shape, editable = false,
           <Progress value={memorized / totalAyahs(shape)} palette={p} label={memorizedText} />
           {self && <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 19 }}>{t('halaqat.sharing.takenIn')}</Text>}
         </View>
-        <View style={[s.body, s.split, { borderColor: p.border }]}>
+        <View style={[s.body, s.split]}>
           <Text style={{ color: p.mutedForeground, fontSize: 12, fontWeight: '600' }}>{t('halaqat.student.attendance', { count: history.length })}</Text>
           {trail.length > 1 && <Trail states={trail} palette={p} />}
           <View style={s.keys}>
@@ -143,13 +144,13 @@ export function StudentRecord({ halaqa, student, index, shape, editable = false,
             </View>)}
           </View>
         </View>
-      </View>
+      </Surface>
     </Section>
     <Section title={self ? t('halaqat.sharing.myHistory') : t('halaqat.student.history')} palette={p}>
       {!history.length ? <Text style={{ color: p.mutedForeground, fontSize: 14 }}>{self ? t('halaqat.sharing.myNoHistory') : t('halaqat.student.noHistory')}</Text>
         : <View style={{ gap: 10 }}>{history.slice(0, 60).map(({ session, entry }) => {
           const edit = () => router.push({ pathname: '/halaqat/recite', params: { halaqa: halaqa.id, date: session.date, student: student.id, session: session.id } });
-          return <View key={session.id} style={[s.card, { backgroundColor: p.card, borderColor: p.border }]}>
+          return <Surface key={session.id} palette={p}>
             <View style={[s.body, { gap: 10 }]}>
               <View style={s.day}>
                 <AttendanceBead attendance={entry.attendance} palette={p} />
@@ -169,17 +170,17 @@ export function StudentRecord({ halaqa, student, index, shape, editable = false,
                   <GradeMark grade={r.grade} palette={p} />
                 </View>;
               })}
-              {!!entry.note && <View style={[s.note, { borderColor: withAlpha(p.ornament, 0.6) }]}>
+              {!!entry.note && <View style={s.note}>
                 <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{entry.note}</Text>
               </View>}
             </View>
             {editable && !sessionClosed(session.date, today) && <Pressable accessibilityRole="button" accessibilityLabel={formatList([t('halaqat.student.editEntry'), weekdayDateLabel(session.date)])} onPress={edit}
-              style={({ pressed }) => [s.foot, { borderColor: p.border, backgroundColor: pressed ? p.accent : 'transparent' }]}>
+              style={({ pressed }) => [s.foot, { opacity: pressed ? 0.6 : 1 }]}>
               <ReaderIcon name="pencil" color={p.mutedForeground} size={14} />
               <Text style={{ flex: 1, color: p.mutedForeground, fontSize: 13 }}>{t('halaqat.student.editEntry')}</Text>
               <ReaderIcon name="chevron" color={p.mutedForeground} size={15} />
             </Pressable>}
-          </View>;
+          </Surface>;
         })}</View>}
     </Section>
   </>;
@@ -189,14 +190,13 @@ export function StudentRecord({ halaqa, student, index, shape, editable = false,
 const TRAIL = 14;
 
 const s = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: readerShape.card, overflow: 'hidden' },
-  body: { paddingHorizontal: 14, paddingVertical: 12, gap: 12 },
-  split: { borderTopWidth: StyleSheet.hairlineWidth, gap: 10 },
+  body: { gap: 12 },
+  split: { gap: 10, marginTop: 10 },
   figure: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   keys: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4 },
   key: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   day: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   recitation: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  note: { borderStartWidth: 2, paddingStart: 10, paddingVertical: 2 },
-  foot: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, minHeight: 44, paddingHorizontal: 14 },
+  note: { paddingVertical: 2 },
+  foot: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
 });

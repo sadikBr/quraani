@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -130,7 +130,7 @@ function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: Seque
           </> : step === 0 ? <>
             <CreationBoard>
               <GoalTypeChoices kind={kind} onChange={value => { setKind(value); setStep(0); setMessage(''); setConflictId(undefined); }} />
-              <View style={{ gap: 12, borderTopWidth: StyleSheet.hairlineWidth, borderColor: withAlpha(p.ornament, 0.35), paddingTop: 14 }}>
+              <View style={{ gap: 12, borderColor: withAlpha(p.ornament, 0.35), paddingTop: 14 }}>
                 <BoardLabel>{kind === 'khatma' ? t('khatma.create.amount.khatmaTitle') : t('khatma.create.amount.wirdTitle')}</BoardLabel>
                 {kind === 'wird' && <Segments palette={p} value={unit} onChange={value => { setUnit(value); setAmount(value === 'pages' ? '5' : '1'); }} options={unitOptions} />}
                 <AmountPicker label={kind === 'khatma' ? t('khatma.create.amount.khatmaLabel') : t('khatma.create.amount.wirdLabel')} value={kind === 'khatma' ? weeks : amount} onChange={kind === 'khatma' ? setWeeks : setAmount}
@@ -159,7 +159,7 @@ function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: Seque
                 </JuzRing>}
                 stats={<>
                   <HeroStat label={t('khatma.create.summary.start')} value={shortDate(startDate)} />
-                  <HeroStat divided label={kind === 'khatma' ? t('khatma.create.summary.completion') : t('khatma.create.summary.rhythm')} value={kind === 'khatma' ? shortDate(preview.plan.cycle.sessions.at(-1)!.date) : t('khatma.create.summary.noEndDate')} />
+                  <HeroStat label={kind === 'khatma' ? t('khatma.create.summary.completion') : t('khatma.create.summary.rhythm')} value={kind === 'khatma' ? shortDate(preview.plan.cycle.sessions.at(-1)!.date) : t('khatma.create.summary.noEndDate')} />
                 </>}>
                 <Text style={{ color: p.mutedForeground, fontSize: 12, marginTop: 4 }}>{t('common.riwayahOf', { riwayah: RIWAYAT[riwayah].label })}</Text>
               </HeroPanel>

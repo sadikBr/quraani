@@ -91,6 +91,6 @@ const s = StyleSheet.create({
   row: { height: ROW, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, borderRadius: readerShape.lg, borderWidth: 1 },
   excerpt: { flex: 1, minWidth: 0 },
   state: { alignItems: 'center', minWidth: 44 },
-  footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingVertical: 10 },
+  footer: { paddingHorizontal: 16, paddingVertical: 10 },
   actions: { flexDirection: 'row', gap: 8 },
 });

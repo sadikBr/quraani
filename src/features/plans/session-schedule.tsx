@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -32,8 +33,8 @@ export function WeeklySchedule({ index, sessions, today, labels, summary, footer
   const [week, setWeek] = useState(0);
   const weeks = groupSessionsByWeek(sessions);
   const currentWeek = weeks[Math.min(week, weeks.length - 1)] ?? [];
-  return <View style={[scheduleStyles.card, { backgroundColor: p.card, borderColor: p.border }]}>
-    <View style={[scheduleStyles.heading, { borderColor: p.border }]}>
+  return <Surface palette={p} style={{ gap: 4 }}>
+    <View style={scheduleStyles.heading}>
       <Pressable hitSlop={6} accessibilityRole="button" accessibilityLabel={t('goals.previousWeek')} accessibilityState={{ disabled: week === 0 }} disabled={week === 0} onPress={() => setWeek(value => Math.max(0, value - 1))} style={({ pressed }) => [scheduleStyles.navButton, { backgroundColor: pressed ? p.accent : 'transparent', opacity: week === 0 ? 0.28 : pressed ? 0.7 : 1 }]}><ReaderIcon name="back" color={p.foreground} size={20} /></Pressable>
       <View style={scheduleStyles.headingCenter}><Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 17, lineHeight: 28, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{t('session.weekly.week', { week: week + 1, total: weeks.length })}</Text><Text style={{ color: p.mutedForeground, fontSize: 12, textAlign: 'center' }}>{summary}</Text></View>
       <Pressable hitSlop={6} accessibilityRole="button" accessibilityLabel={t('goals.nextWeek')} accessibilityState={{ disabled: week >= weeks.length - 1 }} disabled={week >= weeks.length - 1} onPress={() => setWeek(value => Math.min(weeks.length - 1, value + 1))} style={({ pressed }) => [scheduleStyles.navButton, { backgroundColor: pressed ? p.accent : 'transparent', opacity: week >= weeks.length - 1 ? 0.28 : pressed ? 0.7 : 1 }]}><View style={{ transform: [{ rotate: '180deg' }] }}><ReaderIcon name="back" color={p.foreground} size={20} /></View></Pressable>
@@ -42,7 +43,7 @@ export function WeeklySchedule({ index, sessions, today, labels, summary, footer
       {currentWeek.map((session, i) => {
         const current = week === 0 && i === 0;
         const status = session.note ?? (current ? (session.date === today ? labels.today : labels.next) : week === 0 && i === 1 ? labels.following : labels.later);
-        return <View key={session.date} style={[scheduleStyles.timelineRow, current && { backgroundColor: withAlpha(p.ornament, 0.08), borderRadius: readerShape.control }]}>
+        return <View key={session.date} style={[scheduleStyles.timelineRow, current && { backgroundColor: withAlpha(p.ornament, 0.08), borderRadius: 12 }]}>
           <View style={scheduleStyles.markerColumn}>
             {i > 0 && <View style={[scheduleStyles.thread, scheduleStyles.threadUp, { backgroundColor: withAlpha(p.ornament, 0.35) }]} />}
             {i < currentWeek.length - 1 && <View style={[scheduleStyles.thread, scheduleStyles.threadDown, { backgroundColor: withAlpha(p.ornament, 0.35) }]} />}
@@ -60,8 +61,8 @@ export function WeeklySchedule({ index, sessions, today, labels, summary, footer
         </View>;
       })}
     </View>
-    <View style={[scheduleStyles.footer, { borderColor: p.border }]}><ReaderIcon name="calendar" color={p.mutedForeground} size={16} /><Text style={{ color: p.mutedForeground, fontSize: 13, flex: 1 }}>{footer}</Text></View>
-  </View>;
+    <View style={scheduleStyles.footer}><ReaderIcon name="calendar" color={p.mutedForeground} size={16} /><Text style={{ color: p.mutedForeground, fontSize: 13, flex: 1 }}>{footer}</Text></View>
+  </Surface>;
 }
 
 export function ayahCountLabel(count: number) {
@@ -83,12 +84,11 @@ function groupSessionsByWeek(sessions: ScheduleSession[]) {
 }
 
 const scheduleStyles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: readerShape.card, overflow: 'hidden' },
-  heading: { minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth },
+  heading: { minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 6 },
   headingCenter: { flex: 1, alignItems: 'center' },
   navButton: { width: 44, height: 44, borderRadius: readerShape.control, alignItems: 'center', justifyContent: 'center' },
-  list: { paddingHorizontal: 8, paddingVertical: 6 },
-  timelineRow: { flexDirection: 'row', alignItems: 'stretch', gap: 10, paddingHorizontal: 6 },
+  list: { paddingVertical: 6 },
+  timelineRow: { flexDirection: 'row', alignItems: 'stretch', gap: 10, marginHorizontal: -8, paddingHorizontal: 8 },
   markerColumn: { width: 40, alignItems: 'center', paddingTop: 10 },
   thread: { position: 'absolute', width: 1, left: 19.5 },
   // Each half of the thread stops at the star, which is drawn see-through.
@@ -98,5 +98,5 @@ const scheduleStyles = StyleSheet.create({
   ranges: { gap: 4 },
   range: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   rangeDot: { width: 5, height: 5, borderRadius: readerShape.detail },
-  footer: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 12 },
 });

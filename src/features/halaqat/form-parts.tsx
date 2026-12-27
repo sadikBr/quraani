@@ -46,7 +46,7 @@ export function DayArcade({ days, onChange, palette: p }: { days: number[]; onCh
   // warmed by gold) the gold stronger still, so it stands apart from the days left out.
   const dark = isDarkColor(p.background);
   const chosen = dark ? { fill: mixColor(p.card, p.ornament, 0.32), letter: p.foreground, name: withAlpha(p.foreground, 0.8), edge: p.ornament }
-    : { fill: colors.surface, letter: p.ornament, name: colors.soft, edge: colors.edge };
+    : { fill: colors.surface, letter: colors.gold, name: colors.soft, edge: colors.edge };
   const gap = 6, w = width ? (width - gap * 6) / 7 : 0, h = Math.round(w * 1.42), rise = Math.round(w * 0.5);
   return <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[s.arcade, { gap, minHeight: h || 64 }]}>
     {w > 0 && WEEKDAYS.map((day) => {
@@ -55,9 +55,8 @@ export function DayArcade({ days, onChange, palette: p }: { days: number[]; onCh
         onPress={() => onChange(on ? days.filter((d) => d !== day.value) : [...days, day.value].sort((a, b) => a - b))} style={{ width: w, height: h }}>
         {({ pressed }) => <>
           <Svg width={w} height={h} style={StyleSheet.absoluteFill} aria-hidden>
-            <Path d={archPath(w - 2, h - 2, rise, 1, 1, 8)} fill={on ? chosen.fill : pressed ? p.accent : p.card}
+            <Path d={archPath(w - 2, h - 2, rise, 1, 1, 8)} fill={on ? chosen.fill : pressed ? p.accent : 'transparent'}
               stroke={on ? chosen.edge : withAlpha(p.ornament, 0.45)} strokeWidth={1.2} />
-            {on && <Path d={archPath(w - 10, h - 10, rise - 4, 5, 5, 5)} fill="none" stroke={colors.line} strokeWidth={1} />}
           </Svg>
           <View style={[StyleSheet.absoluteFill, s.day, { paddingTop: Math.round(rise * 0.45) }]}>
             <Text style={{ color: on ? chosen.letter : p.foreground, fontSize: 19, lineHeight: 28, fontFamily: 'ReaderNaskhBold' }}>{day.short}</Text>

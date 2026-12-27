@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { IconTile } from '@/components/ui';
 import { Medallion } from '@/components/craft/marks';
@@ -123,7 +123,7 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
     <PlanNotice message={reminderError} />
     <ProgressHero plan={plan} index={index && !mismatch ? index : undefined} />
     {!index && !error && <PlanLoading />}
-    {index && !mismatch && next && <PlanCard prominent>
+    {index && !mismatch && next && <PlanCard>
       <PortionHeading due={next.due} title={next.due ? next.date < today ? t('khatma.detail.next.overdue') : t('khatma.detail.next.today') : t('khatma.detail.next.upcoming')}
         aside={<Medallion value={next.slot + 1} size={42} palette={palette} current={next.due} label={t('khatma.detail.next.number', { number: next.slot + 1 })} />} />
       <View style={{ gap: 2, marginTop: -8 }}>
@@ -135,7 +135,7 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
         <DetailAction primary icon="book" label={partial ? t('goals.continueReading') : next.due ? t('goals.startReading') : t('khatma.detail.next.availableOn', { date: shortDate(next.date) })} disabled={!next.due || busy} onPress={openReading} />
         {next.due && <DetailAction icon="check" label={t('khatma.detail.next.markDone')} disabled={busy} onPress={() => finishesGoal(plan, next.end) ? setFinishing(true) : markDone()} />}
       </View>
-      {plan.goal.type === 'khatma' && next.date < today && <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.border, paddingTop: 8 }}>
+      {plan.goal.type === 'khatma' && next.date < today && <View style={{ borderColor: palette.border, paddingTop: 8 }}>
         <DetailAction icon="calendar" label={showCatchUp ? t('khatma.detail.catchUp.hide') : t('khatma.detail.catchUp.show')} onPress={() => setShowCatchUp(x => !x)} />
         {showCatchUp && <View style={s.section}><Copy muted>{t('khatma.detail.catchUp.note')}</Copy>
           <ReaderButton palette={palette} disabled={busy} onPress={() => setRescheduling('extend')}>{t('khatma.detail.catchUp.extend')}</ReaderButton>

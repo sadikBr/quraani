@@ -1,3 +1,4 @@
+import { Surface } from '@/components/craft/surface';
 import { useState } from 'react';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, TextInput, View, type AccessibilityActionEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -141,10 +142,12 @@ function Recite({ halaqa, student: participant, date, sessionId: given }: { hala
             emptyText: kind === 'new' ? t('halaqat.recite.noNew') : t('halaqat.recite.noRevision'), onChange: () => setChoosing({ what: 'recited', kind }),
           }]} />
           {validPortion(shape, draft.portion) && <>
+            <Surface palette={p}>
             <MarkTools marks={draft.marks} full={draft.marks.length >= MARK_LIMIT} palette={p} onAdd={(k) => addMark({ kind: k })}
               onRemove={(k) => { const i = draft.marks.map((m) => m.kind).lastIndexOf(k); if (i >= 0) update(kind, { marks: draft.marks.filter((_, j) => j !== i) }); }}
               onUndo={() => update(kind, { marks: draft.marks.slice(0, -1) })} />
             <PortionText portion={draft.portion} index={index} shape={shape} riwayah={halaqa.riwayah} marks={draft.marks} palette={p} kind={brush} onKind={setBrush} onMark={addMark} />
+            </Surface>
             <GradePicker grade={draft.grade} suggested={suggestGrade(draft.marks)} palette={p} onChange={(grade) => update(kind, { grade })}
               onClear={draft.grade ? () => update(kind, { grade: null }) : undefined} />
           </>}
@@ -187,7 +190,7 @@ function Recite({ halaqa, student: participant, date, sessionId: given }: { hala
 
 /** The counts of mistakes and prompts, each a step down or up, and undoing the last mark. */
 function MarkTools({ marks, full, palette: p, onAdd, onRemove, onUndo }: { marks: Mark[]; full: boolean; palette: ReaderPalette; onAdd: (kind: MarkKind) => void; onRemove: (kind: MarkKind) => void; onUndo: () => void }) {
-  return <View style={[s.tools, { backgroundColor: p.card, borderColor: p.border }]}>
+  return <Surface palette={p} style={s.tools}>
     {(['mistake', 'hesitation'] as const).map((kind) => {
       const count = markCount(marks, kind), tone = kind === 'mistake' ? p.destructive : p.warning;
       return <View key={kind} style={s.counter}>
@@ -209,7 +212,7 @@ function MarkTools({ marks, full, palette: p, onAdd, onRemove, onUndo }: { marks
       style={({ pressed }) => [s.undo, { borderColor: p.input, backgroundColor: pressed ? p.accent : p.background, opacity: marks.length ? 1 : 0.4 }]}>
       <ReaderIcon name="undo" color={p.foreground} size={16} />
     </Pressable>
-  </View>;
+  </Surface>;
 }
 
 /**
@@ -229,7 +232,7 @@ function PortionText({ portion, index, shape, riwayah, marks, palette: p, kind, 
     return all;
   }, []);
   const size = 23;
-  return <View style={[s.text, { backgroundColor: p.card, borderColor: withAlpha(p.ornament, 0.35) }, readerElevation(1, p)]}>
+  return <Surface palette={p}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <Text style={{ flex: 1, color: p.mutedForeground, fontSize: 12, lineHeight: 18 }}>{t('halaqat.marks.hint')}</Text>
       <View style={{ width: 170 }}>
@@ -262,7 +265,7 @@ function PortionText({ portion, index, shape, riwayah, marks, palette: p, kind, 
       </JustifiedText>
       </View>
     </View>)}
-  </View>;
+  </Surface>;
 }
 
 /** The grade, one of four in their colours; the one the marks suggest is named so. */
@@ -288,11 +291,10 @@ function GradePicker({ grade, suggested, palette: p, onChange, onClear }: { grad
 }
 
 const s = StyleSheet.create({
-  tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderWidth: 1, borderRadius: readerShape.card, paddingHorizontal: 10, paddingVertical: 8 },
+  tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   counter: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   count: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   undo: { width: 36, height: 36, borderRadius: readerShape.control, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  text: { borderWidth: 1, borderRadius: readerShape.card, padding: 14, gap: 10 },
   gradeRow: { flexDirection: 'row', gap: 8 },
   gradeOption: { flex: 1, minWidth: 0, minHeight: 48, borderWidth: 1.5, borderRadius: readerShape.control, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   note: { minHeight: 76, borderWidth: 1, borderRadius: readerShape.control, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, ...rtlInput },

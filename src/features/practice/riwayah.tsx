@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
-import { ArabicText as Text } from '@/components/arabic-text';
+import { Setting } from '@/components/craft/surface';
 import { Tabs } from '@/components/ui';
 import { RIWAYAT, type Riwayah } from '@/features/quran-reader/riwayat';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
@@ -28,12 +27,9 @@ export function usePracticeRiwayah(opened?: unknown) {
   return { riwayah, choose, /** It is still the place the page was opened on. */ placed: place !== null };
 }
 
-/** Warsh or Hafs, side by side. */
+/** Warsh or Hafs, as a setting on a surface. */
 export function RiwayahChoice({ value, palette: p, onChange }: { value: Riwayah; palette: ReaderPalette; onChange: (value: Riwayah) => void }) {
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-    <Text style={{ color: p.foreground, fontSize: 15, fontWeight: '600' }}>{t('practice.riwayahChoice')}</Text>
-    <View style={{ flex: 1 }}>
-      <Tabs role="radio" palette={p} label={t('practice.riwayahChoice')} value={value} onChange={onChange} options={(['warsh', 'hafs'] as const).map((id) => ({ value: id, label: RIWAYAT[id].name }))} />
-    </View>
-  </View>;
+  return <Setting title={t('practice.riwayahChoice')} palette={p}>
+    <Tabs role="radio" palette={p} label={t('practice.riwayahChoice')} value={value} onChange={onChange} options={(['warsh', 'hafs'] as const).map((id) => ({ value: id, label: RIWAYAT[id].name }))} />
+  </Setting>;
 }
