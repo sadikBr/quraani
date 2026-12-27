@@ -256,7 +256,7 @@ export function isReaderAppearance(value: unknown): value is ReaderAppearance {
 }
 
 /** How the app is drawn, apart from its colours: with the arches of the Maghrib, or as a gilded leather binding. */
-export const appDesigns = ['arches', 'gilding'] as const;
+export const appDesigns = ['gilding', 'arches'] as const;
 export type AppDesign = typeof appDesigns[number];
 export const isAppDesign = (value: unknown): value is AppDesign => (appDesigns as readonly unknown[]).includes(value);
 

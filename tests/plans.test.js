@@ -3,7 +3,7 @@ import { buildPlanIndex, canUndoProgress, createPlan, finishesGoal, nextPortion,
 import { addDays, localDate, validDate, daysBetween } from '../src/features/plans/dates';
 import { createPlansRepository, decodePlans } from '../src/features/plans/repository';
 import { planReminderQueue } from '../src/features/plans/reminder-schedule';
-import { goalsOverview } from '../src/features/plans/overview';
+import { goalsOverview, wholeReadingPlace } from '../src/features/plans/overview';
 import { currentGoal, DuplicateGoalError } from '../src/features/plans/goal-limit';
 import { resolvePlanStart, startChoices, startAtPosition, filterStartChoices } from '../src/features/plans/start-point';
 import { archiveDeletionDate, keptInArchive, maintainArchives, restoreArchivedGoal, deleteArchivedGoal } from '../src/features/plans/archive';
@@ -401,4 +401,20 @@ test('reminders are future-only, bounded, unique, and stop for paused, archived 
   expect(localDate(after[0].date)).toBe('2026-10-10');
   const finishedToday = recordProgress(p, { cycle: 1, slot: 0, to: p.cycle.sessions[0].end }, '2026-10-09');
   expect(localDate(planReminderQueue([finishedToday], now)[0].date)).toBe('2026-10-10');
+});
+
+test('the place in the mushaf is the khatma\'s or the wird\'s, and only reading recorded in it moves it', () => {
+  const khatma = make(), first = khatma.cycle.sessions[0];
+  expect(wholeReadingPlace([khatma], warsh)).toBe(0);
+  const read = recordProgress(khatma, { cycle: 1, slot: 0, to: first.end }, draft.startDate);
+  expect(wholeReadingPlace([read], warsh)).toBe(first.end);
+  expect(wholeReadingPlace([undoProgress(read, draft.startDate)], warsh)).toBe(0);
+  // Paused, it stays where it was.
+  expect(wholeReadingPlace([setPlanPaused(read, true, draft.startDate)], warsh)).toBe(first.end);
+  const wird = make({ goal: { type: 'wird', amount: 5 }, start: { kind: 'page', number: 100 } });
+  expect(wholeReadingPlace([wird], warsh)).toBe(wird.cycle.start);
+  // None without such a goal, once it is finished, or in another edition.
+  expect(wholeReadingPlace([], warsh)).toBeNull();
+  expect(wholeReadingPlace([completedGoal(make())], warsh)).toBeNull();
+  expect(wholeReadingPlace([khatma], hafs)).toBeNull();
 });

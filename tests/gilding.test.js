@@ -1,16 +1,32 @@
 import { expect, test } from 'bun:test';
 import { contrastRatio } from '../src/features/quran-reader/colors';
 import { enamelOf, gild, gildedPalette } from '../src/features/quran-reader/gilding';
-import { decodeReadingPreferences } from '../src/features/quran-reader/state/reading-preferences';
+import { createReadingPreferencesStore, decodeReadingPreferences } from '../src/features/quran-reader/state/reading-preferences';
 import { readerThemes, resolveReaderTheme } from '../src/features/quran-reader/theme';
 
 test('the design is a choice of its own, kept apart from the colours', () => {
-  expect(decodeReadingPreferences(JSON.stringify({ appearance: 'sea' })).design).toBe('arches');
+  expect(decodeReadingPreferences(JSON.stringify({ appearance: 'sea' })).design).toBe('gilding');
   expect(decodeReadingPreferences(JSON.stringify({ appearance: 'sea', design: 'gilding' }))).toMatchObject({ appearance: 'sea', design: 'gilding' });
-  for (const design of ['toString', 'palm', 3, null]) expect(decodeReadingPreferences(JSON.stringify({ design })).design).toBe('arches');
+  for (const design of ['toString', 'palm', 3, null]) expect(decodeReadingPreferences(JSON.stringify({ design, designChosen: true })).design).toBe('gilding');
   expect(resolveReaderTheme('sea', 'dark', 'arches').palette).toBe(readerThemes.sea);
   expect(resolveReaderTheme('sea', 'dark', 'gilding').palette).toBe(gildedPalette(readerThemes.sea));
   expect(readerThemes.sea.gilding).toBeUndefined();
+});
+
+test('the app comes gilded; the arches stay for whoever chose them, not for whoever only had them', async () => {
+  expect(decodeReadingPreferences(null).design).toBe('gilding');
+  // Saved unasked by the versions that came with the arches.
+  expect(decodeReadingPreferences(JSON.stringify({ design: 'arches' }))).toMatchObject({ design: 'gilding', designChosen: false });
+  let saved = JSON.stringify({ design: 'arches', appearance: 'sea' });
+  const store = createReadingPreferencesStore({ getItem: async () => saved, setItem: async (_, value) => { saved = value; }, removeItem: async () => {} });
+  store.start();
+  await new Promise((done) => setTimeout(done, 20));
+  store.update({ design: 'arches' });
+  await new Promise((done) => setTimeout(done, 20));
+  expect(decodeReadingPreferences(saved)).toMatchObject({ design: 'arches', designChosen: true, appearance: 'sea' });
+  store.update({ appearance: 'rose' });
+  await new Promise((done) => setTimeout(done, 20));
+  expect(decodeReadingPreferences(saved)).toMatchObject({ design: 'arches', appearance: 'rose' });
 });
 
 test('gilding reads well in every theme: on the page, on its surfaces, on leather and on enamel', () => {

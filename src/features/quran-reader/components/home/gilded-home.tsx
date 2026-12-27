@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -13,6 +12,8 @@ import { gild } from '@/features/quran-reader/gilding';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatList, t } from '@/i18n';
 import { readerLayout } from '../../design';
+import { GoalToday } from './goal-today';
+import type { CoverGoal } from './use-cover-place';
 import type { ReadingPlace } from '../../hooks/use-reading-place';
 import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography';
 import { ReaderIcon } from '../ui/reader-chrome';
@@ -65,14 +66,14 @@ export function GildedNav({ tabs, tab, onOpen, palette: p }: { tabs: readonly Se
   </View>;
 }
 
-/** The mushaf where it was left, as its cover: gilded as far as has been read, the surah's name in its window, and the clasp that opens it. */
-export function MushafCover({ place, name, calligraphy, pages, action, palette: p }: { place: ReadingPlace | null; name?: string; calligraphy: boolean; pages: number; action: string; palette: ReaderPalette }) {
+/** The mushaf at one's place in it, as its cover: gilded as far as has been read, the surah's name in its window, and the clasp that opens it. */
+export function MushafCover({ place, known, name, calligraphy, gilded, goal, action, onOpen, palette: p }: { place: ReadingPlace | null; /** False while the place is being found. */ known: boolean; onOpen: () => void; name?: string; calligraphy: boolean; gilded: number; goal?: CoverGoal; action: string; palette: ReaderPalette }) {
   const { width: window } = useWindowDimensions();
   const width = Math.min(window, 460), k = width / COVER.width;
   const { foil, hide, hideMuted, enamel } = gild(p);
-  const where = place ? formatList([t('home.reading.page', { page: place.page }), t('home.reading.ayah', { ayah: place.ayah })]) : t('home.reading.start');
-  return <Pressable accessibilityRole="button" accessibilityLabel={formatList([action, ...(name ? [name] : []), where])} onPress={() => router.dismissTo('/')} style={({ pressed }) => ({ alignSelf: 'center', alignItems: 'center', opacity: pressed ? 0.94 : 1 })}>
-    <Cover width={width} value={place ? place.page / pages : 0} palette={p}>
+  const where = place ? formatList([t('home.reading.page', { page: place.page }), t('home.reading.ayah', { ayah: place.ayah })]) : known ? t('home.reading.start') : '';
+  return <Pressable accessibilityRole="button" accessibilityLabel={formatList([action, ...(name ? [name] : []), ...(where ? [where] : []), ...(goal ? [goal.plan.name, goal.today].filter(Boolean) : [])])} onPress={onOpen} style={({ pressed }) => ({ alignSelf: 'center', alignItems: 'center', opacity: pressed ? 0.94 : 1 })}>
+    <Cover width={width} value={gilded} palette={p}>
       {place && calligraphy ? <Text style={[calligraphyStyle(44 * k), s.gilded, { color: foil, textAlign: 'center' }]}>{surahNameGlyph(place.surah)}</Text>
         : <Text style={{ color: foil, fontSize: 27, lineHeight: 46, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{name || t('common.mushaf')}</Text>}
       <Text style={{ maxWidth: 172 * k, color: place ? hide : hideMuted, fontSize: place ? 15.5 : 14, lineHeight: 23, fontWeight: '500', textAlign: 'center' }}>{where}</Text>
@@ -81,6 +82,7 @@ export function MushafCover({ place, name, calligraphy, pages, action, palette: 
       <Clasp enamel={enamel} />
       <Text style={{ color: '#FFFFFF', fontSize: 19, lineHeight: 30, fontWeight: '600' }}>{action}</Text>
     </View>
+    {goal && <GoalToday goal={goal} palette={p} style={{ marginTop: 14, paddingHorizontal: 20 }} />}
   </Pressable>;
 }
 

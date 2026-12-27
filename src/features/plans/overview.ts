@@ -1,4 +1,5 @@
-import { nextPortion, type PlanIndex } from './engine';
+import { currentGoal } from './goal-limit';
+import { assertPlanIndex, nextPortion, type PlanIndex } from './engine';
 import { quarterAmount } from './memorization';
 import { revisionPassProgress } from './revision';
 import { isMemorizationPlan, isRecurringPlan, isRevisionPlan, type ReadingPlan } from './types';
@@ -26,4 +27,16 @@ export function goalShare(plan: ReadingPlan, index: PlanIndex): number {
   if (isMemorizationPlan(plan)) return quarterAmount(index, plan.memorized) / (index.quarters.length - 1);
   if (isRevisionPlan(plan)) return revisionPassProgress(plan);
   return Math.max(0, Math.min(1, (plan.cycle.cursor - plan.cycle.start) / Math.max(1, plan.totalAyahs - plan.cycle.start)));
+}
+
+/**
+ * Where one is in reading the mushaf through: the first ayah the current khatma or daily wird has not
+ * recorded yet (its ordinal in the edition). Nothing else read or opened moves it. Null without such
+ * a goal, or when the edition is not the goal's.
+ */
+export function wholeReadingPlace(plans: ReadingPlan[], index: PlanIndex): number | null {
+  const goal = currentGoal(plans);
+  if (!goal || goal.cycle.cursor >= index.ayahs.length) return null;
+  try { assertPlanIndex(goal, index); } catch { return null; }
+  return goal.cycle.cursor;
 }

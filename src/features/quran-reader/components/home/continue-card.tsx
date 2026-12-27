@@ -1,29 +1,25 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { ArchPanel } from '@/components/craft/panels';
 import { formatList, t } from '@/i18n';
 import { readerShape } from '../../design';
 import { useQuranFont } from '../../hooks/use-quran-font';
-import { useReaderContent } from '../../hooks/use-reader-content';
-import { useReadingPlace } from '../../hooks/use-reading-place';
 import { useReadingPreferences } from '../../state/reading-preferences-provider';
 import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography';
 import { ReaderIcon } from '../ui/reader-chrome';
 import { MushafCover } from './gilded-home';
+import { GoalToday } from './goal-today';
+import type { CoverPlace } from './use-cover-place';
 
-/** The mushaf, where it was left: the surah in calligraphy, its page and ayah, and the way back to it. */
-export function ContinueCard() {
+/** The mushaf at one's place in it (`useCoverPlace`), and what today asks of the goal it is in: the surah in calligraphy, its page and ayah, and the way back to it. */
+export function ContinueCard({ cover }: { cover: CoverPlace }) {
   const { palette: p } = useReadingPreferences();
-  const { content } = useReaderContent();
   const { loaded: calligraphy } = useQuranFont();
-  const place = useReadingPlace(content?.data);
-  const name = place && content?.data.quran.surahs.find((x) => x.number === place.surah)?.name;
-  const where = place ? formatList([...(place.juz ? [t('home.reading.juz', { juz: place.juz })] : []), t('home.reading.page', { page: place.page }), t('home.reading.ayah', { ayah: place.ayah })]) : t('home.reading.start');
-  const action = place ? t('home.reading.continue') : t('home.reading.begin');
-  if (p.gilding) return <MushafCover place={place} name={name || undefined} calligraphy={calligraphy} pages={content?.data.pages.at(-1)?.number ?? 604} action={action} palette={p} />;
-  // The reader is under this page, as it was left.
-  return <Pressable accessibilityRole="button" accessibilityLabel={formatList([action, ...(name ? [name] : []), where])} onPress={() => router.dismissTo('/')} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+  const { place, known, name, gilded, goal, open } = cover;
+  const where = place ? formatList([...(place.juz ? [t('home.reading.juz', { juz: place.juz })] : []), t('home.reading.page', { page: place.page }), t('home.reading.ayah', { ayah: place.ayah })]) : known ? t('home.reading.start') : '';
+  const action = place || !known ? t('home.reading.continue') : t('home.reading.begin');
+  if (p.gilding) return <MushafCover place={place} known={known} name={name} calligraphy={calligraphy} gilded={gilded} goal={goal} action={action} onOpen={open} palette={p} />;
+  return <Pressable accessibilityRole="button" accessibilityLabel={formatList([action, ...(name ? [name] : []), ...(where ? [where] : []), ...(goal ? [goal.plan.name, goal.today].filter(Boolean) : [])])} onPress={open} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}>
     <ArchPanel palette={p} contentStyle={{ alignItems: 'center', gap: 6, paddingBottom: 18 }}>
       <View style={{ minHeight: 60, justifyContent: 'center' }}>
         {place && calligraphy ? <Text style={[calligraphyStyle(46), { color: p.ornament, textAlign: 'center' }]}>{surahNameGlyph(place.surah)}</Text>
@@ -34,6 +30,7 @@ export function ContinueCard() {
         <ReaderIcon name="book" color={p.primaryForeground} size={18} />
         <Text style={{ color: p.primaryForeground, fontSize: 15, fontWeight: '600' }}>{action}</Text>
       </View>
+      {goal && <GoalToday goal={goal} palette={p} style={{ marginTop: 10 }} />}
     </ArchPanel>
   </Pressable>;
 }

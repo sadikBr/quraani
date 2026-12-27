@@ -43,6 +43,7 @@ import { useAccount } from '@/features/account/provider';
 import { useActivity } from '@/features/activity/provider';
 import { t } from '@/i18n';
 import { ContinueCard } from './continue-card';
+import { useCoverPlace } from './use-cover-place';
 import { GildedHead, GildedNav, TodayRow } from './gilded-home';
 
 /** The home screen's sections, each a whole page; a new major feature is one more tab. */
@@ -113,26 +114,28 @@ function AccountButton() {
 }
 
 /**
- * What matters now: the mushaf where it was left, then what is due today as arched tiles to swipe.
+ * What matters now: the mushaf at one's place in the khatma or the daily wird, with today's part of
+ * it, then what else is due today as arched tiles to swipe.
  * The prayer times have their own tab; the reader's tools (index, bookmarks, search) its own toolbar.
  */
 function TodayTab({ onTab }: { onTab: (tab: Tab) => void }) {
   const { palette: p } = useReadingPreferences();
+  const cover = useCoverPlace();
   // The cover hangs from the head of the page, the width of the screen.
   if (p.gilding) return <ScrollView showsVerticalScrollIndicator={false}>
-    <ContinueCard />
+    <ContinueCard cover={cover} />
     <View style={[page.content, { paddingTop: 20, gap: 24 }]}>
       <UpdateCard />
-      <Section title={t('home.now.title')} palette={p}><NowTiles onTab={onTab} /></Section>
+      <Section title={t('home.now.title')} palette={p}><NowTiles covered={cover.goal?.plan.id} onTab={onTab} /></Section>
       <RamadanCard />
       <StreakCard />
     </View>
   </ScrollView>;
   return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { paddingTop: 18 }]}>
     <UpdateCard />
-    <ContinueCard />
+    <ContinueCard cover={cover} />
     <Section title={t('home.now.title')} palette={p}>
-      <NowTiles onTab={onTab} />
+      <NowTiles covered={cover.goal?.plan.id} onTab={onTab} />
     </Section>
     <RamadanCard />
     <StreakCard />
@@ -144,13 +147,13 @@ function TodayTab({ onTab }: { onTab: (tab: Tab) => void }) {
  * invitation). The misbaha is in the adhkar tab.
  * A swipe that starts on the row scrolls the row, not the tabs.
  */
-function NowTiles({ onTab }: { onTab: (tab: Tab) => void }) {
+function NowTiles({ covered, onTab }: { /** The goal the cover above already tells of. */ covered?: string; onTab: (tab: Tab) => void }) {
   const { palette: p } = useReadingPreferences();
   const { width } = useWindowDimensions();
   const { plans, ready, today, minute } = usePlans();
   const { state: prayers } = usePrayers();
   const now = useNow(60_000);
-  const overview = goalsOverview(plans, today, minute);
+  const overview = goalsOverview(plans.filter((plan) => plan.id !== covered), today, minute);
   // The halaqat that meet today, or whose session has begun (signed out, the halaqat wait).
   const { signedIn } = useMembership();
   const halaqat = useHalaqat().state.halaqat.filter((h) => signedIn && activeStudents(h).length && (sessionOn(h, today) || nextMeeting(h, today) === today));
@@ -165,7 +168,7 @@ function NowTiles({ onTab }: { onTab: (tab: Tab) => void }) {
     <AdhkarTile id={adhkarNow(current, now.getHours())} width={tile} />
     {halaqat.map((halaqa) => <HalaqaTile key={halaqa.id} halaqa={halaqa} today={today} width={tile} />)}
     {ready && overview.due.map((plan) => <GoalTile key={plan.id} plan={plan} today={today} width={tile} />)}
-    {ready && !overview.due.length && <NoGoalTile width={tile} hasGoals={!!overview.all.length} completed={overview.completedToday > 0} later={later} onTab={onTab} />}
+    {ready && !covered && !overview.due.length && <NoGoalTile width={tile} hasGoals={!!overview.all.length} completed={overview.completedToday > 0} later={later} onTab={onTab} />}
   </>;
   if (p.gilding) return <View>{tiles}</View>;
   return <HorizontalControl><ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={tile + 12} decelerationRate="fast"

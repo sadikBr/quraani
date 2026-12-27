@@ -1,11 +1,18 @@
 export default {
   /** The home screen's tabs: what matters now, then each section in place. */
   tabs: { today: 'اليوم', prayers: 'الصلاة', goals: 'الأهداف', adhkar: 'الأذكار', practice: 'التسميع', halaqat: 'الحلقات' },
-  /** The first card of «اليوم»: the mushaf, where it was left. */
+  /** The first card of «اليوم»: the mushaf, at one's place in the khatma or the daily wird (or where it was left). */
   reading: {
     continue: 'تابع القراءة', begin: 'ابدأ القراءة',
     juz: 'الجزء {{juz, number}}', page: 'الصفحة {{page, number}}', ayah: 'الآية {{ayah, number}}',
     start: 'افتح المصحف وابدأ من أوله أو من السورة التي تختارها.',
+    /** Today's part of the khatma or the daily wird: {{amount}} («17 صفحة»), up to an ayah. {{surah}} is «سورة النور». */
+    today: 'ورد اليوم: {{amount}}، حتى {{surah}} {{ayah, number}}',
+    /** The same, some of it read already. */
+    rest: 'بقي من ورد اليوم: {{amount}}، حتى {{surah}} {{ayah, number}}',
+    overdue: 'ورد فائت: {{amount}}، حتى {{surah}} {{ayah, number}}',
+    next: 'موعدك القادم: {{date}}',
+    paused: 'أوقفته مؤقتًا، وموضعك فيه محفوظ.',
   },
   /** The cards to swipe on «اليوم». */
   now: {
