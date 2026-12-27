@@ -1,15 +1,14 @@
 /** The "share an ayah" screen and the image card it exports. */
 export default {
   title: 'بطاقة آية',
-  subtitle: 'صمّم بطاقة للآية وشاركها',
   preparing: 'جارٍ تجهيز البطاقة…',
   notFound: 'لم نعثر على هذه الآية.',
   loadError: 'تعذّر تجهيز البطاقة. أعد المحاولة.',
   /** `title` heads the choice of the image's shape. */
   format: { title: 'شكل البطاقة', status: 'حالة واتساب · 9:16', square: 'منشور مربع · 1:1' },
-  preview: { title: 'معاينة البطاقة', extended: 'زاد طول البطاقة لتتسع للنص كاملًا.' },
+  preview: { extended: 'زاد طول البطاقة لتتسع للنص كاملًا.' },
   /** `app`: the swatch that follows the app's current theme; the other swatches are named in reader.ayahCard.themes. */
-  color: { title: 'لون البطاقة', app: 'مظهر التطبيق' },
+  color: { title: 'لون البطاقة', app: 'لون التطبيق' },
   /** Shows the app's logo and name at the bottom of the card. */
   showBrand: 'إظهار شعار التطبيق',
   translation: {
@@ -24,7 +23,7 @@ export default {
   errors: {
     unavailable: 'لا يمكن إنشاء صورة البطاقة لأن هذا الجهاز لا يدعم المشاركة.',
     image: 'تعذّر إنشاء الصورة. أعد المحاولة.',
-    brand: 'تعذّر تحميل شعار التطبيق. أعد المحاولة.',
+    brand: 'تعذّر تحميل صور البطاقة. أعد المحاولة.',
     share: 'تعذّرت المشاركة. أعد المحاولة.',
   },
   downloaded: 'نُزّلت البطاقة. يمكنك مشاركتها من تطبيق الصور أو الملفات.',

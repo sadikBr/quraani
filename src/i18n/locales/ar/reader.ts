@@ -439,7 +439,7 @@ export default {
     ayahCount_other: '{{count}} آية',
   },
   ayahCard: {
-    themes: { emerald: 'زمردي', paper: 'ورقي', night: 'ليلي' },
+    themes: { emerald: 'زمردي', burgundy: 'عنّابي', night: 'ليلي', paper: 'ورقي' },
     shareDialogTitle: 'مشاركة بطاقة الآية',
     /** Title of the shared image file: "بطاقة آية · قرآني". */
     shareTitle: 'بطاقة آية · {{app}}',

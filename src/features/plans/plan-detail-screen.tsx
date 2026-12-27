@@ -8,6 +8,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { ReaderButton } from '../quran-reader/components/reading/reader-button';
 import { usePlans } from './provider';
+import { useGoalBack } from './use-goal-back';
 import { DetailAction, DetailScreen, PlanSettingsSheet, PortionHeading, ProgressHero, ReadingBounds, d } from './plan-detail-components';
 import { shortDate } from './presentation';
 import { t } from '@/i18n';
@@ -35,8 +36,9 @@ export function PlanDetailScreen() {
   // `finished`: the khatma was just finished from the mushaf.
   const { id, reminderIssue, finished } = useLocalSearchParams<{ id: string; reminderIssue?: string; finished?: string }>();
   const { plans, ready, error, retry } = usePlans();
+  const back = useGoalBack();
   const plan = plans.find(p => p.id === id);
-  if (!ready || !plan) return <PlanScreen title={t('khatma.detail.title')} onBack={() => router.replace('/plans')}>
+  if (!ready || !plan) return <PlanScreen title={t('khatma.detail.title')} onBack={back}>
     <PlanNotice message={error} retry={retry} />{!ready ? <PlanLoading /> : <Copy>{t('khatma.detail.notFound')}</Copy>}
   </PlanScreen>;
   if (isMemorizationPlan(plan)) return <MemorizationDetail key={plan.id} plan={plan} initialReminderIssue={reminderIssue === 'permission' || reminderIssue === 'unavailable' ? reminderIssue : undefined} />;
@@ -47,6 +49,7 @@ export function PlanDetailScreen() {
 function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: SequentialPlan; initialReminderIssue?: ReminderIssue; initialDua?: boolean }) {
   const { palette, update } = useReadingPreferences();
   const { commit, today, reminderError } = usePlans();
+  const back = useGoalBack();
   const { index, error, retry } = usePlanIndex(plan.riwayah);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
@@ -117,7 +120,7 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
   const markDone = () => { if (next) void mutate(p => recordProgress(p, { cycle: next.cycle, slot: next.slot, to: next.end }, today)); };
   const partial = !!next && next.start > plan.cycle.sessions[next.slot].start;
   const clock = `${String(plan.reminder.hour).padStart(2, '0')}:${String(plan.reminder.minute).padStart(2, '0')}`;
-  return <DetailScreen plan={plan} onBack={() => router.dismissTo('/plans')} onSettings={openSettings}>
+  return <DetailScreen plan={plan} onBack={back} onSettings={openSettings}>
     <PlanNotice message={message || mismatch || error} retry={error ? retry : undefined} />
     {!!conflictId && !editing && <DetailAction label={t('goals.viewCurrent')} onPress={openConflict} />}
     <PlanNotice message={reminderError} />
@@ -183,7 +186,7 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
           detail={plan.status !== 'archived' ? keptInArchive(plan) ? t('khatma.detail.settings.keptNote') : t('khatma.detail.settings.deletionNote') : undefined} onPress={() => void archive().then(saved => { if (saved) setEditing(false); })} />
       </RowGroup>
     </PlanSettingsSheet>}
-    {deleting && <DeleteArchivedGoalDialog plan={plan} onClose={() => setDeleting(false)} onDeleted={() => router.replace('/plans')} />}
+    {deleting && <DeleteArchivedGoalDialog plan={plan} onClose={() => setDeleting(false)} onDeleted={back} />}
     {rescheduling && index && <ConfirmDialog tone="primary" icon="calendar" title={t(`khatma.detail.catchUp.confirm.${rescheduling}.title`)} body={t(`khatma.detail.catchUp.confirm.${rescheduling}.body`)}
       confirm={t(`khatma.detail.catchUp.confirm.${rescheduling}.action`)} onClose={() => setRescheduling(undefined)}
       onConfirm={() => { const mode = rescheduling; setRescheduling(undefined); void mutate(p => reschedulePlan(p, index, mode, today)); }} />}

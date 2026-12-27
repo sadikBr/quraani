@@ -34,4 +34,9 @@ export const pictures = {
   book: {
     skin: require('@/assets/gilding/book-skin.webp'), silk: require('@/assets/gilding/book-silk.webp'), shade: require('@/assets/gilding/book-shade.webp'), light: require('@/assets/gilding/book-light.webp'), gold: require('@/assets/gilding/book-gold.webp'),
   },
+  /** Whole boards, each one picture to lay on any colour: the leather's grain and its gold together. */
+  board: {
+    status: require('@/assets/gilding/card-status.webp'), square: require('@/assets/gilding/card-square.webp'),
+    small: { status: require('@/assets/gilding/card-status-small.webp'), square: require('@/assets/gilding/card-square-small.webp') },
+  },
 };

@@ -26,6 +26,7 @@ import { DateSeal, DetailAction, DetailScreen, d, PlanSettingsSheet, PortionHead
 import { shortDate, weekdayDateLabel } from './presentation';
 import { formatNumber, t } from '@/i18n';
 import { usePlans } from './provider';
+import { useGoalBack } from './use-goal-back';
 import { WeekdayPicker } from './recurring-components';
 import { type ReminderIssue, savedReminderNotice } from './reminder-errors';
 import { finishRevisionDay, nextRevisionPortion, remainingPassDays, REVISION_MAX_QUARTERS, revisionDay, reviseRevisionSettings, undoRevisionProgress } from './revision';
@@ -45,6 +46,7 @@ const clock = (plan: RevisionPlan) => `${String(plan.reminder.hour).padStart(2, 
 export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionPlan; initialReminderIssue?: ReminderIssue }) {
   const { palette: p, update } = useReadingPreferences();
   const { today, commit, plans, reminderError } = usePlans();
+  const back = useGoalBack();
   const { index, error, retry } = usePlanIndex(plan.riwayah);
   const [editing, setEditing] = useState(false), [choosing, setChoosing] = useState(false), [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(initialReminderIssue ? savedReminderNotice(initialReminderIssue) : '');
@@ -114,7 +116,7 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
   const first = ayahs[0], last = ayahs.at(-1);
   const resumed = !!day && day.remaining[0].start > day.spans[0].start;
   const schedule = useMemo(() => index && plan.status === 'active' ? remainingPassDays(plan, today).map(item => ({ date: item.date, ranges: item.spans })) : [], [index, plan, today]);
-  return <DetailScreen plan={plan} onBack={() => router.dismissTo('/plans')} onSettings={openSettings}>
+  return <DetailScreen plan={plan} onBack={back} onSettings={openSettings}>
     <PlanNotice message={message || mismatch || error} retry={error ? retry : undefined} /><PlanNotice message={reminderError} />
     {!index && !error && <PlanLoading />}
     {index && !mismatch && <RevisionHero plan={plan} index={index} />}
@@ -192,6 +194,6 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
       </RowGroup>
     </PlanSettingsSheet>}
     {choosing && index && !owner && <MemorizedSelectionSheet confirmRemoval index={index} selected={plan.memorized} busy={busy} error={message} onClose={() => { if (!busy) setChoosing(false); }} onSave={value => void saveMemory(value)} />}
-    {deleting && <DeleteArchivedGoalDialog plan={plan} onClose={() => setDeleting(false)} onDeleted={() => router.replace('/plans')} />}
+    {deleting && <DeleteArchivedGoalDialog plan={plan} onClose={() => setDeleting(false)} onDeleted={back} />}
   </DetailScreen>;
 }

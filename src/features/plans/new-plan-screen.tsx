@@ -96,7 +96,7 @@ function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: Seque
       const reminderIssue = await saveWithReminder(preview.plan,
         goal => commit(items => items.some(item => item.id === id) ? items : [...items, goal]),
         remindersSupported ? requestPlanReminders : undefined);
-      router.replace({ pathname: '/plans/[id]', params: { id, ...(reminderIssue ? { reminderIssue } : {}) } });
+      router.replace({ pathname: '/plans/[id]', params: { id, made: '1', ...(reminderIssue ? { reminderIssue } : {}) } });
     } catch (e) {
       setMessage(e instanceof Error ? e.message : t('goals.errors.saveGoal'));
       if (e instanceof DuplicateGoalError) setConflictId(e.goalId);
@@ -114,7 +114,7 @@ function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: Seque
   const startAyah = preview.plan && index ? index.ayahs[preview.plan.cycle.start] : undefined;
   return <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: p.background }}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <CreationBar kind={kind} label={t('goals.newGoal')} back={{ label: step ? t('khatma.create.backToSetup') : t('goals.backToGoals'), onPress: () => { if (step) changeStep(0); else router.back(); } }} disabled={busy} />
+      <CreationBar kind={kind} label={t('goals.newGoal')} back={{ label: step ? t('khatma.create.backToSetup') : t('plans.back'), onPress: () => { if (step) changeStep(0); else router.back(); } }} disabled={busy} />
       <ScrollView ref={scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={c.content}>
         <PageTitle title={blocked ? t('khatma.create.heading.blocked') : step ? t('khatma.create.heading.review') : t('khatma.create.heading.setup')}
           subtitle={blocked ? t('khatma.create.subheading.blocked') : step ? t('khatma.create.subheading.review') : t('khatma.create.subheading.setup')} palette={p} />

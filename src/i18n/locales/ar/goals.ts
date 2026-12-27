@@ -10,7 +10,6 @@ export default {
   makeItYours: 'الاسم والتذكير',
   firstSchedule: 'المواعيد الأولى',
   viewCurrent: 'فتح هدفك الحالي',
-  backToGoals: 'العودة إلى الأهداف',
   backToGoal: 'العودة إلى الهدف',
   backToGoalTypes: 'العودة إلى أنواع الأهداف',
   unavailable: 'لم يعد هذا الهدف موجودًا.',

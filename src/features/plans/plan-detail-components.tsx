@@ -31,7 +31,7 @@ function statusLabel(plan: ReadingPlan) {
 export function DetailScreen({ plan, onBack, onSettings, children }: PropsWithChildren<{ plan: ReadingPlan; onBack: () => void; onSettings: () => void }>) {
   const { palette: p } = useReadingPreferences();
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar title={plan.name} palette={p} back={{ label: t('goals.backToGoals'), onPress: onBack }}
+    <PageBar title={plan.name} palette={p} back={{ label: t('plans.back'), onPress: onBack }}
       actions={<IconButton name="settings" label={t('plans.detail.settings')} palette={p} onPress={onSettings} />} />
     <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={[page.content, { gap: 22 }]}>
       <PageTitle palette={p}>

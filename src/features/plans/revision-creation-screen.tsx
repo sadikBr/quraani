@@ -68,7 +68,7 @@ export function RevisionCreationScreen() {
     saving.current = true; setBusy(true); setMessage(''); Keyboard.dismiss();
     try {
       const reminderIssue = await saveWithReminder(preview.plan, plan => commit(items => items.some(item => item.id === id) ? items : [...items, plan]), remindersSupported ? requestPlanReminders : undefined);
-      router.replace({ pathname: '/plans/[id]', params: { id, ...(reminderIssue ? { reminderIssue } : {}) } });
+      router.replace({ pathname: '/plans/[id]', params: { id, made: '1', ...(reminderIssue ? { reminderIssue } : {}) } });
     } catch (e) { setMessage(e instanceof Error ? e.message : t('goals.errors.saveGoal')); }
     finally { saving.current = false; setBusy(false); }
   };

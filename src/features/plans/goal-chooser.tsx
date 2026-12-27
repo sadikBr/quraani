@@ -10,6 +10,7 @@ import { calligraphyStyle, surahNameGlyph } from '../quran-reader/utils/reader-t
 import { ReaderIcon } from '../quran-reader/components/ui/reader-chrome';
 import { PlanScreen } from './components';
 import { usePlans } from './provider';
+import { useGoalBack } from './use-goal-back';
 import { currentGoal, currentMemorizationGoal, currentRevisionGoal } from './goal-limit';
 import { RECURRING_PRESETS } from './recurring';
 import { goalEmblems, goalMotifs } from './goal-card';
@@ -28,6 +29,7 @@ type Figure = { emblem: EmblemName } | { surah: number; name: string } | 'other'
 export function GoalChooser() {
   const { palette: p, preferences } = useReadingPreferences();
   const { plans } = usePlans();
+  const back = useGoalBack();
   const { width } = useWindowDimensions();
   const [calligraphyReady] = useFonts({ [SURAH_NAME_FONT_FAMILY]: require('@/assets/fonts/surah_name.ttf') });
   const existing = currentGoal(plans);
@@ -37,7 +39,7 @@ export function GoalChooser() {
   // The surahs to return to stand three in a row, all the one size.
   const third = Math.min(150, Math.floor((Math.min(width, readerLayout.maxWidth) - 32 - 16) / 3));
   const presets = Object.entries(RECURRING_PRESETS) as [keyof typeof RECURRING_PRESETS, typeof RECURRING_PRESETS[keyof typeof RECURRING_PRESETS]][];
-  return <PlanScreen title={t('goals.newGoal')} subtitle={t('plans.chooser.subtitle')} onBack={() => router.dismissTo('/plans')}>
+  return <PlanScreen title={t('goals.newGoal')} subtitle={t('plans.chooser.subtitle')} onBack={back}>
     <Section title={t('plans.chooser.recurring.title')} palette={p}>
       <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, marginTop: -6 }}>{t('plans.chooser.recurring.description')}</Text>
       <View style={[s.pair, { gap: 8 }]}>

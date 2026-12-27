@@ -36,6 +36,7 @@ import { presetsFor, type Motif, type Preset } from './presets';
 import { PickEditor } from './pick-editor';
 import { RiwayahChoice, usePracticeRiwayah } from './riwayah';
 import { GardenCard, Ways } from './ways';
+import { GildedPreset } from './gilded-preset';
 
 /** Places to review taken into one session. */
 const REVIEW_LIMIT = 20;
@@ -311,6 +312,10 @@ function PresetCard({ preset, index, review, width, exam, helper, calligraphy, p
   const number = preset.kind === 'juz' ? preset.number! : preset.kind === 'review' ? review : null;
   const surah = preset.kind === 'surah' && calligraphy;
   const frame = { width: Math.round(width * 0.8), height: 46 };
+  if (p.gilding) return <Pressable accessibilityRole="button" accessibilityLabel={t('practice.presets.label', { action: verb, title, detail })} disabled={disabled} onPress={onPress}
+    style={({ pressed }) => ({ opacity: disabled && !preparing ? 0.6 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+    <GildedPreset width={width} figure={surah ? { surah: preset.number! } : number !== null ? { number } : preset.kind === 'recent' ? 'star' : preset.kind === 'old' ? 'khatam' : 'bloom'} title={surah ? null : title} detail={detail} action={preparing ? t('practice.presets.preparing') : verb} busy={preparing} palette={p} />
+  </Pressable>;
   return <Pressable accessibilityRole="button" accessibilityLabel={t('practice.presets.label', { action: verb, title, detail })} disabled={disabled} onPress={onPress}
     style={({ pressed }) => [{ width, height, opacity: disabled && !preparing ? 0.6 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
     <ArchTile w={width} h={height} rise={rise} motif={preset.motif} palette={p} focus={focus} medallion={number !== null ? medallion : undefined} cartouche={surah ? frame : undefined} />

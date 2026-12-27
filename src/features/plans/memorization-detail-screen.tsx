@@ -27,6 +27,7 @@ import { SurahName } from '../quran-reader/components/ui/surah-name';
 import { shortDate, weekdayDateLabel } from './presentation';
 import { formatNumber, t } from '@/i18n';
 import { usePlans } from './provider';
+import { useGoalBack } from './use-goal-back';
 import { weekdaysLabel } from './recurring';
 import { WeekdayPicker } from './recurring-components';
 import { type ReminderIssue, savedReminderNotice } from './reminder-errors';
@@ -38,6 +39,7 @@ import { MEMORIZATION_LABELS, WeeklySchedule } from './session-schedule';
 export function MemorizationDetail({ plan, initialReminderIssue }: { plan: MemorizationPlan; initialReminderIssue?: ReminderIssue }) {
   const { palette: p, update } = useReadingPreferences();
   const { today, commit, plans, memorization, reminderError } = usePlans();
+  const back = useGoalBack();
   const { index, error, retry } = usePlanIndex(plan.riwayah);
   const [editing, setEditing] = useState(false), [choosing, setChoosing] = useState(false), [deleting, setDeleting] = useState(false), [finishing, setFinishing] = useState(false);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(initialReminderIssue ? savedReminderNotice(initialReminderIssue) : '');
@@ -105,7 +107,7 @@ export function MemorizationDetail({ plan, initialReminderIssue }: { plan: Memor
   // The last passage finishes the goal, which is asked about first (it is not undone).
   const markDone = () => { if (next) void mutate(current => recordMemorizationProgress(current, { cycle: next.cycle, slot: next.slot, to: next.end }, localDate())); };
   const first = next && index ? index.ayahs[next.start] : undefined, last = next && index ? index.ayahs[next.end - 1] : undefined;
-  return <DetailScreen plan={plan} onBack={() => router.dismissTo('/plans')} onSettings={openSettings}>
+  return <DetailScreen plan={plan} onBack={back} onSettings={openSettings}>
     <PlanNotice message={message || mismatch || error} retry={error ? retry : undefined} /><PlanNotice message={reminderError} />
     {!index && !error && <PlanLoading />}
     {index && !mismatch && <MemorizationHero index={index} ranges={ranges} />}
@@ -162,7 +164,7 @@ export function MemorizationDetail({ plan, initialReminderIssue }: { plan: Memor
       </RowGroup>
     </PlanSettingsSheet>}
     {choosing && index && <MemorizedSelectionSheet confirmRemoval index={index} selected={ranges} busy={busy} error={message} onClose={() => { if (!busy) setChoosing(false); }} onSave={value => void saveMemory(value)} />}
-    {deleting && <DeleteArchivedGoalDialog plan={plan} onClose={() => setDeleting(false)} onDeleted={() => router.replace('/plans')} />}
+    {deleting && <DeleteArchivedGoalDialog plan={plan} onClose={() => setDeleting(false)} onDeleted={back} />}
     {finishing && <FinishGoalDialog memorization onClose={() => setFinishing(false)} onConfirm={() => { setFinishing(false); markDone(); }} />}
   </DetailScreen>;
 }

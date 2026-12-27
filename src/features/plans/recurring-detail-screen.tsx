@@ -9,6 +9,7 @@ import { useReadingPreferences } from '../quran-reader/state/reading-preferences
 
 import { ReaderButton } from '../quran-reader/components/reading/reader-button';
 import { usePlans } from './provider';
+import { useGoalBack } from './use-goal-back';
 import { usePlanIndex } from './use-plan-index';
 import { isRecurringPlan, type ReadingWindow, type RecurringPlan } from './types';
 import { assertPlanIndex, nextPortion, recordProgress, setPlanPaused } from './engine';
@@ -31,6 +32,7 @@ import { DeleteArchivedGoalDialog } from './archive-components';
 export function RecurringDetail({ plan, initialReminderIssue }: { plan: RecurringPlan; initialReminderIssue?: ReminderIssue }) {
   const { palette: p, update } = useReadingPreferences();
   const { today, minute, commit, reminderError } = usePlans();
+  const back = useGoalBack();
   const { index, error, retry } = usePlanIndex(plan.riwayah);
   const [editing, setEditing] = useState(false), [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(initialReminderIssue ? savedReminderNotice(initialReminderIssue) : '');
@@ -84,7 +86,7 @@ export function RecurringDetail({ plan, initialReminderIssue }: { plan: Recurrin
     return { date, trail, label: t('recurring.detail.week.day', { date: dateLabel(date), state: state.done ? t('recurring.detail.week.done') : state.read ? t('recurring.detail.week.partial') : scheduled ? date === day && phase !== 'after' ? t('common.today') : t('recurring.detail.week.missed') : t('recurring.detail.week.notScheduled') }) };
   });
   const clock = `${String(plan.reminder.hour).padStart(2, '0')}:${String(plan.reminder.minute).padStart(2, '0')}`;
-  return <DetailScreen plan={plan} onBack={() => router.dismissTo('/plans')} onSettings={openSettings}>
+  return <DetailScreen plan={plan} onBack={back} onSettings={openSettings}>
     <PlanNotice message={message || mismatch || error} retry={error ? retry : undefined} /><PlanNotice message={reminderError} />
     <HeroPanel figure={index ? <SurahFrames index={index} surahs={plan.ranges.map(range => range.surah)} /> : <GoalMark kind="recurring" width={56} />}
       title={progress.done ? t('recurring.detail.title.done') : next?.due ? t('recurring.detail.title.dueToday') : t('recurring.detail.title.waiting')}
@@ -147,6 +149,6 @@ export function RecurringDetail({ plan, initialReminderIssue }: { plan: Recurrin
           onPress={() => void mutate(current => current.status === 'archived' ? restoreArchivedGoal(current) : { ...current, status: 'archived' }).then(saved => { if (saved) setEditing(false); })} />
       </RowGroup>
     </PlanSettingsSheet>}
-    {deleting && <DeleteArchivedGoalDialog plan={plan} onClose={() => setDeleting(false)} onDeleted={() => router.replace('/plans')} />}
+    {deleting && <DeleteArchivedGoalDialog plan={plan} onClose={() => setDeleting(false)} onDeleted={back} />}
   </DetailScreen>;
 }
