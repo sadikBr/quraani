@@ -160,7 +160,7 @@ export async function downloadSurahs(reciter: Reciter, surahs: number[], plan: D
           try {
             await File.downloadFileAsync(file.url, part, { idempotent: true, signal: controller.signal });
             if (target.exists) target.delete();
-            part.move(target);
+            part.moveSync(target);
           } catch (error) {
             try { if (part.exists) part.delete(); } catch { /* Replaced on the next attempt. */ }
             if (controller.signal.aborted) return;

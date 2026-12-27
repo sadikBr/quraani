@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import changelog from '../src/i18n/locales/ar/changelog';
 import { changesBetween, compareVersions, decodeManifest, LATER_MS, toOffer } from '../src/features/updates/manifest';
 
@@ -42,4 +42,9 @@ test('a newer version is offered when the app opens, and put off for a day when 
   // A newer one still does not wait, nor does a clock set back.
   expect(toOffer({ ...manifest, build: 13 }, 11, later, now + 60_000)).toBe(true);
   expect(toOffer(manifest, 11, later, now - 60_000)).toBe(true);
+});
+test('a downloaded file is in its place before it is used', () => {
+  // `File.move` answers later (SDK 57): what looks for the file at once would not find it.
+  const src = new URL('../src/', import.meta.url);
+  for (const name of readdirSync(src, { recursive: true })) if (/\.tsx?$/.test(name)) expect([name, /\bpart\.move\(/.test(readFileSync(new URL(name, src), 'utf8'))]).toEqual([name, false]);
 });

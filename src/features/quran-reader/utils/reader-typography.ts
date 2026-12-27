@@ -24,6 +24,17 @@ export function readerTextLineHeight(fontSize: number, spacious: boolean): numbe
 // eslint-disable-next-line no-restricted-syntax -- digit glyphs of the surah-name font, not interface text
 export const surahNameGlyph = (number: number) => String(number).replace(/[0-9]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
 
+/** How wide each surah's name is in calligraphy, in hundredths of its size, from al-Fatiha on (measured in the font). */
+const nameWidths = [
+  285, 216, 272, 249, 260, 279, 268, 286, 259, 251, 219, 267, 235, 234, 242, 215, 244, 248, 246,
+  240, 234, 235, 272, 224, 244, 254, 248, 270, 294, 254, 255, 243, 278, 206, 228, 202, 296, 269,
+  222, 253, 258, 283, 269, 301, 255, 305, 244, 250, 290, 222, 304, 253, 271, 241, 267, 275, 292,
+  279, 264, 287, 255, 273, 332, 298, 264, 288, 247, 259, 256, 284, 197, 238, 244, 257, 258, 291,
+  294, 238, 304, 234, 276, 286, 292, 287, 264, 295, 232, 323, 255, 239, 282, 243, 273, 254, 224,
+  260, 273, 225, 238, 348, 289, 252, 250, 219, 255, 242, 295, 256, 320, 232, 237, 282, 273, 287,
+];
+export const surahNameWidth = (number: number, size: number) => Math.ceil((nameWidths[number - 1] ?? 350) * size / 100);
+
 /** Shared optical scale: this font's complete calligraphy has different metrics
  * from the Quran body font. Leave room for the widest title and the basmala. */
 export function openingTypography(bodySize: number, width = Infinity) {

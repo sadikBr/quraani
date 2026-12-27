@@ -47,14 +47,14 @@ export function LeafPanel({ palette: p, tone, style, contentStyle, children }: {
  * The head of a page: a strip of leather across the whole width, up under the status bar, closed
  * by a line of gold. It draws behind the bar it is placed in.
  */
-export function LeatherHead({ palette: p, gutter = 0, line = true }: { palette: ReaderPalette; /** How far the bar stands in from the page's edges. */ gutter?: number; line?: boolean }) {
+export function LeatherHead({ palette: p, gutter = 0 }: { palette: ReaderPalette; /** How far the bar stands in from the page's edges. */ gutter?: number }) {
   const { width } = useWindowDimensions(), { top } = useSafeAreaInsets();
   const side = Math.max(0, (width - readerLayout.maxWidth) / 2) + gutter;
   return <View pointerEvents="none" aria-hidden style={{ position: 'absolute', top: -top, bottom: 0, left: -side, right: -side }}>
     <Leather palette={p} />
-    {line && <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 5 }}>
+    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 5 }}>
       <View style={{ height: 1.6, backgroundColor: withAlpha(gild(p).foil, 0.95) }} /><View style={{ height: 0.8, marginTop: 1.6, backgroundColor: withAlpha(gild(p).foil, 0.6) }} />
-    </View>}
+    </View>
   </View>;
 }
 export const OnLeather = ({ children }: { children: ReactNode }) => <GroundProvider value="leather">{children}</GroundProvider>;

@@ -8,6 +8,7 @@ import { pictures } from '@/components/gilding/pictures';
 import { t } from '@/i18n';
 import type { ReaderPalette } from '../../theme';
 import { ReaderIcon } from '../ui/reader-chrome';
+import { surahNameWidth } from '../../utils/reader-typography';
 import { SurahName } from '../ui/surah-name';
 import type { CoverGoal, Way } from './use-cover-place';
 
@@ -40,18 +41,17 @@ export function GoalToday({ goal, palette: p, style }: { goal: CoverGoal; palett
   </View>;
 }
 
-/** The widest surah name in calligraphy, over its size. */
-const WIDEST = 3.5;
-
 /** Today's part as a way: the surah it sets out from, the one it stops at, and the road between them. */
 function TodayWay({ way, title, detail, palette: p }: { way: Way; title: string; detail: string; palette: ReaderPalette }) {
   // A narrow phone keeps the words between the two whole.
-  const narrow = useWindowDimensions().width < 360, size = narrow ? 22 : 27;
-  const end = ({ surah, name, ayah }: Way['from']) => <View style={{ width: Math.ceil(size * WIDEST), alignItems: 'center' }}>
+  const narrow = useWindowDimensions().width < 360, size = narrow ? 22 : 30;
+  // Both ends as wide as the wider name, so that the road stays in the middle and starts right by them.
+  const side = Math.max(56, surahNameWidth(way.from.surah, size), surahNameWidth(way.to.surah, size)) + 2;
+  const end = ({ surah, name, ayah }: Way['from']) => <View style={{ width: side, alignItems: 'center' }}>
     <SurahName number={surah} name={name} size={size} color={p.ornament} align="center" />
     <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 20 }}>{t('home.reading.ayah', { ayah })}</Text>
   </View>;
-  return <View style={{ width: '100%', maxWidth: 380, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+  return <View style={{ width: '100%', maxWidth: 380, flexDirection: 'row', alignItems: 'center', gap: narrow ? 8 : 12 }}>
     {end(way.from)}
     <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
       <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 18, lineHeight: 28, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{title}</Text>

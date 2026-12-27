@@ -34,7 +34,7 @@ export async function downloadModel(onProgress: (share: number) => void, signal:
       let whole = false;
       try { whole = part.size === f.size && part.info({ md5: true }).md5?.toLowerCase() === f.md5; } catch { /* Not whole. */ }
       if (!whole) { try { part.delete(); } catch { /* Written over next time. */ } throw new ModelError('damaged'); }
-      try { if (file.exists) file.delete(); part.move(file); } catch { throw new ModelError('storage'); }
+      try { if (file.exists) file.delete(); part.moveSync(file); } catch { throw new ModelError('storage'); }
     }
     before += f.size;
     onProgress(before / total);

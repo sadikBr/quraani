@@ -56,7 +56,7 @@ export async function ensureVoice(voice: VoiceId): Promise<boolean> {
     await File.downloadFileAsync(`${SOURCE}/${fileName(voice)}`, part, { idempotent: true });
     const target = fileOf(voice);
     if (target.exists) target.delete();
-    part.move(target);
+    part.moveSync(target);
     publish(voice, 'ready');
     return true;
   } catch {

@@ -46,7 +46,7 @@ export async function download(manifest: UpdateManifest, onProgress: (share: num
     throw new UpdateError('network');
   }
   if (!intact(part, manifest)) { try { part.delete(); } catch { /* Written over next time. */ } throw new UpdateError('damaged'); }
-  try { part.move(file); } catch { throw new UpdateError('storage'); }
+  try { part.moveSync(file); } catch { throw new UpdateError('storage'); }
 }
 
 const GRANT_READ = 1;

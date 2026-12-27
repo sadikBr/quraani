@@ -1,7 +1,7 @@
 import { StreakCard } from '@/features/activity/streak-card';
 import { UpdateCard } from '@/features/updates/update-card';
 import { RamadanCard } from '@/features/ramadan/ramadan-card';
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -63,7 +63,9 @@ export function HomeScreen() {
   const narrow = useWindowDimensions().width < 385;
   const { tab, open, pages } = useSwipeTabs(TABS, 'today');
   const { streak } = useActivity();
-  const sections = <SwipePages pages={pages} render={(id) => id === 'today' ? <TodayTab onTab={open} /> : <Embedded>
+  // Scrolled, the cover goes under the head it hangs from, which casts its shadow on it.
+  const [scrolled, setScrolled] = useState(false);
+  const sections = <SwipePages pages={pages} render={(id) => id === 'today' ? <TodayTab onTab={open} onScrolled={setScrolled} /> : <Embedded>
     {id === 'prayers' ? <PrayersScreen /> : id === 'goals' ? <PlansScreen /> : id === 'adhkar' ? <AdhkarScreen /> : id === 'halaqat' ? <HalaqatScreen /> : <PracticeScreen />}
   </Embedded>} />;
   const actions = <>
@@ -72,7 +74,7 @@ export function HomeScreen() {
   </>;
   if (p.gilding) return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
     <GildedHead title={tab === 'today' ? weekdayDateLabel(today) : t(`home.tabs.${tab}`)} detail={tab === 'today' ? streak.current > 1 ? t('activity.run', { count: streak.current }) : t('common.riwayahOf', { riwayah: RIWAYAT[riwayah].label }) : undefined}
-      seam={tab !== 'today'} actions={actions} palette={p} />
+      over={tab === 'today' && scrolled} actions={actions} palette={p} />
     {sections}
     <GildedNav tabs={TABS} tab={tab} onOpen={open} palette={p} />
   </SafeAreaView></GestureHandlerRootView>;
@@ -118,11 +120,11 @@ function AccountButton() {
  * it, then what else is due today as arched tiles to swipe.
  * The prayer times have their own tab; the reader's tools (index, bookmarks, search) its own toolbar.
  */
-function TodayTab({ onTab }: { onTab: (tab: Tab) => void }) {
+function TodayTab({ onTab, onScrolled }: { onTab: (tab: Tab) => void; onScrolled: (scrolled: boolean) => void }) {
   const { palette: p } = useReadingPreferences();
   const cover = useCoverPlace();
   // The cover hangs from the head of the page, the width of the screen.
-  if (p.gilding) return <ScrollView showsVerticalScrollIndicator={false}>
+  if (p.gilding) return <ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={(event) => onScrolled(event.nativeEvent.contentOffset.y > 3)}>
     <ContinueCard cover={cover} />
     <View style={[page.content, { paddingTop: 20, gap: 24 }]}>
       <UpdateCard />

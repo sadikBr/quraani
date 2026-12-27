@@ -72,7 +72,7 @@ export async function downloadAudio() {
         try {
           await File.downloadFileAsync(audioUrl(id), part, { idempotent: true, signal: controller.signal });
           if (target.exists) target.delete();
-          part.move(target);
+          part.moveSync(target);
         } catch (error) {
           try { if (part.exists) part.delete(); } catch { /* Replaced next time. */ }
           if (controller.signal.aborted) return;

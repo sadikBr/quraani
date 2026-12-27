@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { LeatherHead, OnLeather } from '@/components/gilding/boards';
 import { useGroundPalette } from '@/components/gilding/context';
-import { Clasp } from '@/components/gilding/metal';
+import { Clasp, useSvgId } from '@/components/gilding/metal';
 import { COVER, Cover, Leather, Rosette } from '@/components/gilding/pieces';
 import { withAlpha } from '@/features/quran-reader/colors';
 import { gild } from '@/features/quran-reader/gilding';
@@ -21,18 +21,27 @@ import { ReaderIcon } from '../ui/reader-chrome';
 /** The parts of the home screen in the gilding design: a leather head, the mushaf's cover hanging from it, and the sections along the foot. */
 
 /** The head: what the page is, a line under it in gold, and the way to the account and the settings. */
-export function GildedHead({ title, detail, seam, actions, palette }: { title: string; detail?: string; /** A gold line closes it, where nothing hangs from it. */ seam: boolean; actions: ReactNode; palette: ReaderPalette }) {
-  return <OnLeather><Head title={title} detail={detail} seam={seam} actions={actions} palette={palette} /></OnLeather>;
+export function GildedHead({ title, detail, over = false, actions, palette }: { title: string; detail?: string; /** What hangs from it has been drawn up under it. */ over?: boolean; actions: ReactNode; palette: ReaderPalette }) {
+  return <OnLeather><Head title={title} detail={detail} over={over} actions={actions} palette={palette} /></OnLeather>;
 }
-function Head({ title, detail, seam, actions, palette }: { title: string; detail?: string; seam: boolean; actions: ReactNode; palette: ReaderPalette }) {
+function Head({ title, detail, over, actions, palette }: { title: string; detail?: string; over: boolean; actions: ReactNode; palette: ReaderPalette }) {
   const p = useGroundPalette(palette);
   return <View style={s.head}>
-    <LeatherHead palette={palette} line={seam} />
+    {over && <HeadShadow />}
+    <LeatherHead palette={palette} />
     <View style={{ flex: 1, minWidth: 0 }}>
       <Text accessibilityRole="header" numberOfLines={1} style={{ color: p.foreground, fontSize: detail ? 21 : 26, lineHeight: detail ? 32 : 44, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
       {!!detail && <Text numberOfLines={1} style={{ color: p.ornament, fontSize: 15, lineHeight: 21 }}>{detail}</Text>}
     </View>
     {actions}
+  </View>;
+}
+
+/** The head's shadow on what has gone under it. */
+function HeadShadow() {
+  const id = useSvgId(), side = Math.max(0, (useWindowDimensions().width - readerLayout.maxWidth) / 2);
+  return <View pointerEvents="none" aria-hidden style={{ position: 'absolute', left: -side, right: -side, bottom: -14, height: 14 }}>
+    <Svg width="100%" height={14}><Defs><LinearGradient id={id} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#000000" stopOpacity={0.38} /><Stop offset="0.4" stopColor="#000000" stopOpacity={0.14} /><Stop offset="1" stopColor="#000000" stopOpacity={0} /></LinearGradient></Defs><Rect width="100%" height={14} fill={`url(#${id})`} /></Svg>
   </View>;
 }
 
@@ -102,7 +111,7 @@ export function TodayRow({ title, detail, share, done, label, onPress, palette: 
 }
 
 const s = StyleSheet.create({
-  head: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 18, paddingVertical: 4, minHeight: 62, zIndex: 1 },
+  head: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 18, paddingTop: 4, paddingBottom: 11, minHeight: 68, zIndex: 1 },
   nav: { flexDirection: 'row', width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 2 },
   tab: { flex: 1, minWidth: 0, minHeight: 62, alignItems: 'center', justifyContent: 'center', gap: 3, paddingTop: 5, paddingBottom: 4 },
   clasp: { height: 56, minWidth: 214, paddingHorizontal: 44, alignItems: 'center', justifyContent: 'center' },
