@@ -247,6 +247,8 @@ export default {
       started: 'وردًا بعد ورد',
       notStarted: 'على بركة الله',
       progressLabel: 'تقدّم القراءة',
+      /** Label of how many portions are read, «17 من 28». */
+      portionsDone: 'أوراد أتممتها',
       /** Label of the khatma's duration (its value is plans.units.weeks). */
       duration: 'مدة الختمة',
       /** Label of the daily wird amount (its value is plans.units). */

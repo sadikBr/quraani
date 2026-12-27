@@ -19,6 +19,22 @@ export const pictures = {
       require('@/assets/gilding/rosette-6.webp'), require('@/assets/gilding/rosette-7.webp'), require('@/assets/gilding/rosette-8.webp'), require('@/assets/gilding/rosette-9.webp'), require('@/assets/gilding/rosette-10.webp'),
     ],
   },
+  /** Round medallions by their number of parts: a leather board each, the gold of its parts on one sheet (`medallion-parts.ts` says where), and the rim that is gold in all. */
+  medallion: {
+    rim: require('@/assets/gilding/shamsa-rim.webp'), smallRim: require('@/assets/gilding/mark-rim.webp'),
+    large: {
+      7: { skin: require('@/assets/gilding/shamsa-7-skin.webp'), shade: require('@/assets/gilding/shamsa-7-shade.webp'), light: require('@/assets/gilding/shamsa-7-light.webp'), gold: require('@/assets/gilding/shamsa-7-gold.webp') },
+      13: { skin: require('@/assets/gilding/shamsa-13-skin.webp'), shade: require('@/assets/gilding/shamsa-13-shade.webp'), light: require('@/assets/gilding/shamsa-13-light.webp'), gold: require('@/assets/gilding/shamsa-13-gold.webp') },
+      15: { skin: require('@/assets/gilding/shamsa-15-skin.webp'), shade: require('@/assets/gilding/shamsa-15-shade.webp'), light: require('@/assets/gilding/shamsa-15-light.webp'), gold: require('@/assets/gilding/shamsa-15-gold.webp') },
+      20: { skin: require('@/assets/gilding/shamsa-20-skin.webp'), shade: require('@/assets/gilding/shamsa-20-shade.webp'), light: require('@/assets/gilding/shamsa-20-light.webp'), gold: require('@/assets/gilding/shamsa-20-gold.webp') },
+      23: { skin: require('@/assets/gilding/shamsa-23-skin.webp'), shade: require('@/assets/gilding/shamsa-23-shade.webp'), light: require('@/assets/gilding/shamsa-23-light.webp'), gold: require('@/assets/gilding/shamsa-23-gold.webp') },
+      30: { skin: require('@/assets/gilding/shamsa-30-skin.webp'), shade: require('@/assets/gilding/shamsa-30-shade.webp'), light: require('@/assets/gilding/shamsa-30-light.webp'), gold: require('@/assets/gilding/shamsa-30-gold.webp') },
+    },
+    small: {
+      7: { shade: require('@/assets/gilding/mark-7-shade.webp'), light: require('@/assets/gilding/mark-7-light.webp'), gold: require('@/assets/gilding/mark-7-gold.webp') },
+      10: { shade: require('@/assets/gilding/mark-10-shade.webp'), light: require('@/assets/gilding/mark-10-light.webp'), gold: require('@/assets/gilding/mark-10-gold.webp') },
+    },
+  },
   flower: require('@/assets/gilding/flower.webp'),
   bloom: require('@/assets/gilding/bloom.webp'),
   walnut: require('@/assets/gilding/walnut.webp'),

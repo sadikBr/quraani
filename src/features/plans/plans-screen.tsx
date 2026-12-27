@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { router } from 'expo-router';
+import { OnLeather } from '@/components/gilding/boards';
 import { ON_GOLD } from '@/components/gilding/metal';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { ArchPanel } from '@/components/craft/panels';
@@ -24,7 +25,7 @@ import { RevisionGoalCard } from './revision-components';
 import { RecurringGoalCard } from './recurring-components';
 import { GoalCardFrame, useGoalStart } from './goal-card';
 import { PlanLoading, PlanNotice } from './components';
-import { GoalsBoard } from './gilded-goal';
+import { GoalsPanel } from './gilded-goal';
 import { ArchivedGoals } from './archive-components';
 
 /**
@@ -45,10 +46,15 @@ export function PlansScreen() {
       badge: tab.count > 0 ? <TabCount count={tab.count} on={view === tab.value} /> : undefined,
     }))} />;
   const board = !!p.gilding && ready;
+  /** The goals themselves are on the leather, down to the foot of the page; the archive and an empty list are on paper under it. */
+  const listed = view !== 'archived' && !!shown.length;
   return <View style={{ flex: 1, backgroundColor: p.background }}>
-    <ScrollView showsVerticalScrollIndicator={false}>
-      {board && <GoalsBoard due={overview.due.length} completed={overview.completedToday} title={dayTitle(overview.due.length, overview.completedToday)} detail={overview.all.length ? '' : t('plans.list.overview.emptyDetail')}>{tabs}</GoalsBoard>}
-      <View style={[page.content, { gap: 22, paddingTop: 18 }]}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
+      {board && <GoalsPanel tabs={tabs} palette={p}>{listed && <>
+        <OnLeather><PlanNotice message={error} retry={retry} /><PlanNotice message={reminderError} /></OnLeather>
+        {shown.map(plan => <GoalCard key={plan.id} plan={plan} today={today} />)}
+      </>}</GoalsPanel>}
+      {!(board && listed) && <View style={[page.content, { gap: 22, paddingTop: 18 }]}>
       <PlanNotice message={error} retry={retry} /><PlanNotice message={reminderError} />
       {!ready ? !error && <PlanLoading /> : <>
         {!board && view !== 'archived' && <DailyOverview today={today} due={overview.due.length} completed={overview.completedToday} hasGoals={!!overview.all.length} />}
@@ -59,7 +65,7 @@ export function PlansScreen() {
             : <EmptyGoals view={view} hasGoals={!!overview.all.length} completed={overview.completedToday} onCreate={create} onShowAll={() => setView('all')} />}
         </View>
       </>}
-      </View>
+      </View>}
     </ScrollView>
   </View>;
 }

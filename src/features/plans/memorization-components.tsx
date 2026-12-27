@@ -3,18 +3,19 @@ import { ArabicText as Text } from '@/components/arabic-text';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { GoalCardFrame, useGoalStart } from './goal-card';
 import { shortDate } from './presentation';
-import { formatList, t } from '@/i18n';
+import { formatList, formatNumber, t } from '@/i18n';
 import { quarterAmount, quarterLabel, spanCount } from './memorization';
 import type { AyahSpan, MemorizationPlan } from './types';
 import { ayahRangeLabel, type PlanIndex } from './engine';
-import { HeroPanel, JuzRing, juzShares } from './plan-detail-components';
+import type { GoalFace } from './gilded-detail';
+import { HeroPanel, JuzRing, RingWords, juzShares } from './plan-detail-components';
 
 /**
  * What is memorized, as the mushaf's thirty ajza' round a ring: a juz' fills with gold as it is
  * memorized, the juz' being memorized now is ringed, and the share of the whole Quran is written
  * in the middle. Under it, how many ajza' are whole and where memorizing is now.
  */
-export function MemorizationHero({ index, ranges, compact = false }: { index: PlanIndex; ranges: AyahSpan[]; compact?: boolean }) {
+export function MemorizationHero({ index, ranges, compact = false, face }: { index: PlanIndex; ranges: AyahSpan[]; compact?: boolean; face?: Omit<GoalFace, 'facts'> }) {
   const { palette: p } = useReadingPreferences();
   const quarters = quarterAmount(index, ranges), total = index.quarters.length - 1;
   const done = spanCount(ranges) === index.ayahs.length;
@@ -23,12 +24,16 @@ export function MemorizationHero({ index, ranges, compact = false }: { index: Pl
   const complete = shares.filter(x => x >= 1).length;
   const current = shares.findIndex(x => x < 1);
   const summary = complete === 30 ? t('memorization.juzChart.all') : t('memorization.juzChart.complete', { count: complete });
-  return <HeroPanel title={done ? t('memorization.hero.complete') : quarters ? t('memorization.hero.growing') : t('memorization.hero.start')}
+  const facts = [
+    { id: 'juz', value: t('plans.card.doneOf', { done: complete, total: 30 }), label: t('memorization.hero.facts.juz') },
+    { id: 'ayahs', value: formatNumber(spanCount(ranges)), label: t('memorization.hero.facts.ayahs') },
+    { id: 'now', value: current < 0 ? '—' : t('memorization.hero.facts.juzNumber', { juz: current + 1 }), label: t('memorization.hero.facts.now') },
+  ];
+  return <HeroPanel face={face && { ...face, facts }} title={done ? t('memorization.hero.complete') : quarters ? t('memorization.hero.growing') : t('memorization.hero.start')}
     detail={t('memorization.hero.summary', { count: spanCount(ranges), amount: Math.round(quarters) ? t('memorization.hero.approximately', { amount: quarterLabel(Math.round(quarters)) }) : quarterLabel(0) })}
     figure={<JuzRing done={shares} current={current} size={compact ? 212 : 244} percent={percent}
       label={formatList([t('memorization.hero.progressLabel'), t('memorization.percent', { percent }), t('memorization.hero.label'), current >= 0 ? t('memorization.juzChart.labelWithCurrent', { summary, juz: current + 1 }) : summary])}>
-      <Text style={{ color: p.foreground, fontSize: compact ? 36 : 42, lineHeight: compact ? 56 : 64, fontFamily: 'ReaderNaskhBold' }}>{t('memorization.percent', { percent })}</Text>
-      <Text style={{ color: p.mutedForeground, fontSize: 12, textAlign: 'center' }}>{t('memorization.hero.label')}</Text>
+      <RingWords compact={compact} value={t('memorization.percent', { percent })} detail={t('memorization.hero.label')} />
     </JuzRing>}>
     {!compact && <View style={{ alignItems: 'center', gap: 2, marginTop: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>

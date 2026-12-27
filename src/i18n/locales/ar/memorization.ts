@@ -67,6 +67,8 @@ export default {
   },
   hero: {
     label: 'محفوظك من القرآن',
+    /** The goal's figures on its page, each value over its label; `juz` is under «3 من 30», `now` under «الجزء 1». */
+    facts: { juz: 'أجزاء محفوظة', ayahs: 'آيات محفوظة', now: 'تحفظ الآن', juzNumber: 'الجزء {{juz, number}}' },
     complete: 'هنيئًا لك حفظ القرآن',
     growing: 'آية بعد آية',
     /** Nothing memorized yet. */

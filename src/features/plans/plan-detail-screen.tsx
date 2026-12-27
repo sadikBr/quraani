@@ -12,6 +12,7 @@ import { useGoalBack } from './use-goal-back';
 import { DetailAction, DetailScreen, PlanSettingsSheet, PortionHeading, ProgressHero, ReadingBounds, d } from './plan-detail-components';
 import { shortDate } from './presentation';
 import { t } from '@/i18n';
+import { Portion } from './gilded-detail';
 import { PlanSchedule } from './plan-schedule';
 import { assertPlanIndex, canUndoProgress, finishesGoal, nextPortion, rangeLabel, recordProgress, reschedulePlan, setPlanPaused, undoProgress } from './engine';
 import { FinishGoalDialog } from './finish-goal-dialog';
@@ -120,14 +121,32 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
   const markDone = () => { if (next) void mutate(p => recordProgress(p, { cycle: next.cycle, slot: next.slot, to: next.end }, today)); };
   const partial = !!next && next.start > plan.cycle.sessions[next.slot].start;
   const clock = `${String(plan.reminder.hour).padStart(2, '0')}:${String(plan.reminder.minute).padStart(2, '0')}`;
+  const startLabel = !next ? '' : partial ? t('goals.continueReading') : next.due ? t('goals.startReading') : t('khatma.detail.next.availableOn', { date: shortDate(next.date) });
+  const nextTitle = !next ? '' : next.due ? next.date < today ? t('khatma.detail.next.overdue') : t('khatma.detail.next.today') : t('khatma.detail.next.upcoming');
+  const catchUp = plan.goal.type === 'khatma' && next && next.date < today && <View style={{ borderColor: palette.border, paddingTop: 8 }}>
+        <DetailAction icon="calendar" label={showCatchUp ? t('khatma.detail.catchUp.hide') : t('khatma.detail.catchUp.show')} onPress={() => setShowCatchUp(x => !x)} />
+        {showCatchUp && <View style={s.section}><Copy muted>{t('khatma.detail.catchUp.note')}</Copy>
+          <ReaderButton palette={palette} disabled={busy} onPress={() => setRescheduling('extend')}>{t('khatma.detail.catchUp.extend')}</ReaderButton>
+          <ReaderButton palette={palette} disabled={busy || plan.cycle.sessions.at(-1)!.date < today} onPress={() => setRescheduling('redistribute')}>{t('khatma.detail.catchUp.redistribute')}</ReaderButton>
+        </View>}
+      </View>;
+  // In the gilding design today's portion lies under the medallion, whose clasp opens it.
+  const face = palette.gilding ? !index || mismatch || !next ? {} : {
+    action: { label: startLabel, disabled: !next.due || busy, onPress: openReading },
+    portion: <>
+      <Portion index={index} start={plan.cycle.sessions[next.slot].start} from={next.start} end={next.end} title={nextTitle} detail={rangeLabel(index, next.start, next.end)} palette={palette} />
+      {next.due && <DetailAction icon="check" label={t('khatma.detail.next.markDone')} disabled={busy} onPress={() => finishesGoal(plan, next.end) ? setFinishing(true) : markDone()} />}
+      {catchUp}
+    </>,
+  } : undefined;
   return <DetailScreen plan={plan} onBack={back} onSettings={openSettings}>
     <PlanNotice message={message || mismatch || error} retry={error ? retry : undefined} />
     {!!conflictId && !editing && <DetailAction label={t('goals.viewCurrent')} onPress={openConflict} />}
     <PlanNotice message={reminderError} />
-    <ProgressHero plan={plan} index={index && !mismatch ? index : undefined} />
+    <ProgressHero plan={plan} index={index && !mismatch ? index : undefined} face={face} />
     {!index && !error && <PlanLoading />}
-    {index && !mismatch && next && <PlanCard>
-      <PortionHeading due={next.due} title={next.due ? next.date < today ? t('khatma.detail.next.overdue') : t('khatma.detail.next.today') : t('khatma.detail.next.upcoming')}
+    {!palette.gilding && index && !mismatch && next && <PlanCard>
+      <PortionHeading due={next.due} title={nextTitle}
         aside={<Medallion value={next.slot + 1} size={42} palette={palette} current={next.due} label={t('khatma.detail.next.number', { number: next.slot + 1 })} />} />
       <View style={{ gap: 2, marginTop: -8 }}>
         <Text style={{ color: palette.foreground, fontSize: 26, lineHeight: 42, fontFamily: 'ReaderNaskhBold' }}>{rangeLabel(index, next.start, next.end)}</Text>
@@ -135,16 +154,10 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
       </View>
       <ReadingBounds index={index} start={next.start} end={next.end} />
       <View style={{ gap: 4 }}>
-        <DetailAction primary icon="book" label={partial ? t('goals.continueReading') : next.due ? t('goals.startReading') : t('khatma.detail.next.availableOn', { date: shortDate(next.date) })} disabled={!next.due || busy} onPress={openReading} />
+        <DetailAction primary icon="book" label={startLabel} disabled={!next.due || busy} onPress={openReading} />
         {next.due && <DetailAction icon="check" label={t('khatma.detail.next.markDone')} disabled={busy} onPress={() => finishesGoal(plan, next.end) ? setFinishing(true) : markDone()} />}
       </View>
-      {plan.goal.type === 'khatma' && next.date < today && <View style={{ borderColor: palette.border, paddingTop: 8 }}>
-        <DetailAction icon="calendar" label={showCatchUp ? t('khatma.detail.catchUp.hide') : t('khatma.detail.catchUp.show')} onPress={() => setShowCatchUp(x => !x)} />
-        {showCatchUp && <View style={s.section}><Copy muted>{t('khatma.detail.catchUp.note')}</Copy>
-          <ReaderButton palette={palette} disabled={busy} onPress={() => setRescheduling('extend')}>{t('khatma.detail.catchUp.extend')}</ReaderButton>
-          <ReaderButton palette={palette} disabled={busy || plan.cycle.sessions.at(-1)!.date < today} onPress={() => setRescheduling('redistribute')}>{t('khatma.detail.catchUp.redistribute')}</ReaderButton>
-        </View>}
-      </View>}
+      {catchUp}
     </PlanCard>}
     {plan.status !== 'active' && <PlanCard>
       <View style={[d.row, { gap: 12 }]}><IconTile name={plan.status === 'completed' ? 'check' : plan.status === 'paused' ? 'pause' : 'archive'} />

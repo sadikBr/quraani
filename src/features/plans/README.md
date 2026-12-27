@@ -278,3 +278,11 @@ value.
 
 A repeating khatma that is reopened days after completion starts its next cycle
 today rather than on the day after completion, so it never starts overdue.
+
+## In the gilding design
+
+A goal is a medallion of tooled leather, gilded as far as it has come (`components/gilding/medallion.tsx`):
+small ones on the list (`gilded-goal.tsx`: ten parts for a share, seven for a recurring reading's last
+times), a large one of thirty parts, a juz' each, at the head of its page (`gilded-detail.tsx`, which
+also holds the clasp that starts today's portion, the portion, and the goal's figures on leather).
+The list has no start button of its own: a goal opens its page, whose clasp starts the reading.
