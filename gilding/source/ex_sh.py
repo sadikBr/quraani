@@ -8,7 +8,7 @@ def one(kind, n):
     ref=np.median(load('cover_b')['L'][141:168]); w=rr<(80 if big else 20); b['L']=b['L']*ref/np.median(b['L'][w]); ad,al=split(b['L'],'leather'); name=('shamsa' if big else 'mark')+f'-{n}'
     if big:
         paper=np.clip(b['m2'][...,2],0,1); skin=1-paper; sh=cast(skin,k); lo=lambda a:a
-        E.save(f'{name}-shade',None,np.clip(ad*skin+sh*paper,0,1),350,350,2.2,aq=72); E.save(f'{name}-light',None,al*skin,350,350,2.2,aq=72); E.save(f'{name}-skin',None,skin,350,350,1.6)
+        E.save(f'{name}-shade',None,np.clip(ad*skin+sh*paper,0,1),350,350,2.2,aq=95); E.save(f'{name}-light',None,al*skin,350,350,2.2,aq=72); E.save(f'{name}-skin',None,skin,350,350,1.6)
     else:
         m=np.clip((51.8-rr)/1.2,0,1)*np.clip((rr-22.5)/1.5,0,1); E.save(f'{name}-shade',None,ad*m,110,110,3.,aq=80); E.save(f'{name}-light',None,al*m,110,110,3.,aq=80)
     rim=(96+11.2) if big else 28.35; c,a=gold(g); c=bleed(c,a); inner=rr<rim
