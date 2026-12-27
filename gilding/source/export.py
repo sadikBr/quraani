@@ -94,6 +94,20 @@ def book():
     W_ = cv2.GaussianBlur(d['L'], (0, 0), 4) ; ref = np.median(W_[:60, :30]); sh = np.clip(1 - W_ / ref, 0, 1) * .85 * wood_
     ad, al = split(d['L'], 'leather'); sd, sl = split(d['L'], 'silk', .6)
     save('book-skin', None, hide, w, h, 1.5); save('book-silk', None, silk, w, h, 2.); save('book-shade', None, ad * hide + sd * silk + sh, w, h, 2.); save('book-light', None, al * hide + sl * silk, w, h, 2.); save('book-gold', bleed(c, a), a, w, h, 2.5)
+def over(d, dark=.92, light=.9):
+    """the whole piece as one picture to lay on a flat colour: what shades it, what lights it, and its gold"""
+    ad, al = split(d['L'], 'leather'); c, g = gold(d); c = bleed(c, g); ad = ad * dark; al = al * light * (1 - ad); r = ad + al; w = np.where(r > 1e-4, al / np.maximum(r, 1e-4), .5); w = np.where(cv2.GaussianBlur(np.maximum(g, r), (0, 0), 3) > .28, w, cv2.GaussianBlur(w.astype(np.float32), (0, 0), 1.2))[..., None]
+    calm = cv2.GaussianBlur((g > .1).astype(np.float32), (0, 0), 14); r = r * (.72 + .28 * np.clip(calm * 5, 0, 1)); a = g + r * (1 - g); body = np.array([.13, .07, .025]); return np.clip((c * g[..., None] + (body + (1 - body) * w) * (r * (1 - g))[..., None]) / np.maximum(a, 1e-4)[..., None], 0, 1), a
+def close(a, h, k, f=24):
+    """the board brought down to `h`: its head and its foot, melted into one another across the middle, where the cord's strands meet"""
+    n = int(round(h * k)); m = n // 2; f = int(f * k); top, bot = a[:n].astype(np.float32), a[-n:].astype(np.float32); y = np.arange(n); w = np.clip((y - (m - f)) / (2 * f), 0, 1); w = (w * w * (3 - 2 * w)).reshape((n,) + (1,) * (a.ndim - 1)); return top * (1 - w) + bot * w
+def card():
+    """the card an ayah is sent on, tall and square, and each small as it is chosen from"""
+    ref = np.median(load('cover_b')['L'][141:168])
+    for n, h in (('status', 640), ('square', 360)):
+        d = load('card_' + n); d = {q: close(v, h, 3.) for q, v in d.items()}; H, W = d['L'].shape; mid = d['L'][int(H * .4):int(H * .6), int(W * .2):int(W * .8)]; d['L'] = d['L'] * ref / np.median(mid); c, a = over(d)
+        save('card-' + n, c, a, 360, h, 3., q=Q[0], aq=Q[1]); save(f'card-{n}-small', c, a, 360, h, .45)
+Q = (72, 55)
 import math
 if __name__ == '__main__':
     for f in sys.argv[1:]: globals()[f]()
