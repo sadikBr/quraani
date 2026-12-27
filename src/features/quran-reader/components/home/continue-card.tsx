@@ -27,11 +27,12 @@ export function ContinueCard({ cover }: { cover: CoverPlace }) {
           : <Text style={{ color: p.foreground, fontSize: 26, lineHeight: 44, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{name || t('common.mushaf')}</Text>}
       </View>
       <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center' }}>{where}</Text>
+      {/* The card closes with the way in; in the gilding design it is the cover's clasp, and today's part comes after it. */}
+      {goal && <GoalToday goal={goal} palette={p} style={{ marginTop: 12, marginHorizontal: -10 }} />}
       <View style={[s.action, { backgroundColor: p.primary }]}>
         <ReaderIcon name="book" color={p.primaryForeground} size={18} />
         <Text style={{ color: p.primaryForeground, fontSize: 15, fontWeight: '600' }}>{action}</Text>
       </View>
-      {goal && <GoalToday goal={goal} palette={p} style={{ marginTop: 12, marginHorizontal: -10 }} />}
     </ArchPanel>
   </Pressable>;
 }
