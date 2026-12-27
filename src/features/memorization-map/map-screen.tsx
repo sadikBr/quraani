@@ -24,6 +24,7 @@ import { useReadingPreferences } from '@/features/quran-reader/state/reading-pre
 import { contentStorage } from '@/features/quran-reader/storage/content-storage';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatList, formatNumber, t } from '@/i18n';
+import { JuzStars, MemorizedChest } from './chest';
 import { FlowerDrawing, petalAngle, petalColor } from './flower';
 import { bloomed, neediest, snapshot, stageOf, type Flower, type Stage } from './garden';
 import { STRENGTHS, type PageStrength, type Strength } from './strength';
@@ -74,13 +75,13 @@ export function MemorizationMapScreen() {
   const chosen = flowers?.find((x) => x.juz === juz);
   const none = pages?.every((x) => x.strength === 'none');
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar title={t('map.title')} back={{ label: t('common.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/home') }} palette={p} />
+    <PageBar title={p.gilding ? t('map.gilded.title') : t('map.title')} back={{ label: t('common.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/home') }} palette={p} />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 20 }]}>
       {error ? <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} icon="restore" onPress={retry}>{t('common.retry')}</Button>}>{error}</Alert>
         : !pages || !flowers ? <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 40 }} />
         : none ? <Empty icon="flower" palette={p} title={t('map.empty')} description={t('map.emptyDetail')}>
           <Button size="lg" icon="plus" palette={p} block onPress={() => router.push('/plans/new')}>{t('map.emptyAction')}</Button>
-        </Empty> : <>
+        </Empty> : p.gilding ? <GildedMap flowers={flowers} pages={pages} only={only} onOnly={setOnly} onOpen={setJuz} /> : <>
           <Growth flowers={flowers} pages={pages} opened={opened.length} />
           <Surface palette={p}>
             <Care pages={pages} />
@@ -91,6 +92,24 @@ export function MemorizationMapScreen() {
     </ScrollView>
     {chosen && <JuzSheet key={chosen.juz} flower={chosen} onClose={() => setJuz(null)} />}
   </SafeAreaView>;
+}
+
+/** The same in the gilding design: the volumes in their chest, the page to look after, and what is memorized by how well it is known. */
+function GildedMap({ flowers, pages, only, onOnly, onOpen }: { flowers: Flower[]; pages: PageStrength[]; only: Strength | null; onOnly: (value: Strength | null) => void; onOpen: (juz: number) => void }) {
+  const { palette: p } = useReadingPreferences();
+  const { riwayah } = usePracticeRiwayah();
+  const { index } = usePracticeContent(riwayah);
+  const recite = useRecitePage();
+  const open = useOpenInMushaf(riwayah);
+  const x = neediest(pages), known = pages.filter((y) => y.memorized).length, whole = flowers.filter((y) => y.complete).length;
+  const why = !x ? '' : x.strength === 'due' ? x.last ? t('map.last', { date: shortDate(x.last) }) : t('map.never') : t(`map.strength.${x.strength}`);
+  return <>
+    <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 24, textAlign: 'center' }}>{formatList([t('map.gilded.whole', { count: whole }), t('map.known', { pages: t('map.pages', { count: known }) })])}</Text>
+    <MemorizedChest flowers={flowers} care={index ? x : null} careLabel={x && index ? formatList([t('map.page', { page: x.page }), index.surahNames[index.ayahs[x.start].surahNumber]]) : ''} careDetail={why}
+      only={only} onOpen={onOpen} onCare={() => { if (index && x && !recite(x)) open(index, x.start); }} palette={p} />
+    {index && !x && <Text style={{ color: p.foreground, fontSize: 16, lineHeight: 26, textAlign: 'center' }}>{t('map.gilded.none')}</Text>}
+    <Surface palette={p}><Legend pages={pages} only={only} onOnly={onOnly} /></Surface>
+  </>;
 }
 
 /** What the garden has grown to: its name, the pages memorized, and how far the next one is. */
@@ -244,7 +263,7 @@ function JuzSheet({ flower, onClose }: { flower: Flower; onClose: () => void }) 
   if (!index) return null;
   const total = current.end - current.start, first = index.ayahs[current.start];
   return <PrayerSheet title={t('map.juz', { juz: flower.juz })} subtitle={flower.complete ? t('map.complete') : flower.known ? t('map.known', { pages: t('map.pages', { count: flower.known }) }) : t('map.strength.none')} onClose={onClose}>
-    <Animated.View accessibilityRole="radiogroup" accessibilityLabel={t('map.petals')} style={{ width, height: width, alignSelf: 'center', direction: 'ltr' /* the numbers lie on the petals as drawn */, transform: [{ scale: turned.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }, { rotate: turned.interpolate({ inputRange: [0, 1], outputRange: ['-35deg', '0deg'] }) }] }}>
+    {p.gilding ? <JuzStars pages={pages} chosen={chosen} onChoose={(x) => { setChosen(x); setMessage(''); }} width={width} palette={p} /> : <Animated.View accessibilityRole="radiogroup" accessibilityLabel={t('map.petals')} style={{ width, height: width, alignSelf: 'center', direction: 'ltr' /* the numbers lie on the petals as drawn */, transform: [{ scale: turned.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }, { rotate: turned.interpolate({ inputRange: [0, 1], outputRange: ['-35deg', '0deg'] }) }] }}>
       <FlowerDrawing pages={pages} size={width} complete={flower.complete} palette={p} chosen={chosen} />
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
         <Text style={{ color: flower.complete ? p.background : p.foreground, fontSize: 38, lineHeight: 62, fontFamily: 'ReaderNaskhBold' }}>{formatNumber(flower.juz)}</Text>
@@ -256,7 +275,7 @@ function JuzSheet({ flower, onClose }: { flower: Flower; onClose: () => void }) 
           <Text style={{ color: x.strength === 'strong' || x.strength === 'weak' ? p.background : x.strength === 'shaky' ? DARK : on || known ? p.foreground : p.mutedForeground, fontSize: 11, lineHeight: 16, fontWeight: on ? '800' : '600' }}>{formatNumber(x.page)}</Text>
         </Pressable>;
       })}
-    </Animated.View>
+    </Animated.View>}
     <Surface palette={p} style={s.detail}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={[s.dot, { backgroundColor: petalColor(current.strength, p) }]} />

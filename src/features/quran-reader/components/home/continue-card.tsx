@@ -10,6 +10,7 @@ import { useReadingPlace } from '../../hooks/use-reading-place';
 import { useReadingPreferences } from '../../state/reading-preferences-provider';
 import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography';
 import { ReaderIcon } from '../ui/reader-chrome';
+import { MushafCover } from './gilded-home';
 
 /** The mushaf, where it was left: the surah in calligraphy, its page and ayah, and the way back to it. */
 export function ContinueCard() {
@@ -20,6 +21,7 @@ export function ContinueCard() {
   const name = place && content?.data.quran.surahs.find((x) => x.number === place.surah)?.name;
   const where = place ? formatList([...(place.juz ? [t('home.reading.juz', { juz: place.juz })] : []), t('home.reading.page', { page: place.page }), t('home.reading.ayah', { ayah: place.ayah })]) : t('home.reading.start');
   const action = place ? t('home.reading.continue') : t('home.reading.begin');
+  if (p.gilding) return <MushafCover place={place} name={name || undefined} calligraphy={calligraphy} pages={content?.data.pages.at(-1)?.number ?? 604} action={action} palette={p} />;
   // The reader is under this page, as it was left.
   return <Pressable accessibilityRole="button" accessibilityLabel={formatList([action, ...(name ? [name] : []), where])} onPress={() => router.dismissTo('/')} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}>
     <ArchPanel palette={p} contentStyle={{ alignItems: 'center', gap: 6, paddingBottom: 18 }}>

@@ -1,3 +1,4 @@
+import { readingPalette } from '../../gilding';
 import { loadTajweedFont } from '../../services/tajweed-service';
 import { TajweedQuranPage } from './tajweed-quran-page';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -97,7 +98,8 @@ function RiwayahReaderScreen({ paging }: { paging: ReaderPaging }) {
   const firstPage = session?.firstPage ?? 1;
   const lastPageNumber = session?.lastPage ?? data?.pages.at(-1)?.number ?? 604;
   const font = useQuranFont();
-  const { preferences: { mode, textLayout, fontSize, spacious, tajweed, tajweedRules, riwayah, repeat }, palette, dark } = useReadingPreferences();
+  const { preferences: { mode, textLayout, fontSize, spacious, tajweed, tajweedRules, riwayah, repeat }, palette: shown, dark } = useReadingPreferences();
+  const palette = readingPalette(shown);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [actionsVisible, setActionsVisible] = useState(false);
   const [controlsProgress] = useState(() => new Animated.Value(0));
@@ -411,7 +413,7 @@ function RiwayahReaderScreen({ paging }: { paging: ReaderPaging }) {
       {/* Let iOS manage transient home-indicator visibility without changing its
           policy (and safe-area layout) every time the reader tools are toggled. */}
       <Stack.Screen options={{ navigationBarHidden: immersive, autoHideHomeIndicator: true }} />
-      {focused && <StatusBar style={dark ? 'light' : 'dark'} hidden={immersive} animated={!reduceMotion}
+      {focused && <StatusBar style={dark || palette.gilding ? 'light' : 'dark'} hidden={immersive} animated={!reduceMotion}
         hideTransitionAnimation={reduceMotion ? 'none' : 'slide'} />}
       <View style={styles.pager} accessibilityElementsHidden={overlayOpen} importantForAccessibility={overlayOpen ? 'no-hide-descendants' : 'auto'} {...(Platform.OS === 'web' ? { 'aria-hidden': overlayOpen } : {})}
         onLayout={(event) => { swipeWidth.current = event.nativeEvent.layout.width; setPageWidth(event.nativeEvent.layout.width); }} {...swipe.panHandlers}>
@@ -514,15 +516,15 @@ function RiwayahReaderScreen({ paging }: { paging: ReaderPaging }) {
       </Animated.View>;
       })}
       </View>
-      {elsewhere && elsewhereAyah && ready && focused && !overlayOpen && !actionsVisible && !practiceActive && !listening && <ElsewhereOffer place={elsewhere} bottom={bottomInset} palette={palette}
+      {elsewhere && elsewhereAyah && ready && focused && !overlayOpen && !actionsVisible && !practiceActive && !listening && <ElsewhereOffer place={elsewhere} bottom={bottomInset} palette={shown}
         surahName={content?.data.quran.surahs.find((x) => x.number === elsewhere.surah)?.name ?? ''} onGo={() => { settle(); navigate(elsewhereAyah.pageNumber, elsewhereAyah); }} onDismiss={settle} />}
-      {changingReciter && content && <ReciterPicker quran={content.data.quran} riwayah={riwayah} listening={changingReciter} palette={palette} onClose={() => setChangingReciter(null)} />}
+      {changingReciter && content && <ReciterPicker quran={content.data.quran} riwayah={riwayah} listening={changingReciter} palette={shown} onClose={() => setChangingReciter(null)} />}
       {ruleAt && <TajweedRuleDialog ayah={ruleAt.ayah} rule={ruleAt.rule} runs={ruleAt.runs} tapped={ruleAt.tapped} onClose={() => setRuleAt(null)}
         onListen={() => { const { ayah } = ruleAt; setRuleAt(null); setActionsVisible(true); void listen(ayah, { to: ayah, repeat: 1 }); }} />}
-      {actionAyah && content && <AyahActionSheet key={ayahKey(actionAyah)} ayah={actionAyah} quran={content.data.quran} palette={palette} onClose={() => setActionAyah(null)} onListen={listenFrom} wholeSurah={wholeSurahs}
+      {actionAyah && content && <AyahActionSheet key={ayahKey(actionAyah)} ayah={actionAyah} quran={content.data.quran} palette={shown} onClose={() => setActionAyah(null)} onListen={listenFrom} wholeSurah={wholeSurahs}
         onOpenAyah={session ? undefined : openAyah}
         location={thumun ? t('reader.thumun.ayahLocation', { ayah: actionAyah.ayahNumber, position: thumunName(actionAyah.pageNumber) }) : undefined} />}
-      {drawerOpen && <ReaderDrawer content={session?.content ?? data} limited={!!session} currentPage={pageNumber} onJump={navigate} onClose={() => setDrawerOpen(false)} palette={palette} />}
+      {drawerOpen && <ReaderDrawer content={session?.content ?? data} limited={!!session} currentPage={pageNumber} onJump={navigate} onClose={() => setDrawerOpen(false)} palette={shown} />}
     </SafeAreaView>
   );
 }

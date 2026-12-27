@@ -3,7 +3,7 @@ import { DayArcade } from '../halaqat/form-parts';
 import { View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
-import { GoalCardFrame, GoalProgress, useGoalStart, type TrailState } from './goal-card';
+import { GoalCardFrame, useGoalStart, type TrailState } from './goal-card';
 import { shortDate } from './presentation';
 import { t } from '@/i18n';
 import { addDays, minuteText } from './dates';
@@ -53,7 +53,7 @@ export function RecurringGoalCard({ plan, today }: { plan: RecurringPlan; today:
   return <GoalCardFrame id={plan.id} name={plan.name} kind="recurring" summary={[t('recurring.summary', { days: weekdaysLabel(plan.weekdays) }), ...(window ? [windowLabel(window)] : [])].join(' · ')}
     status={status} due={!!next?.due} done={progress.done} muted={plan.status !== 'active'} start={start}
     portion={next?.due && index ? index.surahNames[plan.ranges[next.slot].surah] : undefined}
-    progress={<GoalProgress trail={recent.map(x => x.state)} label={t('recurring.card.completedOccurrences', { count: completedOccurrences(plan) })} quiet
-      value={next?.due && progress.read ? t('recurring.card.todayProgress', { completed: progress.completed, count: plan.ranges.length }) : t('recurring.card.surahsPerOccurrence', { count: plan.ranges.length })} />} />;
+    progress={{ trail: recent.map(x => x.state), label: t('recurring.card.completedOccurrences', { count: completedOccurrences(plan) }), quiet: true,
+      value: next?.due && progress.read ? t('recurring.card.todayProgress', { completed: progress.completed, count: plan.ranges.length }) : t('recurring.card.surahsPerOccurrence', { count: plan.ranges.length }) }} />;
 }
 

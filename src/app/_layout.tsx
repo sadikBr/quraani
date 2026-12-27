@@ -67,12 +67,20 @@ function RootNavigator() {
     UiNumericMedium: require('@expo-google-fonts/geist/500Medium/Geist_500Medium.ttf'),
     UiNumericSemiBold: require('@expo-google-fonts/geist/600SemiBold/Geist_600SemiBold.ttf'),
     UiNumericBold: require('@expo-google-fonts/geist/700Bold/Geist_700Bold.ttf'),
+    // The gilding design: Amiri for names and titles, Markazi Text for the rest.
+    Amiri: require('@expo-google-fonts/amiri/400Regular/Amiri_400Regular.ttf'),
+    AmiriBold: require('@expo-google-fonts/amiri/700Bold/Amiri_700Bold.ttf'),
+    Markazi: require('@expo-google-fonts/markazi-text/400Regular/MarkaziText_400Regular.ttf'),
+    MarkaziMedium: require('@expo-google-fonts/markazi-text/500Medium/MarkaziText_500Medium.ttf'),
+    MarkaziSemiBold: require('@expo-google-fonts/markazi-text/600SemiBold/MarkaziText_600SemiBold.ttf'),
+    MarkaziBold: require('@expo-google-fonts/markazi-text/700Bold/MarkaziText_700Bold.ttf'),
   });
   if (!fontsLoaded && !fontError) return null;
   return (
     <LocaleProvider direction="rtl">
       <View style={{ flex: 1, ...Platform.select({ native: { direction: 'rtl' as const } }) }} {...(Platform.OS === 'web' ? { dir: 'rtl', lang: localeInfo().tag } : {})}>
-        <StatusBar style={dark ? 'light' : 'dark'} hidden={false} />
+        {/* The head of every page is leather in the gilding design, dark in every theme. */}
+        <StatusBar style={dark || palette.gilding ? 'light' : 'dark'} hidden={false} />
         <ThemeProvider value={{ ...baseTheme, colors: { ...baseTheme.colors, background: palette.background, card: palette.card, text: palette.foreground, border: palette.border, primary: palette.primary } }}>
           <Stack screenOptions={{ headerShown: false }} />
           <PlanNotificationObserver />

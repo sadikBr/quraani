@@ -1,0 +1,119 @@
+import { contrastRatio, isDarkColor, mixColor } from './colors';
+import type { ReaderPalette } from './theme';
+
+/**
+ * The colours of the gilding design («التذهيب»): the app as a Quran bound in tooled leather. Gold
+ * leaf, walnut and mother-of-pearl are what they are in every theme (their pieces are pictures);
+ * the leather, the paper and the enamel take the theme's colours, worked out here.
+ */
+
+/** A material as a body colour with what shades and lights it: the relief's pictures are tinted with the two. */
+export interface Material { base: string; dark: string; light: string }
+export interface Gilding {
+  leather: Material; enamel: Material; silk: Material;
+  /** What is written on the leather, quieter on it, and in gold on it. */
+  hide: string; hideMuted: string; foil: string;
+  /** What is written on the walnut. */
+  wood: string;
+}
+
+const BLACK = '#000000', WHITE = '#FFFFFF';
+
+/** The theme's main colour as enamel: deepened, richer rather than greyer, until white reads on it. */
+export function enamelBody(color: string): string {
+  let [h, s, l] = toHsl(color);
+  s = Math.min(s, 0.78);
+  while (contrastRatio(WHITE, fromHsl(h, s, l)) < 5.7 && l > 0.02) l -= 0.01;
+  return fromHsl(h, s, l);
+}
+
+/** Enamel of a colour: its body, and what shades and lights it. */
+export function enamelOf(color: string): Material {
+  const base = enamelBody(color);
+  return { base, dark: mixColor(base, BLACK, 0.85), light: mixColor(base, WHITE, 0.8) };
+}
+
+const made = new WeakMap<ReaderPalette, Gilding>();
+/** The materials of a gilded palette. */
+export const gild = (p: ReaderPalette): Gilding => made.get(p) ?? made.get(gildedPalette(p))!;
+
+/** The materials of a theme `p`, whose page as `page` is made over for the design. */
+function materials(p: ReaderPalette, page: ReaderPalette): Gilding {
+  const dark = isDarkColor(p.background);
+  // Yellow deepens into olive: a theme whose main colour is its gold gives the enamel its own soft colour instead.
+  const [hue, saturation] = toHsl(p.primary);
+  const stone = hue > 38 && hue < 70 && saturation > 0.3 ? p.accent : p.primary;
+  const leather: Material = dark
+    ? { base: page.secondary, dark: mixColor(page.background, BLACK, 0.8), light: mixColor(p.primary, p.foreground, 0.55) }
+    : { base: mixColor(p.primary, BLACK, 0.22), dark: mixColor(p.primary, BLACK, 0.86), light: mixColor(p.primary, WHITE, 0.72) };
+  return {
+    leather, enamel: enamelOf(stone),
+    silk: { base: mixColor(p.primary, BLACK, 0.3), dark: mixColor(p.primary, BLACK, 0.85), light: mixColor(p.primary, WHITE, 0.5) },
+    hide: dark ? p.foreground : WHITE,
+    hideMuted: dark ? p.mutedForeground : mixColor(leather.base, WHITE, 0.84),
+    foil: dark ? FOIL : FOIL_ON_COLOUR,
+    wood: '#F2E3C4',
+  };
+}
+
+/** Lets a palette made from a gilded one (for what lies on its leather) keep its materials. */
+export const shareGilding = (from: ReaderPalette, to: ReaderPalette) => { made.set(to, gild(from)); return to; };
+
+const FOIL = '#F2CD70', FOIL_ON_COLOUR = '#F8DC94', FOIL_ON_PAPER = '#8A5A1C', INK_ON_GOLD = '#2B1A08';
+
+/** What a group lies on, on paper: the page tinted with the theme's main colour, as far as its quiet text still reads on it. */
+function surfaceOn(page: string, p: ReaderPalette): string {
+  let share = 0.055;
+  while (share > 0.015 && contrastRatio(p.mutedForeground, mixColor(page, p.primary, share)) < 4.55) share -= 0.005;
+  return mixColor(page, p.primary, share);
+}
+
+const pages = new WeakMap<ReaderPalette, ReaderPalette>();
+/** The palette of the mushaf's own page: in the gilding design too it stays as its theme has it, so that the eye reads what it is used to; only what is laid over it is gilded. */
+export function readingPalette(p: ReaderPalette): ReaderPalette {
+  return pages.get(p) ?? p;
+}
+
+const palettes = new WeakMap<ReaderPalette, ReaderPalette>();
+/**
+ * A theme's palette for the gilding design. On a dark theme the page is its leather, a little
+ * lighter than the theme's page so that what is pressed into it shows; on a light one it is paper,
+ * and the bindings on it are leather of the theme's main colour. The gold is leaf in every theme.
+ */
+export function gildedPalette(p: ReaderPalette): ReaderPalette {
+  let palette = palettes.get(p);
+  if (!palette) {
+    const dark = isDarkColor(p.background);
+    const background = dark ? mixColor(p.background, p.card, 0.7) : mixColor(p.background, WHITE, 0.45);
+    const body = mixColor(p.card, p.accent, 0.42);
+    palette = {
+      ...p, gilding: true, background,
+      card: dark ? mixColor(p.card, p.accent, 0.22) : surfaceOn(background, p),
+      popover: dark ? mixColor(p.card, p.accent, 0.12) : WHITE,
+      secondary: dark ? body : p.secondary, muted: dark ? body : p.muted,
+      ornament: dark ? FOIL : FOIL_ON_PAPER,
+      border: dark ? mixColor(body, p.foreground, 0.12) : p.border,
+      input: dark ? mixColor(body, FOIL, 0.3) : mixColor(p.border, FOIL_ON_PAPER, 0.35),
+      // On the dark leather what is chosen or pressed is gold; the theme's main colour is kept for the enamel.
+      ...(dark ? { primary: FOIL, primaryForeground: INK_ON_GOLD, ring: FOIL } : {}),
+    };
+    palettes.set(p, palette);
+    made.set(palette, materials(p, palette));
+    pages.set(palette, shareGilding(palette, { ...p, gilding: true }));
+  }
+  return palette;
+}
+
+function toHsl(color: string): [number, number, number] {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  if (!d) return [0, 0, l];
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+function fromHsl(h: number, s: number, l: number): string {
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return `#${[r, g, b].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+}

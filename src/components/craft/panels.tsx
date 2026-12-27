@@ -4,6 +4,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { isDarkColor, mixColor } from '@/features/quran-reader/colors';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
+import { LeafPanel } from '@/components/gilding/boards';
 import { archPath } from './art';
 
 /**
@@ -17,6 +18,7 @@ export function ArchPanel({ palette: p, rise = 44, sky, tone, style, contentStyl
 }) {
   const id = useId().replace(/[^\w-]/g, '');
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  if (p.gilding) return <LeafPanel palette={p} tone={tone} style={style} contentStyle={contentStyle}><OnSurface>{children}</OnSurface></LeafPanel>;
   const wash = sky === undefined ? p.primary : sky;
   return <View style={style} onLayout={(event) => {
     const { width, height } = event.nativeEvent.layout;

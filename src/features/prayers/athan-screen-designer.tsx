@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { archPath, Niche } from '@/components/craft/art';
+import { nichePath, Niche } from '@/components/craft/art';
 import { page, PageBar, PageTitle, Row, RowGroup, Section } from '@/components/craft/page';
 import { Alert, Button, SwitchMark, Tabs } from '@/components/ui';
 import { isDarkColor, mixColor, readerElevation, withAlpha } from '@/features/quran-reader/design';
@@ -144,7 +144,7 @@ function BackgroundTile({ id, selected, onPress }: { id: ScreenBackground; selec
   const name = t(`prayers.screen.backgrounds.${id}`);
   const { width: w, height: h, rise } = TILE;
   // The photo in an arch a little inside the tile, and round it, when chosen, a ring in the theme's colour.
-  const arch = archPath(w - 10, h - 10, rise - 4, 5, 5, 9);
+  const arch = nichePath(p, w - 10, h - 10, rise - 4, 5, 5, 9);
   return <Pressable accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ checked: selected }} aria-checked={selected} onPress={onPress}
     style={({ pressed }) => [s.tile, { opacity: pressed ? 0.75 : 1 }]}>
     <View style={{ width: w, height: h }}>
@@ -157,8 +157,8 @@ function BackgroundTile({ id, selected, onPress }: { id: ScreenBackground; selec
         {/* The page around the arch, so the photo shows through the niche alone. */}
         <Path d={`M 0 0 H ${w} V ${h} H 0 Z ${arch}`} fill={p.background} fillRule="evenodd" />
         <Path d={arch} fill="none" stroke={withAlpha(p.ornament, 0.7)} strokeWidth={1} />
-        <Path d={archPath(w - 20, h - 20, rise - 10, 10, 10, 5)} fill="none" stroke={withAlpha(p.ornament, 0.5)} strokeWidth={0.8} />
-        {selected && <Path d={archPath(w - 2, h - 2, rise + 1, 1, 1, 12)} fill="none" stroke={p.primary} strokeWidth={2} />}
+        <Path d={nichePath(p, w - 20, h - 20, rise - 10, 10, 10, 5)} fill="none" stroke={withAlpha(p.ornament, 0.5)} strokeWidth={0.8} />
+        {selected && <Path d={nichePath(p, w - 2, h - 2, rise + 1, 1, 1, 12)} fill="none" stroke={p.primary} strokeWidth={2} />}
       </Svg>
       {selected && <View style={[s.check, { backgroundColor: p.primary, borderColor: p.background }]}><ReaderIcon name="done" color={p.primaryForeground} size={12} /></View>}
     </View>

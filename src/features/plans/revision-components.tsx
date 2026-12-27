@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
-import { GoalCardFrame, GoalProgress, useGoalStart } from './goal-card';
+import { GoalCardFrame, useGoalStart } from './goal-card';
 import { shortDate } from './presentation';
 import { formatList, formatNumber, t } from '@/i18n';
 import { mergeSpans, quarterLabel, spanCount } from './memorization';
@@ -68,7 +68,7 @@ export function RevisionGoalCard({ plan, today }: { plan: RevisionPlan; today: s
   return <GoalCardFrame id={plan.id} name={plan.name} kind="revision" summary={`${t('goals.types.revision')} · ${t('revision.perSession', { amount: quarterLabel(plan.goal.dailyQuarters) })}`}
     status={status} due={!!day?.due} done={doneToday && !day?.due} muted={plan.status !== 'active'} start={start}
     portion={day?.due && next && index ? ayahRangeLabel(index, next.start, day.spans.at(-1)!.end) : undefined}
-    progress={plan.memorized.length ? <GoalProgress count={Math.max(1, days)} done={Math.min(passDays, days)}
-      label={`${t('revision.passNumber', { pass: plan.pass })} · ${plan.log.length ? t('revision.card.daysRevised', { count: plan.log.length }) : t('revision.card.notStarted')}`}
-      value={t('revision.percent', { percent: Math.floor(progress * 100) })} /> : undefined} />;
+    progress={plan.memorized.length ? { count: Math.max(1, days), done: Math.min(passDays, days), share: progress,
+      label: `${t('revision.passNumber', { pass: plan.pass })} · ${plan.log.length ? t('revision.card.daysRevised', { count: plan.log.length }) : t('revision.card.notStarted')}`,
+      value: t('revision.percent', { percent: Math.floor(progress * 100) }) } : undefined} />;
 }

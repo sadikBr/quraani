@@ -6,7 +6,7 @@ import { ArabicText as Text } from '@/components/arabic-text';
 import { khatam } from '@/components/craft/art';
 import { Lawh } from '@/components/craft/lawh';
 import { BrushStroke, Medallion } from '@/components/craft/marks';
-import { Row, Section, type Back } from '@/components/craft/page';
+import { PageBar, Row, Section, type Back } from '@/components/craft/page';
 import { Button } from '@/components/ui';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { ReaderIcon } from '../quran-reader/components/ui/reader-chrome';
@@ -22,6 +22,7 @@ import type { SequentialGoal, SequentialPlan } from './types';
  */
 export function CreationBar({ back, kind, label, disabled = false }: { back: Back; kind: GoalKind; label: string; disabled?: boolean }) {
   const { palette: p } = useReadingPreferences();
+  if (p.gilding) return <PageBar title={label} back={disabled ? undefined : back} palette={p} />;
   return <View style={c.bar}>
     <Button variant="ghost" style={{ marginStart: -10 }} icon="back" label={back.label} palette={p} disabled={disabled} onPress={back.onPress}>{back.text}</Button>
     <View style={{ flex: 1 }} />

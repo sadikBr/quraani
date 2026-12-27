@@ -10,6 +10,8 @@ export default {
     reciter: 'القارئ', you: 'دورك',
     runs_zero: 'لا مراحل', runs_one: 'مرحلة واحدة', runs_two: 'مرحلتان', runs_few: '{{count, number}} مراحل', runs_many: '{{count, number}} مرحلة', runs_other: '{{count, number}} مرحلة',
   },
+  /** On the walnut at the head of the page, in the gilding design. */
+  gilded: { subtitle: 'تسمع آية ثم ترددها، ثم آيتين، حتى تكتمل الآيات.' },
   portion: 'الآيات',
   choose: 'اختيار الآيات',
   change: 'تغيير الآيات',

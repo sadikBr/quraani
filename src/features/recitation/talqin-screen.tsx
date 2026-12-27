@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
+import { RoundFace, roundColors } from '@/components/gilding/round';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { ArchPanel } from '@/components/craft/panels';
 import { Beads } from '@/components/craft/marks';
@@ -24,6 +25,7 @@ import { t } from '@/i18n';
 import { dismissError, playFrom, step, stop, toggle, useRecitation } from './player';
 import { ReciterChip, ReciterPicker, useReciterChoice } from './reciter-choice';
 import { resolveReciter } from './reciter-source';
+import { InlaidSteps } from './inlaid-steps';
 import { StepsDrawing } from './steps-drawing';
 
 /** Ayahs taken in one talqin at most (each is heard again in every run after it). */
@@ -73,7 +75,7 @@ export function TalqinScreen() {
   const count = shape && portion && !long ? portionAyahs(shape, portion) : 0;
   const { reciter, loading, failed, retry: again } = useReciterChoice(quran, riwayah);
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar title={t('talqin.title')} back={{ label: t('common.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/home') }} palette={p} />
+    <PageBar title={t('talqin.title')} back={{ label: t('common.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/home') }} flush={setting} palette={p} />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={page.content}>
       {error && <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} icon="restore" onPress={retry}>{t('common.retry')}</Button>}>{error}</Alert>}
       {failed && setting && <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} onPress={again}>{t('common.retry')}</Button>}>{t('recitation.errors.reciters')}</Alert>}
@@ -81,7 +83,7 @@ export function TalqinScreen() {
       {!loaded ? !error && <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 40 }} />
         : live ? <Live ayahs={index.ayahs.slice(ordinal(shape, refOf(recitation.build!.from)), ordinal(shape, refOf(recitation.build!.to)) + 1)} riwayah={riwayah} onReciter={() => setChanging(true)} palette={p} />
         : !setting ? <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 40 }} /> : <>
-          <PageTitle subtitle={t('talqin.subtitle')} palette={p} />
+          {p.gilding ? <InlaidSteps count={count || FIRST_AYAHS} window={Number(window)} pause={pause} palette={p} /> : <PageTitle subtitle={t('talqin.subtitle')} palette={p} />}
           <Section title={t('talqin.what')} palette={p}>
             <RowGroup palette={p}>
               <ValueRow title={t('talqin.portion')} value={portion ? portionLabel(index, shape, portion) : t('talqin.choose')} hint={t('talqin.change')} palette={p} onPress={() => setChoosing(true)} />
@@ -92,7 +94,7 @@ export function TalqinScreen() {
           </Section>
           <Section title={t('talqin.how')} palette={p}>
             <Surface palette={p}>
-              {count > 0 && <StepsDrawing count={count} window={Number(window)} pause={pause} palette={p} />}
+              {count > 0 && !p.gilding && <StepsDrawing count={count} window={Number(window)} pause={pause} palette={p} />}
               <Setting under title={t('talqin.times.title')} palette={p}>
                 <Tabs role="radio" palette={p} label={t('talqin.times.title')} value={times} onChange={setTimes} options={TIMES.map((value) => ({ value, label: t('recitation.repeat.times', { count: Number(value) }) }))} />
               </Setting>
@@ -143,8 +145,9 @@ function Live({ ayahs, riwayah, onReciter, palette: p }: { ayahs: readonly { sur
     </ArchPanel>
     <View style={s.controls}>
       {control('skip-forward', t('talqin.previous'), () => step(-1), build.step <= 1)}
-      <Pressable accessibilityRole="button" accessibilityLabel={playing ? t('recitation.pause') : t('recitation.play')} onPress={toggle} style={({ pressed }) => [s.play, { backgroundColor: p.primary, opacity: pressed ? 0.85 : 1 }]}>
-        {status === 'loading' ? <ActivityIndicator color={p.primaryForeground} /> : <ReaderIcon name={playing ? 'pause' : 'play'} color={p.primaryForeground} size={26} />}
+      <Pressable accessibilityRole="button" accessibilityLabel={playing ? t('recitation.pause') : t('recitation.play')} onPress={toggle} style={({ pressed }) => [s.play, { backgroundColor: roundColors(p).fill, opacity: pressed ? 0.85 : 1 }]}>
+        <RoundFace size={66} palette={p} />
+        {status === 'loading' ? <ActivityIndicator color={roundColors(p).ink} /> : <ReaderIcon name={playing ? 'pause' : 'play'} color={roundColors(p).ink} size={26} />}
       </Pressable>
       {control('skip-back', t('talqin.next'), () => step(1), build.step >= build.steps)}
     </View>

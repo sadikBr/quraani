@@ -92,10 +92,10 @@ function ChoiceArch({ width, motif, figure, title, detail, label, disabled = fal
           : <Text style={{ color: colors.gold, fontSize: 17, fontWeight: '600', textAlign: 'center' }}>{figure.name}</Text>
         : <Emblem name={figure.emblem} size={Math.round(medallion * 1.05)} color={colors.gold} />}
     </View>
-    <View style={[StyleSheet.absoluteFill, s.body, small && { paddingHorizontal: 10, paddingBottom: 12 }]}>
+    <View style={[StyleSheet.absoluteFill, s.body, small && { paddingHorizontal: 10, paddingBottom: 12 }, p.gilding && { paddingHorizontal: 13, paddingBottom: 17 }]}>
       <View style={{ flex: 1, justifyContent: 'flex-end', gap: 2 }}>
-        <Text numberOfLines={1} style={{ color: colors.ink, fontSize: small ? 17 : 19, lineHeight: small ? 28 : 32, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
-        <Text numberOfLines={2} style={{ color: colors.soft, fontSize: 12, lineHeight: 18 }}>{detail}</Text>
+        <Text numberOfLines={1} style={{ color: colors.ink, fontSize: small ? 17 : 19, lineHeight: small ? 28 : 32, fontFamily: 'ReaderNaskhBold', textAlign: p.gilding ? 'center' : undefined }}>{title}</Text>
+        <Text numberOfLines={2} style={{ color: colors.soft, fontSize: 12, lineHeight: 18, textAlign: p.gilding ? 'center' : undefined }}>{detail}</Text>
       </View>
     </View>
   </Pressable>;

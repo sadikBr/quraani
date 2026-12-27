@@ -3,10 +3,12 @@ import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { CheckMark } from '@/components/ui';
-import { archPath, khatam } from '@/components/craft/art';
+import { archPath, khatam, nichePath } from '@/components/craft/art';
 import { Row, RowGroup, Section } from '@/components/craft/page';
 import { readerThemeOptions, readerThemes, type ReaderAppearance, type ReaderPalette, type ReaderThemeId } from '../../theme';
 import { readerLayout, withAlpha } from '../../design';
+import { gild, gildedPalette } from '../../gilding';
+import { claspPath } from '@/components/gilding/metal';
 import { t } from '@/i18n';
 import { tRich } from '@/i18n/rich';
 
@@ -41,7 +43,7 @@ export function ReaderThemePicker({ appearance, onChange, palette: p }: Props) {
     {[false, true].map(dark => <Section key={String(dark)} title={dark ? t('settings.appearance.darkShades') : t('settings.appearance.lightShades')} palette={p}>
       <View style={[styles.grid, { gap: GAP }]}>
         {readerThemeOptions.map(option => option.id === 'system' || option.dark !== dark ? null
-          : <ThemeArch key={option.id} id={option.id} label={option.label} width={tile} selected={appearance === option.id} ring={p.primary} ink={p.foreground} muted={p.mutedForeground}
+          : <ThemeArch key={option.id} id={option.id} label={option.label} width={tile} selected={appearance === option.id} gilded={!!p.gilding} ring={p.gilding ? p.ornament : p.primary} ink={p.foreground} muted={p.mutedForeground}
             onChange={onChange} />)}
       </View>
     </Section>)}
@@ -49,14 +51,14 @@ export function ReaderThemePicker({ appearance, onChange, palette: p }: Props) {
 }
 
 /** A theme as a small arch painted in its colours, its name under it; the chosen one ringed and named in bold. */
-const ThemeArch = memo(function ThemeArch({ id, label, width: w, selected, ring, ink, muted, onChange }: {
-  id: ReaderThemeId; label: string; width: number; selected: boolean; ring: string; ink: string; muted: string; onChange: (appearance: ReaderAppearance) => void;
+const ThemeArch = memo(function ThemeArch({ id, label, width: w, selected, ring, ink, muted, gilded, onChange }: {
+  gilded: boolean; id: ReaderThemeId; label: string; width: number; selected: boolean; ring: string; ink: string; muted: string; onChange: (appearance: ReaderAppearance) => void;
 }) {
   const h = Math.round(w * 1.22);
   return <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityHint={t('settings.appearance.themeHint')}
     accessibilityState={{ checked: selected }} aria-checked={selected} onPress={() => onChange(id)}
     style={({ pressed }) => [styles.theme, { width: w, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
-    <ThemeSwatch theme={readerThemes[id]} w={w} h={h} ring={selected ? ring : null} />
+    {gilded ? <BindingSwatch theme={gildedPalette(readerThemes[id])} w={w} h={h} ring={selected ? ring : null} /> : <ThemeSwatch theme={readerThemes[id]} w={w} h={h} ring={selected ? ring : null} />}
     <Text numberOfLines={2} style={{ color: selected ? ink : muted, fontSize: 13, lineHeight: 19, fontWeight: selected ? '700' : '500', textAlign: 'center' }}>{label}</Text>
   </Pressable>;
 });
@@ -82,18 +84,36 @@ function ThemeSwatch({ theme: c, w, h, ring }: { theme: ReaderPalette; w: number
   </Svg>;
 }
 
+/** The drawing of a theme in the gilding design: its page, the leather cover hanging on it in its colour, and the clasp in its enamel. */
+function BindingSwatch({ theme: c, w, h, ring }: { theme: ReaderPalette; w: number; h: number; ring: string | null }) {
+  const { leather, enamel } = gild(c), m = 4, aw = w - m * 2, ah = h - m * 2, foot = ah * 0.56, tip = ah * 0.68, star = m + foot * 0.52;
+  const cover = (i: number) => `M ${m + i} ${m + i} H ${m + aw - i} V ${m + foot - i * 0.7} L ${w / 2} ${m + tip - i} L ${m + i} ${m + foot - i * 0.7} Z`;
+  const cw = aw * 0.46, ch = 13;
+  return <Svg width={w} height={h} aria-hidden>
+    {ring && <Rect x={1} y={1} width={w - 2} height={h - 2} rx={9} fill="none" stroke={ring} strokeWidth={2} />}
+    <Rect x={m} y={m} width={aw} height={ah} rx={6} fill={c.background} stroke={c.border} strokeWidth={1} />
+    <Path d={cover(0)} fill={leather.base} />
+    <Path d={cover(5)} fill="none" stroke="#E2B75A" strokeWidth={1.2} />
+    <Path d={cover(8)} fill="none" stroke="#E2B75A" strokeOpacity={0.55} strokeWidth={0.6} />
+    <Path d={khatam(w / 2, star, aw * 0.13)} fill="none" stroke="#F2CD70" strokeWidth={1.3} strokeLinejoin="round" />
+    <Path d={khatam(w / 2, star, aw * 0.05)} fill="#F2CD70" />
+    <Path d={claspPath(cw, ch)} transform={`translate(${(w - cw) / 2} ${m + tip - ch / 2 - 1})`} fill={enamel.base} stroke="#E2B75A" strokeWidth={1} />
+    {[0.5, 0.34].map((share, i) => <Path key={i} d={`M ${w / 2 + (aw * share) / 2} ${m + ah * 0.84 + i * 7} H ${w / 2 - (aw * share) / 2}`} stroke={withAlpha(c.foreground, 0.55)} strokeWidth={1.8} strokeLinecap="round" />)}
+  </Svg>;
+}
+
 /** Following the device: an arch half in the light theme, half in the dark, one gold line round it. */
 function DeviceArch({ palette: p }: { palette: ReaderPalette }) {
   const id = useId().replace(/[^\w-]/g, '');
   const light = readerThemes.light, dark = readerThemes.dark;
   const w = 38, h = 46, rise = 19;
-  const outline = archPath(w - 2, h - 2, rise, 1, 1, 8);
+  const outline = nichePath(p, w - 2, h - 2, rise, 1, 1, 8);
   return <View aria-hidden style={{ width: 40, height: 48, alignItems: 'center', justifyContent: 'center' }}>
     <Svg width={w} height={h}>
       <Defs><ClipPath id={`night${id}`}><Rect x={0} y={0} width={w / 2} height={h} /></ClipPath></Defs>
       <Path d={outline} fill={light.background} stroke={withAlpha(p.ornament, 0.8)} strokeWidth={1} />
       <G clipPath={`url(#night${id})`}><Path d={outline} fill={dark.card} /></G>
-      <Path d={archPath(w - 10, h - 10, rise - 4, 5, 5, 5)} fill="none" stroke={withAlpha(p.ornament, 0.7)} strokeWidth={0.8} />
+      <Path d={nichePath(p, w - 10, h - 10, rise - 4, 5, 5, 5)} fill="none" stroke={withAlpha(p.ornament, 0.7)} strokeWidth={0.8} />
       <Path d={khatam(w / 2, 17, 3.2)} fill={p.ornament} />
     </Svg>
   </View>;

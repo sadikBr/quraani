@@ -2,6 +2,17 @@
 export default {
   title: 'روضة المحفوظ',
   detail: 'لكل جزء زهرة، ولكل صفحة تحفظها بتلة تتفتح',
+  /** In the gilding design the page is the Quran in its thirty volumes, gilded as they are memorized. */
+  gilded: {
+    title: 'محفوظك',
+    whole_zero: 'لم يكتمل جزء بعد',
+    whole_one: 'اكتمل جزء واحد',
+    whole_two: 'اكتمل جزءان',
+    whole_few: 'اكتملت {{count, number}} أجزاء',
+    whole_many: 'اكتمل {{count, number}} جزءًا',
+    whole_other: 'اكتمل {{count, number}} جزء',
+    none: 'كل ما تحفظه متقن هذا الشهر. حفظ الله عليك القرآن.',
+  },
   strength: {
     none: 'خارج محفوظك',
     strong: 'متقنة',

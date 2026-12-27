@@ -4,7 +4,7 @@ export default {
   /** Headline and sentence at the top of each settings tab (the reading tab has group headings instead). */
   intro: {
     recitation: { title: 'تلاوة تعينك على الحفظ', detail: 'اختر القارئ وعدد مرات التكرار، ونزّل التلاوة لتستمع إليها دون اتصال.' },
-    appearance: { title: 'ألوان مريحة للعين', detail: 'اختر ألوان التطبيق والمصحف.' },
+    appearance: { title: 'مظهر يناسبك', detail: 'اختر تصميم التطبيق، ثم ألوانه. كل تصميم يعمل مع كل الألوان.' },
     prayers: { title: 'صلاتك في وقتها', detail: 'اختر طريقة حساب المواقيت وكيفية التنبيه لكل صلاة.' },
   },
   /** The reading tab's last section: how the Quran text looks. */
@@ -90,10 +90,17 @@ export default {
     /** The seven sizes in order; «عادي» is the default and «مكبَّر» the step just above it. */
     steps: { smallest: 'الأصغر', small: 'صغير', normal: 'عادي', medium: 'مكبَّر', large: 'كبير', larger: 'أكبر', largest: 'الأكبر' },
   },
+  /** How the app is drawn, whatever its colours. */
+  design: {
+    title: 'التصميم',
+    arches: { label: 'الأقواس', detail: 'أبواب المغرب وزخارفها' },
+    gilding: { label: 'التذهيب', detail: 'مصحف من جلد يُذهَّب كلما قرأت' },
+  },
   appearance: {
-    label: 'مظهر التطبيق',
+    title: 'الألوان',
+    label: 'ألوان التطبيق',
     /** {{theme}} is the selected theme name, shown in bold. */
-    current: 'المظهر الحالي: {{theme}}',
+    current: 'الألوان الحالية: {{theme}}',
     systemDetail: 'يتبدّل بين الفاتح والداكن وفق إعدادات الجهاز.',
     /** Headings of the two groups of themes. */
     darkShades: 'ألوان داكنة',

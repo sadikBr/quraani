@@ -1,4 +1,6 @@
-import { nextPortion } from './engine';
+import { nextPortion, type PlanIndex } from './engine';
+import { quarterAmount } from './memorization';
+import { revisionPassProgress } from './revision';
 import { isMemorizationPlan, isRecurringPlan, isRevisionPlan, type ReadingPlan } from './types';
 import { occurrenceProgress, recurringMoment } from './recurring';
 
@@ -16,4 +18,12 @@ export function goalsOverview(plans: ReadingPlan[], today: string, minute?: numb
   const completedToday = all.reduce((count, p) => count + (isMemorizationPlan(p) ? p.progress.filter(log => log.date === today && log.finished).length : isRecurringPlan(p) ? Number(occurrenceProgress(p, recurringMoment(p, today, minute).day).done) : isRevisionPlan(p) ? p.log.filter(log => log.date === today).length : p.cycle.sessions.filter(s =>
     s.end <= p.cycle.cursor && p.cycle.progress.some(log => log.date === today && log.to === s.end)).length), 0);
   return { all, archived, due, later, completedToday };
+}
+
+/** How far along a goal is, from 0 to 1: its round, its pass over what is memorized, or the share of the mushaf memorized. A recurring reading has no end to be on the way to. */
+export function goalShare(plan: ReadingPlan, index: PlanIndex): number {
+  if (isRecurringPlan(plan)) return 0;
+  if (isMemorizationPlan(plan)) return quarterAmount(index, plan.memorized) / (index.quarters.length - 1);
+  if (isRevisionPlan(plan)) return revisionPassProgress(plan);
+  return Math.max(0, Math.min(1, (plan.cycle.cursor - plan.cycle.start) / Math.max(1, plan.totalAyahs - plan.cycle.start)));
 }

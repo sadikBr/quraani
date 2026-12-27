@@ -3,8 +3,10 @@
   "main": "expo-router/entry",
   "version": "1.0.0",
   "dependencies": {
+    "@expo-google-fonts/amiri": "^0.4.1",
     "@expo-google-fonts/geist": "^0.4.2",
     "@expo-google-fonts/ibm-plex-sans-arabic": "^0.4.2",
+    "@expo-google-fonts/markazi-text": "^0.4.1",
     "@expo/ui": "~57.0.23",
     "@react-native-community/slider": "5.2.0",
     "adhan": "^4.4.6",

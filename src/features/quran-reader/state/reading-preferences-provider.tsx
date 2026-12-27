@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type PropsWithChildren } from 'react';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { DesignContext, groundPalette, useGround } from '@/components/gilding/context';
 import { contentStorage } from '../storage/content-storage';
 import { resolveReaderTheme } from '../theme';
 import { createReadingPreferencesStore, decodeReadingPreferences, defaultReadingPreferences, READING_PREFERENCES_KEY, type ReadingPreferences } from './reading-preferences';
@@ -20,7 +21,7 @@ export function ReadingPreferencesProvider({ children }: PropsWithChildren) {
   useEffect(() => registerDocument(storeDocument(store, READING_PREFERENCES_KEY, { decode: decodeReadingPreferences, fallback: defaultReadingPreferences, policy: 'restore' })), [store]);
   const { value: preferences, ready } = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   return <PreferencesContext.Provider value={{ preferences, update: store.update }}>
-    {ready ? children : null}
+    {ready ? <DesignContext.Provider value={preferences.design}>{children}</DesignContext.Provider> : null}
   </PreferencesContext.Provider>;
 }
 
@@ -64,7 +65,8 @@ export function HoldTextPreferences({ held, children }: PropsWithChildren<{ held
 
 export function useReadingPreferences() {
   const context = useContext(PreferencesContext);
-  const systemTheme = useColorScheme();
+  const systemTheme = useColorScheme(), ground = useGround();
   if (!context) throw new Error('ReadingPreferencesProvider is missing');
-  return { ...context, ...resolveReaderTheme(context.preferences.appearance, systemTheme) };
+  const { palette, dark } = resolveReaderTheme(context.preferences.appearance, systemTheme, context.preferences.design);
+  return { ...context, dark, palette: groundPalette(palette, ground) };
 }

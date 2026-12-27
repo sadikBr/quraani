@@ -1,4 +1,5 @@
 import { isDarkColor, mixColor } from './colors';
+import { gildedPalette } from './gilding';
 import { t } from '@/i18n';
 
 /**
@@ -17,6 +18,8 @@ export interface ReaderPalette {
   success: string; warning: string;
   border: string; input: string; ring: string; overlay: string;
   ornament: string; highlight: string;
+  /** Set on a palette made over for the gilding design (see `gilding.ts`): what draws with it draws in leather and gold leaf. */
+  gilding?: true;
 }
 
 /** The palette each colour theme was designed with; roles are derived from it. */
@@ -252,9 +255,14 @@ export function isReaderAppearance(value: unknown): value is ReaderAppearance {
   return value === 'system' || (typeof value === 'string' && Object.hasOwn(readerThemes, value));
 }
 
-export function resolveReaderTheme(appearance: ReaderAppearance, systemTheme: string | null | undefined) {
+/** How the app is drawn, apart from its colours: with the arches of the Maghrib, or as a gilded leather binding. */
+export const appDesigns = ['arches', 'gilding'] as const;
+export type AppDesign = typeof appDesigns[number];
+export const isAppDesign = (value: unknown): value is AppDesign => (appDesigns as readonly unknown[]).includes(value);
+
+export function resolveReaderTheme(appearance: ReaderAppearance, systemTheme: string | null | undefined, design: AppDesign = 'arches') {
   const id = appearance === 'system' ? (systemTheme === 'dark' ? 'dark' : 'light') : appearance;
-  return { palette: readerThemes[id], dark: readerThemeOptions.some((option) => option.id === id && option.dark) };
+  return { palette: design === 'gilding' ? gildedPalette(readerThemes[id]) : readerThemes[id], dark: readerThemeOptions.some((option) => option.id === id && option.dark) };
 }
 
 export const READER_FONT_MIN = 24;

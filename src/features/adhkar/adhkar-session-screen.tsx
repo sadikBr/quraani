@@ -6,6 +6,7 @@ import { useKeepAwakeWhileShown } from '@/hooks/use-keep-awake-while-shown';
 import Svg, { Circle, ClipPath, Defs, G, Path } from 'react-native-svg';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { createPager, useRecentre } from '@/components/pager';
+import { PageStatusBar } from '@/components/gilding/page-status-bar';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Alert, Button } from '@/components/ui';
 import { khatam, Pattern } from '@/components/craft/art';
@@ -119,6 +120,7 @@ function Session({ id }: { id: CollectionId }) {
   const pages = [index - 1, index, index + 1].filter((i) => i >= 0 && i <= last);
   // The pager's gesture needs a gesture root; the app's stack screens have none of their own.
   return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
+    <PageStatusBar />
     <View style={s.header}>
       <View style={s.bar}>
         <Button variant="outline" icon="back" palette={p} label={t('adhkar.session.back')} onPress={() => router.canGoBack() ? router.back() : router.replace('/adhkar')} />

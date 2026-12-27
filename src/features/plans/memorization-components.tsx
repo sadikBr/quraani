@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
-import { GoalCardFrame, GoalProgress, useGoalStart } from './goal-card';
+import { GoalCardFrame, useGoalStart } from './goal-card';
 import { shortDate } from './presentation';
 import { formatList, t } from '@/i18n';
 import { quarterAmount, quarterLabel, spanCount } from './memorization';
@@ -50,5 +50,5 @@ export function MemorizationGoalCard({ plan, today }: { plan: MemorizationPlan; 
   return <GoalCardFrame id={plan.id} name={plan.name} kind="memorization" summary={t('memorization.card.description', { amount: quarterLabel(plan.goal.weeklyQuarters) })}
     status={status} due={!!next?.due} done={!next?.due && plan.progress.some(log => log.date === today && log.finished)} muted={plan.status !== 'active'} start={start}
     portion={next?.due && index ? ayahRangeLabel(index, next.start, next.end) : undefined}
-    progress={<GoalProgress count={30} done={whole} size={7} max={30} label={t('memorization.memorizedAyahs', { count: spanCount(plan.memorized) })} value={percent === null ? undefined : t('memorization.percent', { percent })} />} />;
+    progress={{ count: 30, done: whole, size: 7, max: 30, share: percent === 100 ? 1 : fraction ?? 0, label: t('memorization.memorizedAyahs', { count: spanCount(plan.memorized) }), value: percent === null ? undefined : t('memorization.percent', { percent }) }} />;
 }

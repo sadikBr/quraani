@@ -23,10 +23,10 @@ import { usePlans } from '@/features/plans/provider';
 import { usePlanIndex } from '@/features/plans/use-plan-index';
 import { useMistakes } from '@/features/plans/use-mistakes';
 import { ayahRangeLabel, nextPortion, rangeLabel, type PlanIndex } from '@/features/plans/engine';
-import { goalsOverview } from '@/features/plans/overview';
+import { goalShare, goalsOverview } from '@/features/plans/overview';
 import { windowLabel } from '@/features/plans/recurring';
 import { isMemorizationPlan, isRecurringPlan, isRevisionPlan, isSequentialPlan, type ReadingPlan } from '@/features/plans/types';
-import { shortDate } from '@/features/plans/presentation';
+import { shortDate, weekdayDateLabel } from '@/features/plans/presentation';
 import { PlansScreen } from '@/features/plans/plans-screen';
 import { AdhkarScreen, adhkarNow, collectionMotifs } from '@/features/adhkar/adhkar-screen';
 import { collectionIcons, collections, type CollectionId } from '@/features/adhkar/content';
@@ -40,8 +40,10 @@ import { HalaqatScreen } from '@/features/halaqat/halaqat-screen';
 import { useHalaqat, useMembership } from '@/features/halaqat/provider';
 import { absent, activeStudents, entryOf, heard, nextMeeting, sessionOn, type Halaqa } from '@/features/halaqat/model';
 import { useAccount } from '@/features/account/provider';
+import { useActivity } from '@/features/activity/provider';
 import { t } from '@/i18n';
 import { ContinueCard } from './continue-card';
+import { GildedHead, GildedNav, TodayRow } from './gilded-home';
 
 /** The home screen's sections, each a whole page; a new major feature is one more tab. */
 const TABS = ['today', 'prayers', 'goals', 'adhkar', 'practice', 'halaqat'] as const;
@@ -59,6 +61,20 @@ export function HomeScreen() {
   const { today } = usePlans();
   const narrow = useWindowDimensions().width < 385;
   const { tab, open, pages } = useSwipeTabs(TABS, 'today');
+  const { streak } = useActivity();
+  const sections = <SwipePages pages={pages} render={(id) => id === 'today' ? <TodayTab onTab={open} /> : <Embedded>
+    {id === 'prayers' ? <PrayersScreen /> : id === 'goals' ? <PlansScreen /> : id === 'adhkar' ? <AdhkarScreen /> : id === 'halaqat' ? <HalaqatScreen /> : <PracticeScreen />}
+  </Embedded>} />;
+  const actions = <>
+    <AccountButton />
+    <IconButton name="settings" label={t('common.settings')} palette={p} onPress={() => router.push('/settings')} />
+  </>;
+  if (p.gilding) return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
+    <GildedHead title={tab === 'today' ? weekdayDateLabel(today) : t(`home.tabs.${tab}`)} detail={tab === 'today' ? streak.current > 1 ? t('activity.run', { count: streak.current }) : t('common.riwayahOf', { riwayah: RIWAYAT[riwayah].label }) : undefined}
+      seam={tab !== 'today'} actions={actions} palette={p} />
+    {sections}
+    <GildedNav tabs={TABS} tab={tab} onOpen={open} palette={p} />
+  </SafeAreaView></GestureHandlerRootView>;
   // The pager's gesture needs a gesture root; the app's stack screens have none of their own.
   return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <View style={s.header}>
@@ -67,8 +83,7 @@ export function HomeScreen() {
         <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 24, lineHeight: 38, fontFamily: 'ReaderNaskhBold' }}>{t('common.appName')}</Text>
         <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 13 }}>{shortDate(today)} · {t('common.riwayahOf', { riwayah: RIWAYAT[riwayah].label })}</Text>
       </View>
-      <AccountButton />
-      <IconButton name="settings" label={t('common.settings')} palette={p} onPress={() => router.push('/settings')} />
+      {actions}
     </View>
     <View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={s.tabs}>
@@ -82,9 +97,7 @@ export function HomeScreen() {
         })}
       </ScrollView>
     </View>
-    <SwipePages pages={pages} render={(id) => id === 'today' ? <TodayTab onTab={open} /> : <Embedded>
-      {id === 'prayers' ? <PrayersScreen /> : id === 'goals' ? <PlansScreen /> : id === 'adhkar' ? <AdhkarScreen /> : id === 'halaqat' ? <HalaqatScreen /> : <PracticeScreen />}
-    </Embedded>} />
+    {sections}
   </SafeAreaView></GestureHandlerRootView>;
 }
 
@@ -105,6 +118,16 @@ function AccountButton() {
  */
 function TodayTab({ onTab }: { onTab: (tab: Tab) => void }) {
   const { palette: p } = useReadingPreferences();
+  // The cover hangs from the head of the page, the width of the screen.
+  if (p.gilding) return <ScrollView showsVerticalScrollIndicator={false}>
+    <ContinueCard />
+    <View style={[page.content, { paddingTop: 20, gap: 24 }]}>
+      <UpdateCard />
+      <Section title={t('home.now.title')} palette={p}><NowTiles onTab={onTab} /></Section>
+      <RamadanCard />
+      <StreakCard />
+    </View>
+  </ScrollView>;
   return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { paddingTop: 18 }]}>
     <UpdateCard />
     <ContinueCard />
@@ -122,6 +145,7 @@ function TodayTab({ onTab }: { onTab: (tab: Tab) => void }) {
  * A swipe that starts on the row scrolls the row, not the tabs.
  */
 function NowTiles({ onTab }: { onTab: (tab: Tab) => void }) {
+  const { palette: p } = useReadingPreferences();
   const { width } = useWindowDimensions();
   const { plans, ready, today, minute } = usePlans();
   const { state: prayers } = usePrayers();
@@ -137,13 +161,15 @@ function NowTiles({ onTab }: { onTab: (tab: Tab) => void }) {
     .sort((a, b) => a.next!.date.localeCompare(b.next!.date))[0];
   const window = upcoming && isRecurringPlan(upcoming.plan) && upcoming.next!.date === today ? upcoming.plan.window : undefined;
   const later = upcoming ? t('home.today.upcoming', { name: upcoming.plan.name, date: window ? windowLabel(window) : shortDate(upcoming.next!.date) }) : t('home.now.goalsLater');
-  return <HorizontalControl><ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={tile + 12} decelerationRate="fast"
-    style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
+  const tiles = <>
     <AdhkarTile id={adhkarNow(current, now.getHours())} width={tile} />
     {halaqat.map((halaqa) => <HalaqaTile key={halaqa.id} halaqa={halaqa} today={today} width={tile} />)}
     {ready && overview.due.map((plan) => <GoalTile key={plan.id} plan={plan} today={today} width={tile} />)}
     {ready && !overview.due.length && <NoGoalTile width={tile} hasGoals={!!overview.all.length} completed={overview.completedToday > 0} later={later} onTab={onTab} />}
-  </ScrollView></HorizontalControl>;
+  </>;
+  if (p.gilding) return <View>{tiles}</View>;
+  return <HorizontalControl><ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={tile + 12} decelerationRate="fast"
+    style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>{tiles}</ScrollView></HorizontalControl>;
 }
 
 /** What an arched tile holds in its arch: an icon on a medallion, or a surah's name in calligraphy in its frame. */
@@ -153,11 +179,14 @@ type Figure = { icon: ReaderIconName } | { surah: number };
  * An arched tile, as the suggestions of the tasmee': a pattern for its kind, a figure in the
  * arch, then its title, a line or two, and at its foot what to do (or how far along it is).
  */
-function NowTile({ width, motif, figure, title, detail, footer, label, onPress }: {
+function NowTile({ width, motif, figure, title, detail, footer, label, share = 0, done = false, onPress }: {
   width: number; motif: Motif; figure: Figure; title: string; detail: string; footer: ReactNode; label: string; onPress: () => void;
+  /** How far along it is, and whether it is done, where it is not drawn as a tile. */
+  share?: number; done?: boolean;
 }) {
   const { palette: p } = useReadingPreferences();
   const { loaded: calligraphy } = useQuranFont();
+  if (p.gilding) return <TodayRow title={title} detail={detail.split('\n').at(-1)!} share={share} done={done} label={label} onPress={onPress} palette={p} />;
   const height = Math.round(width * 1.46), rise = Math.round(width * 0.5);
   const colors = artColors(p);
   const focus = Math.round(rise * 0.74 + 8), medallion = Math.round(width * 0.19);
@@ -215,7 +244,7 @@ function AdhkarTile({ id, width }: { id: CollectionId; width: number }) {
     : <Pill text={t('home.now.begin')} />;
   return <NowTile width={width} motif={collectionMotifs[id]} figure={{ icon: collectionIcons[id] }} title={title}
     detail={progress.started || progress.complete ? t(`adhkar.collections.${id}.detail`) : `${t(`adhkar.collections.${id}.detail`)} · ${status}`}
-    footer={footer} label={t('adhkar.openLabel', { title, state: progress.complete ? t('adhkar.completed') : progress.started ? status : t('adhkar.notStarted') })}
+    share={progress.total ? progress.done / progress.total : 0} done={progress.complete} footer={footer} label={t('adhkar.openLabel', { title, state: progress.complete ? t('adhkar.completed') : progress.started ? status : t('adhkar.notStarted') })}
     onPress={() => router.push({ pathname: '/adhkar/[id]', params: { id } })} />;
 }
 
@@ -240,7 +269,7 @@ function GoalTile({ plan, today, width }: { plan: ReadingPlan; today: string; wi
   const portion = index ? describePortion(plan, index, next.start, next.end) : '';
   return <NowTile width={width} motif={goalMotifs[type]} figure={surah ? { surah } : { icon: 'calendar' }} title={plan.name}
     detail={[next.date < today && !isRecurringPlan(plan) ? `${kind} · ${t('home.today.overdue')}` : mistakes ? t('home.today.mistakes', { count: mistakes }) : kind, portion].filter(Boolean).join('\n')}
-    footer={index ? <Pill text={t('home.today.start')} /> : <ActivityIndicator size="small" color={artColors(p).ink} />}
+    share={index ? goalShare(plan, index) : 0} footer={index ? <Pill text={t('home.today.start')} /> : <ActivityIndicator size="small" color={artColors(p).ink} />}
     label={t('home.today.startGoal', { name: plan.name })} onPress={start} />;
 }
 
@@ -260,7 +289,7 @@ function HalaqaTile({ halaqa, today, width }: { halaqa: Halaqa; today: string; w
     </View>
     : <Pill text={t('home.now.halaqaStart')} icon="users" />;
   return <NowTile width={width} motif="circle" figure={{ icon: 'users' }} title={halaqa.name}
-    detail={`${t('halaqat.detail.todaySession')} · ${t('halaqat.studentCount', { count: students.length })}`} footer={footer}
+    detail={`${t('halaqat.detail.todaySession')} · ${t('halaqat.studentCount', { count: students.length })}`} share={done / students.length} done={finished} footer={footer}
     label={t('home.now.halaqaLabel', { name: halaqa.name, state: session ? progress : t('home.now.halaqaNotStarted') })}
     onPress={() => router.push({ pathname: '/halaqat/session', params: { halaqa: halaqa.id, date: today } })} />;
 }
@@ -270,7 +299,7 @@ function NoGoalTile({ width, hasGoals, completed, later, onTab }: { width: numbe
     return <NowTile width={width} motif="rosette" figure={{ icon: 'plus' }} title={t('home.now.noGoals')} detail={t('home.today.emptyTitle')}
       footer={<Pill text={t('home.today.emptyAction')} icon="plus" />} label={t('home.today.createGoal')} onPress={() => router.push('/plans/new')} />;
   }
-  return <NowTile width={width} motif="khatam" figure={{ icon: completed ? 'done' : 'calendar' }} title={completed ? t('home.now.goalsDone') : t('home.today.nothingDue')}
+  return <NowTile width={width} motif="khatam" done={completed} figure={{ icon: completed ? 'done' : 'calendar' }} title={completed ? t('home.now.goalsDone') : t('home.today.nothingDue')}
     detail={completed ? t('home.today.completed') : later} footer={<Pill text={t('home.today.allGoals')} icon="calendar" />}
     label={t('home.today.allGoals')} onPress={() => onTab('goals')} />;
 }

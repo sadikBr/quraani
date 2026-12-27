@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { router } from 'expo-router';
+import { ON_GOLD } from '@/components/gilding/metal';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useEmbedded } from '@/components/embedded';
 import { ArchPanel } from '@/components/craft/panels';
@@ -23,7 +24,7 @@ import { MemorizationGoalCard } from './memorization-components';
 import { isMemorizationPlan, isRecurringPlan, isRevisionPlan, type ReadingPlan, type SequentialPlan } from './types';
 import { RevisionGoalCard } from './revision-components';
 import { RecurringGoalCard } from './recurring-components';
-import { GoalCardFrame, GoalProgress, useGoalStart } from './goal-card';
+import { GoalCardFrame, useGoalStart } from './goal-card';
 import { PlanLoading, PlanNotice } from './components';
 import { ArchivedGoals } from './archive-components';
 
@@ -53,8 +54,8 @@ export function PlansScreen() {
         <Tabs label={t('plans.list.tabs.label')} value={view} onChange={setView} palette={p}
           options={([{ value: 'today', label: t('common.today'), count: overview.due.length }, { value: 'all', label: t('plans.list.tabs.mine'), count: overview.all.length }, { value: 'archived', label: t('plans.list.tabs.archive'), count: overview.archived.length }] as const).map(tab => ({
             value: tab.value, label: tab.label,
-            badge: tab.count > 0 ? <View style={[s.count, { backgroundColor: view === tab.value ? withAlpha(p.ornament, 0.16) : 'transparent', borderColor: withAlpha(p.ornament, view === tab.value ? 0 : 0.4) }]}>
-              <Text style={{ fontSize: 11, lineHeight: 16, color: view === tab.value ? p.foreground : p.mutedForeground, fontWeight: '600', textAlign: 'center' }}>{formatNumber(tab.count)}</Text>
+            badge: tab.count > 0 ? <View style={[s.count, { backgroundColor: view === tab.value ? withAlpha(p.gilding ? ON_GOLD : p.ornament, 0.16) : 'transparent', borderColor: withAlpha(p.ornament, view === tab.value ? 0 : 0.4) }]}>
+              <Text style={{ fontSize: 11, lineHeight: 16, color: view === tab.value ? p.gilding ? ON_GOLD : p.foreground : p.mutedForeground, fontWeight: '600', textAlign: 'center' }}>{formatNumber(tab.count)}</Text>
             </View> : undefined,
           }))} />
         <View style={{ gap: 12 }}>
@@ -144,7 +145,7 @@ function ReadingGoalCard({ plan, today }: { plan: SequentialPlan; today: string 
   return <GoalCardFrame id={plan.id} name={plan.name} kind={plan.goal.type} summary={`${description} · ${RIWAYAT[plan.riwayah].label}`} status={status} due={!!next?.due}
     done={!next?.due && plan.cycle.progress.some(log => log.date === today)} muted={plan.status !== 'active'} portion={next?.due && index ? rangeLabel(index, next.start, next.end) : undefined} start={start}
     accessibilityDetail={t('plans.card.percentDetail', { percent })}
-    progress={<GoalProgress count={plan.cycle.sessions.length} done={completed} label={t('plans.progress.ofTotal', { completed, count: plan.cycle.sessions.length })} value={t('plans.percent', { percent })} />} />;
+    progress={{ count: plan.cycle.sessions.length, done: completed, share: progress, label: t('plans.progress.ofTotal', { completed, count: plan.cycle.sessions.length }), value: t('plans.percent', { percent }) }} />;
 }
 
 function EmptyGoals({ view, hasGoals, completed, onCreate, onShowAll }: { view: GoalsView; hasGoals: boolean; completed: number; onCreate: () => void; onShowAll: () => void }) {

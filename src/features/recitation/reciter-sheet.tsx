@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedSafeAreaView, GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Medallion } from '@/components/craft/marks';
+import { ON_GOLD } from '@/components/gilding/metal';
 import { SheetGrabber, SheetTitle } from '@/components/craft/page';
 import type { Reciter } from '@/lib/quranpedia/reciters';
 import type { Quran } from '@/lib/quranpedia/types';
@@ -53,7 +54,7 @@ export function ReciterStar({ name, size = 44, current = false, palette: p }: { 
   return <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size }}>
     <Medallion value="" size={size} palette={p} current={current} />
     <View style={[StyleSheet.absoluteFill, styles.initial]}>
-      <Text style={{ color: current ? p.card : p.foreground, fontSize: Math.round(size * (initial.length > 1 ? 0.32 : 0.4)), lineHeight: Math.round(size * 0.66), fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{initial}</Text>
+      <Text style={{ color: current ? p.gilding ? ON_GOLD : p.card : p.foreground, fontSize: Math.round(size * (initial.length > 1 ? 0.32 : 0.4)), lineHeight: Math.round(size * 0.66), fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{initial}</Text>
     </View>
   </View>;
 }

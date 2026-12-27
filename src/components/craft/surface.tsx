@@ -16,7 +16,7 @@ export const OnSurface = ({ children }: { children: ReactNode }) => <Inside.Prov
 export function Surface({ palette: p, children, style, radiogroup }: { palette: ReaderPalette; children: ReactNode; style?: StyleProp<ViewStyle>; /** What is chosen on it, when it holds a few ways to choose one from. */ radiogroup?: string }) {
   const role = radiogroup ? { accessibilityRole: 'radiogroup' as const, accessibilityLabel: radiogroup } : undefined;
   if (useOnSurface()) return <View {...role} style={[s.within, style]}>{children}</View>;
-  return <View {...role} style={[s.surface, { backgroundColor: p.card }, readerElevation(1, p), style]}><OnSurface>{children}</OnSurface></View>;
+  return <View {...role} style={[s.surface, { backgroundColor: p.card }, p.gilding && { borderRadius: 9 }, readerElevation(1, p), style]}><OnSurface>{children}</OnSurface></View>;
 }
 
 /** A setting on a surface: its name, and what sets it beside it (or under it, when it needs the width). */

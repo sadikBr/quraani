@@ -1,5 +1,6 @@
 import { Surface } from '@/components/craft/surface';
-import { useState, type ReactNode } from 'react';
+import { GildedGoal } from './gilded-goal';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import Svg, { Circle, G, Path } from 'react-native-svg';
@@ -75,12 +76,14 @@ export function GoalCardFrame({ id, name, kind, summary, status, due, done = fal
   done?: boolean;
   /** Today's portion, said after the status ("الصفحات ١٩٦–٢١٦"). */
   portion?: string;
-  progress?: ReactNode;
+  progress?: GoalProgressProps;
   /** Starts today's portion in the mushaf; `ready` is false while the mushaf's index loads. */
   start?: { label: string; ready: boolean; onPress: () => void };
   accessibilityDetail?: string; muted?: boolean;
 }) {
   const { palette: p } = useReadingPreferences();
+  if (p.gilding) return <GildedGoal name={name} kind={kind} detail={due && portion ? portion : status} done={done} progress={progress} start={start} muted={muted} palette={p}
+    label={t('plans.card.openLabel', { name, status, detail: accessibilityDetail })} hint={portion ?? summary} onPress={() => router.push({ pathname: '/plans/[id]', params: { id } })} />;
   return <Surface palette={p}>
     <Pressable accessibilityRole="button" accessibilityLabel={t('plans.card.openLabel', { name, status, detail: accessibilityDetail })} accessibilityHint={portion}
       onPress={() => router.push({ pathname: '/plans/[id]', params: { id } })}
@@ -94,7 +97,7 @@ export function GoalCardFrame({ id, name, kind, summary, status, due, done = fal
         {/* Room for the start button laid over the end. */}
         {start && <View style={{ width: 44 }} />}
       </View>
-      {progress}
+      {progress && <GoalProgress {...progress} />}
       <View style={g.foot}>
         {due ? <View style={[g.dot, { backgroundColor: p.ornament }]} /> : done ? <ReaderIcon name="check" color={p.ornament} size={15} /> : <ReaderIcon name="calendar" color={p.mutedForeground} size={14} />}
         <Text numberOfLines={1} style={{ color: due || done ? p.foreground : p.mutedForeground, fontSize: 13, fontWeight: due ? '700' : done ? '600' : '400', flexShrink: portion ? 0 : 1 }}>{status}</Text>
@@ -115,11 +118,14 @@ export function GoalCardFrame({ id, name, kind, summary, status, due, done = fal
  * a `trail` of days each in its own state; a line under it says it in words, and `value` (a
  * percentage) closes the line.
  */
-export function GoalProgress({ count = 0, done = 0, size = 9, max = 24, trail, label, value, quiet = false }: {
+export interface GoalProgressProps {
   count?: number; done?: number; size?: number; max?: number; trail?: TrailState[]; label: string; value?: string;
+  /** How far along it is exactly, from 0 to 1, where `done` counts whole steps. */
+  share?: number;
   /** `value` is words, not a percentage: written small, as the label is. */
   quiet?: boolean;
-}) {
+}
+export function GoalProgress({ count = 0, done = 0, size = 9, max = 24, trail, label, value, quiet = false }: GoalProgressProps) {
   const { palette: p } = useReadingPreferences();
   return <View style={{ gap: 8 }}>
     {/* A trail of fewer than two days says nothing yet: only the words under it are shown. */}

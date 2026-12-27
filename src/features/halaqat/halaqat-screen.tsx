@@ -3,6 +3,7 @@ import { type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { RoundFace, roundColors } from '@/components/gilding/round';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useEmbedded } from '@/components/embedded';
 import { Medallion } from '@/components/craft/marks';
@@ -100,8 +101,9 @@ function HalaqaCardFrame({ id, name, summary, status, live, progress, start, lab
       </View>
     </Pressable>
     {start && <Pressable accessibilityRole="button" accessibilityLabel={start.label} onPress={start.onPress} hitSlop={4}
-      style={({ pressed }) => [s.play, { backgroundColor: p.primary, opacity: pressed ? 0.85 : 1 }]}>
-      <ReaderIcon name={start.icon} color={p.primaryForeground} size={17} />
+      style={({ pressed }) => [s.play, { backgroundColor: roundColors(p).fill, opacity: pressed ? 0.85 : 1 }]}>
+      <RoundFace size={44} palette={p} />
+      <ReaderIcon name={start.icon} color={roundColors(p).ink} size={17} />
     </Pressable>}
   </Surface>;
 }

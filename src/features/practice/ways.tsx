@@ -5,6 +5,7 @@ import { ArabicText as Text } from '@/components/arabic-text';
 import { ArchTile, artColors, type Motif } from '@/components/craft/art';
 import { Progress } from '@/components/ui';
 import { hearingSupported } from '@/features/hearing/listener';
+import { ChestMark } from '@/features/memorization-map/chest-mark';
 import { FlowerDrawing } from '@/features/memorization-map/flower';
 import { stageOf } from '@/features/memorization-map/garden';
 import { useGarden } from '@/features/memorization-map/use-garden';
@@ -47,15 +48,19 @@ export function GardenCard({ riwayah, palette: p }: { riwayah: Riwayah; palette:
   const { stage, next, left, progress } = stageOf(flowers);
   const flower = flowers.filter((f) => !f.complete && f.known).sort((a, b) => b.known - a.known)[0] ?? flowers.filter((f) => f.complete).at(-1) ?? flowers[0];
   const way = !known ? t('map.detail') : next ? t('map.stages.next', { count: left, stage: t(`map.stages.${next}`) }) : t('map.stages.last');
-  return <Pressable accessibilityRole="link" accessibilityLabel={formatList([t('map.title'), ...(known ? [t(`map.stages.${stage}`)] : []), way])} onPress={() => router.push('/memorization-map')}
+  return <Pressable accessibilityRole="link" accessibilityLabel={p.gilding ? formatList([t('map.gilded.title'), t('map.known', { pages: t('map.pages', { count: known }) })]) : formatList([t('map.title'), ...(known ? [t(`map.stages.${stage}`)] : []), way])} onPress={() => router.push('/memorization-map')}
     style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1 })}><Surface palette={p} style={s.garden}>
-    <FlowerDrawing pages={flower.pages} size={92} complete={flower.complete} palette={p} />
-    <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+    {p.gilding ? <ChestMark values={[...flowers].sort((a, b) => a.juz - b.juz).map((x) => x.complete ? 1 : x.known / x.pages.length)} palette={p} /> : <FlowerDrawing pages={flower.pages} size={92} complete={flower.complete} palette={p} />}
+    {p.gilding ? <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+      <Text style={{ color: p.foreground, fontSize: 20, lineHeight: 33, fontFamily: 'ReaderNaskhBold' }}>{t('map.gilded.title')}</Text>
+      <Text style={{ color: p.ornament, fontSize: 14, lineHeight: 21, fontWeight: '600' }}>{t('map.known', { pages: t('map.pages', { count: known }) })}</Text>
+      <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{t('map.gilded.whole', { count: flowers.filter((x) => x.complete).length })}</Text>
+    </View> : <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
       <Text style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{t('map.title')}</Text>
       {known > 0 && <Text style={{ color: p.ornament, fontSize: 13, lineHeight: 20, fontWeight: '600' }}>{`${t(`map.stages.${stage}`)} · ${t('map.known', { pages: t('map.pages', { count: known }) })}`}</Text>}
       {known > 0 && <Progress value={progress} palette={p} height={6} />}
       <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 19 }}>{way}</Text>
-    </View>
+    </View>}
     <ReaderIcon name="chevron" color={p.mutedForeground} size={16} />
   </Surface></Pressable>;
 }

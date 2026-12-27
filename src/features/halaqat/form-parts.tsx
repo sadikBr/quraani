@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { ON_GOLD } from '@/components/gilding/metal';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { archPath, artColors, khatam } from '@/components/craft/art';
+import { nichePath, artColors, khatam } from '@/components/craft/art';
 import { ArchPanel } from '@/components/craft/panels';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { isDarkColor, mixColor, withAlpha } from '@/features/quran-reader/design';
@@ -45,7 +46,7 @@ export function DayArcade({ days, onChange, palette: p }: { days: number[]; onCh
   // A chosen day: the dark tile on a light page; on a dark page (where the tiles are the card
   // warmed by gold) the gold stronger still, so it stands apart from the days left out.
   const dark = isDarkColor(p.background);
-  const chosen = dark ? { fill: mixColor(p.card, p.ornament, 0.32), letter: p.foreground, name: withAlpha(p.foreground, 0.8), edge: p.ornament }
+  const chosen = p.gilding ? { fill: '#E8BE5E', letter: ON_GOLD, name: ON_GOLD, edge: '#FFF0C4' } : dark ? { fill: mixColor(p.card, p.ornament, 0.32), letter: p.foreground, name: withAlpha(p.foreground, 0.8), edge: p.ornament }
     : { fill: colors.surface, letter: colors.gold, name: colors.soft, edge: colors.edge };
   const gap = 6, w = width ? (width - gap * 6) / 7 : 0, h = Math.round(w * 1.42), rise = Math.round(w * 0.5);
   return <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[s.arcade, { gap, minHeight: h || 64 }]}>
@@ -55,10 +56,10 @@ export function DayArcade({ days, onChange, palette: p }: { days: number[]; onCh
         onPress={() => onChange(on ? days.filter((d) => d !== day.value) : [...days, day.value].sort((a, b) => a - b))} style={{ width: w, height: h }}>
         {({ pressed }) => <>
           <Svg width={w} height={h} style={StyleSheet.absoluteFill} aria-hidden>
-            <Path d={archPath(w - 2, h - 2, rise, 1, 1, 8)} fill={on ? chosen.fill : pressed ? p.accent : 'transparent'}
+            <Path d={nichePath(p, w - 2, h - 2, rise, 1, 1, 8)} fill={on ? chosen.fill : pressed ? p.accent : 'transparent'}
               stroke={on ? chosen.edge : withAlpha(p.ornament, 0.45)} strokeWidth={1.2} />
           </Svg>
-          <View style={[StyleSheet.absoluteFill, s.day, { paddingTop: Math.round(rise * 0.45) }]}>
+          <View style={[StyleSheet.absoluteFill, s.day, { paddingTop: p.gilding ? 0 : Math.round(rise * 0.45) }]}>
             <Text style={{ color: on ? chosen.letter : p.foreground, fontSize: 19, lineHeight: 28, fontFamily: 'ReaderNaskhBold' }}>{day.short}</Text>
             <Text numberOfLines={1} style={{ color: on ? chosen.name : p.mutedForeground, fontSize: 10, lineHeight: 14 }}>{t(`halaqat.form.dayNames.${day.value}`)}</Text>
           </View>

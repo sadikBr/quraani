@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { PageStatusBar } from '@/components/gilding/page-status-bar';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Beads } from '@/components/craft/marks';
 import { Row, RowGroup, page } from '@/components/craft/page';
@@ -43,6 +44,7 @@ export function WelcomeScreen() {
     if (goal) router.push({ pathname: '/plans/new', params: { type: goal } });
   };
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
+    <PageStatusBar />
     <View style={s.bar}>
       <View accessible accessibilityLabel={t('welcome.step', { n: step + 1, total: STEPS.length })} style={{ flex: 1 }}>
         <Beads count={STEPS.length} done={step + 1} palette={p} size={9} tone={p.ornament} />

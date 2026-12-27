@@ -2,7 +2,10 @@ import { useId, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { contrastRatio, isDarkColor, mixColor, withAlpha } from '@/features/quran-reader/colors';
+import { gild } from '@/features/quran-reader/gilding';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
+import { BoardTile } from '@/components/gilding/boards';
+import { Stamp } from '@/components/gilding/pieces';
 
 /**
  * The app's craft: the forms of the Maghrib's mosques and manuscripts that its screens are drawn
@@ -22,6 +25,10 @@ export type EmblemName = 'star' | 'crescent' | 'arch' | 'lantern' | 'drop' | 'le
  * patterns are drawn in the gold.
  */
 export function artColors(p: ReaderPalette) {
+  if (p.gilding) {
+    const { leather, hide, hideMuted, foil } = gild(p);
+    return { surface: leather.base, ink: hide, gold: foil, soft: hideMuted, line: withAlpha(foil, 0.45), edge: withAlpha(foil, 0.8) };
+  }
   const dark = isDarkColor(p.background);
   const surface = dark ? mixColor(p.card, p.ornament, 0.03) : mixColor(p.primary, p.foreground, 0.42);
   const ink = dark ? p.foreground : p.card;
@@ -47,6 +54,13 @@ export function archPath(w: number, h: number, rise: number, x = 0, y = 0, corne
     `C ${x + w * 0.74} ${y + rise * 0.07} ${x + w} ${y + rise * 0.45} ${x + w} ${y + rise}`,
     `V ${y + h - r}`, `Q ${x + w} ${y + h} ${x + w - r} ${y + h}`, `H ${x + r}`, `Q ${x} ${y + h} ${x} ${y + h - r}`, 'Z',
   ].join(' ');
+}
+
+/** The outline of what stands in an arch, as a board of the binding in the gilding design. */
+export function nichePath(p: ReaderPalette, w: number, h: number, rise: number, x = 0, y = 0, corner = 16) {
+  if (!p.gilding) return archPath(w, h, rise, x, y, corner);
+  const r = Math.min(corner, 5);
+  return `M ${x + r} ${y} H ${x + w - r} Q ${x + w} ${y} ${x + w} ${y + r} V ${y + h - r} Q ${x + w} ${y + h} ${x + w - r} ${y + h} H ${x + r} Q ${x} ${y + h} ${x} ${y + h - r} V ${y + r} Q ${x} ${y} ${x + r} ${y} Z`;
 }
 
 /** An eight-pointed star (the khatam): a square and the same square turned by an eighth. */
@@ -149,6 +163,7 @@ export function ArchTile({ w, h, rise, motif, palette: p, faded = 0.62, focus, m
   cartouche?: { width: number; height: number };
 }) {
   const id = useId().replace(/[^\w-]/g, '');
+  if (p.gilding) return <BoardTile w={w} h={h} palette={p} focus={focus} medallion={medallion} cartouche={cartouche} />;
   const colors = artColors(p);
   return <Svg width={w} height={h} aria-hidden>
     <Defs>
@@ -208,6 +223,7 @@ export function Emblem({ name, size = 24, color }: { name: EmblemName; size?: nu
 export function Niche({ w = 64, h = 78, motif = 'khatam', palette: p, children }: { w?: number; h?: number; motif?: Motif; palette: ReaderPalette; children?: ReactNode }) {
   const id = useId().replace(/[^\w-]/g, '');
   const rise = Math.round(w * 0.5);
+  if (p.gilding) return <Stamp name="ring" on size={Math.round(Math.max(w, h) * 1.25)} palette={p}>{children}</Stamp>;
   return <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
     <Svg width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }} aria-hidden>
       <Defs>

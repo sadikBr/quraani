@@ -150,7 +150,7 @@ function ListeningSection({ value, palette: p, onChange }: { value: ListeningMod
         const selected = value === mode;
         return <Pressable key={mode} accessibilityRole="radio" accessibilityLabel={t(`recitation.settings.listening.${mode}.label`)} accessibilityHint={t(`recitation.settings.listening.${mode}.detail`)}
           accessibilityState={{ checked: selected }} aria-checked={selected} onPress={() => onChange(mode)}
-          style={({ pressed }) => [styles.choice, { backgroundColor: selected ? mixColor(p.card, p.ornament, 0.2) : 'transparent', opacity: pressed ? 0.6 : 1 }]}>
+          style={({ pressed }) => [styles.choice, { backgroundColor: selected && !p.gilding ? mixColor(p.card, p.ornament, 0.2) : 'transparent', ...(p.gilding ? { borderRadius: 6, borderWidth: 1.5, borderColor: selected ? p.ornament : 'transparent' } : {}), opacity: pressed ? 0.6 : 1 }]}>
           <ListeningDrawing mode={mode} active={selected} palette={p} />
           <Text style={{ color: p.foreground, fontSize: 17, lineHeight: 28, fontFamily: selected ? 'ReaderNaskhBold' : 'ReaderNaskhSemibold', textAlign: 'center' }}>{t(`recitation.settings.listening.${mode}.label`)}</Text>
           <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 19, textAlign: 'center' }}>{t(`recitation.settings.listening.${mode}.detail`)}</Text>

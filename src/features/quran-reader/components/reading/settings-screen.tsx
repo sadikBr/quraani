@@ -10,12 +10,13 @@ import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from
 import { ArabicText as Text } from '@/components/arabic-text';
 import { SwitchMark } from '@/components/ui';
 import { SwipePages, useSwipeTabs } from '@/components/swipe-tabs';
-import { ArchTile, archPath, artColors, Pattern, type Motif } from '@/components/craft/art';
+import { ArchTile, artColors, nichePath, Pattern, type Motif } from '@/components/craft/art';
 import { BrushStroke, Rule } from '@/components/craft/marks';
 import { page, PageHeader, Row, RowGroup, Section } from '@/components/craft/page';
 import { useReadingPreferences } from '../../state/reading-preferences-provider';
 import type { ReaderPalette } from '../../theme';
 import type { ReaderMode } from '../../types/reader';
+import { DesignPicker } from './design-picker';
 import { ReaderThemePicker } from './reader-theme-picker';
 import { ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
 import { QuranTextSettings } from './quran-text-settings';
@@ -52,7 +53,7 @@ export function SettingsScreen() {
   const back = useBack();
   // The swipe's gesture needs a gesture root; the app's stack screens have none of their own.
   return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView style={[s.root, { backgroundColor: p.background }]}>
-    <StatusBar style={dark ? 'light' : 'dark'} />
+    <StatusBar style={dark || p.gilding ? 'light' : 'dark'} />
     <PageHeader back={back}
       title={t('common.settings')} palette={p} />
     <View>
@@ -91,7 +92,10 @@ function SettingsPage({ tab }: { tab: SettingsTab }) {
     {tab === 'reading' && <ReadingSettings />}
     {tab === 'recitation' && <RecitationSettings palette={p} />}
     {tab === 'prayers' && <PrayerSettings />}
-    {tab === 'appearance' && <ReaderThemePicker appearance={preferences.appearance} onChange={value => update({ appearance: value })} palette={p} />}
+    {tab === 'appearance' && <>
+      <Section title={t('settings.design.title')} palette={p}><DesignPicker design={preferences.design} appearance={preferences.appearance} onChange={(design) => update({ design })} palette={p} /></Section>
+      <Section title={t('settings.appearance.title')} palette={p}><ReaderThemePicker appearance={preferences.appearance} onChange={value => update({ appearance: value })} palette={p} /></Section>
+    </>}
     <Colophon palette={p} />
   </ScrollView>;
 }
@@ -161,7 +165,7 @@ export function RiwayahArch({ id, width: w, selected, palette: p, onPress }: { i
 /** The arch not chosen: the same arch as `ArchTile`, in gold line on the page, its pattern faint at the top and its medallion empty. */
 function OpenArch({ w, h, rise, motif, focus, medallion, palette: p }: { w: number; h: number; rise: number; motif: Motif; focus: number; medallion: number; palette: ReaderPalette }) {
   const id = useId().replace(/[^\w-]/g, '');
-  const outline = archPath(w - 2, h - 2, rise, 1, 1);
+  const outline = nichePath(p, w - 2, h - 2, rise, 1, 1);
   // Quieter on a dark page, where the lit tile itself is only a little lighter than the page.
   const dark = isDarkColor(p.background);
   return <Svg width={w} height={h} aria-hidden>
@@ -174,7 +178,7 @@ function OpenArch({ w, h, rise, motif, focus, medallion, palette: p }: { w: numb
     </Defs>
     <G clipPath={`url(#open${id})`}>
       <Rect x={0} y={0} width={w} height={h} fill={p.background} />
-      <Pattern motif={motif} w={w} h={h} rise={rise} color={withAlpha(p.ornament, dark ? 0.1 : 0.2)} focus={focus} />
+      {!p.gilding && <Pattern motif={motif} w={w} h={h} rise={rise} color={withAlpha(p.ornament, dark ? 0.1 : 0.2)} focus={focus} />}
       <Rect x={0} y={0} width={w} height={h} fill={`url(#openFade${id})`} />
     </G>
     <Path d={outline} fill={withAlpha(p.ornament, 0.04)} stroke={withAlpha(p.ornament, dark ? 0.42 : 0.55)} strokeWidth={1.2} />
@@ -187,7 +191,7 @@ function OpenArch({ w, h, rise, motif, focus, medallion, palette: p }: { w: numb
 function ModeTile({ mode, kind, selected, palette: p, onPress }: { mode: ReaderMode; kind: 'page' | 'ayah' | 'flowing'; selected: boolean; palette: ReaderPalette; onPress: () => void }) {
   const label = t(`settings.mode.${mode}.label`), detail = t(`settings.mode.${mode}.detail`);
   return <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityHint={detail} accessibilityState={{ checked: selected }} aria-checked={selected} onPress={onPress}
-    style={({ pressed }) => [s.mode, { backgroundColor: selected ? mixColor(p.card, p.ornament, 0.2) : 'transparent', opacity: pressed ? 0.65 : 1 }]}>
+    style={({ pressed }) => [s.mode, { backgroundColor: selected && !p.gilding ? mixColor(p.card, p.ornament, 0.2) : 'transparent', opacity: pressed ? 0.65 : 1 }, p.gilding && { borderRadius: 6, borderWidth: 1.5, borderColor: selected ? p.ornament : 'transparent' }]}>
     <ModeDrawing kind={kind} palette={p} active={selected} />
     <View style={{ gap: 1 }}>
       <Text style={{ color: p.foreground, fontSize: 17, lineHeight: 28, fontFamily: selected ? 'ReaderNaskhBold' : 'ReaderNaskhSemibold', textAlign: 'center' }}>{label}</Text>

@@ -74,6 +74,8 @@ export const CREDIT_SECTIONS = [
     { id: 'geonames', work: 'GeoNames', source: 'https://www.geonames.org', ...CC.by4 },
   ] },
   { id: 'interface', items: [
+    { id: 'amiri', work: 'Amiri by Khaled Hosny and the Amiri Project Authors', source: 'https://github.com/aliftype/amiri', ...OFL },
+    { id: 'markazi', work: 'Markazi Text by Borna Izadpanah, Florian Runge and Fiona Ross', source: 'https://github.com/BornaIz/markazitext', ...OFL },
     { id: 'plex', work: 'IBM Plex Sans Arabic by IBM', source: 'https://github.com/IBM/plex', ...OFL },
     { id: 'geist', work: 'Geist by Vercel', source: 'https://github.com/vercel/geist-font', ...OFL },
     { id: 'noto', work: 'Noto Naskh Arabic, Noto Sans Arabic by the Noto Project Authors', source: 'https://github.com/notofonts/arabic', ...OFL },

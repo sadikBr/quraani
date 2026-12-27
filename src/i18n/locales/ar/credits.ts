@@ -44,6 +44,8 @@ export default {
     photoKoutoubia: { title: 'جامع الكتبية ليلًا، مراكش', detail: 'قُصّت لتناسب الشاشة وصُغّرت، وتُنشر بموجب الترخيص نفسه.' },
     adhan: { title: 'مكتبة Adhan', detail: 'حساب مواقيت الصلاة على الهاتف.' },
     geonames: { title: 'GeoNames', detail: 'إحداثيات المدن.' },
+    amiri: { title: 'الخط الأميري', detail: 'خط العناوين في تصميم «التذهيب».' },
+    markazi: { title: 'خط مركزي', detail: 'خط النصوص والأرقام في تصميم «التذهيب».' },
     plex: { title: 'خط IBM Plex Sans Arabic', detail: 'خط الواجهة.' },
     geist: { title: 'خط Geist', detail: 'خط الأرقام.' },
     noto: { title: 'خطوط Noto العربية', detail: 'خطّان لعرض النص القرآني في بعض المواضع، ولعناصر من الواجهة.' },

@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Svg, { Path } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { archPath } from '@/components/craft/art';
+import { nichePath } from '@/components/craft/art';
 import { Lozenge } from '@/components/craft/lawh';
 import { Beads, Medallion } from '@/components/craft/marks';
 import { useReaderContent } from '../../hooks/use-reader-content';
@@ -44,7 +44,7 @@ export function IndexScreen() {
   const tile = Math.floor((Math.min(width, readerLayout.maxWidth) - readerLayout.gutter * 2 - GAP * (COLUMNS - 1)) / COLUMNS);
   const calligraphy = font.loaded;
   return <SafeAreaView style={[l.root, { backgroundColor: p.background }]}>
-    <StatusBar style={dark ? 'light' : 'dark'} />
+    <StatusBar style={dark || p.gilding ? 'light' : 'dark'} />
     <LibraryHeader title={t('library.index.title')} subtitle={t('common.riwayahOf', { riwayah: RIWAYAT[preferences.riwayah].label })} icon="index" palette={p} />
     <View style={l.filters}>
       <WordTabs options={tabs} value={kind} onChange={value => { setKind(value); changeQuery(''); }} label={t('library.index.tabs.label')} palette={p} />
@@ -140,9 +140,9 @@ const JuzTile = memo(function JuzTile({ item, width, current, calligraphy, palet
     style={({ pressed }) => [{ width, height, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
     {({ pressed }) => <>
       <Svg width={width} height={height} style={StyleSheet.absoluteFill} aria-hidden>
-        <Path d={archPath(width - 2, height - 2, rise, 1, 1, 12)} fill={current ? withAlpha(p.ornament, 0.14) : pressed ? p.accent : withAlpha(p.ornament, 0.04)}
+        <Path d={nichePath(p, width - 2, height - 2, rise, 1, 1, 12)} fill={current ? withAlpha(p.ornament, 0.14) : pressed ? p.accent : withAlpha(p.ornament, 0.04)}
           stroke={withAlpha(p.ornament, current ? 0.95 : 0.55)} strokeWidth={current ? 1.4 : 1.1} />
-        <Path d={archPath(width - 12, height - 12, rise - 5, 6, 6, 8)} fill="none" stroke={withAlpha(p.ornament, current ? 0.45 : 0.25)} strokeWidth={0.8} />
+        <Path d={nichePath(p, width - 12, height - 12, rise - 5, 6, 6, 8)} fill="none" stroke={withAlpha(p.ornament, current ? 0.45 : 0.25)} strokeWidth={0.8} />
       </Svg>
       <View style={[s.niche, { paddingTop: Math.round(rise * 0.3) }]}>
         <Medallion value={item.number} size={40} palette={p} current={current} />

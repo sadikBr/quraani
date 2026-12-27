@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useKeepAwakeWhileShown } from '@/hooks/use-keep-awake-while-shown';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { PageStatusBar } from '@/components/gilding/page-status-bar';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Alert, Button } from '@/components/ui';
 import { createPager, useRecentre } from '@/components/pager';
@@ -198,6 +199,7 @@ function SessionPages({ session }: { session: PracticeSession }) {
   const close = () => router.canGoBack() ? router.back() : router.replace('/practice');
   const pages = [position - 1, position, position + 1].filter((i) => i >= 0 && i <= last);
   return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
+    <PageStatusBar />
     <View style={s.header}>
       <View style={s.navigation}>
         <Button variant="outline" icon="close" label={exam ? t('practice.exam.close') : t('practice.session.close')} onPress={close} />

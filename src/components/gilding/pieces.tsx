@@ -1,0 +1,175 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Animated, Platform, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, type ImageProps } from 'expo-image';
+import { gild, type Material } from '@/features/quran-reader/gilding';
+import { isDarkColor, mixColor } from '@/features/quran-reader/colors';
+import type { ReaderPalette } from '@/features/quran-reader/theme';
+import { coverSlices } from './cover-slices';
+import { useSize } from './metal';
+import { pictures } from './pictures';
+
+/**
+ * The pieces of the gilding design. Each object of the binding was modelled once pressed blind
+ * into the leather and once gilded, under the same light. Here the blind one takes the theme's
+ * colours, and the gold is laid over as much of it as has been read, from the right.
+ *
+ * Places are physical (light and gold do not mirror), so what holds pieces is laid out left to
+ * right: native swaps `left` and `right` in the app's right-to-left layout.
+ */
+const ltr = { direction: 'ltr' } as const;
+const hidden = { pointerEvents: 'none', 'aria-hidden': true, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const;
+type ImageSource = ImageProps['source'];
+type Pair = { shade: ImageSource; light: ImageSource };
+
+/** A picture filling its place, in its own colours or tinted with one. */
+export function Picture({ source, tint, style }: { source: ImageSource; tint?: string; style?: StyleProp<ViewStyle> }) {
+  return <Image source={source} tintColor={tint} contentFit="fill" cachePolicy="memory" style={[StyleSheet.absoluteFill, style as object]} />;
+}
+/** What shades and lights a colour laid under it. */
+export function Relief({ pair, material }: { pair: Pair; material: Material }) {
+  return <><Picture source={pair.shade} tint={material.dark} /><Picture source={pair.light} tint={material.light} /></>;
+}
+/** The page itself as a material, for what is pressed into it. */
+export function pageMaterial(p: ReaderPalette, base = p.background): Material {
+  return isDarkColor(base) ? { ...gild(p).leather, base } : { base, dark: mixColor(p.foreground, p.primary, 0.3), light: '#FFFFFF' };
+}
+
+/** A field of leather with its grain, filling its place. */
+export function Leather({ palette: p, style }: { palette: ReaderPalette; style?: StyleProp<ViewStyle> }) {
+  const { leather } = gild(p);
+  return <View {...hidden} style={[StyleSheet.absoluteFill, { backgroundColor: leather.base, overflow: 'hidden' }, style]}>
+    <Image source={pictures.leather.shade} tintColor={leather.dark} contentFit="cover" contentPosition="top" cachePolicy="memory" style={StyleSheet.absoluteFill} />
+    <Image source={pictures.leather.light} tintColor={leather.light} contentFit="cover" contentPosition="top" cachePolicy="memory" style={StyleSheet.absoluteFill} />
+  </View>;
+}
+/** A field of walnut, filling its place. */
+export function Walnut({ style }: { style?: StyleProp<ViewStyle> }) {
+  return <View {...hidden} style={[StyleSheet.absoluteFill, { backgroundColor: '#22150C', overflow: 'hidden' }, style]}>
+    <Image source={pictures.walnut} contentFit="cover" contentPosition="top" cachePolicy="memory" style={StyleSheet.absoluteFill} />
+  </View>;
+}
+/** The inlaid border along the foot of the walnut. */
+export function InlaidBorder() {
+  const { width } = useWindowDimensions();
+  return <View {...hidden} style={[ltr, { height: 18, flexDirection: 'row', overflow: 'hidden' }]}>
+    {Array.from({ length: Math.ceil(width / STRIP) }, (_, i) => <View key={i} style={{ width: STRIP, height: 18 }}><Picture source={pictures.border} /></View>)}
+  </View>;
+}
+
+/** The width one length of a band was made at. */
+const STRIP = 430;
+
+/**
+ * A length of tooled leather, gilded from the right as far as `value`. It runs the width of its
+ * place, repeating on a wide one. Gold is laid on in a moment when it first shows, and as it grows.
+ */
+function Strip({ pictures: set, value, height, palette: p, style }: { pictures: Pair & { gold: ImageSource }; value: number; height: number; palette: ReaderPalette; style?: StyleProp<ViewStyle> }) {
+  const { leather } = gild(p);
+  const { size, onLayout } = useSize();
+  const width = size?.width ?? 0, count = Math.ceil(width / STRIP);
+  const lengths = (gold: boolean) => Array.from({ length: count }, (_, i) => <View key={i} style={{ position: 'absolute', right: i * STRIP, top: 0, width: STRIP, height }}>
+    {gold ? <Picture source={set.gold} /> : <Relief pair={set} material={leather} />}
+  </View>);
+  const [laid] = useState(() => new Animated.Value(0));
+  const share = Math.max(0, Math.min(1, value));
+  useEffect(() => {
+    const animation = Animated.timing(laid, { toValue: share, duration: 700, useNativeDriver: false });
+    animation.start();
+    return () => animation.stop();
+  }, [laid, share]);
+  return <View {...hidden} onLayout={onLayout} style={[ltr, { height, overflow: 'hidden', backgroundColor: leather.base }, style]}>
+    {width > 0 && <>
+      {lengths(false)}
+      <Animated.View style={{ position: 'absolute', right: 0, top: 0, height, overflow: 'hidden', width: laid.interpolate({ inputRange: [0, 1], outputRange: [0, width] }) }}>{lengths(true)}</Animated.View>
+    </>}
+  </View>;
+}
+export type BandKind = keyof typeof pictures.bands;
+/** A band of a goal, with the pattern of its kind. */
+export const Band = ({ kind, ...rest }: { kind: BandKind; value: number; palette: ReaderPalette; style?: StyleProp<ViewStyle> }) => <Strip pictures={pictures.bands[kind]} height={60} {...rest} />;
+/** A twisted cord: a small progress. */
+export const Cord = (props: { value: number; palette: ReaderPalette; style?: StyleProp<ViewStyle> }) => <Strip pictures={pictures.rope} height={20} {...props} style={[{ borderRadius: 4 }, props.style]} />;
+
+/** One strike of a finishing tool, blind or gilded. */
+export function Stamp({ name, size, on, palette: p, base, children, style }: { name: 'star' | 'khatam' | 'ring'; size: number; on: boolean; palette: ReaderPalette; /** The colour it is struck in, when it is not the page's. */ base?: string; children?: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }, style]}>
+    <View {...hidden} style={StyleSheet.absoluteFill}><Relief pair={pictures[name]} material={pageMaterial(p, base)} />{on && <Picture source={pictures[name].gold} />}</View>
+    {children}
+  </View>;
+}
+/** The illuminator's marginal rosette: ten petals, one gilded for every tenth done. */
+export function Rosette({ value, size = 44, palette: p, base }: { value: number; size?: number; palette: ReaderPalette; base?: string }) {
+  const petals = value >= 1 ? 10 : value > 0 ? Math.max(1, Math.min(9, Math.floor(value * 10))) : 0;
+  return <View {...hidden} style={{ width: size, height: size }}>
+    <Relief pair={pictures.rosette} material={pageMaterial(p, base)} />
+    {petals > 0 && <Picture source={pictures.rosette.gold[petals - 1]} />}
+  </View>;
+}
+
+/** The hanging cover, as it was made: its size, and the middle of its window. */
+export const COVER = { width: 390, height: 424, window: { x: 195, y: 209, radius: 92 }, tip: 416 } as const;
+/**
+ * The mushaf's cover, hanging from the head of the page: tooled leather, gilded from the right as
+ * far as `value`, one piece of the pattern after another. `children` lie in its window.
+ */
+export function Cover({ width, value, palette: p, children }: { width: number; value: number; palette: ReaderPalette; children: ReactNode }) {
+  const k = width / COVER.width, { leather } = gild(p);
+  const laid = Math.round(Math.max(0, Math.min(1, value)) * coverSlices.length), r = COVER.window.radius * k;
+  return <View style={[ltr, { width, height: COVER.height * k }]}>
+    <View {...hidden} style={StyleSheet.absoluteFill}>
+      <Picture source={pictures.cover.skin} tint={leather.base} />
+      <Relief pair={pictures.cover} material={leather} />
+      {coverSlices.map(({ source, x, y, w, h }, i) => i < laid && <Leaf key={i} order={i} style={{ position: 'absolute', left: x * k, top: y * k, width: w * k, height: h * k }}><Picture source={source} /></Leaf>)}
+    </View>
+    <View style={{ position: 'absolute', left: COVER.window.x * k - r, top: COVER.window.y * k - r, width: r * 2, height: r * 2, alignItems: 'center', justifyContent: 'center', direction: 'rtl' }}>{children}</View>
+  </View>;
+}
+/** A piece of gold settling into its place, one after another from the right. */
+function Leaf({ order, style, children }: { order: number; style: ViewStyle; children: ReactNode }) {
+  const [settled] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const animation = Animated.timing(settled, { toValue: 1, delay: 120 + order * 45, duration: 420, useNativeDriver: Platform.OS !== 'web' });
+    animation.start();
+    return () => animation.stop();
+  }, [settled, order]);
+  return <Animated.View style={[style, { opacity: settled }]}>{children}</Animated.View>;
+}
+
+/** The chest, as it was made: its size, its first volume at the top right, a volume, and from one to the next. */
+export const CHEST = { width: 384, height: 458, x: 19, y: 19, volume: 66, pitch: 70, columns: 5 } as const;
+/** Where a volume (from 0, right to left, row after row) stands in the chest. */
+export const chestPlace = (i: number) => ({ x: CHEST.x + (CHEST.columns - 1 - i % CHEST.columns) * CHEST.pitch, y: CHEST.y + Math.floor(i / CHEST.columns) * CHEST.pitch });
+/** The rabʿa: the thirty volumes in their inlaid chest, one pattern running across them, each gilded as far as its share in `values`. */
+export function Chest({ width, values, palette: p, children }: { width: number; values: readonly number[]; palette: ReaderPalette; children?: ReactNode }) {
+  const k = width / CHEST.width, { leather } = gild(p), v = CHEST.volume * k;
+  return <View style={[ltr, { width, height: CHEST.height * k }]}>
+    <View {...hidden} style={StyleSheet.absoluteFill}>
+      <Picture source={pictures.chest.frame} />
+      <Picture source={pictures.chest.skin} tint={leather.base} />
+      <Relief pair={pictures.chest} material={leather} />
+      {values.map((value, i) => {
+        const steps = value >= 1 ? 5 : value > 0 ? Math.max(1, Math.min(4, Math.round(value * 5))) : 0, at = chestPlace(i);
+        return steps > 0 && <View key={i} style={{ position: 'absolute', left: at.x * k, top: at.y * k, width: v, height: v, overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', left: -at.x * k, top: -at.y * k, width, height: CHEST.height * k }}>{pictures.chest.gold.slice(0, steps).map((source, step) => <Picture key={step} source={source} />)}</View>
+        </View>;
+      })}
+    </View>
+    {children}
+  </View>;
+}
+/** A page's place on its cover seen close: the leaf has begun to lift there. */
+export function Lens({ size, palette: p }: { size: number; palette: ReaderPalette }) {
+  const { leather } = gild(p), r = size * 0.45;
+  return <View {...hidden} style={[ltr, { width: size, height: size * 108 / 104 }]}>
+    <View style={{ position: 'absolute', left: size / 2 - r, top: size / 2 - r, width: r * 2, height: r * 2, borderRadius: r, backgroundColor: leather.base }} />
+    <Relief pair={pictures.lens} material={leather} /><Picture source={pictures.lens.gold} />
+  </View>;
+}
+/** The finished mushaf, gilded whole, its ribbon out at the foot; it lies on the walnut. */
+export function Book({ width, palette: p }: { width: number; palette: ReaderPalette }) {
+  const { leather, silk } = gild(p);
+  return <View {...hidden} style={[ltr, { width, height: width * 516 / 342 }]}>
+    <Picture source={pictures.book.skin} tint={leather.base} /><Picture source={pictures.book.silk} tint={silk.base} />
+    <Relief pair={pictures.book} material={leather} /><Picture source={pictures.book.gold} />
+  </View>;
+}

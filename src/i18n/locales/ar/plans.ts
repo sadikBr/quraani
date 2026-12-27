@@ -124,6 +124,8 @@ export default {
     openLabel: 'فتح هدف {{name}}، {{status}}{{detail}}',
     /** Spoken after the status; the percentage uses Latin digits. */
     percentDetail: '، اكتمل {{percent}} بالمئة',
+    /** The last appointments of a recurring reading, how many were read: «6 من 7». */
+    doneOf: '{{done, number}} من {{total, number}}',
     status: {
       /** A completed khatma or wird that repeats: the next round starts soon / tomorrow. */
       nextCycleSoon: 'تبدأ الختمة التالية قريبًا',

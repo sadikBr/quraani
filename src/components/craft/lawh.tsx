@@ -34,7 +34,7 @@ function lawhPath(width: number, height: number) {
 
 /** The board's colours: the card warmed by the theme's gold, as clay-washed wood. */
 export function lawhColors(p: ReaderPalette) {
-  return { board: mixColor(p.card, p.ornament, 0.07), edge: withAlpha(p.ornament, 0.55), ink: p.foreground, rule: withAlpha(p.ornament, 0.45) };
+  return { board: p.gilding ? p.card : mixColor(p.card, p.ornament, 0.07), edge: withAlpha(p.ornament, 0.55), ink: p.foreground, rule: withAlpha(p.ornament, 0.45) };
 }
 
 /**

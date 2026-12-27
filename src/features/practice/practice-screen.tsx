@@ -4,6 +4,7 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View, u
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
+import { RoundFace, roundColors } from '@/components/gilding/round';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useEmbedded } from '@/components/embedded';
 import { HorizontalControl } from '@/components/swipe-tabs';
@@ -355,8 +356,9 @@ function PickRow({ pick, index, exam, helper, preparing, disabled, palette: p, o
           {pick.name ? `${label} · ${t('practice.scope.ayahs', { count: spanCount(pick.ranges) })}` : t('practice.scope.ayahs', { count: spanCount(pick.ranges) })}
         </Text>
       </View>
-      <View style={[s.play, { backgroundColor: p.primary }]}>
-        {preparing ? <ActivityIndicator size="small" color={p.primaryForeground} /> : <ReaderIcon name="play" color={p.primaryForeground} size={16} />}
+      <View style={[s.play, { backgroundColor: roundColors(p).fill }]}>
+        <RoundFace size={42} palette={p} />
+        {preparing ? <ActivityIndicator size="small" color={roundColors(p).ink} /> : <ReaderIcon name="play" color={roundColors(p).ink} size={16} />}
       </View>
     </Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel={t('practice.picks.editLabel', { name })} onPress={onEdit} hitSlop={6}

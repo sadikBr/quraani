@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { PageTitle, page } from '@/components/craft/page';
+import { PageStatusBar } from '@/components/gilding/page-status-bar';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Alert, Button } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
@@ -46,6 +47,7 @@ export function CallbackScreen() {
     }, (e) => setError(problemText(e)));
   }, [fragment, loaded, signedIn, peek, signIn]);
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
+    <PageStatusBar />
     <View style={[page.content, { gap: 20, paddingTop: 40 }]}>
       {error ? <>
         <PageTitle title={t('account.callback.failedTitle')} palette={p} />
