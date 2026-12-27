@@ -3,7 +3,8 @@
 Supports a dated khatma, a continuous daily wird, memorization, revision of the
 memorized Quran, and recurring surah reading.
 Each goal owns its riwayah, schedule, progress and optional reminder. No
-account or server is needed. Routes live in `src/app/plans`; the reader menu opens
+account or server is needed. Routes live in `src/app/plans` (`/plans` itself leads to the
+home screen's «الأهداف» tab, `/home?tab=goals`: the widget opens it); the reader menu opens
 the goals overview.
 
 The UI calls these **goals (الأهداف)**. Existing `/plans` routes, storage keys,

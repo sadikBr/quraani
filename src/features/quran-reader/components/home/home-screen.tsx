@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Embedded } from '@/components/embedded';
 import { HorizontalControl, SwipePages, useSwipeTabs } from '@/components/swipe-tabs';
@@ -63,7 +63,9 @@ export function HomeScreen() {
   const { palette: p, preferences: { riwayah } } = useReadingPreferences();
   const { plans, today } = usePlans();
   const narrow = useWindowDimensions().width < 385;
-  const { tab, open, pages } = useSwipeTabs(TABS, 'today');
+  // The tab a link asks for («الأهداف» from the widget), today otherwise.
+  const asked = useLocalSearchParams<{ tab?: string }>().tab;
+  const { tab, open, pages } = useSwipeTabs(TABS, TABS.find((id) => id === asked) ?? 'today');
   const { streak } = useActivity();
   // Scrolled, the cover goes under the head it hangs from, which casts its shadow on it.
   const [scrolled, setScrolled] = useState(false);

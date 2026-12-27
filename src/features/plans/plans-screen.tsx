@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { router } from 'expo-router';
 import { ON_GOLD } from '@/components/gilding/metal';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { useEmbedded } from '@/components/embedded';
 import { ArchPanel } from '@/components/craft/panels';
 import { Medallion } from '@/components/craft/marks';
-import { PageBar, PageTitle, page } from '@/components/craft/page';
-import { Button, Empty, Tabs } from '@/components/ui';
+import { page } from '@/components/craft/page';
+import { Empty, Tabs } from '@/components/ui';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { ReaderButton } from '../quran-reader/components/reading/reader-button';
 import { readerShape, withAlpha } from '../quran-reader/design';
@@ -32,8 +30,7 @@ import { ArchivedGoals } from './archive-components';
 /**
  * The goals: the day seen through an arched window (what waits today, what is done, each portion
  * a bead on a hanging thread), then the goals themselves, today's or all of them, or the archive.
- * Shown alone, or in the home screen's «الأهداف» tab without its own bar and title. The way to a new
- * goal is in the bar, its own or the home screen's; the empty list offers it too.
+ * The home screen's «الأهداف» tab, whose head has the way to a new goal; the empty list offers it too.
  */
 export function PlansScreen() {
   const { palette: p } = useReadingPreferences();
@@ -42,22 +39,16 @@ export function PlansScreen() {
   const overview = goalsOverview(plans, today, minute);
   const shown = view === 'today' ? [...overview.due, ...overview.later] : overview[view];
   const create = () => router.push('/plans/new');
-  const canCreate = ready;
-  const embedded = useEmbedded();
-  const Frame = embedded ? View : SafeAreaView;
   const tabs = <Tabs label={t('plans.list.tabs.label')} value={view} onChange={setView} palette={p}
     options={([{ value: 'today', label: t('common.today'), count: overview.due.length }, { value: 'all', label: t('plans.list.tabs.mine'), count: overview.all.length }, { value: 'archived', label: t('plans.list.tabs.archive'), count: overview.archived.length }] as const).map(tab => ({
       value: tab.value, label: tab.label,
       badge: tab.count > 0 ? <TabCount count={tab.count} on={view === tab.value} /> : undefined,
     }))} />;
   const board = !!p.gilding && ready;
-  return <Frame style={{ flex: 1, backgroundColor: p.background }}>
-    {!embedded && <PageBar flush={board} title={t('plans.list.title')} palette={p} back={{ label: t('common.backToReading'), text: t('common.mushaf'), onPress: () => router.dismissTo('/') }}
-      actions={<Button icon="plus" palette={p} label={t('plans.list.createLabel')} disabled={!canCreate} onPress={create}>{t('goals.newGoal')}</Button>} />}
+  return <View style={{ flex: 1, backgroundColor: p.background }}>
     <ScrollView showsVerticalScrollIndicator={false}>
       {board && <GoalsBoard due={overview.due.length} completed={overview.completedToday} title={dayTitle(overview.due.length, overview.completedToday)} detail={overview.all.length ? '' : t('plans.list.overview.emptyDetail')}>{tabs}</GoalsBoard>}
-      <View style={[page.content, { gap: 22 }, (board || embedded) && { paddingTop: 18 }]}>
-      {!embedded && !board && <PageTitle subtitle={t('plans.list.subtitle')} palette={p} />}
+      <View style={[page.content, { gap: 22, paddingTop: 18 }]}>
       <PlanNotice message={error} retry={retry} /><PlanNotice message={reminderError} />
       {!ready ? !error && <PlanLoading /> : <>
         {!board && view !== 'archived' && <DailyOverview today={today} due={overview.due.length} completed={overview.completedToday} hasGoals={!!overview.all.length} />}
@@ -70,7 +61,7 @@ export function PlansScreen() {
       </>}
       </View>
     </ScrollView>
-  </Frame>;
+  </View>;
 }
 
 /** How many goals a tab lists. */

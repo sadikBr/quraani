@@ -83,8 +83,6 @@ export default {
   },
   list: {
     createLabel: 'إنشاء هدف جديد',
-    title: 'أهدافك القرآنية',
-    subtitle: 'قراءة وحفظ ومراجعة، في مواعيد تناسبك.',
     /** Spoken label of the tabs: today, my goals, archive. */
     tabs: { label: 'أقسام الأهداف', mine: 'أهدافي', archive: 'الأرشيف' },
     /** The card at the top of the goals list, summarizing today. */
