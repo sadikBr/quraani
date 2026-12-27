@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { router } from 'expo-router';
 import { ON_GOLD } from '@/components/gilding/metal';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { useEmbedded } from '@/components/embedded';
 import { ArchPanel } from '@/components/craft/panels';
 import { Medallion } from '@/components/craft/marks';
-import { AddRow, PageBar, PageTitle, page, RowGroup } from '@/components/craft/page';
-import { Button, Empty, Tabs } from '@/components/ui';
+import { page } from '@/components/craft/page';
+import { Empty, Tabs } from '@/components/ui';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { ReaderButton } from '../quran-reader/components/reading/reader-button';
 import { readerShape, withAlpha } from '../quran-reader/design';
@@ -26,12 +24,13 @@ import { RevisionGoalCard } from './revision-components';
 import { RecurringGoalCard } from './recurring-components';
 import { GoalCardFrame, useGoalStart } from './goal-card';
 import { PlanLoading, PlanNotice } from './components';
+import { GoalsBoard } from './gilded-goal';
 import { ArchivedGoals } from './archive-components';
 
 /**
  * The goals: the day seen through an arched window (what waits today, what is done, each portion
  * a bead on a hanging thread), then the goals themselves, today's or all of them, or the archive.
- * Shown alone, or in the home screen's «الأهداف» tab without its own bar and title.
+ * The home screen's «الأهداف» tab, whose head has the way to a new goal; the empty list offers it too.
  */
 export function PlansScreen() {
   const { palette: p } = useReadingPreferences();
@@ -40,36 +39,42 @@ export function PlansScreen() {
   const overview = goalsOverview(plans, today, minute);
   const shown = view === 'today' ? [...overview.due, ...overview.later] : overview[view];
   const create = () => router.push('/plans/new');
-  const canCreate = ready;
-  const embedded = useEmbedded();
-  const Frame = embedded ? View : SafeAreaView;
-  return <Frame style={{ flex: 1, backgroundColor: p.background }}>
-    {!embedded && <PageBar title={t('plans.list.title')} palette={p} back={{ label: t('common.backToReading'), text: t('common.mushaf'), onPress: () => router.dismissTo('/') }}
-      actions={<Button icon="plus" palette={p} label={t('plans.list.createLabel')} disabled={!canCreate} onPress={create}>{t('goals.newGoal')}</Button>} />}
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 22 }, embedded && { paddingTop: 18 }]}>
-      {!embedded && <PageTitle subtitle={t('plans.list.subtitle')} palette={p} />}
+  const tabs = <Tabs label={t('plans.list.tabs.label')} value={view} onChange={setView} palette={p}
+    options={([{ value: 'today', label: t('common.today'), count: overview.due.length }, { value: 'all', label: t('plans.list.tabs.mine'), count: overview.all.length }, { value: 'archived', label: t('plans.list.tabs.archive'), count: overview.archived.length }] as const).map(tab => ({
+      value: tab.value, label: tab.label,
+      badge: tab.count > 0 ? <TabCount count={tab.count} on={view === tab.value} /> : undefined,
+    }))} />;
+  const board = !!p.gilding && ready;
+  return <View style={{ flex: 1, backgroundColor: p.background }}>
+    <ScrollView showsVerticalScrollIndicator={false}>
+      {board && <GoalsBoard due={overview.due.length} completed={overview.completedToday} title={dayTitle(overview.due.length, overview.completedToday)} detail={overview.all.length ? '' : t('plans.list.overview.emptyDetail')}>{tabs}</GoalsBoard>}
+      <View style={[page.content, { gap: 22, paddingTop: 18 }]}>
       <PlanNotice message={error} retry={retry} /><PlanNotice message={reminderError} />
       {!ready ? !error && <PlanLoading /> : <>
-        {view !== 'archived' && <DailyOverview today={today} due={overview.due.length} completed={overview.completedToday} hasGoals={!!overview.all.length} />}
-        <Tabs label={t('plans.list.tabs.label')} value={view} onChange={setView} palette={p}
-          options={([{ value: 'today', label: t('common.today'), count: overview.due.length }, { value: 'all', label: t('plans.list.tabs.mine'), count: overview.all.length }, { value: 'archived', label: t('plans.list.tabs.archive'), count: overview.archived.length }] as const).map(tab => ({
-            value: tab.value, label: tab.label,
-            badge: tab.count > 0 ? <View style={[s.count, { backgroundColor: view === tab.value ? withAlpha(p.gilding ? ON_GOLD : p.ornament, 0.16) : 'transparent', borderColor: withAlpha(p.ornament, view === tab.value ? 0 : 0.4) }]}>
-              <Text style={{ fontSize: 11, lineHeight: 16, color: view === tab.value ? p.gilding ? ON_GOLD : p.foreground : p.mutedForeground, fontWeight: '600', textAlign: 'center' }}>{formatNumber(tab.count)}</Text>
-            </View> : undefined,
-          }))} />
+        {!board && view !== 'archived' && <DailyOverview today={today} due={overview.due.length} completed={overview.completedToday} hasGoals={!!overview.all.length} />}
+        {!board && tabs}
         <View style={{ gap: 12 }}>
           {view === 'archived' && shown.length ? <ArchivedGoals plans={shown} onOpen={id => router.push({ pathname: '/plans/[id]', params: { id } })} />
             : shown.length ? shown.map(plan => <GoalCard key={plan.id} plan={plan} today={today} />)
             : <EmptyGoals view={view} hasGoals={!!overview.all.length} completed={overview.completedToday} onCreate={create} onShowAll={() => setView('all')} />}
-          {/* The way to a new goal: at the foot when shown in the home tab; on its own page, the bar has it;
-              the empty list without goals offers its own. */}
-          {embedded && (view === 'archived' || !!overview.all.length) && <RowGroup palette={p}><AddRow title={t('goals.newGoal')} detail={t('plans.list.subtitle')} disabled={!canCreate} onPress={create} palette={p} /></RowGroup>}
         </View>
       </>}
+      </View>
     </ScrollView>
-  </Frame>;
+  </View>;
 }
+
+/** How many goals a tab lists. */
+function TabCount({ count, on }: { count: number; on: boolean }) {
+  // Asked for here, so that it is coloured for what the tabs lie on.
+  const { palette: p } = useReadingPreferences();
+  return <View style={[s.count, { backgroundColor: on ? withAlpha(p.gilding ? ON_GOLD : p.ornament, 0.16) : 'transparent', borderColor: withAlpha(p.ornament, on ? 0 : 0.4) }]}>
+    <Text style={{ fontSize: 11, lineHeight: 16, color: on ? p.gilding ? ON_GOLD : p.foreground : p.mutedForeground, fontWeight: '600', textAlign: 'center' }}>{formatNumber(count)}</Text>
+  </View>;
+}
+
+/** How the day stands, in a word. */
+const dayTitle = (due: number, completed: number) => due ? t('plans.list.overview.dueTitle') : completed ? t('plans.list.overview.completedTitle') : t('plans.list.overview.idleTitle');
 
 /**
  * The day, seen through an arched window: the date, a word for how the day stands, today's
@@ -81,7 +86,7 @@ function DailyOverview({ today, due, completed, hasGoals }: { today: string; due
   return <ArchPanel palette={p} rise={42} contentStyle={s.hero}>
     <Text style={{ color: p.mutedForeground, fontSize: 13, textAlign: 'center' }}>{dateLabel(today)}</Text>
     <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 27, lineHeight: 44, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>
-      {due ? t('plans.list.overview.dueTitle') : completed ? t('plans.list.overview.completedTitle') : t('plans.list.overview.idleTitle')}
+      {dayTitle(due, completed)}
     </Text>
     <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center' }}>{due ? t('plans.list.overview.dueDetail') : hasGoals ? t('plans.list.overview.ongoingDetail') : t('plans.list.overview.emptyDetail')}</Text>
     {hasGoals && <>

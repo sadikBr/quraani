@@ -1,12 +1,15 @@
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
+import { LeatherPanel } from '@/components/gilding/boards';
 import { useSize, Stone } from '@/components/gilding/metal';
 import { Band, Picture, Stamp } from '@/components/gilding/pieces';
 import { pictures } from '@/components/gilding/pictures';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
 import { gild } from '@/features/quran-reader/gilding';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
-import { t } from '@/i18n';
+import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
+import { formatList, t } from '@/i18n';
 import type { GoalKind, GoalProgressProps, TrailState } from './goal-card';
 
 /**
@@ -51,6 +54,29 @@ function Stars({ trail, palette: p }: { trail: TrailState[]; palette: ReaderPale
       {(state === 'today' || state === 'partial') && <Picture source={pictures.khatam.gold} style={{ margin: star * 0.045 }} />}
       {state === 'partial' && <View style={{ width: star * 0.4, height: star * 0.4 }}><Picture source={pictures.flower} /></View>}
     </Stamp>)}
+  </View>;
+}
+
+/** The most of the day's portions drawn as stars: past them the words say it alone. */
+const MOST = 7;
+/** The head of the goals in the gilding design, on the leather that goes on from the page's: how the day stands, a star for each of its portions (gilded when read), and at its foot the choice of what is listed under it. */
+export function GoalsBoard({ title, detail, due, completed, children }: { title: string; /** Under the title, where there are no portions to count. */ detail: string; due: number; completed: number; children: ReactNode }) {
+  const { palette } = useReadingPreferences();
+  return <LeatherPanel palette={palette} flush style={{ paddingTop: 16, paddingBottom: 18, paddingHorizontal: 16 }}>
+    <DayStars title={title} detail={detail} due={due} completed={completed} />
+    {children}
+  </LeatherPanel>;
+}
+function DayStars({ title, detail, due, completed }: { title: string; detail: string; due: number; completed: number }) {
+  const { palette: p } = useReadingPreferences(), { foil, leather } = gild(p), total = due + completed;
+  const line = !total ? detail : completed ? t('plans.list.overview.doneOfToday', { completed, total }) : t('plans.list.overview.portions', { count: total });
+  return <View accessible accessibilityRole="header" accessibilityLabel={formatList([title, line].filter(Boolean))} style={{ alignItems: 'center', marginBottom: 18 }}>
+    <Text style={{ color: p.foreground, fontSize: 26, lineHeight: 44, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{title}</Text>
+    {total > 0 && total <= MOST && <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, marginBottom: 6 }}>
+      {Array.from({ length: total }, (_, i) => <Stamp key={i} name="star" size={total > 5 ? 42 : 52} on={i < completed} palette={p} base={leather.base}>{i >= completed && <Picture source={pictures.khatam.gold} style={{ margin: 2.4 }} />}</Stamp>)}
+    </View>}
+    {/* Before any is read, the empty stars say how many there are. */}
+    {!!line && !(total > 0 && !completed && total <= MOST) && <Text style={{ color: total ? foil : p.mutedForeground, fontSize: 15, lineHeight: 23, textAlign: 'center' }}>{line}</Text>}
   </View>;
 }
 

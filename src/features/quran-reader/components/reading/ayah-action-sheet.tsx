@@ -22,7 +22,8 @@ import type { ReaderPalette } from '../../theme';
 import { ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
 import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography';
 import { formatList, t } from '@/i18n';
-import { Button } from '@/components/ui';
+import { Knob, Stone } from '@/components/gilding/metal';
+import { gild } from '../../gilding';
 import { groupsAt, noteAt } from '@/features/notes/model';
 import { noteKey, useNotes } from '@/features/notes/provider';
 import { useSurahFollows } from '@/features/recitation/use-listen';
@@ -188,7 +189,6 @@ function Hub({ ayah, quran, surahName, palette: p, onListen, wholeSurah, groups,
   const listenTitle = fromTop ? t('recitation.ayahSheet.wholeSurah') : t('recitation.ayahSheet.fromHere');
   const listenDetail = !wholeSurah ? t('recitation.ayahSheet.fromHereDetail') : fromTop ? t('recitation.ayahSheet.wholeSurahDetail') : t('recitation.ayahSheet.fromHereSurahDetail');
   const repeatDetail = repeat > 1 ? t('recitation.ayahSheet.repeatAyahDetail', { count: repeat }) : t('recitation.ayahSheet.repeatAyahEndless');
-  const separator = <View style={[styles.separator, { backgroundColor: p.border }]} />;
   const sajda = splitSajda(ayah.text);
   return <View>
     {font.loaded && <View style={[styles.quote, long && { maxHeight: QUOTE_LINE * QUOTE_LINES }]}>
@@ -210,23 +210,18 @@ function Hub({ ayah, quran, surahName, palette: p, onListen, wholeSurah, groups,
       <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18, textAlign: 'center' }}>{t('reader.sajda.source')}</Text>
     </View>}
     <Rule palette={p} style={styles.rule} />
-    <View style={[styles.quickActions, { backgroundColor: p.card, borderColor: p.border }]}>
-      {onListen && <><QuickAction palette={p} icon="headphones" label={t('reader.actions.listen')} accessibilityLabel={listenTitle} hint={listenDetail} onPress={() => onListen(ayah, false)} />{separator}</>}
-      {onListen && <><QuickAction palette={p} icon="loop" label={t('reader.actions.repeat')} accessibilityLabel={t('recitation.ayahSheet.repeatAyah')} hint={repeatDetail} onPress={() => onListen(ayah, true)} />{separator}</>}
-      <QuickAction palette={p} icon={bookmarked ? 'check' : 'bookmark'} disabled={!ready} selected={bookmarked}
-        label={bookmarked ? t('reader.actions.bookmarked') : t('reader.actions.bookmark')} accessibilityLabel={bookmarked ? t('reader.actions.removeBookmark') : t('reader.actions.bookmark')} onPress={() => toggle(ayahKey(ayah))} />
-      {separator}
-      <QuickAction palette={p} icon="copy" label={t('reader.actions.copy')} onPress={() => void copy()} />
-      {separator}
-      <QuickAction palette={p} icon="share" label={t('reader.actions.share')} onPress={onShare} />
-    </View>
+    <Actions palette={p} items={[
+      ...(onListen ? [{ icon: 'play', label: t('reader.actions.listen'), spoken: listenTitle, hint: listenDetail, onPress: () => onListen(ayah, false) },
+        { icon: 'loop', label: t('reader.actions.repeat'), spoken: t('recitation.ayahSheet.repeatAyah'), hint: repeatDetail, onPress: () => onListen(ayah, true) },
+        { icon: 'headphones', label: t('talqin.title'), spoken: formatList([t('talqin.title'), t('talqin.detail')]), onPress: onTalqin }] satisfies Action[] : []),
+      { icon: bookmarked ? 'check' : 'bookmark', label: bookmarked ? t('reader.actions.bookmarked') : t('reader.actions.bookmark'), spoken: bookmarked ? t('reader.actions.removeBookmark') : t('reader.actions.bookmark'), selected: bookmarked, disabled: !ready, onPress: () => toggle(ayahKey(ayah)) },
+      { icon: 'note', label: inGroups[0]?.name ?? t('notes.open'), spoken: t('notes.openLabel'), selected: !!note || inGroups.length > 0, onPress: onNote },
+      { icon: 'copy', label: t('reader.actions.copy'), onPress: () => void copy() },
+      { icon: 'share', label: t('reader.actions.share'), onPress: onShare },
+    ]} />
     {!!note && <Pressable accessibilityRole="button" accessibilityLabel={t('notes.edit')} onPress={onNote} style={({ pressed }) => [styles.note, { borderColor: withAlpha(p.ornament, 0.6), backgroundColor: pressed ? p.accent : 'transparent' }]}>
       <Text numberOfLines={4} style={{ color: p.foreground, fontSize: 14, lineHeight: 23 }}>{note}</Text>
     </Pressable>}
-    <View style={styles.more}>
-      <View style={{ flex: 1 }}><Button variant="outline" icon="note" label={t('notes.openLabel')} palette={p} block onPress={onNote}>{inGroups.length ? formatList(inGroups.slice(0, 2).map((g) => g.name)) : t('notes.open')}</Button></View>
-      {onListen && <View style={{ flex: 1 }}><Button variant="outline" icon="headphones" label={formatList([t('talqin.title'), t('talqin.detail')])} palette={p} block onPress={onTalqin}>{t('talqin.title')}</Button></View>}
-    </View>
     {!!message && <Text accessibilityLiveRegion="polite" style={[styles.feedback, { color: p.primary }]}>{message}</Text>}
     {bookmarkError && <Text accessibilityRole="alert" style={[styles.feedback, { color: p.destructive }]}>{t('reader.actions.bookmarkStorageError')}</Text>}
     <View style={styles.arcadeHead}>
@@ -259,23 +254,24 @@ function Fade({ color }: { color: string }) {
 /** A square button of the sheet's head: the way back, or closing. */
 function RoundButton({ ref, icon, label, palette: p, onPress }: { ref?: Ref<View>; icon: ReaderIconName; label: string; palette: ReaderPalette; onPress: () => void }) {
   return <Pressable ref={ref} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4}
-    style={({ pressed }) => [styles.close, { borderColor: p.border, backgroundColor: pressed ? p.accent : p.background }]}>
+    style={({ pressed }) => [styles.close, p.gilding && { borderRadius: 20 }, { borderColor: p.gilding ? withAlpha(p.ornament, 0.5) : p.border, backgroundColor: pressed ? p.accent : p.background }]}>
     <ReaderIcon name={icon} color={p.foreground} size={18} />
   </Pressable>;
 }
 
-/** One of the things done at once: its icon on a gold tile (filled when it is on), its name under it. */
-function QuickAction({ palette: p, icon, label, accessibilityLabel, hint, onPress, selected = false, disabled = false }: {
-  palette: ReaderPalette; icon: ReaderIconName; label: string; accessibilityLabel?: string; hint?: string;
-  onPress: () => void; selected?: boolean; disabled?: boolean;
-}) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityHint={hint}
-    accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [styles.quickAction, { backgroundColor: pressed ? p.accent : 'transparent', opacity: disabled ? 0.4 : 1 }]}>
-    <View style={[styles.quickIcon, { backgroundColor: selected ? p.primary : withAlpha(p.ornament, 0.12) }]}>
-      <ReaderIcon name={icon} color={selected ? p.primaryForeground : p.ornament} size={20} />
-    </View>
-    <Text numberOfLines={1} style={[styles.actionLabel, { color: selected ? p.primary : p.foreground, fontWeight: selected ? '600' : '500' }]}>{label}</Text>
+interface Action { icon: ReaderIconName; label: string; /** Read aloud instead of the label. */ spoken?: string; hint?: string; selected?: boolean; disabled?: boolean; onPress: () => void }
+/** What is done with the ayah, all alike: four in a row, the rest centred under them. */
+function Actions({ items, palette: p }: { items: Action[]; palette: ReaderPalette }) {
+  return <View style={styles.actions}>{items.map((item) => <ActionButton key={item.icon} {...item} palette={p} />)}</View>;
+}
+/** One of them: its icon on a stone (gold once it is on), its name under it. */
+function ActionButton({ icon, label, spoken, hint, selected = false, disabled = false, onPress, palette: p }: Action & { palette: ReaderPalette }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={spoken ?? label} accessibilityHint={hint} accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress}
+    style={({ pressed }) => [styles.action, { opacity: disabled ? 0.4 : pressed ? 0.65 : 1 }]}>
+    {p.gilding ? selected ? <View style={styles.stone}><Knob size={52} /><View style={StyleSheet.absoluteFill}><View style={styles.stone}><ReaderIcon name={icon} color="#2B1A08" size={21} /></View></View></View>
+      : <Stone size={52} enamel={gild(p).enamel}><ReaderIcon name={icon} color="#FFFFFF" size={21} /></Stone>
+      : <View style={[styles.stone, { borderRadius: 26, backgroundColor: selected ? p.primary : withAlpha(p.ornament, 0.12) }]}><ReaderIcon name={icon} color={selected ? p.primaryForeground : p.ornament} size={21} /></View>}
+    <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 13.5, lineHeight: 20, fontWeight: selected ? '700' : '500', textAlign: 'center' }}>{label}</Text>
   </Pressable>;
 }
 
@@ -298,13 +294,10 @@ const styles = StyleSheet.create({
   sajda: { marginTop: 14, borderWidth: StyleSheet.hairlineWidth, borderRadius: readerShape.card, paddingHorizontal: 14, paddingVertical: 12, gap: 6 },
   sajdaHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rule: { marginVertical: 14, marginHorizontal: 24 },
-  quickActions: { flexDirection: 'row', alignItems: 'center', borderRadius: readerShape.card, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  quickAction: { flex: 1, minHeight: 84, paddingHorizontal: 2, paddingVertical: 12, gap: 8, alignItems: 'center', justifyContent: 'center' },
-  more: { flexDirection: 'row', gap: 8, marginTop: 10 },
   note: { marginTop: 12, borderStartWidth: 2, paddingStart: 10, paddingVertical: 4 },
-  quickIcon: { width: 40, height: 40, borderRadius: readerShape.lg, alignItems: 'center', justifyContent: 'center' },
-  actionLabel: { fontSize: 12, textAlign: 'center' },
-  separator: { width: StyleSheet.hairlineWidth, height: 40 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: 16 },
+  action: { width: '25%', alignItems: 'center', gap: 8, paddingHorizontal: 2 },
+  stone: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
   feedback: { fontSize: 12, lineHeight: 18, marginTop: 10, textAlign: 'center' },
   arcadeHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 24, marginBottom: 14 },
   line: { flex: 1, height: StyleSheet.hairlineWidth },

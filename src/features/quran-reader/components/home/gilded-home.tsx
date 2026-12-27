@@ -3,18 +3,20 @@ import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { LeatherHead, OnLeather } from '@/components/gilding/boards';
+import { LeatherHead, LeatherPanel, OnLeather } from '@/components/gilding/boards';
 import { useGroundPalette } from '@/components/gilding/context';
 import { Clasp, useSvgId } from '@/components/gilding/metal';
-import { COVER, Cover, Leather, Rosette } from '@/components/gilding/pieces';
+import { COVER, Cover, Leather, Stamp } from '@/components/gilding/pieces';
 import { withAlpha } from '@/features/quran-reader/colors';
 import { gild } from '@/features/quran-reader/gilding';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatList, t } from '@/i18n';
 import { readerLayout } from '../../design';
+import { ReaderIcon } from '../ui/reader-chrome';
 import { GoalToday, GoalName, goalWords } from './goal-today';
 import type { CoverGoal } from './use-cover-place';
 import type { ReadingPlace } from '../../hooks/use-reading-place';
+import { useReadingPreferences } from '../../state/reading-preferences-provider';
 import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography';
 
 /** The parts of the home screen in the gilding design: a leather head, the mushaf's cover hanging from it, and the sections along the foot. */
@@ -95,29 +97,24 @@ export function MushafCover({ place, known, name, calligraphy, gilded, goal, act
   </Pressable>;
 }
 
-/**
- * What else today holds, as medallions side by side under the middle of the page: up to three in a
- * row, two on a narrow phone, and four two by two.
- */
-export function TodayMedals({ title, children, palette: p }: { title: string; children: ReactNode; palette: ReaderPalette }) {
-  return <View style={{ gap: 12 }}>
-    <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 21, lineHeight: 34, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{title}</Text>
-    <View style={s.medals}>{children}</View>
-  </View>;
+/** What else today holds, on a panel of leather under the cover, and at its foot the run of days. */
+export function TodayPanel({ title, foot, children, palette }: { title: string; foot: ReactNode; children: ReactNode; palette: ReaderPalette }) {
+  return <LeatherPanel palette={palette} style={{ gap: 6 }}>
+    <Text accessibilityRole="header" style={{ color: gild(palette).foil, fontSize: 21, lineHeight: 34, marginBottom: 6, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{title}</Text>
+    {children}
+    {foot}
+  </LeatherPanel>;
 }
-const MEDAL = 76, MEDAL_GAP = 10;
-/** The width of one of `count` medallions on a page `page` wide. */
-export function medalWidth(count: number, page: number): number {
-  const across = count === 4 || count < 3 || page < 320 ? 2 : 3;
-  return Math.min(150, Math.floor((page - MEDAL_GAP * (across - 1)) / across));
-}
-/** Something of today's: its rosette gilded as far as it is done, its name, how far along it is in gold, and a line. */
-export function TodayMedal({ width, title, note, detail, share, done, label, onPress, palette: p }: { width: number; title: string; note: string; detail: string; share: number; done: boolean; label: string; onPress: () => void; palette: ReaderPalette }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ width, alignItems: 'center', opacity: pressed ? 0.65 : 1 })}>
-    <Rosette value={done ? 1 : share} size={MEDAL} palette={p} />
-    <Text numberOfLines={2} style={{ color: p.foreground, fontSize: 18, lineHeight: 28, marginTop: 6, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{title}</Text>
-    {!!note && <Text numberOfLines={1} style={{ color: p.ornament, fontSize: 15.5, lineHeight: 22, fontWeight: '600', textAlign: 'center' }}>{note}</Text>}
-    {!!detail && <Text numberOfLines={3} style={{ color: p.mutedForeground, fontSize: 13.5, lineHeight: 20, textAlign: 'center' }}>{detail}</Text>}
+/** Something of today's on the panel: its mark in the ring of twelve, its name and a line, and how far along it is in gold. */
+export function TodayRow({ mark, title, note, detail, done, label, onPress }: { mark: ReactNode; title: string; note: string; detail: string; done: boolean; label: string; onPress: () => void }) {
+  const { palette: p } = useReadingPreferences(), { leather, foil } = gild(p);
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.row, { opacity: pressed ? 0.65 : 1 }]}>
+    <Stamp name="ring" on size={62} palette={p} base={leather.base}>{mark}</Stamp>
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Text numberOfLines={2} style={{ color: p.foreground, fontSize: 20, lineHeight: 32, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
+      {!!detail && <Text numberOfLines={2} style={{ color: p.mutedForeground, fontSize: 14.5, lineHeight: 21 }}>{detail}</Text>}
+    </View>
+    {done ? <ReaderIcon name="check" color={foil} size={24} /> : !!note && <Text style={{ color: foil, fontSize: 19, lineHeight: 28, fontWeight: '600' }}>{note}</Text>}
   </Pressable>;
 }
 
@@ -127,5 +124,5 @@ const s = StyleSheet.create({
   tab: { flex: 1, minWidth: 0, minHeight: 62, alignItems: 'center', justifyContent: 'center', gap: 3, paddingTop: 5, paddingBottom: 4 },
   clasp: { height: 56, minWidth: 214, paddingHorizontal: 44, alignItems: 'center', justifyContent: 'center' },
   gilded: { textShadowColor: '#00000088', textShadowOffset: { width: 0, height: 1.5 }, textShadowRadius: 2 },
-  medals: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: MEDAL_GAP, rowGap: 24 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 74, paddingVertical: 6 },
 });
