@@ -105,6 +105,15 @@ export default {
       completed_few: 'أتممتها اليوم',
       completed_many: 'أتممتها اليوم',
       completed_other: 'أتممتها اليوم',
+      /** Under the day's stars: how many portions the day holds, before any is completed. */
+      portions_zero: 'لا أوراد اليوم',
+      portions_one: 'ورد واحد اليوم',
+      portions_two: 'وردان اليوم',
+      portions_few: '{{count, number}} أوراد اليوم',
+      portions_many: '{{count, number}} وردًا اليوم',
+      portions_other: '{{count, number}} ورد اليوم',
+      /** The same, once some are completed: «أتممت 1 من 3 اليوم». */
+      doneOfToday: 'أتممت {{completed, number}} من {{total, number}} اليوم',
     },
     empty: {
       archiveTitle: 'أرشيفك فارغ',
