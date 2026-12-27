@@ -1,0 +1,100 @@
+"""lit reliefs -> the app's pictures. Gold, walnut and pearl are coloured here once; leather, enamel and silk become two
+alpha pictures each (what shades and what lights a flat colour), which the app tints with the theme."""
+import os, sys, json, numpy as np, cv2
+from PIL import Image
+from grade import *
+OUT = '/home/claude/quraani/assets/gilding'; os.makedirs(OUT, exist_ok=True); T = 'NIGHT'
+R_ = materials(T); SIZES = {}
+def load(n): d = np.load(f'/tmp/craft/out/p_{n}.npz'); return {k: d[k] for k in d.files}
+def crop(d, x0, y0, x1, y1, k=3.):
+    a, b, c, e = (int(round(v * k)) for v in (y0, y1, x0, x1)); return {q: v[a:b, c:e] for q, v in d.items()}
+def level(L, kind): v = BODY[kind] * (np.clip(L, 1e-4, None) / REF.get(kind, .5)) ** GAM[kind]; return np.where(v < .8, v, .8 + .2 * (1 - np.exp(-(v - .8) / .2)))
+def split(L, kind, body=None):
+    v = level(L, kind); b = body or (.60 if kind == 'enamel' else .5); pd, pl = (.55, 2.1) if kind == 'enamel' else (1., 1.6)
+    return np.clip((b - v) / b, 0, 1) ** pd, np.clip((v - b) / (1 - b), 0, 1) ** pl
+def rs(a, w, h): return cv2.resize(a.astype(np.float32), (w, h), interpolation=cv2.INTER_AREA)
+def save(name, rgb, a, w, h, scale, q=84, aq=88):
+    """w, h in pt; written at `scale` pixels per pt"""
+    W, H = int(round(w * scale)), int(round(h * scale)); a = np.clip(rs(a, W, H), 0, 1)
+    if rgb is None: im = np.zeros((H, W, 4), np.uint8)
+    else:
+        c = np.clip(rgb, 0, 1).astype(np.float32); c = rs(c, W, H); im = np.zeros((H, W, 4), np.uint8); im[..., :3] = c * 255 + .5
+    im[..., 3] = a * 255 + .5; p = f'{OUT}/{name}.webp'
+    if a.min() > .999: Image.fromarray(im[..., :3]).save(p, quality=q, method=6)
+    else: Image.fromarray(im).save(p, quality=q, alpha_quality=aq, method=6, exact=rgb is not None)
+    SIZES[name] = os.path.getsize(p)
+def bleed(rgb, a, n=6):
+    """colour carried past the edge, so that scaling never draws a dark rim"""
+    c = rgb.astype(np.float32).copy(); w = (a > .25).astype(np.float32)
+    s = cv2.GaussianBlur(c * w[..., None], (0, 0), n); t = cv2.GaussianBlur(w, (0, 0), n)[..., None]; f = np.where(t > 1e-4, s / np.maximum(t, 1e-4), np.array([.7, .52, .22])); return np.where((a > .25)[..., None], c, f)
+def gold(d, boost=1.): v = level(d['L'] * boost, 'gold'); return ramp(v, R_['gold']), np.clip(d['m1'][..., 0], 0, 1)
+def total(): print({k: v // 1024 for k, v in SIZES.items()}, sum(SIZES.values()) // 1024, 'KB')
+def relief(name, d, w, h, scale, kind='leather', mask=None):
+    ad, al = split(d['L'], kind); m = 1. if mask is None else mask; save(name + '-shade', None, ad * m, w, h, scale); save(name + '-light', None, al * m, w, h, scale)
+def leaf(name, d, w, h, scale, mask=None, boost=1.): c, a = gold(d, boost); a = a if mask is None else a * mask; save(name, bleed(c, a), a, w, h, scale)
+def bands():
+    g = load('bands_g'); b = load('bands_b')
+    for i, n in enumerate(('khatma', 'revision', 'memorization', 'wird')):
+        y0 = 10 + 68 * i - 4; q = (0, y0, 430, y0 + 60); leaf(f'band-{n}', crop(g, *q), 430, 60, 2.5); relief(f'band-{n}', crop(b, *q), 430, 60, 2.5)
+    q = (0, 282, 430, 302); leaf('rope', crop(g, *q), 430, 20, 2.5); relief('rope', crop(b, *q), 430, 20, 2.5)
+    for n, x, y, r in (('star', 40, 340, 28), ('khatam', 180, 340, 25), ('flower', 230, 340, 9)):
+        q = (x - r, y - r, x + r, y + r); leaf(n, crop(g, *q), 2 * r, 2 * r, 3)
+        if n != 'flower': relief(n, crop(b, *q), 2 * r, 2 * r, 3, mask=halo(crop(g, *q)['m1'][..., 0]))
+    x, y, r = 110, 340, 21.5; q = (x - r, y - r, x + r, y + r); d = crop(g, *q); relief('rosette', crop(b, *q), 43, 43, 3, mask=halo(d['m1'][..., 0])); H = d['L'].shape[0]; yy, xx = (np.mgrid[0:H, 0:H] + .5) / H * 43 - 21.5; ang = (np.arctan2(xx, -yy) / (2 * math.pi)) % 1; rr = np.hypot(xx, yy)
+    for k in range(1, 11):
+        m = np.ones_like(rr) if k == 10 else cv2.GaussianBlur((((ang < k / 10) & (rr > 6.4))).astype(np.float32), (0, 0), .7); leaf(f'rosette-{k}', d, 43, 43, 3, m)
+    x, y, r = 90, 470, 72; q = (x - r, y - r, x + r, y + r); leaf('ring', crop(g, *q), 144, 144, 2.5); relief('ring', crop(b, *q), 144, 144, 2.5, mask=halo(crop(g, *q)['m1'][..., 0]))
+    x, y, r = 235, 470, 51; leaf('bloom', crop(g, x - r, y - r, x + r, y + r), 102, 102, 2.5)
+
+def halo(a, reach=4, k=3.):
+    """where a stamp has marked the leather: its silhouette, closed, with a soft edge"""
+    m = (a > .1).astype(np.uint8); r = int(6 * k); m = cv2.morphologyEx(cv2.copyMakeBorder(m, r, r, r, r, cv2.BORDER_CONSTANT), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r | 1, r | 1)))[r:-r, r:-r]
+    m = cv2.dilate(m, np.ones((int(1.6 * k) | 1,) * 2)); return cv2.GaussianBlur(m.astype(np.float32), (0, 0), .6 * k)
+def cover():
+    """the hanging cover: its skin, what shades and lights it, and the gold cut in slices along the pattern's own pieces"""
+    g = load('cover_g'); b = load('cover_b'); mp = np.load('/tmp/craft/out/p_cover_g.map.npz')['cx'].astype(np.float32); H, W = b['L'].shape; k = 3.; Y0 = 46
+    paper = np.clip(b['m2'][..., 2], 0, 1); skin = 1 - paper; cut = np.s_[int(Y0 * k):]; h = H / k - Y0
+    ad, al = split(b['L'], 'leather'); ref = np.median(b['L'][int(440 * k):, :int(40 * k)]); yy = np.mgrid[0:H, 0:W][0] / k; sh = np.clip((1 - cv2.GaussianBlur(b['L'], (0, 0), 2.5 * k) / ref - .16) / .84, 0, 1) * .5 * np.clip((468 - yy) / 26, 0, 1); print('cover tone', np.median(level(b['L'][int(47*k):int(56*k)], 'leather')))
+    save('cover-skin', None, skin[cut], 390, h, 2.); save('cover-shade', None, (ad * skin + sh * paper)[cut], 390, h, 2.5); save('cover-light', None, (al * skin)[cut], 390, h, 2.5)
+    c, a = gold(g); c = bleed(c, a); a = a * (np.mgrid[0:H, 0:W][0] > Y0 * k); a[a < .02] = 0
+    ga = a > .02; lab = np.where(mp > 0, mp, 0); N = 16; lo, hi = 5., 385.; idx = np.clip(((hi - lab) / (hi - lo) * N).astype(int), 0, N - 1); out = []      # slice 0 is the first gilded, on the right
+    for i in range(N):
+        m = (idx == i).astype(np.float32); m = cv2.GaussianBlur(m, (0, 0), .8); ai = np.where(ga, a * np.clip(m * 1.6 - .3, 0, 1), 0); ys, xs = np.where(ai > .03)
+        x0, x1, y0, y1 = xs.min() // 6 * 6, min(W, (xs.max() // 6 + 1) * 6), ys.min() // 6 * 6, min(H, (ys.max() // 6 + 1) * 6)
+        save(f'cover-gold-{i}', c[y0:y1, x0:x1], ai[y0:y1, x0:x1], (x1 - x0) / k, (y1 - y0) / k, 2.5); out.append([x0 / k, y0 / k - Y0, (x1 - x0) / k, (y1 - y0) / k])
+    json.dump(out, open('/tmp/craft/out/cover.json', 'w')); print('cover', h, out)
+def chest():
+    """the chest of thirty volumes: its frame, their skins, and the gold of all of them in five steps"""
+    g = load('chest_g'); b = load('chest_b'); mp = np.load('/tmp/craft/out/p_chest_g.map.npz')['cx'].astype(np.float32); k = 3.; X0, Y0, V, P = 22, 78, 66, 70; q = (X0 - 19, Y0 - 19, X0 + 346 + 19, Y0 + 416 + 23); w, h = q[2] - q[0], q[3] - q[1]
+    B = crop(b, *q); G = crop(g, *q); M = crop(dict(m=mp), *q)['m']; H, W = B['L'].shape; y, x = np.mgrid[0:H, 0:W] / k; x += q[0]; y += q[1]
+    ins = lambda r: ((x > X0 - r) & (x < X0 + 346 + r) & (y > Y0 - r) & (y < Y0 + 416 + r)).astype(np.float32); cx, cy = (x - X0) % P, (y - Y0) % P; vol = cv2.GaussianBlur(((cx < V) & (cy < V) & (ins(0) > 0)).astype(np.float32), (0, 0), .8)
+    full = grade(B, T); outer = np.clip((np.minimum.reduce([x - (X0 - 15), X0 + 346 + 15 - x, y - (Y0 - 15), Y0 + 416 + 15 - y]) * k + .5), 0, 1); wall = B['L'] / np.median(B['L'][:int(3 * k)]); shadow = np.clip(1 - cv2.GaussianBlur(wall, (0, 0), k) - .06, 0, 1) * .7 * (1 - outer) * np.clip(np.minimum.reduce([x - q[0], q[2] - x, y - q[1], q[3] - y]) / 3.5, 0, 1)
+    fr = np.where((ins(1.5) > 0)[..., None], np.array([.012, .02, .035]), full); a = np.maximum(outer, shadow); fr = np.where(outer[..., None] > .5, fr, 0); save('chest-frame', fr, a, w, h, 2.)
+    ad, al = split(B['L'], 'leather'); save('chest-skin', None, vol, w, h, 1.5); save('chest-shade', None, ad * vol, w, h, 2.); save('chest-light', None, al * vol, w, h, 2.)
+    c, a = gold(G); c = bleed(c, a); a = a * vol; cc = (M - X0) % P; st = np.clip(((V - cc) / V * 5).astype(int), 0, 4)
+    for i in range(5): m = np.clip(cv2.GaussianBlur((st == i).astype(np.float32), (0, 0), .8) * 1.6 - .3, 0, 1); save(f'chest-gold-{i}', c, a * m, w, h, 2.)
+def inlays():
+    """the border of the walnut, the gold and pearl stars and their empty places"""
+    d = load('inlays'); o = grade(d, T); H, W = d['L'].shape; k = 3.; c = lambda x0, y0, x1, y1: np.s_[int(y0 * k):int(y1 * k), int(x0 * k):int(x1 * k)]
+    q = c(0, 116, 430, 134); save('border', o[q], np.ones(o[q].shape[:2], np.float32), 430, 18, 2.5, q=88)
+    s = np.clip(d['m1'].sum(-1), 0, 1)
+    for n, i in (('gold-star', 1), ('pearl-star-0', 3), ('pearl-star-1', 4), ('pearl-star-2', 6)):
+        x = 30 + 44 * i; q = c(x - 18, 22, x + 18, 58); save(n, bleed(o[q], s[q]), s[q], 36, 36, 3)
+    x = 30 + 44 * 7; q = c(x - 18, 22, x + 18, 58); L = d['L'][q]; sm_ = cv2.GaussianBlur(L, (0, 0), 14); r = L / sm_; save('empty-star', None, np.clip((1 - r) * 1.3 - .06, 0, 1), 36, 36, 3)
+def wood():
+    d = load('wood'); o = grade(d, T); H, W = d['L'].shape; save('walnut', o, np.ones((H, W), np.float32), 430, 932, 2., q=80)
+def leather():
+    d = load('leather'); print('leather tone', np.median(level(d['L'], 'leather')), np.median(level(load('cover_b')['L'][141:168], 'leather'))); d['L'] = d['L'] * (np.median(load('cover_b')['L'][141:168]) / np.median(d['L'])); ad, al = split(d['L'], 'leather'); save('leather-shade', None, ad, 430, 560, 1.8, aq=45); save('leather-light', None, al, 430, 560, 1.8, aq=45)
+def lens():
+    d = crop(load('lens'), 8, 8, 112, 116); w, h = 104, 108; c, a = gold(d); H, W = a.shape; y, x = np.mgrid[0:H, 0:W] / 3. + 8; r = np.hypot(x - 60, y - 60); inn = np.clip((48.4 - r) * 3, 0, 1); ad, al = split(d['L'], 'leather'); ref = np.median(d['L'][:20, :20]); sh = np.clip(1 - cv2.GaussianBlur(d['L'], (0, 0), 3) / ref - .06, 0, 1) * .8 * (1 - inn) * np.clip((55.5 - np.hypot(x - 61, y - 62)) / 6, 0, 1)
+    save('lens-gold', bleed(c, a), a * inn, w, h, 3); save('lens-shade', None, ad * inn + sh, w, h, 3); save('lens-light', None, al * inn, w, h, 3)
+def book():
+    """the finished mushaf on the walnut"""
+    d = load('book'); q = (30, 150, 372, 666); d = crop(d, *q); w, h = q[2] - q[0], q[3] - q[1]; c, a = gold(d); wood_ = np.clip(d['m2'][..., 1], 0, 1); silk = np.clip(d['m2'][..., 0], 0, 1); hide = np.clip(1 - wood_ - silk, 0, 1)
+    W_ = cv2.GaussianBlur(d['L'], (0, 0), 4) ; ref = np.median(W_[:60, :30]); sh = np.clip(1 - W_ / ref, 0, 1) * .85 * wood_
+    ad, al = split(d['L'], 'leather'); sd, sl = split(d['L'], 'silk', .6)
+    save('book-skin', None, hide, w, h, 1.5); save('book-silk', None, silk, w, h, 2.); save('book-shade', None, ad * hide + sd * silk + sh, w, h, 2.); save('book-light', None, al * hide + sl * silk, w, h, 2.); save('book-gold', bleed(c, a), a, w, h, 2.5)
+import math
+if __name__ == '__main__':
+    for f in sys.argv[1:]: globals()[f]()
+    total()
