@@ -31,7 +31,7 @@ export function ContinueCard({ cover }: { cover: CoverPlace }) {
         <ReaderIcon name="book" color={p.primaryForeground} size={18} />
         <Text style={{ color: p.primaryForeground, fontSize: 15, fontWeight: '600' }}>{action}</Text>
       </View>
-      {goal && <GoalToday goal={goal} palette={p} style={{ marginTop: 12 }} />}
+      {goal && <GoalToday goal={goal} palette={p} style={{ marginTop: 12, marginHorizontal: -10 }} />}
     </ArchPanel>
   </Pressable>;
 }

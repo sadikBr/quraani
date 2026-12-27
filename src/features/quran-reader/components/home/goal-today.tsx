@@ -1,4 +1,4 @@
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Picture } from '@/components/gilding/pieces';
 import { pictures } from '@/components/gilding/pictures';
@@ -38,10 +38,15 @@ export function GoalToday({ goal, palette: p, style }: { goal: CoverGoal; palett
   </View>;
 }
 
+/** The widest surah name in calligraphy, over its size. */
+const WIDEST = 3.5;
+
 /** Today's part as a way: the surah it sets out from, the one it stops at, and a cord between them, gilded as far as has been read. */
 function TodayWay({ way, title, detail, palette: p }: { way: Way; title: string; detail: string; palette: ReaderPalette }) {
-  const end = ({ surah, name, ayah }: Way['from']) => <View style={{ width: 92, alignItems: 'center' }}>
-    <SurahName number={surah} name={name} size={27} color={p.ornament} align="center" />
+  // A narrow phone keeps the words between the two whole.
+  const narrow = useWindowDimensions().width < 360, size = narrow ? 22 : 27;
+  const end = ({ surah, name, ayah }: Way['from']) => <View style={{ width: Math.ceil(size * WIDEST), alignItems: 'center' }}>
+    <SurahName number={surah} name={name} size={size} color={p.ornament} align="center" />
     <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 20 }}>{t('home.reading.ayah', { ayah })}</Text>
   </View>;
   return <View style={{ width: '100%', maxWidth: 380, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
