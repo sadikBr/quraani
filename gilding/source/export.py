@@ -46,6 +46,12 @@ def bands():
     x, y, r = 90, 470, 72; q = (x - r, y - r, x + r, y + r); leaf('ring', crop(g, *q), 144, 144, 2.5); relief('ring', crop(b, *q), 144, 144, 2.5, mask=halo(crop(g, *q)['m1'][..., 0]))
     x, y, r = 235, 470, 51; leaf('bloom', crop(g, x - r, y - r, x + r, y + r), 102, 102, 2.5)
 
+def rosette():
+    """the rosette again, from its larger strike"""
+    g = load('ros_g'); b = load('ros_b'); k = 3.2; H = int(86 * k); q = (7, 7, 93, 93); d = crop(g, *q, k=k); f = crop(b, *q, k=k); H, W = d['L'].shape; yy, xx = (np.mgrid[0:H, 0:W] + .5) / H * 43 - 21.5; rr = np.hypot(xx, yy); ang = (np.arctan2(xx, -yy) / (2 * math.pi)) % 1
+    f['L'] = f['L'] * np.median(load('cover_b')['L'][141:168]) / np.median(load('ros_b')['L'][:20]); edge = np.clip((21.4 - rr) / 1.5, 0, 1) ** 1.4; relief('rosette', f, 43, 43, 6, mask=edge)
+    for i in range(1, 11):
+        m = np.ones_like(rr) if i == 10 else cv2.GaussianBlur((((ang < i / 10) & (rr > 6.4))).astype(np.float32), (0, 0), 1.2); leaf(f'rosette-{i}', d, 43, 43, 6, m)
 def halo(a, reach=4, k=3.):
     """where a stamp has marked the leather: its silhouette, closed, with a soft edge"""
     m = (a > .1).astype(np.uint8); r = int(6 * k); m = cv2.morphologyEx(cv2.copyMakeBorder(m, r, r, r, r, cv2.BORDER_CONSTANT), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r | 1, r | 1)))[r:-r, r:-r]
