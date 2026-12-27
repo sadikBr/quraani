@@ -1,4 +1,4 @@
-import { memo, useEffect, useId, useRef, useState } from 'react';
+import { memo, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Animated, AppState, Easing, Linking, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useIsFocused } from 'expo-router';
@@ -6,6 +6,7 @@ import { ArabicText as Text } from '@/components/arabic-text';
 import { artColors, khatam, star } from '@/components/craft/art';
 import { Lozenge } from '@/components/craft/lawh';
 import { Section } from '@/components/craft/page';
+import { LeatherPanel } from '@/components/gilding/boards';
 import { usePageShown } from '@/components/swipe-tabs';
 import { Alert, Button } from '@/components/ui';
 import { isDarkColor, mixColor, withAlpha } from '@/features/quran-reader/design';
@@ -29,9 +30,15 @@ export function QiblaSection() {
   const { palette: p } = useReadingPreferences();
   const { state } = usePrayers();
   if (!state.location) return null;
+  if (p.gilding) return <LeatherPanel palette={p}><OnBoard>{(on) => <QiblaCompass place={state.location!} palette={on} />}</OnBoard></LeatherPanel>;
   return <Section title={t('prayers.qibla.title')} palette={p}>
     <QiblaCompass place={state.location} palette={p} />
   </Section>;
+}
+
+/** With the palette as it is read on the board. */
+function OnBoard({ children }: { children: (palette: ReaderPalette) => ReactNode }) {
+  return children(useReadingPreferences().palette);
 }
 
 /** Whether the app is in front (the compass rests while it is not). */
@@ -88,7 +95,15 @@ function QiblaCompass({ place, palette: p }: { place: { latitude: number; longit
   const title = !reading ? t('prayers.qibla.towards', { wind })
     : isFacing ? t('prayers.qibla.facing')
     : delta! > 0 ? t('prayers.qibla.right', { degrees }) : t('prayers.qibla.left', { degrees });
+  const words = <View style={{ alignItems: 'center', gap: 2 }}>
+      <Text accessibilityLiveRegion={reading ? 'polite' : 'none'} style={{ color: isFacing ? p.ornament : p.foreground, fontSize: 24, lineHeight: 40, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>
+        {heading.status === 'starting' ? t('prayers.qibla.starting') : title}
+      </Text>
+      <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20, textAlign: 'center' }}>{where}</Text>
+      {reading && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20, textAlign: 'center' }}>{t('prayers.qibla.phone', { degrees: Math.round(heading.degrees!) % 360, wind: t(`prayers.qibla.winds.${windOf(heading.degrees!)}`) })}</Text>}
+    </View>;
   return <View style={{ alignItems: 'center', gap: 14 }} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
+    {p.gilding && words}
     {size > 0 && <View accessible accessibilityRole="image" accessibilityLabel={reading ? title : t('prayers.qibla.spoken', { wind, bearing: Math.round(bearing) })}
       style={[s.compass, { width: size, height: size + TOP }]}>
       <Animated.View style={[s.rose, { top: TOP, width: size, height: size, transform: [{ rotate: rotation.interpolate({ inputRange: [0, 360], outputRange: ['0deg', '360deg'] }) }] }]}>
@@ -97,13 +112,7 @@ function QiblaCompass({ place, palette: p }: { place: { latitude: number; longit
       </Animated.View>
       <Mihrab size={size} lit={isFacing} palette={p} />
     </View>}
-    <View style={{ alignItems: 'center', gap: 2 }}>
-      <Text accessibilityLiveRegion={reading ? 'polite' : 'none'} style={{ color: isFacing ? p.ornament : p.foreground, fontSize: 24, lineHeight: 40, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>
-        {heading.status === 'starting' ? t('prayers.qibla.starting') : title}
-      </Text>
-      <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20, textAlign: 'center' }}>{where}</Text>
-      {reading && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20, textAlign: 'center' }}>{t('prayers.qibla.phone', { degrees: Math.round(heading.degrees!) % 360, wind: t(`prayers.qibla.winds.${windOf(heading.degrees!)}`) })}</Text>}
-    </View>
+    {!p.gilding && words}
     {reading && heading.calibration === 'poor' && <View style={[s.note, { backgroundColor: withAlpha(p.ornament, 0.1), borderColor: withAlpha(p.ornament, 0.4) }]}>
       <ReaderIcon name="loop" color={p.ornament} size={16} />
       <Text style={{ flex: 1, color: p.foreground, fontSize: 13, lineHeight: 20 }}>{t('prayers.qibla.calibrate')}</Text>
@@ -149,7 +158,7 @@ const Rose = memo(function Rose({ size, bearing, palette: p }: { size: number; b
   const tip = R1 - 34 * k, waist = Rr * 0.16, width = 7 * k, tail = Rr * 0.45;
   const side = (sign: number) => { const a = ((bearing + sign * 90) * Math.PI) / 180, [wx, wy] = at(bearing, waist); return `${(wx + width * Math.sin(a)).toFixed(1)} ${(wy - width * Math.cos(a)).toFixed(1)}`; };
   const kaabaAt = R1 - 17 * k, [kx, ky] = at(bearing, kaabaAt), cube = 11 * k, lift = 4.5 * k;
-  const kaaba = dark ? p.background : p.foreground;
+  const kaaba = p.gilding ? '#15110D' : dark ? p.background : p.foreground;
   return <Svg width={size} height={size} aria-hidden>
     <Defs>
       <RadialGradient id={`plate${id}`} cx="50%" cy="50%" r="50%">

@@ -3,13 +3,14 @@
 The five prayers and sunrise at the user's place, the next one with a countdown, and alerts at
 each time: a notification, the takbir, or the whole athan. Route: `/prayers`.
 
-The screen (`prayers-screen.tsx`) keeps to the times: the place (with «تغيير»), the next prayer in
-the theme's colour (Hijri and Gregorian dates, its name and time, a ticking countdown, and a bar
-from the time we are in to the next), then any day's times, a week at a time: a strip of seven days
-(Monday to Sunday, as Morocco's calendars; today dotted, the chosen day filled) with arrows to the
-previous and next week, up to 52 weeks either way. The chosen day's six times follow, each with its
-alert bell; on today those past are dimmed and the present one is marked «الوقت الحالي».
-«اليوم» comes back to today. Its last row, «إعدادات الصلاة», opens `/settings?tab=prayers`.
+The screen (`prayers-screen.tsx`) keeps to the times: the place (tapped to change it), the next
+prayer with a ticking countdown on the sun's road over the day, both dates, then any day's times, a
+week at a time: a strip of seven days (Monday to Sunday, as Morocco's calendars; the chosen day
+underlined) with arrows to the previous and next week, up to 52 weeks either way. The chosen day's
+six times follow three by three, each with its alert's bell and opening it; on today those past are
+dimmed and the present one is on gold. «اليوم» comes back to today. Then the qibla, and
+«إعدادات الصلاة», which opens `/settings?tab=prayers`. In the gilding design the day and the qibla
+are bands of leather across the page (`day-board.tsx`, `LeatherPanel`).
 
 Everything else is in the settings' «الصلاة» tab (`prayer-settings.tsx`): the alerts and the athan
 (with its test and Android's conditions), the prayer times notification, and the calculation.
