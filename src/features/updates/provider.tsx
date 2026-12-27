@@ -4,12 +4,12 @@ import { contentStorage } from '@/features/quran-reader/storage/content-storage'
 import changelog from '@/i18n/locales/ar/changelog';
 import { appVersion } from '@/features/crash/device';
 import { download, downloaded, install, installedBuild, UpdateError, updatesSupported } from './installer';
-import { changesBetween, decodeManifest, MANIFEST_URL, type UpdateManifest, type VersionChanges } from './manifest';
+import { changesBetween, decodeManifest, MANIFEST_URL, toOffer, type Later, type UpdateManifest, type VersionChanges } from './manifest';
 
 const KEY = 'updates:v1';
 /** How long an answer is good for, before asking again on its own. */
 const FRESH_MS = 6 * 3600_000;
-interface Saved { version: 1; checkedAt?: number; manifest?: UpdateManifest; /** The version whose changes were last shown. */ seen?: string }
+interface Saved { version: 1; checkedAt?: number; manifest?: UpdateManifest; /** The version whose changes were last shown. */ seen?: string; /** The offer last put off. */ later?: Later }
 
 export type UpdateStage = 'idle' | 'downloading' | 'ready';
 interface UpdatesContext {
@@ -26,10 +26,16 @@ interface UpdatesContext {
   checking: boolean;
   checkedAt?: number;
   problem: 'check' | UpdateError['issue'] | null;
-  check: () => Promise<void>;
-  download: () => Promise<void>;
+  check: () => Promise<boolean>;
+  download: () => Promise<boolean>;
   cancel: () => void;
   install: () => Promise<void>;
+  /** The newer version is to be offered now, as the app has just opened. */
+  offered: boolean;
+  /** Takes the offer: downloads it, then opens Android's installer (unless the offer was hidden meanwhile). */
+  accept: () => Promise<void>;
+  /** Puts the offer off to another day; while it downloads, only hides it. */
+  postpone: () => void;
   /** The changes to show once after an update. */
   news: VersionChanges[];
   dismissNews: () => void;
@@ -40,20 +46,26 @@ function decodeSaved(raw: string | null): Saved {
   try {
     const saved = JSON.parse(raw ?? 'null') as Saved | null;
     if (saved?.version === 1) return { version: 1, ...(Number.isFinite(saved.checkedAt) ? { checkedAt: saved.checkedAt } : {}),
-      ...(typeof saved.seen === 'string' ? { seen: saved.seen } : {}), manifest: decodeManifest(saved.manifest) ?? undefined };
+      ...(typeof saved.seen === 'string' ? { seen: saved.seen } : {}),
+      ...(Number.isFinite(saved.later?.build) && Number.isFinite(saved.later?.at) ? { later: { build: saved.later!.build, at: saved.later!.at } } : {}), manifest: decodeManifest(saved.manifest) ?? undefined };
   } catch { /* As if nothing was saved. */ }
   return { version: 1 };
 }
 
 /**
- * The app's own updates: asks for the latest version when it opens or comes back (at most every
- * few hours), downloads it when the user says so, and hands it to Android to install. After an
- * update, what changed shows once (`fresh`: a first installation has no news).
+ * The app's own updates: asks for the latest version each time it opens, and when it comes back
+ * after some hours, and offers a newer one (`offer.tsx`), now or later. It downloads it when the
+ * user says so, and hands it to Android to install. After an update, what changed shows once (`fresh`: a first installation has no news).
  */
 export function UpdatesProvider({ fresh, children }: PropsWithChildren<{ fresh: boolean | undefined }>) {
   const version = appVersion() || changelog[0].version;
   const [saved, setSaved] = useState<Saved | null>(null);
-  const [stage, setStage] = useState<UpdateStage>('idle');
+  const [stage, showStage] = useState<UpdateStage>('idle');
+  const at = useRef<UpdateStage>('idle');
+  const setStage = useCallback((next: UpdateStage) => { at.current = next; showStage(next); }, []);
+  const [offered, showOffer] = useState(false);
+  const offer = useRef(false);
+  const setOffer = useCallback((next: boolean) => { offer.current = next; showOffer(next); }, []);
   const [progress, setProgress] = useState(0);
   const [checking, setChecking] = useState(false);
   const [problem, setProblem] = useState<UpdatesContext['problem']>(null);
@@ -75,42 +87,51 @@ export function UpdatesProvider({ fresh, children }: PropsWithChildren<{ fresh: 
       if (downloaded(value.manifest ?? null)) setStage('ready');
     });
     return () => { active = false; };
-  }, []);
+  }, [setStage]);
 
+  /** Asks for the latest version; whether there was an answer. */
   const check = useCallback(async () => {
-    if (!updatesSupported) return;
+    if (!updatesSupported) return false;
     setChecking(true); setProblem(null);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 20_000);
     try {
       const response = await fetch(MANIFEST_URL, { signal: controller.signal, headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' } });
       // No version published yet: nothing to update to.
-      if (response.status === 404) { keep({ checkedAt: Date.now() }); return; }
+      if (response.status === 404) { keep({ checkedAt: Date.now() }); return true; }
       const manifest = response.ok ? decodeManifest(await response.json()) : null;
       if (!manifest) throw new Error('No manifest');
       const changed = manifest.build !== latest.current?.manifest?.build;
       keep({ checkedAt: Date.now(), manifest });
       if (changed && !job.current) setStage(downloaded(manifest) ? 'ready' : 'idle');
+      return true;
     } catch {
       setProblem('check');
+      return false;
     } finally {
       clearTimeout(timer);
       setChecking(false);
     }
-  }, [keep]);
+  }, [keep, setStage]);
 
   // On its own when the app opens or comes back; a failure then says nothing.
   const loaded = saved !== null;
   useEffect(() => {
     if (!loaded || !updatesSupported) return;
-    const look = () => {
-      const at = latest.current?.checkedAt;
-      if (at === undefined || Date.now() - at > FRESH_MS || at > Date.now()) void check().then(() => setProblem((p) => p === 'check' ? null : p));
+    const look = async () => {
+      const answered = await check();
+      setProblem((p) => p === 'check' ? null : p);
+      // Without a connection only what is already downloaded can be offered.
+      if ((answered || at.current === 'ready') && toOffer(latest.current?.manifest, installedBuild(), latest.current?.later, Date.now())) setOffer(true);
     };
-    look();
-    const listener = AppState.addEventListener('change', (state) => { if (state === 'active') look(); });
+    void look();
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      const asked = latest.current?.checkedAt;
+      if (asked === undefined || Date.now() - asked > FRESH_MS || asked > Date.now()) void look();
+    });
     return () => listener.remove();
-  }, [loaded, check]);
+  }, [loaded, check, setOffer]);
 
   // The first run of all has seen everything there is.
   const seen = saved?.seen;
@@ -120,7 +141,7 @@ export function UpdatesProvider({ fresh, children }: PropsWithChildren<{ fresh: 
   const update = manifest && updatesSupported && manifest.build > installedBuild() ? manifest : null;
   const start = useCallback(async () => {
     const target = latest.current?.manifest;
-    if (!target || job.current) return;
+    if (!target || job.current) return false;
     const controller = new AbortController();
     job.current = controller;
     setProblem(null); setProgress(0); setStage('downloading');
@@ -129,13 +150,15 @@ export function UpdatesProvider({ fresh, children }: PropsWithChildren<{ fresh: 
     try {
       await download(target, (share) => { const next = Math.floor(share * 100) / 100; if (next !== shown) { shown = next; setProgress(next); } }, controller.signal);
       setStage('ready');
+      return true;
     } catch (error) {
       setStage('idle');
       if (!controller.signal.aborted) setProblem(error instanceof UpdateError ? error.issue : 'network');
+      return false;
     } finally {
       job.current = null;
     }
-  }, []);
+  }, [setStage]);
   const cancel = useCallback(() => job.current?.abort(), []);
   const run = useCallback(async () => {
     const target = latest.current?.manifest;
@@ -144,15 +167,25 @@ export function UpdatesProvider({ fresh, children }: PropsWithChildren<{ fresh: 
     // The phone may have cleared the file meanwhile.
     if (!downloaded(target)) { setStage('idle'); setProblem('damaged'); return; }
     try { await install(target); } catch { setProblem('install'); }
-  }, []);
+  }, [setStage]);
+  const accept = useCallback(async () => {
+    if (at.current !== 'ready' && !(await start())) return;
+    if (offer.current) await run();
+  }, [start, run]);
+  const postpone = useCallback(() => {
+    setOffer(false);
+    const target = latest.current?.manifest;
+    if (target && at.current !== 'downloading') keep({ later: { build: target.build, at: Date.now() } });
+  }, [keep, setOffer]);
   const dismissNews = useCallback(() => keep({ seen: version }), [keep, version]);
 
   const value = useMemo<UpdatesContext>(() => ({
+    offered: offered && !!update && fresh === false, accept, postpone,
     supported: updatesSupported, version, update, stage, progress, checking, checkedAt: saved?.checkedAt, problem, check, download: start, cancel, install: run, dismissNews,
     changes: update ? changesBetween(update.changes, version, update.version) : [],
     // Someone who had the app before versions were noted came from the first one.
     news: loaded && fresh === false ? changesBetween(changelog, seen ?? '1.0.0', version) : [],
-  }), [version, update, stage, progress, checking, saved?.checkedAt, problem, check, start, cancel, run, dismissNews, loaded, fresh, seen]);
+  }), [version, update, stage, progress, checking, saved?.checkedAt, problem, check, start, cancel, run, dismissNews, loaded, fresh, seen, offered, accept, postpone]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

@@ -8,6 +8,12 @@ import type { VersionChanges } from '@/features/updates/manifest';
  */
 const changelog: readonly VersionChanges[] = [
   {
+    version: '1.9.2', date: '2026-12-27',
+    changes: [
+      { kind: 'new', title: 'يعرض عليك التطبيق التحديث عند فتحه', detail: 'إذا صدر إصدار جديد رأيت ما فيه حين تفتح التطبيق: حدّثه الآن، أو اختر «لاحقًا» فيذكّرك في يوم آخر.' },
+    ],
+  },
+  {
     version: '1.9.1', date: '2026-12-27',
     changes: [
       { kind: 'better', title: 'بطاقة آية جديدة', detail: 'جلد مزخرف بالذهب، واسم السورة بالخط، والآية مكتوبة بأكبر حجم تتسع له البطاقة. وأضفنا اللون العنّابي، والصورة المرسلة أوضح.' },

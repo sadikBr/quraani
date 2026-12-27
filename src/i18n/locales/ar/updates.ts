@@ -31,6 +31,18 @@ export default {
   /** On the home screen when there is a new version. */
   card: { title: 'وصل الإصدار {{version}}', detail: 'اطّلع على ما تغيّر، ثم ثبّته من هنا.', ready: 'نُزّل التحديث، وبقي تثبيته.', open: 'ما الجديد' },
   /** Once, the first time a new version opens. */
+  /** Asked when the app opens and there is a new version. */
+  offer: {
+    title: 'وصل الإصدار {{version}}',
+    /** The download's size in megabytes. */
+    subtitle: 'لديك الإصدار {{current}} · حجم التنزيل {{size, number}} م.ب',
+    /** Already downloaded, waiting to be installed. */
+    ready: 'نُزّل التحديث، ولم يبق إلا تثبيته.',
+    accept: 'التحديث الآن',
+    later: 'لاحقًا',
+    /** While it downloads: closes the notice and goes on downloading. */
+    hide: 'متابعة التنزيل في الخلفية',
+  },
   whatsNew: { title: 'ما الجديد', subtitle: 'حُدّث «قرآني» إلى الإصدار {{version}}', close: 'متابعة' },
   crash: {
     title: 'إرسال تقارير الأعطال',

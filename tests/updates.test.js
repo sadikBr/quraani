@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import changelog from '../src/i18n/locales/ar/changelog';
-import { changesBetween, compareVersions, decodeManifest } from '../src/features/updates/manifest';
+import { changesBetween, compareVersions, decodeManifest, LATER_MS, toOffer } from '../src/features/updates/manifest';
 
 const app = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8')).expo;
 const manifest = { version: '1.2.0', build: 12, url: 'https://github.com/sadikBr/quraani/releases/download/v1.2.0/quraani-v1.2.0.apk', size: 1000, md5: 'a'.repeat(32), changes: changelog };
@@ -30,4 +30,16 @@ test('a manifest is read whole, and only from this app\'s releases', () => {
     { ...manifest, build: 0 }, { ...manifest, md5: 'z' }, { ...manifest, size: '10' }, { ...manifest, version: '1.2' }]) expect(decodeManifest(bad)).toBeNull();
   expect(decodeManifest({ ...manifest, changes: [{ version: 'x' }, { version: '1.2.0', date: '2026-01-01', changes: [{ kind: 'odd', title: 'x' }, { kind: 'new', title: ' ok ' }] }] }).changes)
     .toEqual([{ version: '1.2.0', date: '2026-01-01', changes: [{ kind: 'new', title: 'ok' }] }]);
+});
+test('a newer version is offered when the app opens, and put off for a day when asked', () => {
+  const now = 1_800_000_000_000;
+  expect(toOffer(manifest, 11, undefined, now)).toBe(true);
+  expect(toOffer(manifest, 12, undefined, now)).toBe(false);
+  expect(toOffer(undefined, 11, undefined, now)).toBe(false);
+  const later = { build: 12, at: now };
+  expect(toOffer(manifest, 11, later, now + 60_000)).toBe(false);
+  expect(toOffer(manifest, 11, later, now + LATER_MS)).toBe(true);
+  // A newer one still does not wait, nor does a clock set back.
+  expect(toOffer({ ...manifest, build: 13 }, 11, later, now + 60_000)).toBe(true);
+  expect(toOffer(manifest, 11, later, now - 60_000)).toBe(true);
 });

@@ -47,6 +47,16 @@ export function compareVersions(a: string, b: string): number {
   for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0) ? -1 : 1;
   return 0;
 }
+/** An offer put off: the build offered, and when. */
+export interface Later { build: number; at: number }
+/** How long "later" puts an offer off. */
+export const LATER_MS = 24 * 3600_000;
+/** Whether to offer `manifest` when the app opens: it is newer than what runs, and was not put off within the day. A newer one still is offered at once. */
+export function toOffer(manifest: UpdateManifest | undefined, installed: number, later: Later | undefined, now: number): boolean {
+  if (!manifest || manifest.build <= installed) return false;
+  // A clock set back since then puts nothing off.
+  return !later || later.build !== manifest.build || now - later.at >= LATER_MS || now < later.at;
+}
 /** What changed after version `from`, up to `to`: what someone on `from` gets. */
 export const changesBetween = (all: readonly VersionChanges[], from: string, to: string) =>
   all.filter((v) => compareVersions(v.version, from) > 0 && compareVersions(v.version, to) <= 0 && v.changes.length);

@@ -13,6 +13,7 @@ import { useOnboarding } from '@/features/onboarding/store';
 import { ReminderRenewalObserver } from '@/features/reminders/observer';
 import { UpdatesProvider } from '@/features/updates/provider';
 import { WhatsNew } from '@/features/updates/changes';
+import { UpdateOffer } from '@/features/updates/offer';
 import { PlansProvider, PlanNotificationObserver } from '@/features/plans/provider';
 import { ActivityProvider } from '@/features/activity/provider';
 import { WirdWidgetObserver } from '@/features/widgets/wird-widget';
@@ -92,6 +93,7 @@ function RootNavigator() {
           <ReminderRenewalObserver />
           <FirstScreen />
           <WhatsNew />
+          <UpdateOffer />
         </ThemeProvider>
       </View>
     </LocaleProvider>

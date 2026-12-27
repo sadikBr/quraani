@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -60,26 +60,34 @@ export function ChangeHistory({ versions, palette: p }: { versions: readonly Ver
   </RowGroup>;
 }
 
+/** A notice over the page, with the way on at its foot; `onClose` is also what the phone's back button does. */
+export function NoticeDialog({ title, subtitle, palette: p, onClose, foot, focus, children }: { title: string; subtitle: string; palette: ReaderPalette; onClose: () => void; foot: ReactNode; /** What a screen reader starts from. */ focus: RefObject<View | null>; children: ReactNode }) {
+  return <Modal visible transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}
+    onShow={() => { if (Platform.OS === 'web') focus.current?.focus(); else if (focus.current) AccessibilityInfo.sendAccessibilityEvent(focus.current, 'focus'); }}>
+    <SafeAreaView style={[s.backdrop, { backgroundColor: p.overlay }]}>
+      <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={[s.dialog, { backgroundColor: p.background, borderColor: withAlpha(p.ornament, 0.4) }, readerElevation(4, p)]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
+        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ padding: 22, gap: 6 }}>
+          <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 25, lineHeight: 40, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{title}</Text>
+          <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center' }}>{subtitle}</Text>
+          <Rule palette={p} style={{ marginVertical: 12, marginHorizontal: 40 }} />
+          {children}
+        </ScrollView>
+        <View style={s.foot}>{foot}</View>
+      </View>
+    </SafeAreaView>
+  </Modal>;
+}
+
 /** Once, the first time a new version opens: what it brought. */
 export function WhatsNew() {
   const { palette: p } = useReadingPreferences();
   const { news, version, dismissNews } = useUpdates();
   const close = useRef<View>(null);
   if (!news.length) return null;
-  return <Modal visible transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={dismissNews}
-    onShow={() => { if (Platform.OS === 'web') close.current?.focus(); else if (close.current) AccessibilityInfo.sendAccessibilityEvent(close.current, 'focus'); }}>
-    <SafeAreaView style={[s.backdrop, { backgroundColor: p.overlay }]}>
-      <View accessibilityViewIsModal onAccessibilityEscape={dismissNews} style={[s.dialog, { backgroundColor: p.background, borderColor: withAlpha(p.ornament, 0.4) }, readerElevation(4, p)]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
-        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ padding: 22, gap: 6 }}>
-          <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 25, lineHeight: 40, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{t('updates.whatsNew.title')}</Text>
-          <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center' }}>{t('updates.whatsNew.subtitle', { version: versionText(version) })}</Text>
-          <Rule palette={p} style={{ marginVertical: 12, marginHorizontal: 40 }} />
-          <ChangeList versions={news} headed={news.length > 1} palette={p} />
-        </ScrollView>
-        <View style={[s.foot, { borderColor: p.border }]}><Button ref={close} size="lg" palette={p} onPress={dismissNews} block>{t('updates.whatsNew.close')}</Button></View>
-      </View>
-    </SafeAreaView>
-  </Modal>;
+  return <NoticeDialog title={t('updates.whatsNew.title')} subtitle={t('updates.whatsNew.subtitle', { version: versionText(version) })} palette={p} onClose={dismissNews} focus={close}
+    foot={<Button ref={close} size="lg" palette={p} onPress={dismissNews} block>{t('updates.whatsNew.close')}</Button>}>
+    <ChangeList versions={news} headed={news.length > 1} palette={p} />
+  </NoticeDialog>;
 }
 
 const s = StyleSheet.create({
@@ -90,5 +98,5 @@ const s = StyleSheet.create({
   title: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   dialog: { width: '100%', maxWidth: Math.min(440, readerLayout.maxWidth), maxHeight: '90%', borderRadius: readerShape.sheet, borderWidth: 1, overflow: 'hidden' },
-  foot: { padding: 16 },
+  foot: { padding: 16, gap: 8 },
 });
