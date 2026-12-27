@@ -1,0 +1,1 @@
+s=$1; /tmp/art/march dem=/tmp/art/t11.f32 w=$(python3 -c "print(int(390*$s))") h=$(python3 -c "print(int(600*$s))") spp=$2 cx=.60 cy=.20 above=350 yaw=100 pitch=5 fov=18.64 oy=.30 saz=200 sel=25 srad=2 gaz=140 mistd=7e-4 mist=760 mistn=150 mistf=110 snow=1500 haze=1.9e-5 out=/tmp/art/today_m.f32
