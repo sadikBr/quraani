@@ -23,6 +23,8 @@ The reciter recites from memory; the phone listens and says of each word whether
 | the same, noisy, as in a room | 127 | 67% | 63% | 97% |
 | the same, a third higher | 123 | 72% | 64% | 96% |
 
+In Hafs, over seven reciters (some of whom the model may have been trained on): 433 words to a false stop, a word left out 72%, changed 67%, an ayah 97%; noisy 261, 69%, 61%, 96%; a third higher 122, 77%, 64%, 96%. (`voice-check.yml`, with the riwayah.)
+
 Nearly all the other planted mistakes come out `unclear`. A few recitations in a hundred lose their last word, and end a few seconds later. All of them are professional reciters: ordinary voices are not measured. Vowels, madd and tajweed are not judged.
 
 After a change to `modules/hearing`, run `.github/workflows/voice-emulator.yml` by hand: it turns the feature on in the released app on an emulator, and has it hear a recorded surah.
