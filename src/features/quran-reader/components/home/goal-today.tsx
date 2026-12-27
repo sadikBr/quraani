@@ -1,8 +1,10 @@
 import { View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
+import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { khatam } from '@/components/craft/art';
+import { useSize, useSvgId } from '@/components/gilding/metal';
 import { Picture } from '@/components/gilding/pieces';
 import { pictures } from '@/components/gilding/pictures';
-import { Progress } from '@/components/ui';
 import { t } from '@/i18n';
 import type { ReaderPalette } from '../../theme';
 import { ReaderIcon } from '../ui/reader-chrome';
@@ -41,7 +43,7 @@ export function GoalToday({ goal, palette: p, style }: { goal: CoverGoal; palett
 /** The widest surah name in calligraphy, over its size. */
 const WIDEST = 3.5;
 
-/** Today's part as a way: the surah it sets out from, the one it stops at, and a cord between them, gilded as far as has been read. */
+/** Today's part as a way: the surah it sets out from, the one it stops at, and the road between them. */
 function TodayWay({ way, title, detail, palette: p }: { way: Way; title: string; detail: string; palette: ReaderPalette }) {
   // A narrow phone keeps the words between the two whole.
   const narrow = useWindowDimensions().width < 360, size = narrow ? 22 : 27;
@@ -51,11 +53,38 @@ function TodayWay({ way, title, detail, palette: p }: { way: Way; title: string;
   </View>;
   return <View style={{ width: '100%', maxWidth: 380, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
     {end(way.from)}
-    <View style={{ flex: 1, minWidth: 0, gap: p.gilding ? 3 : 6 }}>
+    <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
       <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 18, lineHeight: 28, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{title}</Text>
-      <Progress value={way.read} palette={p} />
+      <Road read={way.read} palette={p} />
       <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 20, textAlign: 'center' }}>{detail}</Text>
     </View>
     {end(way.to)}
+  </View>;
+}
+
+/** The road's height, and about how far apart its points are. */
+const ROAD = 24, STEP = 8;
+/**
+ * The road of today's reading, from the right: points as a finishing tool strikes them for what is
+ * ahead, a line of gold for what has been read, and a flower where one is.
+ */
+function Road({ read, palette: p }: { read: number; palette: ReaderPalette }) {
+  const { size, onLayout } = useSize(), id = useSvgId();
+  const w = size?.width ?? 0, y = ROAD / 2, r = ROAD / 2, end = 4;
+  // The flower stands whole on the road at either end.
+  const at = w - r - Math.max(0, Math.min(1, read)) * (w - r * 2);
+  // Spread evenly over what is ahead, from the flower to where the road ends.
+  const ahead = Math.max(0, at - r - end * 2), points = Math.max(0, Math.round(ahead / STEP) - 1);
+  return <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onLayout={onLayout} style={{ height: ROAD, direction: 'ltr' }}>
+    {w > 0 && <>
+      <Svg width={w} height={ROAD} style={{ position: 'absolute', left: 0, top: 0 }}>
+        <Defs><LinearGradient id={`gold${id}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#F6DC96" /><Stop offset="0.5" stopColor="#D9A94B" /><Stop offset="1" stopColor="#8F6420" /></LinearGradient></Defs>
+        {read > 0 && <Rect x={at} y={y - 1.5} width={w - at} height={3} rx={1.5} fill={p.gilding ? `url(#gold${id})` : p.ornament} />}
+        {Array.from({ length: points }, (_, i) => <Circle key={i} cx={end * 2 + (i + 1) * ahead / (points + 1)} cy={y} r={1.35} fill={p.ornament} fillOpacity={0.6} />)}
+        {ahead > 3 && <Path d={`M ${end} ${y - end} L ${end * 2} ${y} L ${end} ${y + end} L 0 ${y} Z`} fill={p.ornament} fillOpacity={0.75} />}
+        {!p.gilding && <Path d={khatam(at, y, 6)} fill={p.ornament} />}
+      </Svg>
+      {p.gilding && <View style={{ position: 'absolute', left: at - r, top: 0, width: ROAD, height: ROAD }}><Picture source={pictures.flower} /></View>}
+    </>}
   </View>;
 }
