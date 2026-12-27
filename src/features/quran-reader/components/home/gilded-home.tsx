@@ -16,7 +16,6 @@ import { GoalToday, GoalName, goalWords } from './goal-today';
 import type { CoverGoal } from './use-cover-place';
 import type { ReadingPlace } from '../../hooks/use-reading-place';
 import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography';
-import { ReaderIcon } from '../ui/reader-chrome';
 
 /** The parts of the home screen in the gilding design: a leather head, the mushaf's cover hanging from it, and the sections along the foot. */
 
@@ -96,17 +95,29 @@ export function MushafCover({ place, known, name, calligraphy, gilded, goal, act
   </Pressable>;
 }
 
-/** Something of today's: its rosette gilded as far as it is done, its name and a line, and its share in gold or a check. */
-export function TodayRow({ title, detail, share, done, label, onPress, palette: p }: { title: string; detail: string; share: number; done: boolean; label: string; onPress: () => void; palette: ReaderPalette }) {
-  const percent = Math.floor(share * 100);
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.row, { opacity: pressed ? 0.65 : 1 }]}>
-    <Rosette value={done ? 1 : share} palette={p} />
-    <View style={{ flex: 1, minWidth: 0 }}>
-      <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 20, lineHeight: 32, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
-      <Text numberOfLines={2} style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{detail}</Text>
-    </View>
-    {done ? <ReaderIcon name="check" color={p.ornament} size={22} /> : percent > 0 ? <Text style={{ color: p.ornament, fontSize: 21, lineHeight: 30, fontWeight: '600' }}>{t('plans.percent', { percent })}</Text>
-      : <ReaderIcon name="chevron" color={p.mutedForeground} size={18} />}
+/**
+ * What else today holds, as medallions side by side under the middle of the page: up to three in a
+ * row, two on a narrow phone, and four two by two.
+ */
+export function TodayMedals({ title, children, palette: p }: { title: string; children: ReactNode; palette: ReaderPalette }) {
+  return <View style={{ gap: 12 }}>
+    <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 21, lineHeight: 34, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{title}</Text>
+    <View style={s.medals}>{children}</View>
+  </View>;
+}
+const MEDAL = 76, MEDAL_GAP = 10;
+/** The width of one of `count` medallions on a page `page` wide. */
+export function medalWidth(count: number, page: number): number {
+  const across = count === 4 || count < 3 || page < 320 ? 2 : 3;
+  return Math.min(150, Math.floor((page - MEDAL_GAP * (across - 1)) / across));
+}
+/** Something of today's: its rosette gilded as far as it is done, its name, how far along it is in gold, and a line. */
+export function TodayMedal({ width, title, note, detail, share, done, label, onPress, palette: p }: { width: number; title: string; note: string; detail: string; share: number; done: boolean; label: string; onPress: () => void; palette: ReaderPalette }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ width, alignItems: 'center', opacity: pressed ? 0.65 : 1 })}>
+    <Rosette value={done ? 1 : share} size={MEDAL} palette={p} />
+    <Text numberOfLines={2} style={{ color: p.foreground, fontSize: 18, lineHeight: 28, marginTop: 6, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{title}</Text>
+    {!!note && <Text numberOfLines={1} style={{ color: p.ornament, fontSize: 15.5, lineHeight: 22, fontWeight: '600', textAlign: 'center' }}>{note}</Text>}
+    {!!detail && <Text numberOfLines={3} style={{ color: p.mutedForeground, fontSize: 13.5, lineHeight: 20, textAlign: 'center' }}>{detail}</Text>}
   </Pressable>;
 }
 
@@ -116,5 +127,5 @@ const s = StyleSheet.create({
   tab: { flex: 1, minWidth: 0, minHeight: 62, alignItems: 'center', justifyContent: 'center', gap: 3, paddingTop: 5, paddingBottom: 4 },
   clasp: { height: 56, minWidth: 214, paddingHorizontal: 44, alignItems: 'center', justifyContent: 'center' },
   gilded: { textShadowColor: '#00000088', textShadowOffset: { width: 0, height: 1.5 }, textShadowRadius: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 66, paddingVertical: 5 },
+  medals: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: MEDAL_GAP, rowGap: 24 },
 });
