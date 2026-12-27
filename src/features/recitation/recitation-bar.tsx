@@ -31,7 +31,7 @@ function nextSleep(sleep: SleepTimer | null, now: number): number | 'surah' | nu
  * bar shows where the recording is. The moon asks the recitation to pause on its own (in so many
  * minutes, or at the end of the surah), for falling asleep to it.
  */
-export function RecitationBar({ palette, quran }: { palette: ReaderPalette; quran: Quran }) {
+export function RecitationBar({ palette, quran, onReciter }: { palette: ReaderPalette; quran: Quran; /** Choosing another reciter. */ onReciter?: () => void }) {
   const recitation = useRecitation();
   const { update } = useReadingPreferences();
   const { status, kind, current, basmala, repeat, heard, reciter, error, sleep, build } = recitation;
@@ -72,10 +72,14 @@ export function RecitationBar({ palette, quran }: { palette: ReaderPalette; qura
   </View>;
   return <View accessibilityLabel={t('recitation.bar.label')}>
     <View style={styles.row}>
-      <View style={styles.info}>
+      <Pressable accessibilityRole="button" accessibilityLabel={formatList([title, detail])} accessibilityHint={t('recitation.settings.reciter.change')} disabled={!onReciter || !reciter || status === 'loading'} onPress={onReciter} hitSlop={4}
+        style={({ pressed }) => [styles.info, { opacity: pressed ? 0.6 : 1 }]}>
         <Text numberOfLines={1} style={{ color: palette.foreground, fontSize: 14, fontWeight: '600' }}>{title}</Text>
-        <Text numberOfLines={1} style={{ color: error ? palette.destructive : palette.mutedForeground, fontSize: 12 }}>{error ?? detail}</Text>
-      </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+          <Text numberOfLines={1} style={{ color: error ? palette.destructive : palette.mutedForeground, fontSize: 12, flexShrink: 1 }}>{error ?? detail}</Text>
+          {onReciter && !error && !!reciter && status !== 'loading' && <ReaderIcon name="chevron-down" color={palette.mutedForeground} size={12} />}
+        </View>
+      </Pressable>
       {/* Reading runs right to left: the previous ayah (or surah) is to the right, the next to the left. */}
       {control('skip-forward', whole ? t('recitation.previousSurah') : t('recitation.previous'), () => step(-1), status === 'loading')}
       <Pressable accessibilityRole="button" accessibilityLabel={playing ? t('recitation.pause') : t('recitation.play')} onPress={toggle} hitSlop={4}

@@ -31,9 +31,9 @@ import { ModeDiagram } from './mode-diagram';
 import { ArchTile, artColors, Emblem } from '@/components/craft/art';
 import { presetsFor, type Motif, type Preset } from './presets';
 import { PickEditor } from './pick-editor';
+import { RiwayahChoice, usePracticeRiwayah } from './riwayah';
 import { GardenCard, Ways } from './ways';
 
-const isRiwayah = (value: unknown): value is Riwayah => typeof value === 'string' && Object.prototype.hasOwnProperty.call(RIWAYAT, value);
 /** Places to review taken into one session. */
 const REVIEW_LIMIT = 20;
 /** Where a start was asked from, so a message about it shows there. */
@@ -51,9 +51,10 @@ export const PracticeScreen = () => <Practice questions={false} />;
 
 function Practice({ questions }: { questions: boolean }) {
   const params = useLocalSearchParams<{ riwayah?: string; scope?: string }>();
-  const { palette: p, preferences } = useReadingPreferences();
+  const { palette: p } = useReadingPreferences();
   const embedded = useEmbedded();
-  const riwayah = isRiwayah(params.riwayah) ? params.riwayah : preferences.riwayah;
+  // Opened from a goal's page, the questions are of that goal's riwayah.
+  const { riwayah, choose } = usePracticeRiwayah(params.riwayah);
   const { state, ready, error: storageError, setSettings, savePick, deletePick, begin } = usePractice();
   const record = useRiwayahPractice(riwayah);
   const { memorization, plans, today } = usePlans();
@@ -111,6 +112,7 @@ function Practice({ questions }: { questions: boolean }) {
       : { label: t('common.backToReading'), text: t('common.mushaf'), onPress: () => router.dismissTo('/') }} palette={p} />}
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[s.content, embedded && { paddingTop: 16 }]}>
       {!embedded && <PageTitle palette={p} />}
+      <RiwayahChoice value={riwayah} palette={p} onChange={(next) => { setMessage(null); setEditing(null); choose(next); }} />
       {!questions && <Section title={t('practice.ways.title')} palette={p}><Ways palette={p} /></Section>}
       {questions && <View style={{ gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

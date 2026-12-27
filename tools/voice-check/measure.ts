@@ -3,17 +3,17 @@
  * often it stops at a mistake in correct ones, whether they end by themselves, and how many planted
  * mistakes it stops at. A mistake is planted in the text, not the audio: a word added to it was
  * "left out" by the reciter, one replaced was "said differently". The reciter here says of every
- * stop that it was right, to go on. Run: bun tools/voice-check/measure.ts heard.json [--show]
+ * stop that it was right, to go on. Run: bun tools/voice-check/measure.ts heard.json [--hafs] [--show]
  */
 import { readFileSync } from 'node:fs';
-import warsh from '../../assets/quran/mushaf-4.json';
 import { createFollower, type Followed, type HearingSource, type Stop } from '../../src/features/hearing/follow';
 import { expandBundledMushaf } from '../../src/lib/quranpedia/bundled';
 import { decodeQuran } from '../../src/lib/quranpedia/validation';
 
 interface Heard { reciter: string; surah: number; kind: string; parts: string[] }
 const heard: Heard[] = JSON.parse(readFileSync(process.argv[2], 'utf8'));
-const ayahs = decodeQuran(expandBundledMushaf(warsh as never), 4).surahs.flatMap((s) => s.ayahs);
+const edition = process.argv.includes('--hafs') ? 2 : 4;
+const ayahs = decodeQuran(expandBundledMushaf(JSON.parse(readFileSync(`${import.meta.dir}/../../assets/quran/mushaf-${edition}.json`, 'utf8'))), edition).surahs.flatMap((s) => s.ayahs);
 const first = (surah: number) => ayahs.findIndex((a) => a.surahNumber === surah), count = (surah: number) => ayahs.filter((a) => a.surahNumber === surah).length;
 const run = (source: HearingSource, x: Heard, stopped: (stop: Stop, state: Followed, part: string) => void) => {
   const f = createFollower(source, first(x.surah), first(x.surah) + count(x.surah));

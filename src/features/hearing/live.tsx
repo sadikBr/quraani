@@ -8,6 +8,7 @@ import { placeLabel } from '@/features/practice/session-screen';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
 import { readerShape, withAlpha } from '@/features/quran-reader/design';
 import { useQuranFont } from '@/features/quran-reader/hooks/use-quran-font';
+import type { Riwayah } from '@/features/quran-reader/riwayat';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { useKeepAwakeWhileShown } from '@/hooks/use-keep-awake-while-shown';
 import { t } from '@/i18n';
@@ -77,11 +78,11 @@ const Cell = memo(function Cell({ text, length, state, marked, font, still, pale
  * Listening: each word comes as it is said and nothing before it; at a mistake the recitation is
  * held, as a teacher holds it, until the word is said right. A petal opens with every ayah.
  */
-export function Live({ index, followed, level, faint, finishing, palette: p, onHint, onAccept, onFinish }: {
-  index: PlanIndex; followed: Followed; level: Animated.Value; faint: boolean; finishing: boolean; palette: ReaderPalette; onHint: () => void; onAccept: () => void; onFinish: () => void;
+export function Live({ index, followed, level, faint, finishing, riwayah, palette: p, onHint, onAccept, onFinish }: {
+  index: PlanIndex; followed: Followed; level: Animated.Value; faint: boolean; finishing: boolean; riwayah: Riwayah; palette: ReaderPalette; onHint: () => void; onAccept: () => void; onFinish: () => void;
 }) {
   useKeepAwakeWhileShown('hearing');
-  const font = useQuranFont(), still = useStill();
+  const font = useQuranFont(riwayah), still = useStill();
   const scroll = useRef<ScrollView>(null), tops = useRef(new Map<number, number>()), height = useRef(0);
   const { words, at, stop } = followed;
   const ayahs = useMemo(() => byAyah(words), [words]);

@@ -12,13 +12,16 @@ import { ordinal, portionAyahs, shapeOf, validPortion, type Portion } from '@/fe
 import { PortionSheet } from '@/features/halaqat/portion-sheet';
 import { portionLabel } from '@/features/halaqat/shared';
 import { usePracticeContent } from '@/features/practice/content';
+import { RiwayahChoice, usePracticeRiwayah } from '@/features/practice/riwayah';
 import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-chrome';
 import { readerShape, withAlpha } from '@/features/quran-reader/design';
 import { useQuranFont } from '@/features/quran-reader/hooks/use-quran-font';
+import { RIWAYAT, type Riwayah } from '@/features/quran-reader/riwayat';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { t } from '@/i18n';
 import { dismissError, playFrom, step, stop, toggle, useRecitation } from './player';
+import { ReciterChip, ReciterField, ReciterPicker } from './reciter-choice';
 import { resolveReciter } from './reciter-source';
 
 /** Ayahs taken in one talqin at most (each is heard again in every run after it). */
@@ -39,16 +42,20 @@ const last = { times: '1' as typeof TIMES[number], window: '0' as typeof WINDOWS
  */
 export function TalqinScreen() {
   const { palette: p, preferences } = useReadingPreferences();
-  const { riwayah } = preferences;
-  const params = useLocalSearchParams<{ surah?: string; ayah?: string }>();
-  const { index, quran, error, retry } = usePracticeContent(riwayah);
+  const params = useLocalSearchParams<{ surah?: string; ayah?: string; riwayah?: string }>();
   const recitation = useRecitation();
+  const { riwayah: wanted, choose, placed } = usePracticeRiwayah(params.riwayah);
+  // One under way is shown in its own riwayah, however the page was opened again.
+  const riwayah = (recitation.build && recitation.status !== 'idle' && (Object.keys(RIWAYAT) as Riwayah[]).find((id) => RIWAYAT[id].mushafId === recitation.mushafId)) || wanted;
+  const { index, quran, error, retry } = usePracticeContent(riwayah);
+  const [changing, setChanging] = useState(false);
   const shape = index && shapeOf(index);
   const [chosen, setChosen] = useState<Portion | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [times, setTimes] = useState(last.times), [window, setWindow] = useState(last.window), [pause, setPause] = useState(last.pause);
   // From the ayah it was opened on, a few to begin with.
-  const asked = { surah: Number(params.surah), ayah: Number(params.ayah) };
+  // (Its ayahs are numbered as in its riwayah: in the other one, choosing starts over.)
+  const asked = { surah: placed || !params.riwayah ? Number(params.surah) : NaN, ayah: Number(params.ayah) };
   const from = shape && validPortion(shape, { from: asked, to: asked }) ? asked : undefined;
   const portion = chosen ?? (shape && from ? { from, to: { surah: from.surah, ayah: Math.min(shape.counts[from.surah - 1], from.ayah + FIRST_AYAHS - 1) } } : undefined);
   const long = !!shape && !!portion && portionAyahs(shape, portion) > MAX_AYAHS;
@@ -67,8 +74,10 @@ export function TalqinScreen() {
       {error && <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} icon="restore" onPress={retry}>{t('common.retry')}</Button>}>{error}</Alert>}
       {recitation.error && <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} onPress={dismissError}>{t('common.close')}</Button>}>{recitation.error}</Alert>}
       {!index || !shape || !quran ? !error && <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 40 }} />
-        : live ? <Live ayahs={index.ayahs.slice(ordinal(shape, refOf(recitation.build!.from)), ordinal(shape, refOf(recitation.build!.to)) + 1)} palette={p} />
+        : live ? <Live ayahs={index.ayahs.slice(ordinal(shape, refOf(recitation.build!.from)), ordinal(shape, refOf(recitation.build!.to)) + 1)} riwayah={riwayah} onReciter={() => setChanging(true)} palette={p} />
         : recitation.status === 'loading' ? <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 40 }} /> : <>
+          <RiwayahChoice value={riwayah} palette={p} onChange={(next) => { setChosen(null); choose(next); }} />
+          <Section title={t('recitation.settings.reciter.title')} palette={p}><ReciterField quran={quran} riwayah={riwayah} palette={p} /></Section>
           <Section title={t('talqin.portion')} palette={p}>
             {portion ? <RowGroup palette={p}><Row icon="lines" title={portionLabel(index, shape, portion)} detail={t('halaqat.ayahCount', { count: portionAyahs(shape, portion) })} hint={t('talqin.change')} palette={p} onPress={() => setChoosing(true)} /></RowGroup>
               : <AddRow title={t('talqin.choose')} palette={p} onPress={() => setChoosing(true)} />}
@@ -87,6 +96,7 @@ export function TalqinScreen() {
           <Button size="lg" icon="play" palette={p} block disabled={!portion || long} onPress={start}>{t('talqin.start')}</Button>
         </>}
     </ScrollView>
+    {changing && quran && <ReciterPicker quran={quran} riwayah={riwayah} palette={p} onClose={() => setChanging(false)} />}
     {choosing && index && shape && <PortionSheet index={index} shape={shape} value={portion} title={t('talqin.portion')} subtitle={t('talqin.tooLong')} onClose={() => setChoosing(false)} onSave={(value) => { setChosen(value); setChoosing(false); }} />}
   </SafeAreaView>;
 }
@@ -94,10 +104,10 @@ export function TalqinScreen() {
 const refOf = (ayah: { surahNumber: number; ayahNumber: number }) => ({ surah: ayah.surahNumber, ayah: ayah.ayahNumber });
 
 /** The talqin under way: whose turn it is, the run's ayahs (the one recited in full ink), and the controls. */
-function Live({ ayahs, palette: p }: { ayahs: readonly { surahNumber: number; ayahNumber: number; text: string; marker?: string }[]; palette: ReaderPalette }) {
+function Live({ ayahs, riwayah, onReciter, palette: p }: { ayahs: readonly { surahNumber: number; ayahNumber: number; text: string; marker?: string }[]; riwayah: Riwayah; onReciter: () => void; palette: ReaderPalette }) {
   useKeepAwakeWhileShown('talqin');
-  const { build, current, status } = useRecitation();
-  const font = useQuranFont();
+  const { build, current, status, reciter } = useRecitation();
+  const font = useQuranFont(riwayah);
   const [hidden, setHidden] = useState(false);
   if (!build) return null;
   const turn = build.silent;
@@ -129,6 +139,7 @@ function Live({ ayahs, palette: p }: { ayahs: readonly { surahNumber: number; ay
       </Pressable>
       {control('skip-back', t('talqin.next'), () => step(1), build.step >= build.steps)}
     </View>
+    {reciter && <ReciterChip name={reciter.name} palette={p} onPress={onReciter} />}
     <View style={{ flexDirection: 'row', gap: 8 }}>
       <View style={{ flex: 1 }}><Button variant="outline" icon={hidden ? 'eye' : 'eye-off'} palette={p} block onPress={() => setHidden(!hidden)}>{hidden ? t('talqin.show') : t('talqin.hide')}</Button></View>
       <View style={{ flex: 1 }}><Button variant="outline" icon="stop" palette={p} block onPress={stop}>{t('talqin.stop')}</Button></View>

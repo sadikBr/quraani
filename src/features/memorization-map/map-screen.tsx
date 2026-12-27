@@ -13,6 +13,7 @@ import { shortDate } from '@/features/plans/presentation';
 import { usePracticeContent } from '@/features/practice/content';
 import { choosePlaces } from '@/features/practice/engine';
 import { usePractice } from '@/features/practice/provider';
+import { usePracticeRiwayah } from '@/features/practice/riwayah';
 import { placeLabel, useOpenInMushaf } from '@/features/practice/session-screen';
 import { PrayerSheet } from '@/features/prayers/sheet';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
@@ -38,7 +39,7 @@ async function lastSeen(): Promise<Partial<Record<Riwayah, string>>> {
 
 /** Recites a page: a few places of it, in a tasmee'. False when it is too short to ask about. */
 function useRecitePage() {
-  const { preferences: { riwayah } } = useReadingPreferences();
+  const { riwayah } = usePracticeRiwayah();
   const { index } = usePracticeContent(riwayah);
   const { state, begin } = usePractice();
   return (x: PageStrength) => {
@@ -58,7 +59,8 @@ function useRecitePage() {
  * page. Petals mastered since the last visit are told, and their flowers sway.
  */
 export function MemorizationMapScreen() {
-  const { palette: p, preferences: { riwayah } } = useReadingPreferences();
+  const { palette: p } = useReadingPreferences();
+  const { riwayah } = usePracticeRiwayah();
   const { pages, flowers, error, retry } = useGarden(riwayah);
   const [juz, setJuz] = useState<number | null>(null);
   const [only, setOnly] = useState<Strength | null>(null);
@@ -112,7 +114,8 @@ function Growth({ flowers, pages, opened }: { flowers: Flower[]; pages: PageStre
 
 /** The page to look after today, one tap away. */
 function Care({ pages }: { pages: PageStrength[] }) {
-  const { palette: p, preferences: { riwayah } } = useReadingPreferences();
+  const { palette: p } = useReadingPreferences();
+  const { riwayah } = usePracticeRiwayah();
   const { index } = usePracticeContent(riwayah);
   const recite = useRecitePage();
   const open = useOpenInMushaf(riwayah);
@@ -223,7 +226,8 @@ const GardenFlower = memo(function GardenFlower({ flower, order, size, left, top
 
 /** A juz' up close: its flower with a page on each petal, and the page chosen told in words, to recite or open. */
 function JuzSheet({ flower, onClose }: { flower: Flower; onClose: () => void }) {
-  const { palette: p, preferences: { riwayah } } = useReadingPreferences();
+  const { palette: p } = useReadingPreferences();
+  const { riwayah } = usePracticeRiwayah();
   const { index } = usePracticeContent(riwayah);
   const recite = useRecitePage();
   const open = useOpenInMushaf(riwayah);
@@ -264,7 +268,7 @@ function JuzSheet({ flower, onClose }: { flower: Flower; onClose: () => void }) 
       <View style={{ flex: 1 }}><Button icon="practice" palette={p} block onPress={() => { if (recite(current)) onClose(); else setMessage(t('map.noPlaces')); }}>{t('map.recite')}</Button></View>
       <View style={{ flex: 1 }}><Button variant="outline" icon="book" palette={p} block onPress={() => { onClose(); open(index, current.start); }}>{t('map.open')}</Button></View>
     </View>
-    {hearingSupported && <Button variant="outline" icon="mic" palette={p} block onPress={() => { onClose(); router.push({ pathname: '/hearing', params: { surah: first.surahNumber, ayah: first.ayahNumber } }); }}>{t('map.byVoice')}</Button>}
+    {hearingSupported && <Button variant="outline" icon="mic" palette={p} block onPress={() => { onClose(); router.push({ pathname: '/hearing', params: { surah: first.surahNumber, ayah: first.ayahNumber, riwayah } }); }}>{t('map.byVoice')}</Button>}
   </PrayerSheet>;
 }
 

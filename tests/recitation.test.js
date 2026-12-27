@@ -434,6 +434,28 @@ describe('reciter samples', () => {
   });
 });
 
+describe('taking up a recitation with another reciter', () => {
+  const at = (surahNumber, ayahNumber) => ({ surahNumber, ayahNumber });
+  test('it goes on from its ayah, to the same end, even once a sample has stopped it', async () => {
+    await recitation.playFrom({ quran, reciter: reciter(), from: at(2, 1), to: at(2, 3), repeat: 2 });
+    recitation.step(1);
+    const takeUp = recitation.takeUpWith();
+    recitation.stop();
+    expect(recitation.takeUpWith()).toBeNull();
+    takeUp(reciter({ id: 9 })); await new Promise((r) => setTimeout(r, 5));
+    expect(recitation.recitationState()).toMatchObject({ reciter: { id: 9 }, current: at(2, 2), end: at(2, 3), repeat: 2 });
+    recitation.stop();
+  });
+  test('a talqin goes on from its run', async () => {
+    await recitation.playFrom({ quran, reciter: reciter(), from: at(2, 1), to: at(2, 3), repeat: 1, build: { window: 0, pause: true } });
+    recitation.step(1);
+    expect(recitation.recitationState().build).toMatchObject({ step: 2, steps: 3 });
+    recitation.takeUpWith()(reciter({ id: 9 })); await new Promise((r) => setTimeout(r, 5));
+    expect(recitation.recitationState()).toMatchObject({ reciter: { id: 9 }, current: at(2, 1), build: { step: 2, steps: 3, silent: false } });
+    recitation.stop();
+  });
+});
+
 describe('building up (التلقين)', () => {
   const ayahs = Array.from({ length: 6 }, (_, i) => ({ surahNumber: 1, ayahNumber: i + 1, pageNumber: 1 }));
   const plan = (build, extra = {}) => ({ end: 2, repeat: 1, basmalaBefore: () => false, build: { start: 0, window: 0, pause: false, ...build }, ...extra });

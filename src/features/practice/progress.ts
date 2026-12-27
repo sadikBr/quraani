@@ -8,6 +8,8 @@ export interface PracticeSettings extends PracticeOptions {
   examCount: number;
   /** Listening to someone else recite: the text is shown to follow, and nothing is recorded. */
   helper: boolean;
+  /** The riwayah practised, when it is not the reader's. */
+  riwayah?: Riwayah;
 }
 
 /** How one place went over time. */
@@ -74,6 +76,7 @@ function decodeSettings(value: unknown): PracticeSettings {
     exam: s.exam === true,
     examCount: EXAM_COUNTS.includes(s.examCount as never) ? s.examCount! : defaultSettings.examCount,
     helper: s.helper === true,
+    ...(typeof s.riwayah === 'string' && isRiwayah(s.riwayah) ? { riwayah: s.riwayah } : {}),
   };
 }
 

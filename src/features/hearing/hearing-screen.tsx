@@ -10,6 +10,7 @@ import { portionAyahs, shapeOf, spanOf, surahPortion, validPortion, type Portion
 import { PortionSheet } from '@/features/halaqat/portion-sheet';
 import { portionLabel } from '@/features/halaqat/shared';
 import { usePracticeContent } from '@/features/practice/content';
+import { RiwayahChoice, usePracticeRiwayah } from '@/features/practice/riwayah';
 import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-chrome';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { ayahWords } from '@/features/quran-reader/utils/page-practice';
@@ -77,8 +78,9 @@ function Intro() {
 type Stage = { kind: 'choosing' } | { kind: 'preparing' } | { kind: 'listening'; finishing: boolean } | { kind: 'result'; run: number; words: readonly HeardWord[]; ms: number };
 
 function Recitation() {
-  const { palette: p, preferences: { riwayah } } = useReadingPreferences();
-  const params = useLocalSearchParams<{ surah?: string; ayah?: string; to?: string }>();
+  const { palette: p } = useReadingPreferences();
+  const params = useLocalSearchParams<{ surah?: string; ayah?: string; to?: string; riwayah?: string }>();
+  const { riwayah, choose, placed } = usePracticeRiwayah(params.riwayah);
   const { index, error, retry } = usePracticeContent(riwayah);
   const shape = index && shapeOf(index);
   const [chosen, setChosen] = useState<Portion | null>(null);
@@ -96,7 +98,8 @@ function Recitation() {
   useEffect(() => () => { run.current++; listening.current?.cancel(); clearTimeout(last.current); }, []);
 
   // Opened on a place: that ayah to its surah's end (or to `to`); otherwise a short surah to try.
-  const asked = { surah: Number(params.surah), ayah: Number(params.ayah) || 1 }, to = { surah: asked.surah, ayah: Number(params.to) };
+  // (Its ayahs are numbered as in its riwayah: in the other one, choosing starts over.)
+  const asked = { surah: placed || !params.riwayah ? Number(params.surah) : NaN, ayah: Number(params.ayah) || 1 }, to = { surah: asked.surah, ayah: Number(params.to) };
   const portion = chosen ?? (shape ? validPortion(shape, { from: asked, to }) ? { from: asked, to } : validPortion(shape, { from: asked, to: asked })
     ? { from: asked, to: { surah: asked.surah, ayah: shape.counts[asked.surah - 1] } } : surahPortion(shape, 93) : undefined);
   const span = shape && portion ? spanOf(shape, portion) : undefined;
@@ -165,12 +168,13 @@ function Recitation() {
 
   if (error) return <View style={page.content}><Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} icon="restore" onPress={retry}>{t('common.retry')}</Button>}>{error}</Alert></View>;
   if (!index || !shape || !portion) return <ActivityIndicator color={p.mutedForeground} style={{ marginTop: 40 }} />;
-  if (stage.kind === 'listening' && followed) return <Live index={index} followed={followed} level={level} faint={faint} finishing={stage.finishing} palette={p}
+  if (stage.kind === 'listening' && followed) return <Live index={index} followed={followed} level={level} faint={faint} finishing={stage.finishing} riwayah={riwayah} palette={p}
     onHint={() => { if (follower.current) setFollowed(follower.current.hint()); }} onAccept={() => { if (follower.current) react.current(follower.current.accept()); }} onFinish={() => void finish.current()} />;
-  if (stage.kind === 'result') return <Result key={stage.run} index={index} words={stage.words} ms={stage.ms} problem={problem} palette={p} onAgain={() => void begin()} onOther={() => { setProblem(null); setStage({ kind: 'choosing' }); }} />;
+  if (stage.kind === 'result') return <Result key={stage.run} index={index} words={stage.words} ms={stage.ms} problem={problem} riwayah={riwayah} palette={p} onAgain={() => void begin()} onOther={() => { setProblem(null); setStage({ kind: 'choosing' }); }} />;
   return <>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={page.content}>
       {problem && <Alert variant="destructive" palette={p} action={problem === 'permission' ? <Button variant="outline" size="sm" palette={p} icon="settings" onPress={() => void Linking.openSettings()}>{t('common.settings')}</Button> : undefined}>{t(`hearing.problems.${problem}`)}</Alert>}
+      <RiwayahChoice value={riwayah} palette={p} onChange={(next) => { if (stage.kind === 'preparing') return; setChosen(null); choose(next); }} />
       <Section title={t('hearing.portion')} palette={p}>
         <RowGroup palette={p}><Row icon="lines" title={portionLabel(index, shape, portion)} detail={t('halaqat.ayahCount', { count: portionAyahs(shape, portion) })} hint={t('hearing.choose')} palette={p} onPress={() => setPicking(true)} /></RowGroup>
         {long && <Alert palette={p}>{t('hearing.tooLong')}</Alert>}

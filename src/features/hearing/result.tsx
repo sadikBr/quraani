@@ -12,7 +12,7 @@ import { placeLabel, useOpenInMushaf } from '@/features/practice/session-screen'
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
 import { readerShape, withAlpha } from '@/features/quran-reader/design';
 import { useQuranFont } from '@/features/quran-reader/hooks/use-quran-font';
-import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
+import type { Riwayah } from '@/features/quran-reader/riwayat';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatClock } from '@/features/recitation/clock';
 import { t } from '@/i18n';
@@ -26,12 +26,11 @@ const told = (x: Spot) => x.kind === 'hint' ? t('hearing.result.hint') : x.kind 
 const outcome = (x: Spot) => x.kind === 'hint' ? '' : !x.fixed ? t('hearing.result.open') : x.hinted ? t('hearing.result.fixedWithHint') : x.tries ? t('hearing.result.fixed', { count: x.tries + 1 }) : t('hearing.result.fixedAtOnce');
 
 /** How the recitation went: its flower, its figures, each place it was held at, and adding it to the user's record. */
-export function Result({ index, words, ms, problem, palette: p, onAgain, onOther }: {
-  index: PlanIndex; words: readonly HeardWord[]; ms: number; problem: ListeningProblem | null; palette: ReaderPalette; onAgain: () => void; onOther: () => void;
+export function Result({ index, words, ms, problem, riwayah, palette: p, onAgain, onOther }: {
+  index: PlanIndex; words: readonly HeardWord[]; ms: number; problem: ListeningProblem | null; riwayah: Riwayah; palette: ReaderPalette; onAgain: () => void; onOther: () => void;
 }) {
-  const { preferences: { riwayah } } = useReadingPreferences();
   const { record } = usePractice();
-  const font = useQuranFont(), still = useStill();
+  const font = useQuranFont(riwayah), still = useStill();
   const open = useOpenInMushaf(riwayah);
   const summary = useMemo(() => summarize(words), [words]);
   const [dismissed, setDismissed] = useState<Record<string, boolean>>({});

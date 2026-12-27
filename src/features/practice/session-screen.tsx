@@ -15,6 +15,7 @@ import { useQuranFont } from '@/features/quran-reader/hooks/use-quran-font';
 import { RIWAYAT, type Riwayah } from '@/features/quran-reader/riwayat';
 import type { PlanIndex } from '@/features/plans/engine';
 import { dismissError, playFrom, stop, useRecitation } from '@/features/recitation/player';
+import { ReciterChip, ReciterPicker, useReciterChoice } from '@/features/recitation/reciter-choice';
 import { resolveReciter } from '@/features/recitation/reciter-source';
 import { formatList, formatNumber, t } from '@/i18n';
 import type { AyahReference, Quran } from '@/lib/quranpedia/types';
@@ -109,6 +110,8 @@ function SessionPages({ session }: { session: PracticeSession }) {
   const [hinted, setHinted] = useState<boolean[]>(() => places.map(() => false));
   const [helped, setHelped] = useState<boolean[]>(() => places.map(() => false));
   // The stretch this session asked the player for; the player is shared with the reader.
+  const { reciter } = useReciterChoice(quran, session.riwayah);
+  const [changingReciter, setChangingReciter] = useState(false);
   const [listening, setListening] = useState<{ position: number; to: Pick<AyahReference, 'surahNumber' | 'ayahNumber'> } | null>(null);
   const recitation = useRecitation();
   const [translation] = useState(() => new Animated.Value(0));
@@ -224,6 +227,7 @@ function SessionPages({ session }: { session: PracticeSession }) {
                 hinted={hinted[page]} grade={grades[page]} answered={answers[page] !== null} exam={exam} helper={helper} reach={exam ? 'ayah' : session.options.reach} riwayah={session.riwayah} font={font} tajweed={tajweed} palette={p}
                 playing={owns && listening!.position === page && recitation.status !== 'paused'} canListen={!!quran}
                 onHint={() => setHinted(hinted.map((x, i) => i === page ? true : x))} onListen={listen}
+                reciter={reciter?.name} onReciter={() => setChangingReciter(true)}
                 onPrevious={page > 0 ? () => pager.go(page - 1) : undefined} onNext={() => pager.go(page + 1)} />
               : exam ? <ExamSummary index={index} session={session} active={position === last} reduceMotion={reduceMotion} palette={p} onPrevious={() => pager.go(last - 1)}
                 onUnanswered={() => pager.go(grades.findIndex((g) => g === null))}
@@ -240,6 +244,7 @@ function SessionPages({ session }: { session: PracticeSession }) {
       ? <SurahChoices index={index} place={place} chosen={answers[position]} calligraphy={fontsLoaded} helper={helper} palette={p} onChoose={pick} />
       : <Controls revealed={shown} total={total} grade={grades[position]} helped={helped[position]} exam={exam} helper={helper} locked={exam && session.recorded} palette={p} onReveal={reveal} onGrade={choose} position={position} />
       : <View style={s.controlsSpacer} />}
+    {changingReciter && quran && <ReciterPicker quran={quran} riwayah={session.riwayah} palette={p} onClose={() => setChangingReciter(false)} />}
   </SafeAreaView></GestureHandlerRootView>;
 }
 
@@ -270,10 +275,10 @@ function Marks({ grades, current, palette: p, onSelect }: { grades: (Grade | nul
   </View>;
 }
 
-function PlacePage({ index, place, position, total, revealed, complete, helped, hinted, grade, answered, exam, helper, reach, riwayah, font, tajweed, palette: p, playing, canListen, onHint, onListen, onPrevious, onNext }: {
+function PlacePage({ index, place, position, total, revealed, complete, helped, hinted, grade, answered, exam, helper, reach, riwayah, font, tajweed, palette: p, playing, canListen, reciter, onHint, onListen, onReciter, onPrevious, onNext }: {
   index: PlanIndex; place: PracticePlace; position: number; total: number; revealed: number; complete: boolean; helped: boolean; hinted: boolean; grade: Grade | null;
   answered: boolean; exam: boolean; helper: boolean; reach: Reach; riwayah: Riwayah; font: PlaceFont; tajweed?: { quran: Quran | undefined; dark: boolean }; palette: ReaderPalette;
-  playing: boolean; canListen: boolean; onHint: () => void; onListen: () => void; onPrevious?: () => void; onNext: () => void;
+  playing: boolean; canListen: boolean; reciter?: string; onHint: () => void; onListen: () => void; onReciter: () => void; onPrevious?: () => void; onNext: () => void;
 }) {
   const scroll = useRef<ScrollView>(null);
   const viewHeight = useRef(0);
@@ -319,6 +324,7 @@ function PlacePage({ index, place, position, total, revealed, complete, helped, 
         <Button variant="ghost" size="sm" palette={p} icon={playing ? 'pause' : 'headphones'} disabled={!canListen} label={playing ? t('practice.session.stopListening') : t('practice.session.listenLabel')} onPress={onListen}>{t('practice.session.listen')}</Button>
         <Button variant="ghost" size="sm" palette={p} icon="book" label={t('practice.session.openLabel', { place: label })} onPress={() => open(index, place.ayah)}>{t('practice.session.open')}</Button>
       </View>}
+      {checked && canListen && !!reciter && <ReciterChip name={reciter} palette={p} onPress={onReciter} />}
     </View>
   </>;
   if (exam) return <View style={s.page}>

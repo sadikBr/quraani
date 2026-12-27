@@ -419,10 +419,12 @@ export interface PlayOptions {
   repeat: number;
   /** «التلقين»: the ayahs are heard in growing runs, each recited `repeat` times (see `BuildUp`). */
   build?: Omit<BuildUp, 'start'>;
+  /** Building up: the run to begin with, by its last ayah's place in the mushaf. */
+  step?: number;
 }
 
 /** Recites from an ayah onward (to the end of the mushaf, or `to`), repeating each ayah `repeat` times. */
-export async function playFrom({ quran, reciter: choose, from, to, repeat, build }: PlayOptions) {
+export async function playFrom({ quran, reciter: choose, from, to, repeat, build, step: run }: PlayOptions) {
   const ayahs = ayahsOf(quran);
   const start = indexOf(ayahs, from);
   if (start < 0) return;
@@ -448,6 +450,7 @@ export async function playFrom({ quran, reciter: choose, from, to, repeat, build
   // The repetition may have been changed while the reciter loaded.
   plan.repeat = state.repeat;
   const s: AyahSession = { kind: 'ayah', token: own, reciter, quran, ayahs, plan, timings, position: startAt(ayahs, start, plan), segment: null, uri: null, replacedAt: null, pendingSeek: null, seeking: null, finishing: false, preloaded: new Set() };
+  if (plan.build && run !== undefined && run > start && run <= endIndex) s.position = { index: runStart(plan.build, run), basmala: false, heard: 0, step: run, silent: false };
   session = s;
   begin(s, s.position);
 }
@@ -487,6 +490,24 @@ export async function playSurah({ quran, reciter: choose, from, repeat }: SurahP
   session = s;
   const list = timings?.[surah];
   playSurahFile(s, surah, surah === from.surahNumber ? surahStartFor(list, from.ayahNumber) : 0, 0);
+}
+
+/**
+ * How to take up the recitation under way with another reciter (or the same) from the ayah it is
+ * at, even once something else has stopped it; null when nothing is recited.
+ */
+export function takeUpWith(): ((reciter?: Reciter) => void) | null {
+  const s = session;
+  if (!s) return null;
+  const { quran, reciter: own } = s, { end: to, repeat, sleep, current } = state;
+  const again = (start: (reciter: Reciter) => Promise<void>) => (reciter = own) => { publish({ sleep }); void start(reciter); };
+  if (s.kind === 'surah') {
+    const from = current ?? { surahNumber: s.surah, ayahNumber: 1 };
+    return again((reciter) => playSurah({ quran, reciter, from, repeat }));
+  }
+  const { build } = s.plan;
+  return again((reciter) => playFrom({ quran, reciter, from: s.ayahs[build ? build.start : s.position.index], to, repeat,
+    ...(build ? { build: { window: build.window, pause: build.pause }, step: s.position.step } : {}) }));
 }
 
 export function pause() { if (session) audio().pause(); }

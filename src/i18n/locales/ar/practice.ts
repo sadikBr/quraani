@@ -6,6 +6,8 @@ export default {
   title: 'التسميع',
   /** {{riwayah}} is e.g. «ورش». */
   riwayah: 'رواية {{riwayah}}',
+  /** The label beside «ورش» and «حفص». */
+  riwayahChoice: 'الرواية',
   loadFailed: 'تعذّر تحميل المصحف. أعد المحاولة.',
   storageError: 'تعذّر تسجيل نتائج التسميع على جهازك. ستُعاد المحاولة تلقائيًا.',
   scope: {

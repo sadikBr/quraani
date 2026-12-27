@@ -17,8 +17,8 @@ import { useReaderContent } from '@/features/quran-reader/hooks/use-reader-conte
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { REPEAT_CHOICES, type ListeningMode } from '@/features/quran-reader/state/reading-preferences';
 import { formatList, t } from '@/i18n';
-import { chooseReciter, fatihaCountsBasmala } from './catalog';
-import { useReciters } from './reciter-source';
+import { fatihaCountsBasmala } from './catalog';
+import { useReciterChoice } from './reciter-choice';
 import { cancelDownload, deleteDownload, downloadsSupported, downloadSurahs, useDownload, useDownloadedReciters, type DownloadState } from './downloads';
 import { setRepeat, recitationState } from './player';
 import { ReciterSheet, ReciterStar, reciterDetail } from './reciter-sheet';
@@ -49,9 +49,7 @@ export function RecitationSettings({ palette: p }: { palette: ReaderPalette }) {
   const quran = content?.data.quran;
   const listening = preferences.listening;
   const whole = listening === 'surah';
-  const catalog = useReciters(quran?.riwayah.id, listening);
-  const chosen = (whole ? preferences.surahReciters : preferences.reciters)[preferences.riwayah];
-  const reciter = quran ? chooseReciter(catalog.reciters, quran.riwayah.id, chosen, listening) : null;
+  const { reciter, choose, ...catalog } = useReciterChoice(quran, preferences.riwayah, listening);
   const riwayah = RIWAYAT[preferences.riwayah].label;
   const repeat = whole ? preferences.surahRepeat : preferences.repeat;
   const [picking, setPicking] = useState(false);
@@ -71,7 +69,7 @@ export function RecitationSettings({ palette: p }: { palette: ReaderPalette }) {
     chooseRepeat(next);
   };
   const chooseReciterFor = (next: Reciter) => {
-    update(whole ? { surahReciters: { ...preferences.surahReciters, [preferences.riwayah]: next.id } } : { reciters: { ...preferences.reciters, [preferences.riwayah]: next.id } });
+    choose(next);
     setPicking(false);
   };
   const endlessDetail = t(whole ? 'recitation.settings.repeat.surahEndlessDetail' : 'recitation.settings.repeat.endlessDetail');

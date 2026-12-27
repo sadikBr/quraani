@@ -38,7 +38,8 @@ import { PlanReadingControls, PlanReadingEnd, PlanReadingFinish, PlanReadingOpen
 import { usePlans } from '@/features/plans/provider';
 import { createReadingSession } from '@/features/plans/reading-session';
 import { RecitationBar } from '@/features/recitation/recitation-bar';
-import { stop as stopRecitation, useRecitation } from '@/features/recitation/player';
+import { stop as stopRecitation, useRecitation, type RecitationKind } from '@/features/recitation/player';
+import { ReciterPicker } from '@/features/recitation/reciter-choice';
 import { useListen, useWholeSurahs } from '@/features/recitation/use-listen';
 import { useReadingPlaces } from '../../state/reading-places-provider';
 import { ElsewhereOffer } from './elsewhere-offer';
@@ -101,6 +102,7 @@ function RiwayahReaderScreen({ paging }: { paging: ReaderPaging }) {
   const [actionsVisible, setActionsVisible] = useState(false);
   const [controlsProgress] = useState(() => new Animated.Value(0));
   const [actionAyah, setActionAyah] = useState<Ayah | null>(null);
+  const [changingReciter, setChangingReciter] = useState<RecitationKind | null>(null);
   // The tajweed rule being explained: a coloured part of the text was tapped.
   const [ruleAt, setRuleAt] = useState<{ ayah: Ayah; rule: string; runs: TajweedRun[]; tapped: number } | null>(null);
   const [practice, setPractice] = useState<{ pageNumber: number; revealed: number } | null>(null);
@@ -508,12 +510,13 @@ function RiwayahReaderScreen({ paging }: { paging: ReaderPaging }) {
         onRevealWord={() => reveal('word')} onRevealAyah={() => reveal('ayah')}
         onDismiss={() => setActionsVisible(false)}
         listening={listening} onListen={toggleListening}
-        recitation={listening || recitation.error ? <RecitationBar palette={palette} quran={content.data.quran} /> : undefined} />}
+        recitation={listening || recitation.error ? <RecitationBar palette={palette} quran={content.data.quran} onReciter={() => setChangingReciter(recitation.kind)} /> : undefined} />}
       </Animated.View>;
       })}
       </View>
       {elsewhere && elsewhereAyah && ready && focused && !overlayOpen && !actionsVisible && !practiceActive && !listening && <ElsewhereOffer place={elsewhere} bottom={bottomInset} palette={palette}
         surahName={content?.data.quran.surahs.find((x) => x.number === elsewhere.surah)?.name ?? ''} onGo={() => { settle(); navigate(elsewhereAyah.pageNumber, elsewhereAyah); }} onDismiss={settle} />}
+      {changingReciter && content && <ReciterPicker quran={content.data.quran} riwayah={riwayah} listening={changingReciter} palette={palette} onClose={() => setChangingReciter(null)} />}
       {ruleAt && <TajweedRuleDialog ayah={ruleAt.ayah} rule={ruleAt.rule} runs={ruleAt.runs} tapped={ruleAt.tapped} onClose={() => setRuleAt(null)}
         onListen={() => { const { ayah } = ruleAt; setRuleAt(null); setActionsVisible(true); void listen(ayah, { to: ayah, repeat: 1 }); }} />}
       {actionAyah && content && <AyahActionSheet key={ayahKey(actionAyah)} ayah={actionAyah} quran={content.data.quran} palette={palette} onClose={() => setActionAyah(null)} onListen={listenFrom} wholeSurah={wholeSurahs}

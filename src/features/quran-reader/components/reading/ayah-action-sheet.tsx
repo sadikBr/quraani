@@ -63,6 +63,7 @@ export function AyahActionSheet({ ayah, quran, palette, onClose, onListen, whole
   // not unfold and fold again on the way back.
   const [long, setLong] = useState(false);
   const [shown] = useState(() => new Animated.Value(1));
+  const { preferences } = useReadingPreferences();
   // A view's own step back (its list of books) answers before the sheet's.
   const innerBack = useRef<(() => void) | null>(null);
   const setInnerBack = useCallback((back: (() => void) | null) => { innerBack.current = back; }, []);
@@ -140,7 +141,7 @@ export function AyahActionSheet({ ayah, quran, palette, onClose, onListen, whole
                 </View>
                 : <Hub ayah={ayah} quran={quran} surahName={surahName} palette={p} onListen={onListen} wholeSurah={wholeSurah} groups={groups} onOpen={open} long={long} onLong={() => setLong(true)}
                   onNote={() => { onClose(); router.push({ pathname: '/ayah-note', params: { surah: ayah.surahNumber, ayah: ayah.ayahNumber } }); }}
-                  onTalqin={() => { onClose(); router.push({ pathname: '/talqin', params: { surah: ayah.surahNumber, ayah: ayah.ayahNumber } }); }}
+                  onTalqin={() => { onClose(); router.push({ pathname: '/talqin', params: { surah: ayah.surahNumber, ayah: ayah.ayahNumber, riwayah: preferences.riwayah } }); }}
                   onShare={() => { onClose(); router.push({ pathname: '/share-ayah', params: { surah: ayah.surahNumber, ayah: ayah.ayahNumber } }); }} />}
             </InnerBack.Provider>
           </Animated.View>

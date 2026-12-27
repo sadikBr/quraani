@@ -4,6 +4,10 @@
 name: Voice check
 on:
   workflow_dispatch:
+    inputs:
+      riwayah:
+        description: warsh or hafs
+        default: warsh
 jobs:
   hear:
     runs-on: ubuntu-24.04
@@ -20,6 +24,11 @@ jobs:
           cat revision LICENSE; ls -l; md5sum model.int8.onnx tokens.txt; sha256sum model.int8.onnx
       - run: pip install -q sherpa-onnx==1.13.2 numpy && sudo apt-get update -q > /dev/null && sudo apt-get install -yq ffmpeg > /dev/null
       - run: python3 tools/voice-check/hear.py
+        env:
+          RIWAYAH: ${{ inputs.riwayah }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: How well it holds them
+        run: bun tools/voice-check/measure.ts heard.json ${{ inputs.riwayah == 'hafs' && '--hafs' || '' }} --show
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: heard

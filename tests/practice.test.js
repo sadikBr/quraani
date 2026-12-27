@@ -275,6 +275,8 @@ describe('practice records', () => {
     const saved = decodePractice(JSON.stringify({ version: 1, settings: { helper: true, scope: 'custom' }, riwayat: { warsh: { total: 300,
       custom: [{ start: 0, end: 7 }], helperCustom: [{ start: 1, end: 9 }, { start: 250, end: 400 }] } } }));
     expect(saved.settings.helper).toBe(true);
+    expect(decodePractice(JSON.stringify({ version: 1, settings: { riwayah: 'hafs' } })).settings.riwayah).toBe('hafs');
+    expect('riwayah' in decodePractice(JSON.stringify({ version: 1, settings: { riwayah: 'qalun' } })).settings).toBe(false);
     expect(saved.riwayat.warsh.picks).toEqual([
       { id: 'mine', name: '', emblem: 'star', ranges: [{ start: 0, end: 7 }] },
       { id: 'listening', name: '', emblem: 'crescent', ranges: [{ start: 1, end: 9 }] },

@@ -1,8 +1,8 @@
 """
-Runs the recitation model over Warsh reciters it was not trained on, cutting the audio at pauses the
+Runs the recitation model over reciters of a riwayah (RIWAYAH, Warsh unless hafs; for Warsh, ones it was not trained on), cutting the audio at pauses the
 way the app does (modules/hearing), and writes what it heard. Run by .github/workflows/voice-check.yml.
 """
-import json, subprocess, sys, time, urllib.request
+import json, os, subprocess, sys, time, urllib.request
 import numpy as np, sherpa_onnx
 RATE = 16000; FRAME = 1600
 SURAHS = [1, 36, 55, 67, 78, 81, 87, 93, 97, 99, 103, 108, 112, 113, 114]
@@ -35,10 +35,13 @@ def heard(x, how):
     if r is not None and len(r) > RATE // 2: parts.append(text(r))
     return parts
 data = json.loads(get('https://mp3quran.net/api/v3/reciters?language=ar'))['reciters']
-warsh = [(r['name'], m) for r in data for m in r['moshaf'] if 'ورش' in m['name']]
-print('WARSH', [(n, m['name'], m['surah_total']) for n, m in warsh])
+HAFS = os.environ.get('RIWAYAH') == 'hafs'
+of = [(r['name'], m) for r in data for m in r['moshaf'] if ('حفص' if HAFS else 'ورش') in m['name'] and 'مجود' not in m['name']]
 seen = ('عبد الباسط', 'عبدالباسط', 'ياسين', 'الدوسري')
-chosen = [(n, m) for n, m in warsh if m['surah_total'] >= 60 and not any(s in n for s in seen)][:7]
+chosen = [(n, m) for n, m in of if m['surah_total'] >= 60 and not any(s in n for s in seen)]
+# Of the many of Hafs, some spread over the list.
+chosen = chosen[::max(1, len(chosen) // 7)][:7] if HAFS else chosen[:7]
+print('CHOSEN', [(n, m['name']) for n, m in chosen])
 out = []
 for name, m in chosen:
     have = set(m['surah_list'].split(','))
@@ -49,6 +52,7 @@ for name, m in chosen:
         for kind, how in (('clean', (5, 15, 180)), ('short', (3, 25, 150)), ('long', (7, 30, 280)), ('phone', (5, 15, 180)), ('high', (5, 15, 180))):
             y = x
             if kind in ('phone', 'high', 'long') and s in (36, 55): continue
+            if HAFS and kind in ('short', 'long'): continue
             if kind == 'high':  # a third higher, as a child's or a woman's voice (and as much faster)
                 y = np.interp(np.arange(0, len(x) - 1, 1.3), np.arange(len(x)), x).astype(np.float32)
             if kind == 'phone':  # a room, a small microphone, and noise 15 dB under the voice
