@@ -435,6 +435,7 @@ describe('reciter samples', () => {
 });
 
 describe('taking up a recitation with another reciter', () => {
+  const quran = { id: 4, surahs: [{ number: 2, name: 'سورة البقرة', ayahs: [1, 2, 3].map((ayahNumber) => ({ surahNumber: 2, ayahNumber, pageNumber: 2, hafsAyahNumbers: [ayahNumber] })) }] };
   const at = (surahNumber, ayahNumber) => ({ surahNumber, ayahNumber });
   test('it goes on from its ayah, to the same end, even once a sample has stopped it', async () => {
     await recitation.playFrom({ quran, reciter: reciter(), from: at(2, 1), to: at(2, 3), repeat: 2 });
