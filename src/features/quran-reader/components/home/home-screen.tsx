@@ -61,7 +61,7 @@ type Tab = typeof TABS[number];
  */
 export function HomeScreen() {
   const { palette: p, preferences: { riwayah } } = useReadingPreferences();
-  const { today } = usePlans();
+  const { plans, today } = usePlans();
   const narrow = useWindowDimensions().width < 385;
   const { tab, open, pages } = useSwipeTabs(TABS, 'today');
   const { streak } = useActivity();
@@ -71,6 +71,8 @@ export function HomeScreen() {
     {id === 'prayers' ? <PrayersScreen /> : id === 'goals' ? <PlansScreen /> : id === 'adhkar' ? <AdhkarScreen /> : id === 'halaqat' ? <HalaqatScreen /> : <PracticeScreen />}
   </Embedded>} />;
   const actions = <>
+    {/* Without goals, the page itself offers the first. */}
+    {tab === 'goals' && plans.some((plan) => plan.status !== 'archived') && <NewGoalButton />}
     <AccountButton />
     <IconButton name="settings" label={t('common.settings')} palette={p} onPress={() => router.push('/settings')} />
   </>;
@@ -104,6 +106,18 @@ export function HomeScreen() {
     </View>
     {sections}
   </SafeAreaView></GestureHandlerRootView>;
+}
+
+/** On the goals' tab, the way to a new one: said in words where the head has the room. */
+function NewGoalButton() {
+  const { palette: p } = useReadingPreferences();
+  const { width } = useWindowDimensions();
+  const create = () => router.push('/plans/new'), label = t('plans.list.createLabel');
+  if (!p.gilding || width < 350) return <IconButton name="plus" label={label} palette={p} onPress={create} />;
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={create} hitSlop={4} style={({ pressed }) => [s.newGoal, { opacity: pressed ? 0.6 : 1 }]}>
+    <ReaderIcon name="plus" color={p.ornament} size={20} />
+    <Text numberOfLines={1} style={{ color: p.ornament, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{t('goals.newGoal')}</Text>
+  </Pressable>;
 }
 
 /** The account, with a gold dot when something there waits for the user (a choice between copies). */
@@ -326,6 +340,7 @@ export function describePortion(plan: ReadingPlan, index: PlanIndex, start: numb
 }
 
 const s = StyleSheet.create({
+  newGoal: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 8 },
   dot: { position: 'absolute', top: 2, end: 2, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
   header: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 2 },
   // All six on the screen: spread over it, and closer together on a narrow one.

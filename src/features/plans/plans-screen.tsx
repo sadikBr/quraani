@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { router } from 'expo-router';
-import { ON_GOLD, Stone } from '@/components/gilding/metal';
+import { ON_GOLD } from '@/components/gilding/metal';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useEmbedded } from '@/components/embedded';
 import { ArchPanel } from '@/components/craft/panels';
@@ -12,8 +12,6 @@ import { PageBar, PageTitle, page } from '@/components/craft/page';
 import { Button, Empty, Tabs } from '@/components/ui';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { ReaderButton } from '../quran-reader/components/reading/reader-button';
-import { ReaderIcon } from '../quran-reader/components/ui/reader-chrome';
-import { gild } from '../quran-reader/gilding';
 import { readerShape, withAlpha } from '../quran-reader/design';
 import { RIWAYAT } from '../quran-reader/riwayat';
 import { usePlans } from './provider';
@@ -34,7 +32,8 @@ import { ArchivedGoals } from './archive-components';
 /**
  * The goals: the day seen through an arched window (what waits today, what is done, each portion
  * a bead on a hanging thread), then the goals themselves, today's or all of them, or the archive.
- * Shown alone, or in the home screen's «الأهداف» tab without its own bar and title.
+ * Shown alone, or in the home screen's «الأهداف» tab without its own bar and title. The way to a new
+ * goal is in the bar, its own or the home screen's; the empty list offers it too.
  */
 export function PlansScreen() {
   const { palette: p } = useReadingPreferences();
@@ -46,24 +45,15 @@ export function PlansScreen() {
   const canCreate = ready;
   const embedded = useEmbedded();
   const Frame = embedded ? View : SafeAreaView;
-  const { width: screen } = useWindowDimensions();
-  // Beside the tabs, always in the same place; without goals the empty list offers its own way, and the page's bar has one in the other design.
-  const add = !!overview.all.length && (embedded || !!p.gilding);
-  const tabs = <View style={s.tabs}>
-    <View style={{ flex: 1, minWidth: 0 }}>
-      <Tabs label={t('plans.list.tabs.label')} value={view} onChange={setView} palette={p}
-        options={([{ value: 'today', label: t('common.today'), count: overview.due.length }, { value: 'all', label: t('plans.list.tabs.mine'), count: overview.all.length }, { value: 'archived', label: t('plans.list.tabs.archive'), count: overview.archived.length }] as const).map(tab => ({
-          value: tab.value, label: tab.label,
-          // On the narrowest phones the names need the room.
-          badge: tab.count > 0 && (screen >= 350 || !add) ? <TabCount count={tab.count} on={view === tab.value} /> : undefined,
-        }))} />
-    </View>
-    {add && <NewGoal disabled={!canCreate} onPress={create} />}
-  </View>;
+  const tabs = <Tabs label={t('plans.list.tabs.label')} value={view} onChange={setView} palette={p}
+    options={([{ value: 'today', label: t('common.today'), count: overview.due.length }, { value: 'all', label: t('plans.list.tabs.mine'), count: overview.all.length }, { value: 'archived', label: t('plans.list.tabs.archive'), count: overview.archived.length }] as const).map(tab => ({
+      value: tab.value, label: tab.label,
+      badge: tab.count > 0 ? <TabCount count={tab.count} on={view === tab.value} /> : undefined,
+    }))} />;
   const board = !!p.gilding && ready;
   return <Frame style={{ flex: 1, backgroundColor: p.background }}>
     {!embedded && <PageBar flush={board} title={t('plans.list.title')} palette={p} back={{ label: t('common.backToReading'), text: t('common.mushaf'), onPress: () => router.dismissTo('/') }}
-      actions={!p.gilding && <Button icon="plus" palette={p} label={t('plans.list.createLabel')} disabled={!canCreate} onPress={create}>{t('goals.newGoal')}</Button>} />}
+      actions={<Button icon="plus" palette={p} label={t('plans.list.createLabel')} disabled={!canCreate} onPress={create}>{t('goals.newGoal')}</Button>} />}
     <ScrollView showsVerticalScrollIndicator={false}>
       {board && <GoalsBoard due={overview.due.length} completed={overview.completedToday} title={dayTitle(overview.due.length, overview.completedToday)} detail={overview.all.length ? '' : t('plans.list.overview.emptyDetail')}>{tabs}</GoalsBoard>}
       <View style={[page.content, { gap: 22 }, (board || embedded) && { paddingTop: 18 }]}>
@@ -81,15 +71,6 @@ export function PlansScreen() {
       </View>
     </ScrollView>
   </Frame>;
-}
-
-/** The way to a new goal: a round button, as those that start a goal's reading. */
-function NewGoal({ disabled, onPress }: { disabled: boolean; onPress: () => void }) {
-  const { palette: p } = useReadingPreferences();
-  return <Pressable accessibilityRole="button" accessibilityLabel={t('plans.list.createLabel')} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={6} style={({ pressed }) => ({ opacity: disabled ? 0.5 : pressed ? 0.8 : 1 })}>
-    {p.gilding ? <Stone size={46} enamel={gild(p).enamel}><ReaderIcon name="plus" color="#FFFFFF" size={22} /></Stone>
-      : <View style={[s.add, { backgroundColor: p.primary }]}><ReaderIcon name="plus" color={p.primaryForeground} size={22} /></View>}
-  </Pressable>;
 }
 
 /** How many goals a tab lists. */
@@ -192,8 +173,6 @@ function EmptyGoals({ view, hasGoals, completed, onCreate, onShowAll }: { view: 
 }
 
 const s = StyleSheet.create({
-  tabs: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  add: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   hero: { alignItems: 'center', gap: 2, paddingTop: 54, paddingHorizontal: 18, paddingBottom: 18 },
   stats: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 14, marginTop: 10, paddingTop: 14 },
   stat: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
