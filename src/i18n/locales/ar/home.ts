@@ -6,13 +6,18 @@ export default {
     continue: 'تابع القراءة', begin: 'ابدأ القراءة',
     juz: 'الجزء {{juz, number}}', page: 'الصفحة {{page, number}}', ayah: 'الآية {{ayah, number}}',
     start: 'افتح المصحف وابدأ من أوله أو من السورة التي تختارها.',
-    /** Today's part of the khatma or the daily wird: {{amount}} («17 صفحة»), up to an ayah. {{surah}} is «سورة النور». */
-    today: 'ورد اليوم: {{amount}}، حتى {{surah}} {{ayah, number}}',
-    /** The same, some of it read already. */
-    rest: 'بقي من ورد اليوم: {{amount}}، حتى {{surah}} {{ayah, number}}',
-    overdue: 'ورد فائت: {{amount}}، حتى {{surah}} {{ayah, number}}',
-    next: 'موعدك القادم: {{date}}',
-    paused: 'أوقفته مؤقتًا، وموضعك فيه محفوظ.',
+    /** Under the cover: what today asks of that goal, as a title and a line under it. */
+    today: {
+      due: 'ورد اليوم',
+      /** Some of today's part is read already. */
+      rest: 'بقي من ورد اليوم',
+      overdue: 'ورد فائت',
+      /** {{amount}} is «22 صفحة»; {{surah}} is «سورة القصص». */
+      part: '{{amount}}، حتى الآية {{ayah, number}} من {{surah}}',
+      done: 'أتممت ورد اليوم', doneDetail: 'تقبّل الله منك',
+      next: 'موعدك القادم',
+      paused: 'القراءة متوقفة مؤقتًا', pausedDetail: 'موضعك محفوظ حتى تستأنفها',
+    },
   },
   /** The cards to swipe on «اليوم». */
   now: {
