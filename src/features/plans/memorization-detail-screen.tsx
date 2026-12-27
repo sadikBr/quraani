@@ -19,9 +19,10 @@ import { canUndoMemorizationProgress, memorizationReplanDate, memorizationSchedu
 import { FinishGoalDialog } from './finish-goal-dialog';
 import { MemorizationHero } from './memorization-components';
 import { MemorizedSelectionSheet } from './memorized-selection-sheet';
-import { PracticeGoalCard } from '../practice/goal-card';
+import { PracticeGoalCard, PracticeGoalRow } from '../practice/goal-card';
 import { remindersSupported, requestPlanReminders } from './notifications';
 import { PlanDateField } from './plan-date-field';
+import { Portion } from './gilded-detail';
 import { DateSeal, DetailAction, DetailScreen, d, PlanSettingsSheet, PortionHeading, PortionStats } from './plan-detail-components';
 import { SurahName } from '../quran-reader/components/ui/surah-name';
 import { shortDate, weekdayDateLabel } from './presentation';
@@ -34,7 +35,7 @@ import { type ReminderIssue, savedReminderNotice } from './reminder-errors';
 import { saveWithReminder } from './save-with-reminder';
 import { type AyahSpan, isMemorizationPlan, type MemorizationPlan } from './types';
 import { usePlanIndex } from './use-plan-index';
-import { MEMORIZATION_LABELS, WeeklySchedule } from './session-schedule';
+import { ayahCountLabel, MEMORIZATION_LABELS, WeeklySchedule } from './session-schedule';
 
 export function MemorizationDetail({ plan, initialReminderIssue }: { plan: MemorizationPlan; initialReminderIssue?: ReminderIssue }) {
   const { palette: p, update } = useReadingPreferences();
@@ -107,11 +108,23 @@ export function MemorizationDetail({ plan, initialReminderIssue }: { plan: Memor
   // The last passage finishes the goal, which is asked about first (it is not undone).
   const markDone = () => { if (next) void mutate(current => recordMemorizationProgress(current, { cycle: next.cycle, slot: next.slot, to: next.end }, localDate())); };
   const first = next && index ? index.ayahs[next.start] : undefined, last = next && index ? index.ayahs[next.end - 1] : undefined;
+  const stats = !next || !index || !first || !last ? [] : [{ id: 'ayahs', label: t('memorization.detail.next.stats.ayahs'), value: formatNumber(next.end - next.start) }, { id: 'words', label: t('memorization.detail.next.stats.words'), value: formatNumber(index.ayahs.slice(next.start, next.end).reduce((n, a) => n + a.text.split(/\s+/).filter(Boolean).length, 0)) },
+        { id: 'page', label: t('memorization.detail.next.stats.page'), value: first.pageNumber === last.pageNumber ? formatNumber(first.pageNumber) : t('memorization.detail.next.pageRange', { from: first.pageNumber, to: last.pageNumber }) }];
+  // In the gilding design today's passage lies under the medallion, whose clasp opens it.
+  const face = p.gilding ? !next || !index ? {} : {
+    ...(next.due ? { action: { label: t('memorization.detail.next.start'), disabled: busy, onPress: openReading } } : {}),
+    portion: <>
+      <Portion index={index} start={next.start} end={next.end} title={next.due ? t('memorization.detail.next.todayTitle') : t('memorization.detail.next.upcomingTitle')} detail={ayahCountLabel(next.end - next.start)} palette={p} />
+      {plan.sessions[0].ranges.length > 1 && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>{t('memorization.detail.next.segments', { count: plan.sessions[0].ranges.length })}</Text>}
+      {next.due ? <DetailAction icon="check" label={t('memorization.detail.next.done')} disabled={busy} onPress={() => finishesGoal(plan, next.end) ? setFinishing(true) : markDone()} />
+        : <Text style={{ color: p.mutedForeground, fontSize: 14, textAlign: 'center' }}>{t('memorization.detail.next.opensOn', { date: weekdayDateLabel(next.date) })}</Text>}
+    </>,
+  } : undefined;
   return <DetailScreen plan={plan} onBack={back} onSettings={openSettings}>
     <PlanNotice message={message || mismatch || error} retry={error ? retry : undefined} /><PlanNotice message={reminderError} />
     {!index && !error && <PlanLoading />}
-    {index && !mismatch && <MemorizationHero index={index} ranges={ranges} />}
-    {index && !mismatch && next && first && last && <PlanCard>
+    {index && !mismatch && <MemorizationHero index={index} ranges={ranges} face={face} />}
+    {!p.gilding && index && !mismatch && next && first && last && <PlanCard>
       <View style={[d.row, { alignItems: 'flex-start', gap: 14 }]}>
         <View style={[d.grow, { gap: 2 }]}>
           <PortionHeading due={next.due} title={next.due ? t('memorization.detail.next.todayTitle') : t('memorization.detail.next.upcomingTitle')} />
@@ -121,8 +134,7 @@ export function MemorizationDetail({ plan, initialReminderIssue }: { plan: Memor
         </View>
         <DateSeal date={next.date} due={next.due} />
       </View>
-      <PortionStats items={[{ id: 'ayahs', label: t('memorization.detail.next.stats.ayahs'), value: formatNumber(next.end - next.start) }, { id: 'words', label: t('memorization.detail.next.stats.words'), value: formatNumber(index.ayahs.slice(next.start, next.end).reduce((n, a) => n + a.text.split(/\s+/).filter(Boolean).length, 0)) },
-        { id: 'page', label: t('memorization.detail.next.stats.page'), value: first.pageNumber === last.pageNumber ? formatNumber(first.pageNumber) : t('memorization.detail.next.pageRange', { from: first.pageNumber, to: last.pageNumber }) }]} />
+      <PortionStats items={stats} />
       {plan.sessions[0].ranges.length > 1 && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{t('memorization.detail.next.segments', { count: plan.sessions[0].ranges.length })}</Text>}
       {next.due ? <View style={{ gap: 4 }}>
         <DetailAction primary icon="book" label={t('memorization.detail.next.start')} disabled={busy} onPress={openReading} />
@@ -140,8 +152,9 @@ export function MemorizationDetail({ plan, initialReminderIssue }: { plan: Memor
       {plan.status !== 'archived' && !other && <RowGroup palette={p}>
         <Row icon="check" palette={p} title={t('memorization.detail.record.title')} detail={t('memorization.detail.record.description')} label={t('memorization.detail.record.edit')} hint={t('memorization.detail.record.description')}
           disabled={busy} onPress={() => { setMessage(''); setChoosing(true); }} />
+        {p.gilding && !!ranges.length && <PracticeGoalRow riwayah={plan.riwayah} />}
       </RowGroup>}
-      {!!ranges.length && plan.status !== 'archived' && <PracticeGoalCard riwayah={plan.riwayah} />}
+      {(!p.gilding || !!other) && !!ranges.length && plan.status !== 'archived' && <PracticeGoalCard riwayah={plan.riwayah} />}
       {canUndoMemorizationProgress(plan, today) && !other && <DetailAction icon="undo" label={t('memorization.detail.undo')} disabled={busy} onPress={() => void mutate(current => undoMemorizationProgress(current, index, localDate()))} />}
       {!!schedule.length && plan.status !== 'archived' && <WeeklySchedule index={index} sessions={schedule} today={today} labels={MEMORIZATION_LABELS} summary={t('memorization.detail.scheduleSummary', { amount: quarterLabel(plan.goal.weeklyQuarters), days: weekdaysLabel(plan.weekdays) })} footer={t('memorization.detail.scheduleFooter', { date: dateLabel(schedule.at(-1)!.date) })} />}
       {!!plan.progress.length && <Section title={t('memorization.detail.recent')} palette={p}>

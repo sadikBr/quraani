@@ -35,15 +35,15 @@ export function WeeklySchedule({ index, sessions, today, labels, summary, footer
   const currentWeek = weeks[Math.min(week, weeks.length - 1)] ?? [];
   return <Surface palette={p} style={{ gap: 4 }}>
     <View style={scheduleStyles.heading}>
-      <Pressable hitSlop={6} accessibilityRole="button" accessibilityLabel={t('goals.previousWeek')} accessibilityState={{ disabled: week === 0 }} disabled={week === 0} onPress={() => setWeek(value => Math.max(0, value - 1))} style={({ pressed }) => [scheduleStyles.navButton, { backgroundColor: pressed ? p.accent : 'transparent', opacity: week === 0 ? 0.28 : pressed ? 0.7 : 1 }]}><ReaderIcon name="back" color={p.foreground} size={20} /></Pressable>
+      <Pressable hitSlop={6} accessibilityRole="button" accessibilityLabel={t('goals.previousWeek')} accessibilityState={{ disabled: week === 0 }} disabled={week === 0} onPress={() => setWeek(value => Math.max(0, value - 1))} style={({ pressed }) => [scheduleStyles.navButton, { backgroundColor: pressed ? p.accent : 'transparent', opacity: week === 0 ? 0.28 : pressed ? 0.7 : 1 }]}><ReaderIcon name="chevron-right" color={p.foreground} size={20} /></Pressable>
       <View style={scheduleStyles.headingCenter}><Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 17, lineHeight: 28, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{t('session.weekly.week', { week: week + 1, total: weeks.length })}</Text><Text style={{ color: p.mutedForeground, fontSize: 12, textAlign: 'center' }}>{summary}</Text></View>
-      <Pressable hitSlop={6} accessibilityRole="button" accessibilityLabel={t('goals.nextWeek')} accessibilityState={{ disabled: week >= weeks.length - 1 }} disabled={week >= weeks.length - 1} onPress={() => setWeek(value => Math.min(weeks.length - 1, value + 1))} style={({ pressed }) => [scheduleStyles.navButton, { backgroundColor: pressed ? p.accent : 'transparent', opacity: week >= weeks.length - 1 ? 0.28 : pressed ? 0.7 : 1 }]}><View style={{ transform: [{ rotate: '180deg' }] }}><ReaderIcon name="back" color={p.foreground} size={20} /></View></Pressable>
+      <Pressable hitSlop={6} accessibilityRole="button" accessibilityLabel={t('goals.nextWeek')} accessibilityState={{ disabled: week >= weeks.length - 1 }} disabled={week >= weeks.length - 1} onPress={() => setWeek(value => Math.min(weeks.length - 1, value + 1))} style={({ pressed }) => [scheduleStyles.navButton, { backgroundColor: pressed ? p.accent : 'transparent', opacity: week >= weeks.length - 1 ? 0.28 : pressed ? 0.7 : 1 }]}><ReaderIcon name="chevron" color={p.foreground} size={20} /></Pressable>
     </View>
     <View style={scheduleStyles.list}>
       {currentWeek.map((session, i) => {
         const current = week === 0 && i === 0;
         const status = session.note ?? (current ? (session.date === today ? labels.today : labels.next) : week === 0 && i === 1 ? labels.following : labels.later);
-        return <View key={session.date} style={[scheduleStyles.timelineRow, current && { backgroundColor: withAlpha(p.ornament, 0.08), borderRadius: 12 }]}>
+        return <View key={session.date} style={[scheduleStyles.timelineRow, current && { backgroundColor: withAlpha(p.gilding ? p.primary : p.ornament, 0.08), borderRadius: 12 }]}>
           <View style={scheduleStyles.markerColumn}>
             {i > 0 && <View style={[scheduleStyles.thread, scheduleStyles.threadUp, { backgroundColor: withAlpha(p.ornament, 0.35) }]} />}
             {i < currentWeek.length - 1 && <View style={[scheduleStyles.thread, scheduleStyles.threadDown, { backgroundColor: withAlpha(p.ornament, 0.35) }]} />}

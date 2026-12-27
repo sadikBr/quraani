@@ -1,86 +1,63 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { LeatherPanel } from '@/components/gilding/boards';
-import { useSize, Stone } from '@/components/gilding/metal';
-import { Band, Picture, Stamp } from '@/components/gilding/pieces';
+import { LeatherPanel, OnLeather } from '@/components/gilding/boards';
+import { Mark, tenths } from '@/components/gilding/medallion';
+import { Picture } from '@/components/gilding/pieces';
 import { pictures } from '@/components/gilding/pictures';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
 import { gild } from '@/features/quran-reader/gilding';
-import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
-import { formatList, t } from '@/i18n';
-import type { GoalKind, GoalProgressProps, TrailState } from './goal-card';
+import type { ReaderPalette } from '@/features/quran-reader/theme';
+import { t } from '@/i18n';
+import type { GoalProgressProps, TrailState } from './goal-card';
+
+/** How much gold a time of a recurring reading has: today's, while it waits, is only washed with it. */
+const DAY: Record<TrailState, number> = { done: 1, partial: 0.5, today: 0.02, missed: 0, off: 0 };
+/** A recurring reading's last times over the seven parts of its medallion, the oldest first. */
+export const trailShares = (trail: readonly TrailState[]) => Array.from({ length: 7 }, (_, i) => i < trail.length ? DAY[trail[i]] : 0);
 
 /**
- * A goal in the gilding design: its name, today's portion, and how far along it is in gold; under
- * them, a band of leather the width of the page with the pattern of its kind, gilded that far. A
- * recurring reading has a star for each of its last days instead.
+ * A goal on the leather of its page: a medallion struck into it, gilded as far as the goal has
+ * come, with that written in its middle (a recurring reading has a part for each of its last seven
+ * times); beside it the goal's name, what it asks for, and how it stands.
  */
-export function GildedGoal({ name, kind, detail, done, progress, start, muted, label, hint, onPress, palette: p }: {
-  name: string; kind: GoalKind; detail: string; done: boolean; progress?: GoalProgressProps; start?: { label: string; ready: boolean; onPress: () => void };
-  muted: boolean; label: string; hint?: string; onPress: () => void; palette: ReaderPalette;
+export function GildedGoal(props: {
+  name: string; /** What it asks for today, or when it comes next. */ detail: string; /** How it stands, in gold, where `detail` does not say it. */ status?: string; done: boolean; progress?: GoalProgressProps;
+  muted: boolean; label: string; hint?: string; onPress: () => void;
 }) {
-  const trail = progress?.trail, read = trail?.filter((x) => x === 'done').length ?? 0;
+  return <OnLeather><Goal {...props} /></OnLeather>;
+}
+function Goal({ name, detail, status, done, progress, muted, label, hint, onPress }: Parameters<typeof GildedGoal>[0]) {
+  const { palette: p } = useReadingPreferences(), { foil } = gild(p);
+  const trail = progress?.trail, read = trail?.filter((x) => x === 'done').length ?? 0, narrow = useWindowDimensions().width < 350;
+  const shares = trail ? trailShares(trail) : tenths(progress?.share ?? 0);
   const value = trail ? trail.length > 1 ? t('plans.card.doneOf', { done: read, total: trail.length }) : undefined : progress?.value;
-  return <View style={{ marginBottom: 10, opacity: muted ? 0.6 : 1 }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} onPress={onPress} style={({ pressed }) => ({ gap: 8, opacity: pressed ? 0.7 : 1 })}>
-      <View style={s.head}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={2} style={{ color: p.foreground, fontSize: 20, lineHeight: 33, fontFamily: 'ReaderNaskhBold' }}>{name}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {done && <ReaderIcon name="check" color={p.ornament} size={15} />}
-            <Text numberOfLines={2} style={{ flexShrink: 1, color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{detail}</Text>
-          </View>
-        </View>
-        {!!value && <Text style={{ color: p.ornament, fontSize: trail ? 19 : 23, lineHeight: 34, fontWeight: '600' }}>{value}</Text>}
-        {/* Room for the start button laid over the end. */}
-        {start && <View style={{ width: 46 }} />}
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} onPress={onPress} style={({ pressed }) => [s.goal, { gap: narrow ? 12 : 16, opacity: pressed ? 0.7 : muted ? 0.6 : 1 }]}>
+    <Mark size={narrow ? 98 : 122} shares={shares} palette={p}>
+      {value ? <Text maxFontSizeMultiplier={1.1} numberOfLines={1} style={{ color: foil, fontSize: trail ? 13.5 : narrow ? 17 : 20, lineHeight: 28, fontWeight: '700', textAlign: 'center' }}>{value}</Text>
+        : <View style={{ width: 26, height: 26 }}><Picture source={pictures.flower} /></View>}
+    </Mark>
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Text numberOfLines={2} style={{ color: p.foreground, fontSize: 22, lineHeight: 36, fontFamily: 'ReaderNaskhBold' }}>{name}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        {done && <ReaderIcon name="check" color={foil} size={17} />}
+        <Text numberOfLines={2} style={{ flexShrink: 1, color: p.mutedForeground, fontSize: 15, lineHeight: 22 }}>{detail}</Text>
       </View>
-      {trail ? <Stars trail={trail} palette={p} /> : progress && kind !== 'recurring' && <Band kind={kind} value={progress.share ?? (progress.done ?? 0) / Math.max(1, progress.count ?? 1)} palette={p} style={{ marginHorizontal: -16 }} />}
-    </Pressable>
-    {start && <Pressable accessibilityRole="button" accessibilityLabel={start.label} disabled={!start.ready} onPress={start.onPress} hitSlop={6} style={({ pressed }) => [s.start, { opacity: pressed ? 0.85 : 1 }]}>
-      <Stone size={46} enamel={gild(p).enamel}>{start.ready ? <ReaderIcon name="play" color="#FFFFFF" size={18} /> : <ActivityIndicator size="small" color="#FFFFFF" />}</Stone>
-    </Pressable>}
-  </View>;
+      {!!status && <Text numberOfLines={1} style={{ color: foil, fontSize: 14.5, lineHeight: 22, marginTop: 2, fontWeight: '600' }}>{status}</Text>}
+    </View>
+    <ReaderIcon name="chevron" color={foil} size={18} />
+  </Pressable>;
 }
 
-/** Days as strikes of the star tool, from the reading start: gilded when read, outlined in gold while today waits, blind when missed. */
-function Stars({ trail, palette: p }: { trail: TrailState[]; palette: ReaderPalette }) {
-  const { size, onLayout } = useSize();
-  const gap = 4, star = size ? Math.min(52, (size.width - gap * (trail.length - 1)) / trail.length) : 0;
-  return <View onLayout={onLayout} style={{ flexDirection: 'row', gap, height: star || 52 }}>
-    {star > 0 && trail.map((state, i) => <Stamp key={i} name="star" size={star} on={state === 'done'} palette={p}>
-      {(state === 'today' || state === 'partial') && <Picture source={pictures.khatam.gold} style={{ margin: star * 0.045 }} />}
-      {state === 'partial' && <View style={{ width: star * 0.4, height: star * 0.4 }}><Picture source={pictures.flower} /></View>}
-    </Stamp>)}
-  </View>;
-}
-
-/** The most of the day's portions drawn as stars: past them the words say it alone. */
-const MOST = 7;
-/** The head of the goals in the gilding design, on the leather that goes on from the page's: how the day stands, a star for each of its portions (gilded when read), and at its foot the choice of what is listed under it. */
-export function GoalsBoard({ title, detail, due, completed, children }: { title: string; /** Under the title, where there are no portions to count. */ detail: string; due: number; completed: number; children: ReactNode }) {
-  const { palette } = useReadingPreferences();
-  return <LeatherPanel palette={palette} flush style={{ paddingTop: 16, paddingBottom: 18, paddingHorizontal: 16 }}>
-    <DayStars title={title} detail={detail} due={due} completed={completed} />
-    {children}
+/** The goals in the gilding design, on the leather that goes on from the page's head: the choice of what is listed (`tabs`), then the goals themselves. */
+export function GoalsPanel({ tabs, children, palette }: { tabs: ReactNode; children?: ReactNode; palette: ReaderPalette }) {
+  return <LeatherPanel palette={palette} flush fill={!!children} style={{ paddingTop: 14, paddingBottom: children ? 24 : 16, paddingHorizontal: 16 }}>
+    {tabs}
+    {children && <View style={{ marginTop: 14 }}>{children}</View>}
   </LeatherPanel>;
-}
-function DayStars({ title, detail, due, completed }: { title: string; detail: string; due: number; completed: number }) {
-  const { palette: p } = useReadingPreferences(), { foil, leather } = gild(p), total = due + completed;
-  const line = !total ? detail : completed ? t('plans.list.overview.doneOfToday', { completed, total }) : t('plans.list.overview.portions', { count: total });
-  return <View accessible accessibilityRole="header" accessibilityLabel={formatList([title, line].filter(Boolean))} style={{ alignItems: 'center', marginBottom: 18 }}>
-    <Text style={{ color: p.foreground, fontSize: 26, lineHeight: 44, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{title}</Text>
-    {total > 0 && total <= MOST && <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, marginBottom: 6 }}>
-      {Array.from({ length: total }, (_, i) => <Stamp key={i} name="star" size={total > 5 ? 42 : 52} on={i < completed} palette={p} base={leather.base}>{i >= completed && <Picture source={pictures.khatam.gold} style={{ margin: 2.4 }} />}</Stamp>)}
-    </View>}
-    {/* Before any is read, the empty stars say how many there are. */}
-    {!!line && !(total > 0 && !completed && total <= MOST) && <Text style={{ color: total ? foil : p.mutedForeground, fontSize: 15, lineHeight: 23, textAlign: 'center' }}>{line}</Text>}
-  </View>;
 }
 
 const s = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
-  start: { position: 'absolute', top: 5, end: 0 },
+  goal: { flexDirection: 'row', alignItems: 'center', minHeight: 124, paddingVertical: 8 },
 });

@@ -42,7 +42,7 @@ export function GoalToday({ goal, palette: p, style }: { goal: CoverGoal; palett
 }
 
 /** Today's part as a way: the surah it sets out from, the one it stops at, and the road between them. */
-function TodayWay({ way, title, detail, palette: p }: { way: Way; title: string; detail: string; palette: ReaderPalette }) {
+export function TodayWay({ way, title, detail, palette: p }: { way: Way; title: string; detail: string; palette: ReaderPalette }) {
   // A narrow phone keeps the words between the two whole.
   const narrow = useWindowDimensions().width < 360, size = narrow ? 22 : 30;
   // Both ends as wide as the wider name, so that the road stays in the middle and starts right by them.

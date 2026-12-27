@@ -27,6 +27,8 @@ export default {
   /** On the collection of this part of the day: not started yet, or started today. */
   begin: 'ابدأ',
   resume: 'تابع',
+  /** On it once it is finished today. */
+  open: 'افتحها',
   /** How many times a dhikr is said. */
   times_zero: 'دون عدد محدد',
   times_one: 'مرة واحدة',
