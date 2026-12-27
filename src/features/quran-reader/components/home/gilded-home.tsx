@@ -83,7 +83,7 @@ export function MushafCover({ place, known, name, calligraphy, gilded, goal, act
       <Clasp enamel={enamel} />
       <Text style={{ color: '#FFFFFF', fontSize: 19, lineHeight: 30, fontWeight: '600' }}>{action}</Text>
     </View>
-    {goal && <GoalToday goal={goal} palette={p} style={{ marginTop: 16, paddingHorizontal: 20 }} />}
+    {goal && <GoalToday goal={goal} palette={p} style={{ marginTop: 14, paddingHorizontal: 14 }} />}
   </Pressable>;
 }
 

@@ -6,14 +6,14 @@ export default {
     continue: 'تابع القراءة', begin: 'ابدأ القراءة',
     juz: 'الجزء {{juz, number}}', page: 'الصفحة {{page, number}}', ayah: 'الآية {{ayah, number}}',
     start: 'افتح المصحف وابدأ من أوله أو من السورة التي تختارها.',
-    /** Under the cover: what today asks of that goal, as a title and a line under it. */
+    /** Under the cover: what today asks of that goal. */
     today: {
       due: 'ورد اليوم',
-      /** Some of today's part is read already. */
-      rest: 'بقي من ورد اليوم',
       overdue: 'ورد فائت',
-      /** {{amount}} is «22 صفحة»; {{surah}} is «سورة القصص». */
-      part: '{{amount}}، حتى الآية {{ayah, number}} من {{surah}}',
+      /** What is left of today's part, some of it read already; {{amount}} is «14 صفحة». */
+      left: 'بقي {{amount}}',
+      /** Spoken, for what is drawn as a way from one surah to another; {{surah}} is «سورة القصص». */
+      until: 'حتى الآية {{ayah, number}} من {{surah}}',
       done: 'أتممت ورد اليوم', doneDetail: 'تقبّل الله منك',
       next: 'موعدك القادم',
       paused: 'القراءة متوقفة مؤقتًا', pausedDetail: 'موضعك محفوظ حتى تستأنفها',
