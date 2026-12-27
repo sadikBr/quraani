@@ -5,6 +5,7 @@ import { ArabicText as Text } from '@/components/arabic-text';
 import { ArchTile, artColors, Emblem, khatam } from '@/components/craft/art';
 import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-icon';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
+import { contrastRatio } from '@/features/quran-reader/colors';
 import { readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
 import { formatNumber } from '@/i18n';
 import { absent, entryOf, heard, type Halaqa, type HalaqaSession } from './model';
@@ -126,7 +127,8 @@ export function DoorPill({ text, icon, palette: p, onPress, filled = false, disa
   text: string; icon?: ReaderIconName; palette: ReaderPalette; onPress?: () => void; filled?: boolean; disabled?: boolean; label?: string;
 }) {
   const colors = artColors(p);
-  const ink = filled ? colors.surface : colors.ink;
+  // On the gold, the tile's own colour where it reads, white or black where it does not.
+  const ink = !filled ? colors.ink : contrastRatio(colors.surface, p.ornament) >= 4.5 ? colors.surface : contrastRatio('#FFFFFF', p.ornament) >= 4.5 ? '#FFFFFF' : '#1A1206';
   const inner = <>
     {icon && <ReaderIcon name={icon} color={ink} size={14} />}
     <Text numberOfLines={1} style={{ color: ink, fontSize: 13, fontWeight: '600' }}>{text}</Text>

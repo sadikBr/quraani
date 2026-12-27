@@ -27,6 +27,11 @@ export default {
   finished_other: '{{count, number}} ختمة أتمّتها الحلقة',
   mine: 'أجزاؤك',
   noMine: 'لم تختر جزءًا بعد. اضغط جزءًا بلا قارئ لتأخذه.',
+  /** On the halaqa's page: the juz' the reader still has to read («عندك الجزء ٤، الجزء ١٩»). */
+  yours: 'عندك {{list}}',
+  /** Under the number of juz' read, in the middle of the khatma's medallion. */
+  ofTotal: 'جزءًا من {{total, number}}',
+  readJuz: 'قراءة الجزء {{juz, number}}',
   juz: 'الجزء {{juz, number}}',
   all: 'الأجزاء',
   /** Spoken, and under a juz' in the grid. */

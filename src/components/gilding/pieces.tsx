@@ -34,12 +34,17 @@ export function pageMaterial(p: ReaderPalette, base = p.background): Material {
   return isDarkColor(base) ? { ...gild(p).leather, base } : { base, dark: mixColor(p.foreground, p.primary, 0.3), light: '#FFFFFF' };
 }
 
-/** A field of leather with its grain, filling its place. */
+/** The height of the leather's picture for its width; its top and foot meet. */
+const GRAIN = 1008 / 774;
+/** A field of leather with its grain, filling its place: on a long one the picture is laid again and again, so its grain stays as fine. */
 export function Leather({ palette: p, style }: { palette: ReaderPalette; style?: StyleProp<ViewStyle> }) {
-  const { leather } = gild(p);
-  return <View {...hidden} style={[StyleSheet.absoluteFill, { backgroundColor: leather.base, overflow: 'hidden' }, style]}>
-    <Image source={pictures.leather.shade} tintColor={leather.dark} contentFit="cover" contentPosition="top" cachePolicy="memory" style={StyleSheet.absoluteFill} />
-    <Image source={pictures.leather.light} tintColor={leather.light} contentFit="cover" contentPosition="top" cachePolicy="memory" style={StyleSheet.absoluteFill} />
+  const { leather } = gild(p), { size, onLayout } = useSize();
+  const piece = size ? Math.floor(size.width * GRAIN) : 0, pieces = piece > 0 ? Math.ceil(size!.height / piece) : 1;
+  return <View {...hidden} onLayout={onLayout} style={[StyleSheet.absoluteFill, { backgroundColor: leather.base, overflow: 'hidden' }, style]}>
+    {Array.from({ length: pieces }, (_, i) => <View key={i} style={pieces > 1 ? { position: 'absolute', left: 0, right: 0, top: i * piece, height: piece } : StyleSheet.absoluteFill}>
+      <Image source={pictures.leather.shade} tintColor={leather.dark} contentFit="cover" contentPosition="top" cachePolicy="memory" style={StyleSheet.absoluteFill} />
+      <Image source={pictures.leather.light} tintColor={leather.light} contentFit="cover" contentPosition="top" cachePolicy="memory" style={StyleSheet.absoluteFill} />
+    </View>)}
   </View>;
 }
 /** A field of walnut, filling its place. */
