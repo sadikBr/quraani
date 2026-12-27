@@ -50,12 +50,19 @@ def halo(a, reach=4, k=3.):
     """where a stamp has marked the leather: its silhouette, closed, with a soft edge"""
     m = (a > .1).astype(np.uint8); r = int(6 * k); m = cv2.morphologyEx(cv2.copyMakeBorder(m, r, r, r, r, cv2.BORDER_CONSTANT), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r | 1, r | 1)))[r:-r, r:-r]
     m = cv2.dilate(m, np.ones((int(1.6 * k) | 1,) * 2)); return cv2.GaussianBlur(m.astype(np.float32), (0, 0), .6 * k)
+def cast(m, k, dx=1.5, dy=5., soft=5., dark=.34):
+    """the shadow of a flat piece on the page: even, falling a little below it, darker close to its edge"""
+    p = int(40 * k); q = cv2.copyMakeBorder(m.astype(np.float32), p, p, p, p, cv2.BORDER_REPLICATE); q[-p - int(2 * k):] = 0; H, W = q.shape
+    f = lambda x, y, s: cv2.GaussianBlur(cv2.warpAffine(q, np.float32([[1, 0, x * k], [0, 1, y * k]]), (W, H), borderMode=cv2.BORDER_REPLICATE), (0, 0), s * k)[p:-p, p:-p]
+    return 1 - (1 - f(dx, dy, soft) * dark) * (1 - f(.5, 1.4, 1.2) * dark * .8)
 def cover():
     """the hanging cover: its skin, what shades and lights it, and the gold cut in slices along the pattern's own pieces"""
     g = load('cover_g'); b = load('cover_b'); mp = np.load('/tmp/craft/out/p_cover_g.map.npz')['cx'].astype(np.float32); H, W = b['L'].shape; k = 3.; Y0 = 46
     paper = np.clip(b['m2'][..., 2], 0, 1); skin = 1 - paper; cut = np.s_[int(Y0 * k):]; h = H / k - Y0
-    ad, al = split(b['L'], 'leather'); ref = np.median(b['L'][int(440 * k):, :int(40 * k)]); yy = np.mgrid[0:H, 0:W][0] / k; sh = np.clip((1 - cv2.GaussianBlur(b['L'], (0, 0), 2.5 * k) / ref - .16) / .84, 0, 1) * .5 * np.clip((468 - yy) / 26, 0, 1); print('cover tone', np.median(level(b['L'][int(47*k):int(56*k)], 'leather')))
-    save('cover-skin', None, skin[cut], 390, h, 2.); save('cover-shade', None, (ad * skin + sh * paper)[cut], 390, h, 2.5); save('cover-light', None, (al * skin)[cut], 390, h, 2.5)
+    ad, al = split(b['L'], 'leather'); yy = np.mgrid[0:H, 0:W][0] / k; sh = cast(skin, k) * np.clip((468 - yy) / 14, 0, 1); print('cover tone', np.median(level(b['L'][int(47*k):int(56*k)], 'leather')))
+    save('cover-shade', None, (ad * skin + sh * paper)[cut], 390, h, 2.5)
+    if '--shade' in sys.argv: return
+    save('cover-skin', None, skin[cut], 390, h, 2.); save('cover-light', None, (al * skin)[cut], 390, h, 2.5)
     c, a = gold(g); c = bleed(c, a); a = a * (np.mgrid[0:H, 0:W][0] > Y0 * k); a[a < .02] = 0
     ga = a > .02; lab = np.where(mp > 0, mp, 0); N = 16; lo, hi = 5., 385.; idx = np.clip(((hi - lab) / (hi - lo) * N).astype(int), 0, N - 1); out = []      # slice 0 is the first gilded, on the right
     for i in range(N):
@@ -110,5 +117,5 @@ def card():
 Q = (72, 55)
 import math
 if __name__ == '__main__':
-    for f in sys.argv[1:]: globals()[f]()
+    for f in sys.argv[1:]: f.startswith('--') or globals()[f]()
     total()
