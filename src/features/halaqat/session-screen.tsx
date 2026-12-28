@@ -19,6 +19,7 @@ import { formatList, formatNumber, t } from '@/i18n';
 import { useHalaqa, useHalaqat } from './provider';
 import { absent, activeStudents, assignmentFor, entryOf, heard, newId, sessionClosed, sessionOn, type Attendance, type Entry, type Halaqa, type Student } from './model';
 import { AttendancePicker, GradeMark, portionLabel, studentNumber, useHalaqaIndex, displayName } from './shared';
+import { BoardCount, HalaqaHead, LeatherButton, LeatherGrade, LeatherNote, LeatherSection, SeatKeys, SeatStar } from './gilded';
 import { ConfirmDialog } from './confirm-dialog';
 import { HalaqaRing, RingCount, SeatLegend, seatsOf, type Seat } from './ring';
 
@@ -68,38 +69,44 @@ function Session({ halaqa, date }: { halaqa: Halaqa; date: string }) {
   const away = students.filter((s) => absent(entryOf(session, s.id))).length;
   const seats = seatsOf(halaqa, session, students);
   const count = (seat: Seat) => seats.filter((x) => x === seat).length;
+  const keys = (['heard', 'present', 'waiting', 'away'] as const).map((seat) => ({ seat, label: t(`halaqat.session.legend.${seat}`), count: count(seat) }));
+  const rows = students.map((student) => {
+    const entry = entryOf(session, student.id), assigned = assignmentFor(halaqa, student, date);
+    const lines = index && shape ? [
+      assigned.new && { kind: t('halaqat.lawh.new'), portion: portionLabel(index, shape, assigned.new) },
+      assigned.revision && { kind: t('halaqat.lawh.revision'), portion: portionLabel(index, shape, assigned.revision) },
+    ].filter((x): x is { kind: string; portion: string } => !!x) : [];
+    const hear = () => router.push(closed ? { pathname: '/halaqat/student', params: { halaqa: halaqa.id, student: student.id } }
+      : { pathname: '/halaqat/recite', params: { halaqa: halaqa.id, date, student: student.id, session: session?.id ?? sessionId } });
+    return { student, entry, lines, hear, missing: absent(entry), done: heard(entry) };
+  });
+  const everyone = () => save(unmarked.map((s) => ({ student: s.id, attendance: 'present' as const, recitations: [] })));
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar title={weekdayDateLabel(date)} back={{ label: t('common.back'), onPress: () => router.back() }} palette={p} />
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 22 }]}>
-      <PageTitle subtitle={halaqa.name} palette={p} />
-      {students.length > 0 && <ArchPanel palette={p} rise={40} tone={done === students.length ? p.ornament : undefined} contentStyle={s.hero}>
+    <PageBar flush={p.gilding} title={weekdayDateLabel(date)} back={{ label: t('common.back'), onPress: () => router.back() }} palette={p} />
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 22 }, p.gilding && { paddingTop: 14 }]}>
+      {!p.gilding && <PageTitle subtitle={halaqa.name} palette={p} />}
+      {p.gilding && students.length > 0 && <HalaqaHead seats={seats} numbers={students.map((x) => studentNumber(halaqa.students, x.id))} title={halaqa.name} ringLabel={formatList([t('halaqat.detail.heardOf', { done, total: students.length }), ...(away ? [t('halaqat.detail.away', { count: away })] : [])])}
+        center={<BoardCount value={formatNumber(done)} caption={t('halaqat.detail.heardOfTotal', { total: students.length })} />} />}
+      {!p.gilding && students.length > 0 && <ArchPanel palette={p} rise={40} tone={done === students.length ? p.ornament : undefined} contentStyle={s.hero}>
         <HalaqaRing seats={seats} size={136} palette={p} label={formatList([t('halaqat.detail.heardOf', { done, total: students.length }), ...(away ? [t('halaqat.detail.away', { count: away })] : [])])}>
           <RingCount palette={p} value={formatNumber(done)} caption={t('halaqat.detail.ofTotal', { total: students.length })} />
         </HalaqaRing>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <SeatLegend palette={p} items={[
-            { seat: 'heard', label: t('halaqat.session.legend.heard'), count: count('heard') },
-            { seat: 'present', label: t('halaqat.session.legend.present'), count: count('present') },
-            { seat: 'waiting', label: t('halaqat.session.legend.waiting'), count: count('waiting') },
-            { seat: 'away', label: t('halaqat.session.legend.away'), count: count('away') },
-          ]} />
+          <SeatLegend palette={p} items={keys} />
         </View>
       </ArchPanel>}
       {closed && <Alert palette={p} title={t('halaqat.session.closedTitle')}>{t('halaqat.session.closed')}</Alert>}
-      <Section title={t('halaqat.session.students')} palette={p}
-        action={unmarked.length && !closed ? <Button size="sm" variant="outline" icon="roll" palette={p} onPress={() => save(unmarked.map((s) => ({ student: s.id, attendance: 'present' as const, recitations: [] })))}>{t('halaqat.session.allPresent')}</Button> : undefined}>
+      {p.gilding ? <LeatherSection title={t('halaqat.session.students')} gap={6}>
+        {students.length > 0 ? <SeatKeys items={keys} /> : <LeatherNote text={t('halaqat.detail.noStudents')} />}
+        {!!unmarked.length && !closed && <View style={{ alignSelf: 'center', marginTop: 10 }}><LeatherButton main icon="roll" text={t('halaqat.session.allPresent')} onPress={everyone} /></View>}
+        <View style={{ marginTop: 10, gap: 8 }}>
+          {rows.map((x) => <SessionLine key={x.student.id} {...x} number={studentNumber(halaqa.students, x.student.id)} closed={closed} onMark={(value) => mark(x.student, value)} />)}
+        </View>
+      </LeatherSection> : <Section title={t('halaqat.session.students')} palette={p}
+        action={unmarked.length && !closed ? <Button size="sm" variant="outline" icon="roll" palette={p} onPress={everyone}>{t('halaqat.session.allPresent')}</Button> : undefined}>
         {!students.length && <Text style={{ color: p.mutedForeground, fontSize: 14 }}>{t('halaqat.detail.noStudents')}</Text>}
         <View style={{ gap: 12 }}>
-          {students.map((student) => {
-            const entry = entryOf(session, student.id);
-            const assigned = assignmentFor(halaqa, student, date);
-            const missing = absent(entry), done = heard(entry);
-            const hear = () => router.push(closed ? { pathname: '/halaqat/student', params: { halaqa: halaqa.id, student: student.id } }
-              : { pathname: '/halaqat/recite', params: { halaqa: halaqa.id, date, student: student.id, session: session?.id ?? sessionId } });
-            const lines = index && shape ? [
-              assigned.new && { kind: t('halaqat.lawh.new'), portion: portionLabel(index, shape, assigned.new) },
-              assigned.revision && { kind: t('halaqat.lawh.revision'), portion: portionLabel(index, shape, assigned.revision) },
-            ].filter((x): x is { kind: string; portion: string } => !!x) : [];
+          {rows.map(({ student, entry, lines, hear, missing, done }) => {
             return <Surface key={student.id} palette={p}>
               <Pressable accessibilityRole="button" accessibilityLabel={formatList([student.name, ...(done ? [t('halaqat.session.heard')] : lines.map((l) => formatList([l.kind, l.portion])))])}
                 accessibilityHint={closed ? t('halaqat.session.recordHint') : t('halaqat.session.hearHint')} onPress={hear}
@@ -127,7 +134,7 @@ function Session({ halaqa, date }: { halaqa: Halaqa; date: string }) {
             </Surface>;
           })}
         </View>
-      </Section>
+      </Section>}
       {session && !closed && <Button variant="ghost" icon="trash" tone={p.destructive} palette={p} onPress={() => setDeleting(true)}>{t('halaqat.session.delete')}</Button>}
     </ScrollView>
     {dropping && <ConfirmDialog title={t('halaqat.session.dropConfirmTitle')} body={t('halaqat.session.dropConfirmBody', { name: dropping.student.name })}
@@ -138,7 +145,39 @@ function Session({ halaqa, date }: { halaqa: Halaqa; date: string }) {
   </SafeAreaView>;
 }
 
+/** A participant in the session, on its leather: their star, what they are to recite or how it went, the way to hear them, and whether they came (chosen from four, then said in a word that opens the four again). */
+function SessionLine({ student, number, entry, lines, missing, done, closed, hear, onMark }: {
+  student: Student; number: number; entry: Entry | undefined; lines: { kind: string; portion: string }[]; missing: boolean; done: boolean; closed: boolean; hear: () => void; onMark: (value: Attendance) => void;
+}) {
+  const { palette: p } = useReadingPreferences();
+  const [changing, setChanging] = useState(false);
+  const seat = done ? 'heard' : missing ? 'away' : entry ? 'present' : 'waiting';
+  return <View style={{ paddingVertical: 6, gap: 6 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={formatList([student.name, ...(done ? [t('halaqat.session.heard')] : lines.map((l) => formatList([l.kind, l.portion])))])}
+      accessibilityHint={closed ? t('halaqat.session.recordHint') : t('halaqat.session.hearHint')} onPress={hear} style={({ pressed }) => [s.main, { opacity: pressed ? 0.65 : 1 }]}>
+      <SeatStar seat={seat} size={52} number={number} />
+      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+        <Text numberOfLines={1} style={{ color: missing ? p.mutedForeground : p.foreground, fontSize: 19, lineHeight: 31, fontFamily: 'ReaderNaskhBold' }}>{displayName(student)}</Text>
+        {done ? entry!.recitations.map((r) => <View key={r.kind} style={s.line}><Text style={{ color: p.mutedForeground, fontSize: 14.5, lineHeight: 22 }}>{t(`halaqat.kinds.${r.kind}`)}</Text><LeatherGrade grade={r.grade} /></View>)
+          : !missing && (lines.length ? lines.map((line) => <Text key={line.kind} numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 14.5, lineHeight: 22 }}>{`${line.kind}: ${line.portion}`}</Text>)
+            : <Text style={{ color: p.mutedForeground, fontSize: 14.5, lineHeight: 22 }}>{t('halaqat.detail.noPortion')}</Text>)}
+      </View>
+      <View style={{ alignItems: 'center', gap: 2 }}>
+        {!missing && !closed && <LeatherButton main={!done} icon={done ? 'pencil' : 'headphones'} text={done ? t('halaqat.session.edit') : t('halaqat.session.hear')} label={formatList([done ? t('halaqat.session.edit') : t('halaqat.session.hear'), student.name])} onPress={hear} />}
+        {entry && (closed ? <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 23 }}>{t(`halaqat.attendance.${entry.attendance}`)}</Text>
+          : <Pressable accessibilityRole="button" accessibilityLabel={formatList([t('halaqat.attendance.label', { name: student.name }), t(`halaqat.attendance.${entry.attendance}`)])} accessibilityState={{ expanded: changing }} hitSlop={8}
+            onPress={() => setChanging((x) => !x)} style={({ pressed }) => [s.came, { opacity: pressed ? 0.6 : 1 }]}>
+            <Text style={{ color: p.mutedForeground, fontSize: 14.5, lineHeight: 22 }}>{t(`halaqat.attendance.${entry.attendance}`)}</Text>
+            <View style={{ transform: [{ rotate: changing ? '90deg' : '-90deg' }] }}><ReaderIcon name="chevron" color={p.mutedForeground} size={13} /></View>
+          </Pressable>)}
+      </View>
+    </Pressable>
+    {!closed && (!entry || changing) && <AttendancePicker name={student.name} value={entry?.attendance} onChange={(value) => { setChanging(false); onMark(value); }} palette={p} />}
+  </View>;
+}
+
 const s = StyleSheet.create({
+  came: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 30, paddingHorizontal: 6 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 46, paddingHorizontal: 18, paddingBottom: 18 },
   main: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   line: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },

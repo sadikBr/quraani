@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { ON_GOLD } from '@/components/gilding/metal';
+import { ON_GOLD, Plate } from '@/components/gilding/metal';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { nichePath, artColors, khatam } from '@/components/craft/art';
 import { ArchPanel } from '@/components/craft/panels';
@@ -55,10 +55,10 @@ export function DayArcade({ days, onChange, palette: p }: { days: number[]; onCh
       return <Pressable key={day.value} accessibilityRole="checkbox" accessibilityLabel={day.label} accessibilityState={{ checked: on }} aria-checked={on} hitSlop={{ top: 4, bottom: 4 }}
         onPress={() => onChange(on ? days.filter((d) => d !== day.value) : [...days, day.value].sort((a, b) => a - b))} style={{ width: w, height: h }}>
         {({ pressed }) => <>
-          <Svg width={w} height={h} style={StyleSheet.absoluteFill} aria-hidden>
+          {p.gilding && on ? <Plate radius={8} /> : <Svg width={w} height={h} style={StyleSheet.absoluteFill} aria-hidden>
             <Path d={nichePath(p, w - 2, h - 2, rise, 1, 1, 8)} fill={on ? chosen.fill : pressed ? p.accent : 'transparent'}
               stroke={on ? chosen.edge : withAlpha(p.ornament, 0.45)} strokeWidth={1.2} />
-          </Svg>
+          </Svg>}
           <View style={[StyleSheet.absoluteFill, s.day, { paddingTop: p.gilding ? 0 : Math.round(rise * 0.45) }]}>
             <Text style={{ color: on ? chosen.letter : p.foreground, fontSize: 19, lineHeight: 28, fontFamily: 'ReaderNaskhBold' }}>{day.short}</Text>
             <Text numberOfLines={1} style={{ color: on ? chosen.name : p.mutedForeground, fontSize: 10, lineHeight: 14 }}>{t(`halaqat.form.dayNames.${day.value}`)}</Text>

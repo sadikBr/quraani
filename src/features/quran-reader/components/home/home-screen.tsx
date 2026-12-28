@@ -62,6 +62,7 @@ type Tab = typeof TABS[number];
 export function HomeScreen() {
   const { palette: p, preferences: { riwayah } } = useReadingPreferences();
   const { plans, today } = usePlans();
+  const { state: { halaqat } } = useHalaqat(), { signedIn, membership } = useMembership();
   const narrow = useWindowDimensions().width < 385;
   // The tab a link asks for («الأهداف» from the widget), today otherwise.
   const asked = useLocalSearchParams<{ tab?: string }>().tab;
@@ -74,7 +75,8 @@ export function HomeScreen() {
   </Embedded>} />;
   const actions = <>
     {/* Without goals, the page itself offers the first. */}
-    {tab === 'goals' && plans.some((plan) => plan.status !== 'archived') && <NewGoalButton />}
+    {tab === 'goals' && plans.some((plan) => plan.status !== 'archived') && <NewButton label={t('plans.list.createLabel')} text={t('goals.newGoal')} onPress={() => router.push('/plans/new')} />}
+    {tab === 'halaqat' && p.gilding && signedIn && (halaqat.length > 0 || membership.joined.length > 0) && <NewButton label={t('halaqat.list.createLabel')} text={t('halaqat.list.create')} onPress={() => router.push('/halaqat/new')} />}
     <AccountButton />
     <IconButton name="settings" label={t('common.settings')} palette={p} onPress={() => router.push('/settings')} />
   </>;
@@ -110,15 +112,14 @@ export function HomeScreen() {
   </SafeAreaView></GestureHandlerRootView>;
 }
 
-/** On the goals' tab, the way to a new one: said in words where the head has the room. */
-function NewGoalButton() {
+/** On the goals' tab and the halaqat's, the way to a new one: said in words where the head has the room. */
+function NewButton({ label, text, onPress }: { label: string; text: string; onPress: () => void }) {
   const { palette: p } = useReadingPreferences();
   const { width } = useWindowDimensions();
-  const create = () => router.push('/plans/new'), label = t('plans.list.createLabel');
-  if (!p.gilding || width < 350) return <IconButton name="plus" label={label} palette={p} onPress={create} />;
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={create} hitSlop={4} style={({ pressed }) => [s.newGoal, { opacity: pressed ? 0.6 : 1 }]}>
+  if (!p.gilding || width < 350) return <IconButton name="plus" label={label} palette={p} onPress={onPress} />;
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4} style={({ pressed }) => [s.newGoal, { opacity: pressed ? 0.6 : 1 }]}>
     <ReaderIcon name="plus" color={p.ornament} size={20} />
-    <Text numberOfLines={1} style={{ color: p.ornament, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{t('goals.newGoal')}</Text>
+    <Text numberOfLines={1} style={{ color: p.ornament, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{text}</Text>
   </Pressable>;
 }
 

@@ -35,6 +35,8 @@ export const pictures = {
       10: { shade: require('@/assets/gilding/mark-10-shade.webp'), light: require('@/assets/gilding/mark-10-light.webp'), gold: require('@/assets/gilding/mark-10-gold.webp') },
     },
   },
+  /** The board a halaqa sits round: like the medallions, bare, its gold whole. */
+  seats: { skin: require('@/assets/gilding/seats-skin.webp'), shade: require('@/assets/gilding/seats-shade.webp'), light: require('@/assets/gilding/seats-light.webp'), gold: require('@/assets/gilding/seats-gold.webp') },
   flower: require('@/assets/gilding/flower.webp'),
   bloom: require('@/assets/gilding/bloom.webp'),
   walnut: require('@/assets/gilding/walnut.webp'),

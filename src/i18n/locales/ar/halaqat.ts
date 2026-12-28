@@ -109,6 +109,8 @@ export default {
     addFirst: 'ادعُ المشاركين إلى الحلقة أولًا.',
     /** Under the number heard, in the middle of the halaqa's ring: «٢ من ٤». */
     ofTotal: 'من {{total, number}}',
+    /** Under the number heard, in the middle of the halaqa's board: «٥ سمّعوا من ١٠». */
+    heardOfTotal: 'سمّعوا من {{total, number}}',
     /** Under the number of participants, in the middle of the ring. */
     inCircle: 'في الحلقة',
   },
@@ -274,6 +276,8 @@ export default {
     attendance_other: 'الحضور في {{count, number}} حصة',
     history: 'سجلّ التسميع',
     noHistory: 'لم يُسمِّع في الحلقة بعد.',
+    /** Under the last few sessions: shows the others. */
+    wholeHistory: 'عرض السجلّ كاملًا',
     editEntry: 'تعديل',
   },
   recite: {
@@ -284,6 +288,8 @@ export default {
     grade: 'التقدير',
     notHeard: 'لم يُسمِّعه',
     suggested: 'مقترح',
+    /** Under the grades, the one the marks suggest. */
+    suggestedGrade: 'التقدير المقترح: {{grade}}',
     nextTitle: 'اللوح القادم',
     nextSuggested: 'مقترح بناءً على تسميعه',
     noNextNew: 'دون لوح جديد',
@@ -344,6 +350,8 @@ export default {
     reminderNoDays: 'لم يحدّد المشرف أيام الحلقة بعد، فلا تذكير لها.',
     /** Under a member's memorized count: what they pass in the halaqa joins their own record. */
     takenIn: 'ما تجتازه من لوحك في الحلقة يُضاف إلى محفوظك في التطبيق.',
+    /** Under the first three on the points board: shows the others. */
+    wholeBoard: 'عرض بقية المشاركين',
     /** Under the member's points in their ring. */
     myPointsShort: 'نقاط الشهر',
     /** The ring on the members' door, read out. */

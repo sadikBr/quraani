@@ -1,6 +1,6 @@
 import { Surface } from '@/components/craft/surface';
 import { useState } from 'react';
-import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, TextInput, View, type AccessibilityActionEvent } from 'react-native';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, TextInput, View, type AccessibilityActionEvent, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useKeepAwakeWhileShown } from '@/hooks/use-keep-awake-while-shown';
@@ -25,7 +25,7 @@ import {
   assignmentFor, entryOf, GRADES, MARK_LIMIT, markCount, newId, NOTE_LIMIT, ordinal, RECITATION_KINDS, samePortion, sessionClosed, sessionOn, spanOf, suggestGrade, suggestNext, validPortion,
   type Assignment, type Attendance, type Grade, type Halaqa, type Mark, type MarkKind, type Portion, type QuranShape, type Recitation, type RecitationKind, type Student,
 } from './model';
-import { AttendancePicker, gradeTone, LawhBoard, useHalaqaIndex, useLinkedStudent, displayName } from './shared';
+import { AttendancePicker, gradeTone, legible, LawhBoard, useHalaqaIndex, useLinkedStudent, displayName } from './shared';
 import { usePlans } from '@/features/plans/provider';
 import { PortionSheet } from './portion-sheet';
 import { rtlInput } from '@/lib/ui-text-alignment';
@@ -190,15 +190,16 @@ function Recite({ halaqa, student: participant, date, sessionId: given }: { hala
 
 /** The counts of mistakes and prompts, each a step down or up, and undoing the last mark. */
 function MarkTools({ marks, full, palette: p, onAdd, onRemove, onUndo }: { marks: Mark[]; full: boolean; palette: ReaderPalette; onAdd: (kind: MarkKind) => void; onRemove: (kind: MarkKind) => void; onUndo: () => void }) {
+  const narrow = useWindowDimensions().width < 350;
   return <Surface palette={p} style={s.tools}>
     {(['mistake', 'hesitation'] as const).map((kind) => {
-      const count = markCount(marks, kind), tone = kind === 'mistake' ? p.destructive : p.warning;
-      return <View key={kind} style={s.counter}>
+      const count = markCount(marks, kind), tone = legible(kind === 'mistake' ? p.destructive : p.warning, p.card);
+      return <View key={kind} style={[s.counter, narrow && { gap: 0 }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('halaqat.marks.remove', { kind: t(`halaqat.marks.${kind}`) })} disabled={!count} onPress={() => onRemove(kind)} hitSlop={4}
           style={({ pressed }) => [s.count, { borderColor: p.input, backgroundColor: pressed ? p.accent : p.background, opacity: count ? 1 : 0.4 }]}>
           <ReaderIcon name="minus" color={p.foreground} size={14} />
         </Pressable>
-        <View accessible accessibilityLabel={t(`halaqat.marks.${kind}Count`, { count })} style={{ alignItems: 'center', minWidth: 52 }}>
+        <View accessible accessibilityLabel={t(`halaqat.marks.${kind}Count`, { count })} style={{ alignItems: 'center', minWidth: narrow ? 42 : 52 }}>
           <NativeText style={{ color: count ? tone : p.mutedForeground, fontSize: 22, fontFamily: 'UiNumericSemiBold' }}>{formatNumber(count)}</NativeText>
           <Text style={{ color: p.mutedForeground, fontSize: 11 }}>{t(`halaqat.marks.${kind}Plural`)}</Text>
         </View>
@@ -275,7 +276,10 @@ function GradePicker({ grade, suggested, palette: p, onChange, onClear }: { grad
       <Text style={{ flex: 1, color: p.foreground, fontSize: 14, fontWeight: '600' }}>{t('halaqat.recite.grade')}</Text>
       {onClear && <Button size="sm" variant="ghost" palette={p} onPress={onClear}>{t('halaqat.recite.notHeard')}</Button>}
     </View>
-    <View accessibilityRole="radiogroup" accessibilityLabel={t('halaqat.recite.grade')} style={s.gradeRow}>
+    {p.gilding ? <>
+      <Tabs role="radio" palette={p} label={t('halaqat.recite.grade')} value={grade ?? undefined} onChange={onChange} options={GRADES.map((g) => ({ value: g, label: t(`halaqat.grades.${g}`) }))} />
+      {!grade && <Text style={{ color: p.ornament, fontSize: 14.5, lineHeight: 22, fontWeight: '600' }}>{t('halaqat.recite.suggestedGrade', { grade: t(`halaqat.grades.${suggested}`) })}</Text>}
+    </> : <View accessibilityRole="radiogroup" accessibilityLabel={t('halaqat.recite.grade')} style={s.gradeRow}>
       {GRADES.map((g) => {
         const selected = g === grade, tone = gradeTone(p, g), hinted = !grade && g === suggested;
         return <Pressable key={g} accessibilityRole="radio" accessibilityLabel={hinted ? formatList([t(`halaqat.grades.${g}`), t('halaqat.recite.suggested')]) : t(`halaqat.grades.${g}`)}
@@ -286,12 +290,12 @@ function GradePicker({ grade, suggested, palette: p, onChange, onClear }: { grad
           {hinted && <Text style={{ color: tone, fontSize: 10, textAlign: 'center' }}>{t('halaqat.recite.suggested')}</Text>}
         </Pressable>;
       })}
-    </View>
+    </View>}
   </View>;
 }
 
 const s = StyleSheet.create({
-  tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
   counter: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   count: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   undo: { width: 36, height: 36, borderRadius: readerShape.control, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

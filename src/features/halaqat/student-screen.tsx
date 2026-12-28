@@ -23,6 +23,8 @@ import {
 import type { PlanIndex } from '@/features/plans/engine';
 import { usePlans } from '@/features/plans/provider';
 import { attendanceTone, GradeMark, LawhBoard, portionLabel, useHalaqaIndex, displayName, useLinkedStudent } from './shared';
+import { Mark, tenths } from '@/components/gilding/medallion';
+import { CameStars, LeatherNote, LeatherSection, LineCount } from './gilded';
 import { PortionSheet } from './portion-sheet';
 
 /**
@@ -57,9 +59,9 @@ function StudentDetail({ halaqa, student }: { halaqa: Halaqa; student: Student }
     else change({ type: 'saveStudent', halaqa: halaqa.id, student: { ...student, first: clean } });
   };
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar title={displayName(student)} back={{ label: t('common.back'), onPress: () => router.back() }} palette={p}
+    <PageBar flush={p.gilding} title={displayName(student)} back={{ label: t('common.back'), onPress: () => router.back() }} palette={p}
       actions={<IconButton name="settings" label={t('halaqat.student.settings')} palette={p} onPress={() => router.push({ pathname: '/halaqat/student-form', params: { halaqa: halaqa.id, student: student.id } })} />} />
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24 }]}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24 }, p.gilding && { paddingTop: 18 }]}>
       <PageTitle subtitle={formatList([halaqa.name, t(`halaqat.directions.${student.direction}`), ...(student.leftOn ? [t('halaqat.detail.leftOn', { date: weekdayDateLabel(student.leftOn) })] : [])])} palette={p} />
       {error ? <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} icon="restore" onPress={retry}>{t('common.retry')}</Button>}>{error}</Alert>
         : !index || !shape ? <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 24 }} /> : <>
@@ -120,7 +122,14 @@ export function StudentRecord({ halaqa, student, index, shape, editable = false,
   // The last sessions, oldest first, as beads from the reading start.
   const trail = history.slice(0, TRAIL).reverse().map((h) => trailOf(h.entry.attendance));
   return <>
-    <Section title={self ? t('halaqat.sharing.myProgress') : t('halaqat.student.progress')} palette={p}>
+    {p.gilding ? <LeatherSection title={self ? t('halaqat.sharing.myProgress') : t('halaqat.student.progress')}>
+      <GildedProgress memorized={memorized} share={share} value={memorized / totalAyahs(shape)} label={memorizedText} note={self ? t('halaqat.sharing.takenIn') : undefined} />
+      {history.length > 0 && <View style={{ marginTop: 16, gap: 10 }}>
+        <LeatherNote text={t('halaqat.student.attendance', { count: history.length })} />
+        <CameStars sessions={history.slice(0, TRAIL).reverse().map((h) => h.entry.attendance)} label={formatList(ATTENDANCE.map((a) => `${t(`halaqat.attendance.${a}`)} ${formatNumber(attendance[a])}`))}
+          counts={ATTENDANCE.map((a) => ({ came: a, label: t(`halaqat.attendance.${a}`), count: attendance[a] }))} />
+      </View>}
+    </LeatherSection> : <Section title={self ? t('halaqat.sharing.myProgress') : t('halaqat.student.progress')} palette={p}>
       <Surface palette={p}>
         <View style={s.body}>
           <View style={s.figure}>
@@ -145,9 +154,10 @@ export function StudentRecord({ halaqa, student, index, shape, editable = false,
           </View>
         </View>
       </Surface>
-    </Section>
+    </Section>}
     <Section title={self ? t('halaqat.sharing.myHistory') : t('halaqat.student.history')} palette={p}>
       {!history.length ? <Text style={{ color: p.mutedForeground, fontSize: 14 }}>{self ? t('halaqat.sharing.myNoHistory') : t('halaqat.student.noHistory')}</Text>
+        : p.gilding ? <GildedHistory history={history.slice(0, 60)} index={index} shape={shape} onEdit={editable ? (date, session) => router.push({ pathname: '/halaqat/recite', params: { halaqa: halaqa.id, date, student: student.id, session } }) : undefined} today={today} />
         : <View style={{ gap: 10 }}>{history.slice(0, 60).map(({ session, entry }) => {
           const edit = () => router.push({ pathname: '/halaqat/recite', params: { halaqa: halaqa.id, date: session.date, student: student.id, session: session.id } });
           return <Surface key={session.id} palette={p}>
@@ -185,6 +195,51 @@ export function StudentRecord({ halaqa, student, index, shape, editable = false,
     </Section>
   </>;
 }
+
+/** What they have memorized, on the leather: a medallion gilded as far as it is of the Quran, and the count. */
+function GildedProgress({ memorized, share, value, label, note }: { memorized: number; share: string; value: number; label: string; note?: string }) {
+  const { palette: p } = useReadingPreferences();
+  return <View accessible accessibilityLabel={formatList([label, t('halaqat.student.share', { percent: share })])} style={{ alignItems: 'center', gap: 4 }}>
+    <Mark size={138} shares={tenths(value)} palette={p}><LineCount value={formatNumber(memorized)} /></Mark>
+    <Text style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{t('halaqat.student.ayahsMemorized', { count: memorized })}</Text>
+    <Text style={{ color: p.mutedForeground, fontSize: 14.5, lineHeight: 22, textAlign: 'center' }}>{t('halaqat.student.share', { percent: share })}</Text>
+    {!!note && <Text style={{ color: p.mutedForeground, fontSize: 14.5, lineHeight: 23, textAlign: 'center' }}>{note}</Text>}
+  </View>;
+}
+
+/** The sessions one under another on the page, a space between them: the day and whether they came, then each recitation with its grade. */
+function GildedHistory({ history, index, shape, today, onEdit }: { history: ReturnType<typeof historyOf>; index: PlanIndex; shape: QuranShape; today: string; onEdit?: (date: string, session: string) => void }) {
+  const { palette: p } = useReadingPreferences();
+  const [all, setAll] = useState(false);
+  return <View style={{ gap: 22 }}>
+    {(all ? history : history.slice(0, SHOWN)).map(({ session, entry }) => {
+      const open = !!onEdit && !sessionClosed(session.date, today);
+      return <View key={session.id} style={{ gap: 4 }}>
+        <View style={[s.day, { minHeight: 32 }]}>
+          <Text style={{ color: p.ornament, fontSize: 16, lineHeight: 25, fontWeight: '700' }}>{weekdayDateLabel(session.date)}</Text>
+          <Text style={{ flex: 1, color: entry.attendance === 'present' ? p.mutedForeground : attendanceTone(p, entry.attendance), fontSize: 14.5, lineHeight: 23 }}>{t(`halaqat.attendance.${entry.attendance}`)}</Text>
+          {open && <Button size="sm" variant="ghost" icon="pencil" palette={p} label={formatList([t('halaqat.student.editEntry'), weekdayDateLabel(session.date)])} onPress={() => onEdit(session.date, session.id)}>{t('halaqat.student.editEntry')}</Button>}
+        </View>
+        {entry.recitations.map((r) => {
+          const mistakes = markCount(r.marks, 'mistake'), hesitations = markCount(r.marks, 'hesitation');
+          return <View key={r.kind} style={[s.recitation, { alignItems: 'baseline' }]}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{portionLabel(index, shape, r.portion)}</Text>
+              <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>
+                {formatList([t(`halaqat.kinds.${r.kind}`), ...(mistakes ? [t('halaqat.marks.mistakeCount', { count: mistakes })] : []), ...(hesitations ? [t('halaqat.marks.hesitationCount', { count: hesitations })] : [])])}
+              </Text>
+            </View>
+            <GradeMark grade={r.grade} palette={p} />
+          </View>;
+        })}
+        {!!entry.note && <Text style={{ color: p.foreground, fontSize: 15, lineHeight: 24 }}>{entry.note}</Text>}
+      </View>;
+    })}
+    {!all && history.length > SHOWN && <Button variant="outline" palette={p} onPress={() => setAll(true)}>{t('halaqat.student.wholeHistory')}</Button>}
+  </View>;
+}
+/** How many sessions are listed before the rest are asked for. */
+const SHOWN = 6;
 
 /** How many sessions the attendance trail shows. */
 const TRAIL = 14;

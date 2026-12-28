@@ -1,6 +1,6 @@
 import { Surface } from '@/components/craft/surface';
 import { type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { RoundFace, roundColors } from '@/components/gilding/round';
@@ -17,10 +17,13 @@ import { usePlans } from '@/features/plans/provider';
 import { weekdayDateLabel } from '@/features/plans/presentation';
 import { PlanLoading } from '@/features/plans/components';
 import { GoalProgress } from '@/features/plans/goal-card';
-import { formatList, t } from '@/i18n';
+import { formatList, formatNumber, t } from '@/i18n';
+import { LeatherPanel } from '@/components/gilding/boards';
+import { gild } from '@/features/quran-reader/gilding';
+import { HalaqaLine, InviteLine, LineCount, SeatBoard } from './gilded';
 import { useHalaqat, useMembership } from './provider';
 import type { JoinedHalaqa } from './membership';
-import { HalaqaMark } from './ring';
+import { HalaqaMark, seatsOf } from './ring';
 import { halaqaFacts } from './shared';
 import { absent, activeStudents, entryOf, heard, nextMeeting, sessionOn, type Halaqa } from './model';
 
@@ -38,24 +41,40 @@ export function HalaqatScreen() {
   const back = useBack();
   const create = () => router.push('/halaqat/new');
   const join = () => router.push('/halaqat/join');
-  const Frame = embedded ? View : SafeAreaView;
+  const Frame = embedded ? View : SafeAreaView, shown = signedIn && ready && membership.loaded && (state.halaqat.length > 0 || membership.joined.length > 0);
   const halaqat = state.halaqat;
   const joined = membership.joined;
+  const bar = !embedded && <PageBar flush={p.gilding && !!shown} title={t('halaqat.list.title')} palette={p} back={back}
+    actions={signedIn && <Button icon="plus" palette={p} label={t('halaqat.list.createLabel')} disabled={!ready} onPress={create}>{t('halaqat.list.create')}</Button>} />;
+  // In the gilding design the halaqat lie on the leather that goes on from the head, as the goals do.
+  if (p.gilding && shown) return <Frame style={{ flex: 1, backgroundColor: p.background }}>
+    {bar}
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
+      <LeatherPanel palette={p} flush fill style={{ paddingTop: 10, paddingBottom: 28, paddingHorizontal: 16 }}>
+        {error && <Alert variant="destructive" palette={p}>{t('halaqat.storage.error')}</Alert>}
+        {reminderError && <Alert variant="destructive" palette={p}>{t('halaqat.reminders.syncFailed')}</Alert>}
+        {halaqat.length > 0 && joined.length > 0 && <LeatherTitle text={t('halaqat.list.supervised')} />}
+        {halaqat.map((halaqa) => <HalaqaCard key={halaqa.id} halaqa={halaqa} />)}
+        {halaqat.length > 0 && joined.length > 0 && <LeatherTitle text={t('halaqat.list.joined')} />}
+        {joined.map((j) => <JoinedCard key={j.halaqa.id} joined={j} />)}
+        <View style={{ marginTop: 10 }}><InviteLine title={t('halaqat.list.join')} detail={t('halaqat.list.joinDetail')} onPress={join} /></View>
+      </LeatherPanel>
+    </ScrollView>
+  </Frame>;
   return <Frame style={{ flex: 1, backgroundColor: p.background }}>
-    {!embedded && <PageBar title={t('halaqat.list.title')} palette={p} back={back}
-      actions={signedIn && <Button icon="plus" palette={p} label={t('halaqat.list.createLabel')} disabled={!ready} onPress={create}>{t('halaqat.list.create')}</Button>} />}
+    {bar}
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 18 }, embedded && { paddingTop: 18 }]}>
       {!embedded && <PageTitle subtitle={t('halaqat.list.subtitle')} palette={p} />}
-      {signedIn === false ? <Empty icon="users" motif="circle" palette={p} title={t('halaqat.sharing.signedOutTitle')} description={t('halaqat.sharing.signedOutBody')}>
+      {signedIn === false ? <NoHalaqat title={t('halaqat.sharing.signedOutTitle')} description={t('halaqat.sharing.signedOutBody')}>
         <Button size="lg" icon="user" palette={p} onPress={() => router.push('/account/sign-in')} block>{t('halaqat.sharing.signIn')}</Button>
-      </Empty> : <>
+      </NoHalaqat> : <>
         {error && <Alert variant="destructive" palette={p}>{t('halaqat.storage.error')}</Alert>}
         {reminderError && <Alert variant="destructive" palette={p}>{t('halaqat.reminders.syncFailed')}</Alert>}
         {!ready || signedIn === undefined || !membership.loaded ? <PlanLoading /> : !halaqat.length && !joined.length
-          ? <Empty icon="users" motif="circle" palette={p} title={t('halaqat.list.empty.title')} description={t('halaqat.list.empty.description')}>
+          ? <NoHalaqat title={t('halaqat.list.empty.title')} description={t('halaqat.list.empty.description')}>
             <Button size="lg" icon="plus" palette={p} onPress={create} block>{t('halaqat.list.create')}</Button>
             <Button size="lg" variant="outline" icon="user-plus" palette={p} onPress={join} block>{t('halaqat.list.join')}</Button>
-          </Empty> : <>
+          </NoHalaqat> : <>
             {halaqat.length > 0 && (joined.length ? <Section title={t('halaqat.list.supervised')} palette={p}>
               <View style={s.list}>{halaqat.map((halaqa) => <HalaqaCard key={halaqa.id} halaqa={halaqa} />)}</View>
             </Section> : <View style={s.list}>{halaqat.map((halaqa) => <HalaqaCard key={halaqa.id} halaqa={halaqa} />)}</View>)}
@@ -70,6 +89,22 @@ export function HalaqatScreen() {
       </>}
     </ScrollView>
   </Frame>;
+}
+
+/** Before the first halaqa: its board, no one round it yet. */
+function NoHalaqat({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+  const { palette: p } = useReadingPreferences(), { width } = useWindowDimensions();
+  if (!p.gilding) return <Empty icon="users" motif="circle" palette={p} title={title} description={description}>{children}</Empty>;
+  return <View style={{ alignItems: 'center', gap: 4 }}>
+    <SeatBoard width={Math.min(width - 90, 290)} seats={Array.from({ length: 10 }, () => 'present' as const)}><ReaderIcon name="users" color={gild(p).foil} size={42} /></SeatBoard>
+    <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 25, lineHeight: 42, fontFamily: 'ReaderNaskhBold', textAlign: 'center', marginTop: 10 }}>{title}</Text>
+    <Text style={{ color: p.mutedForeground, fontSize: 15.5, lineHeight: 25, textAlign: 'center', maxWidth: 340 }}>{description}</Text>
+    <View style={{ alignSelf: 'stretch', marginTop: 14, gap: 10 }}>{children}</View>
+  </View>;
+}
+function LeatherTitle({ text }: { text: string }) {
+  const { palette: p } = useReadingPreferences();
+  return <Text accessibilityRole="header" style={{ color: gild(p).foil, fontSize: 19, lineHeight: 32, marginTop: 12, fontFamily: 'ReaderNaskhBold' }}>{text}</Text>;
 }
 
 /**
@@ -122,6 +157,9 @@ function HalaqaCard({ halaqa }: { halaqa: Halaqa }) {
   const status = session ? formatList([t('halaqat.list.todayProgress', { done, total: students.length }), ...(away ? [t('halaqat.detail.away', { count: away })] : [])])
     : meets === today ? t('halaqat.list.meetsToday') : meets ? t('halaqat.list.nextMeeting', { date: weekdayDateLabel(meets) }) : t('halaqat.list.noDays');
   const summary = roleOf(halaqa.id) === 'teacher' ? formatList([t('halaqat.list.coTeacher'), halaqaFacts(halaqa)]) : halaqaFacts(halaqa);
+  if (p.gilding) return <HalaqaLine name={halaqa.name} detail={summary} status={students.length ? status : t('halaqat.list.noStudents')} live={live && students.length > 0} seats={students.length ? seatsOf(halaqa, session) : ['open']}
+    center={<LineCount value={formatNumber(session ? done : students.length)} />}
+    label={formatList([halaqa.name, t('halaqat.studentCount', { count: students.length }), status])} onPress={() => router.push({ pathname: '/halaqat/[id]', params: { id: halaqa.id } })} />;
   return <HalaqaCardFrame palette={p} id={halaqa.id} name={halaqa.name} summary={summary} status={status} live={live}
     label={formatList([halaqa.name, t('halaqat.studentCount', { count: students.length }), status])}
     start={live && students.length ? { label: session ? t('halaqat.detail.continue') : t('halaqat.detail.start'), icon: session ? 'headphones' : 'play',
@@ -141,6 +179,13 @@ function JoinedCard({ joined }: { joined: JoinedHalaqa }) {
   const supervisor = joined.teachers.find((x) => x.owner && x.name)?.name;
   const mine = joined.roster.find((r) => r.me);
   const rank = mine ? 1 + joined.roster.filter((r) => r.recent > mine.recent).length : undefined;
+  if (p.gilding) {
+    const ranked = [...joined.roster].sort((a, b) => b.recent - a.recent);
+    return <HalaqaLine name={halaqa.name} detail={supervisor ? t('halaqat.list.taughtBy', { name: supervisor }) : t('halaqat.list.member')} live={live}
+      status={formatList([status, ...(rank ? [t('halaqat.list.myRank', { rank, total: joined.roster.length })] : [])])}
+      seats={ranked.length ? ranked.map((r) => r.me ? 'me' as const : 'present' as const) : ['me']} center={<LineCount value={formatNumber(mine?.recent ?? 0)} />}
+      label={formatList([halaqa.name, t('halaqat.list.member'), t('halaqat.list.myPoints', { count: mine?.recent ?? 0 }), status])} onPress={() => router.push({ pathname: '/halaqat/[id]', params: { id: halaqa.id } })} />;
+  }
   return <HalaqaCardFrame palette={p} id={halaqa.id} name={halaqa.name} live={live} status={status}
     summary={formatList([t('halaqat.list.member'), ...(supervisor ? [t('halaqat.list.taughtBy', { name: supervisor })] : [])])}
     label={formatList([halaqa.name, t('halaqat.list.member'), status])}

@@ -16,6 +16,7 @@ import { formatNumber, t } from '@/i18n';
 import { clampName, NAME_LIMIT, type Halaqa } from './model';
 import { cleanCode, formatCode } from './invite';
 import { useMembership } from './provider';
+import { BoardCount, HalaqaHead } from './gilded';
 import { DoorPill, HalaqaDoor, RingCount, type Seat } from './ring';
 import { halaqaFacts } from './shared';
 import { rtlInput } from '@/lib/ui-text-alignment';
@@ -95,6 +96,7 @@ export function JoinScreen() {
   </SafeAreaView>;
 
   const teacher = found?.kind === 'teacher';
+  const joinSeats: Seat[] = [...Array.from({ length: Math.min(found?.members ?? 0, 40) }, (): Seat => p.gilding ? 'present' : 'waiting'), ...(teacher ? [] : ['me' as const])];
   const ready = !!found && !found.role && (teacher || !!shownName.trim()) && !busy;
   const facts = found?.data ? halaqaFacts({ riwayah: found.data.riwayah === 'hafs' ? 'hafs' : 'warsh', weekdays: found.data.weekdays ?? [] } as unknown as Halaqa) : '';
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
@@ -116,14 +118,17 @@ export function JoinScreen() {
         {!!error && <Alert variant="destructive" palette={p}>{error}</Alert>}
 
         {found && <>
-          <HalaqaDoor palette={p} seats={[...Array.from({ length: Math.min(found.members, 40) }, (): Seat => 'waiting'), ...(teacher ? [] : ['me' as const])]}
+          {p.gilding ? <HalaqaHead seats={joinSeats} ringLabel={t('halaqat.sharing.memberCount', { count: found.members })} center={<BoardCount value={formatNumber(found.members)} caption={t('halaqat.detail.inCircle')} />}
+            title={found.data?.name ?? ''} kicker={facts || undefined} detail={found.teacher ? t('halaqat.list.taughtBy', { name: found.teacher }) : undefined}>
+            <Text style={{ color: p.foreground, fontSize: 15.5, lineHeight: 25, textAlign: 'center' }}>{found.role ? t('halaqat.sharing.already') : teacher ? t('halaqat.sharing.asTeacher') : t('halaqat.sharing.asMember')}</Text>
+          </HalaqaHead> : <HalaqaDoor palette={p} seats={joinSeats}
             ringLabel={t('halaqat.sharing.memberCount', { count: found.members })}
             center={<RingCount tile palette={p} value={formatNumber(found.members)} caption={t('halaqat.detail.inCircle')} />}
             kicker={facts || undefined} title={found.data?.name ?? ''}
             detail={found.teacher ? t('halaqat.list.taughtBy', { name: found.teacher }) : undefined}>
             {found.role ? <DoorPill palette={p} icon="check" text={t('halaqat.sharing.already')} />
               : <Text style={{ color: artColors(p).ink, fontSize: 14, lineHeight: 23, textAlign: 'center' }}>{teacher ? t('halaqat.sharing.asTeacher') : t('halaqat.sharing.asMember')}</Text>}
-          </HalaqaDoor>
+          </HalaqaDoor>}
           {found.role ? <Button size="lg" icon="users" palette={p} block onPress={() => router.replace({ pathname: '/halaqat/[id]', params: { id: found.halaqa } })}>{t('halaqat.sharing.open')}</Button> : <>
             {!teacher && <Field label={t('halaqat.sharing.yourName')} hint={t('halaqat.sharing.yourNameHint')}>
               {(field) => <TextInput {...field} style={[field.style, s.name]} value={shownName} onChangeText={setName} maxLength={NAME_LIMIT}
