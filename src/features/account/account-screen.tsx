@@ -14,6 +14,7 @@ import { ConfirmDialog } from '@/features/halaqat/confirm-dialog';
 import { shortDate } from '@/features/plans/presentation';
 import { localDate } from '@/features/plans/dates';
 import { t } from '@/i18n';
+import { BackupRow } from '@/features/backup/backup-row';
 import { Avatar } from './avatar';
 import { clock, dayOf, DevicesSection } from './devices-section';
 import { initialOf } from './profile';
@@ -44,6 +45,7 @@ export function AccountScreen() {
     <PageBar title={t('account.title')} back={{ label: t('common.back'), onPress: () => router.back() }} palette={p} />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24 }]}>
       {user === undefined ? null : user ? <SignedIn email={user.email} /> : <SignedOut />}
+      <BackupRow />
     </ScrollView>
   </SafeAreaView>;
 }

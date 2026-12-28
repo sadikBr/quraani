@@ -9,6 +9,8 @@ export default {
     title: 'أهلًا بك في «قرآني»',
     detail: 'مصحفك للقراءة والحفظ والمراجعة، ومعه أذكارك ومواقيت صلاتك. بأي رواية تقرأ؟',
     note: 'يمكنك تغييرها متى شئت من الإعدادات.',
+    /** For who used the app before: the way to put back a saved copy. */
+    restore: 'استعادة نسخة محفوظة',
   },
   place: {
     title: 'أين تصلّي؟',

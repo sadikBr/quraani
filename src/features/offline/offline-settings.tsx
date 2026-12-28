@@ -6,6 +6,7 @@ import { Row, RowGroup, Section } from '@/components/craft/page';
 import { Surface } from '@/components/craft/surface';
 import { Button } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
+import { BackupRow } from '@/features/backup/backup-row';
 import { formatSize } from '@/features/recitation/recitation-settings';
 import { useKeepAwakeWhileShown } from '@/hooks/use-keep-awake-while-shown';
 import { t } from '@/i18n';
@@ -62,6 +63,7 @@ export function OfflineSettings() {
       <Row icon="headphones" role="link" palette={p} title={t('offline.audio.recitation')} detail={t('offline.audio.recitationDetail')} onPress={() => router.push('/settings?tab=recitation')} />
       <Row icon="beads" role="link" palette={p} title={t('offline.audio.adhkar')} detail={t('offline.audio.adhkarDetail')} onPress={() => router.push('/adhkar')} />
     </RowGroup></Section>
+    <Section title={t('backup.title')} palette={p}><BackupRow /></Section>
     {used > 0 && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>{t('offline.used', { size: formatSize(used) })}</Text>}
   </>;
 }

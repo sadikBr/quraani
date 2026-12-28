@@ -8,7 +8,8 @@ import path from 'node:path';
  * after so many bytes, as a lost connection does. Like react-native's, it stays for the whole run.
  */
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'quraani-'));
-export const server = { files: {}, cut: null, asked: [] };
+export const server = { files: {}, cut: null, asked: [], picked: null };
+export const temporary = () => fs.mkdtempSync(path.join(root, 'folder-'));
 const at = (parts) => path.join(...parts.map((part) => typeof part === 'string' ? part : part.uri));
 
 class Directory {
@@ -18,6 +19,8 @@ class Directory {
   get size() { return this.list().reduce((sum, entry) => sum + entry.size, 0); }
   create() { fs.mkdirSync(this.uri, { recursive: true }); }
   delete() { fs.rmSync(this.uri, { recursive: true }); }
+  createFile(name) { if (!this.exists) throw new Error('No such folder'); let file = new File(this.uri, name); for (let i = 1; file.exists; i++) file = new File(this.uri, name.replace(/(\.\w+)$/, ` (${i})$1`)); file.create(); return file; }
+  static async pickDirectoryAsync() { if (!server.picked) throw new Error('Cancelled'); return new Directory(server.picked); }
   list() { return fs.readdirSync(this.uri).map((name) => { const full = path.join(this.uri, name); return fs.statSync(full).isDirectory() ? new Directory(full) : new File(full); }); }
 }
 class File {
@@ -29,6 +32,7 @@ class File {
   create() { if (this.exists) throw new Error('Exists'); fs.writeFileSync(this.uri, ''); }
   delete() { fs.unlinkSync(this.uri); }
   write(value) { fs.writeFileSync(this.uri, value); }
+  async text() { return this.textSync(); }
   textSync() { return fs.readFileSync(this.uri, 'utf8'); }
   bytesSync() { return new Uint8Array(fs.readFileSync(this.uri)); }
   moveSync(target) { if (target.exists) throw new Error('Exists'); fs.renameSync(this.uri, target.uri); this.uri = target.uri; }
