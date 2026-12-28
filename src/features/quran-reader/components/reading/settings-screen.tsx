@@ -23,16 +23,18 @@ import { QuranTextSettings } from './quran-text-settings';
 import { ModeDrawing } from './settings-ui';
 import { mixColor, isDarkColor, readerLayout, withAlpha } from '../../design';
 import { RecitationSettings } from '@/features/recitation/recitation-settings';
+import { OfflineSettings } from '@/features/offline/offline-settings';
 import { PrayerSettings } from '@/features/prayers/prayer-settings';
 import { t } from '@/i18n';
 import { useBack } from '@/components/back';
 
-type SettingsTab = 'reading' | 'recitation' | 'appearance' | 'prayers';
+type SettingsTab = 'reading' | 'recitation' | 'appearance' | 'prayers' | 'offline';
 const tabs: { value: SettingsTab; label: string; icon: ReaderIconName }[] = [
   { value: 'reading', get label() { return t('settings.tabs.reading'); }, icon: 'book' },
   { value: 'recitation', get label() { return t('settings.tabs.recitation'); }, icon: 'headphones' },
   { value: 'appearance', get label() { return t('settings.tabs.appearance'); }, icon: 'sun' },
   { value: 'prayers', get label() { return t('settings.tabs.prayers'); }, icon: 'mosque' },
+  { value: 'offline', get label() { return t('settings.tabs.offline'); }, icon: 'download' },
 ];
 const TAB_IDS = tabs.map(tab => tab.value);
 const isTab = (value: unknown): value is SettingsTab => tabs.some(tab => tab.value === value);
@@ -92,6 +94,7 @@ function SettingsPage({ tab }: { tab: SettingsTab }) {
     {tab === 'reading' && <ReadingSettings />}
     {tab === 'recitation' && <RecitationSettings palette={p} />}
     {tab === 'prayers' && <PrayerSettings />}
+    {tab === 'offline' && <OfflineSettings />}
     {tab === 'appearance' && <>
       <Section title={t('settings.design.title')} palette={p}><DesignPicker design={preferences.design} appearance={preferences.appearance} onChange={(design) => update({ design })} palette={p} /></Section>
       <Section title={t('settings.appearance.title')} palette={p}><ReaderThemePicker appearance={preferences.appearance} onChange={value => update({ appearance: value })} palette={p} /></Section>

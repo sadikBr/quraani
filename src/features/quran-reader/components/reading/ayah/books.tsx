@@ -13,6 +13,7 @@ import { ayahKey } from '../../../utils/references';
 import { normalizeArabicSearch } from '../../../utils/search';
 import { LibrarySearch } from '../../ui/library-chrome';
 import { ReaderIcon } from '../../ui/reader-icon';
+import { useOffline } from '@/features/offline/store';
 import { chooseBook, useSheetChoices } from './choices';
 import { hafsNumbers } from './sciences';
 import { Heading, Pill, Prose, settled, StaleNote, Star, Status, useInnerBack, useRequest, type ScienceProps } from './shared';
@@ -76,11 +77,14 @@ function BookPlate({ book, count, palette: p, onPress }: { book: ServiceBook; co
 /** All the books, the reference works first, with a search by title or author. */
 function BookList({ books, chosen, palette: p, onChoose }: { books: ServiceBook[]; chosen: number; palette: ReaderPalette; onChoose: (id: number) => void }) {
   const [query, setQuery] = useState('');
+  const { saved } = useOffline();
   const needle = normalizeArabicSearch(query);
   const found = needle ? books.filter((book) => normalizeArabicSearch(`${book.name} ${book.author}`).includes(needle)) : books;
+  const here = (book: ServiceBook) => saved.has(`book-${book.id}`);
   const sections = [
-    { title: t('reader.sciences.books.fundamental'), books: found.filter((book) => book.fundamental) },
-    { title: t('reader.sciences.books.rest'), books: found.filter((book) => !book.fundamental) },
+    { title: t('offline.list.onPhone'), books: found.filter(here) },
+    { title: t('reader.sciences.books.fundamental'), books: found.filter((book) => book.fundamental && !here(book)) },
+    { title: t('reader.sciences.books.rest'), books: found.filter((book) => !book.fundamental && !here(book)) },
   ].filter((section) => section.books.length);
   return <View style={{ gap: 16 }}>
     <LibrarySearch value={query} onChange={setQuery} label={t('reader.sciences.books.search')} placeholder={t('reader.sciences.books.search')} palette={p} />

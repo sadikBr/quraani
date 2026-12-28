@@ -1,6 +1,8 @@
 import { expandBundledMushaf, type BundledMushaf } from '@/lib/quranpedia/bundled';
-import { QuranpediaClient, type ContentResult } from '@/lib/quranpedia/client';
+import type { ContentResult } from '@/lib/quranpedia/client';
 import { QuranpediaError } from '@/lib/quranpedia/errors';
+import { OfflineFirstClient } from '@/lib/quranpedia/offline-first';
+import { savedContent } from '@/features/offline/library';
 import { decodeQuran } from '@/lib/quranpedia/validation';
 import { RIWAYAT, type Riwayah } from '../riwayat';
 import { contentStorage } from '../storage/content-storage';
@@ -8,8 +10,8 @@ import { prepareReaderContent } from '../utils/content';
 import type { ReaderContent } from '../types/reader';
 import { bundledCorpus } from './bundled-corpus';
 
-/** What an ayah opens (tafsir, translations…) still comes from Quranpedia, cached. */
-export const quranpedia = new QuranpediaClient({ storage: contentStorage });
+/** What an ayah opens (tafsir, translations…): what the reader downloaded, or from Quranpedia, cached. */
+export const quranpedia = new OfflineFirstClient(savedContent, { storage: contentStorage });
 
 /**
  * Loads an edition's Quran text from the copy bundled with the app (`source`), validated like a
