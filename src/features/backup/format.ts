@@ -76,15 +76,15 @@ export function readable(backup: Backup, sources: readonly DocumentSource[], exa
 // The files -------------------------------------------------------------------------------------
 
 const two = (n: number) => String(n).padStart(2, '0');
-/** `quraani-2026-12-28-2107.json`: read by its name, and in order. */
-export const copyName = (at: Date) => `quraani-${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}-${two(at.getHours())}${two(at.getMinutes())}.json`;
-export interface Copy { name: string; day: string; time: string; /** Among those of one minute: Android adds « (1)» to a name already there. */ turn: number }
-/** A copy by its file's name; null for anything else in the folder. */
+/** `quraani-2026-12-28-210733.json`: read by its name, and in order. */
+export const copyName = (at: Date) => `quraani-${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}-${two(at.getHours())}${two(at.getMinutes())}${two(at.getSeconds())}.json`;
+export interface Copy { name: string; day: string; /** «21:07». */ time: string; /** What puts it in order. */ order: string }
+/** A copy by its file's name (a file manager may add « (1)»); null for anything else in the folder. */
 export function readName(name: string): Copy | null {
-  const found = /^quraani-(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2})(?: ?\((\d+)\))?\.json$/.exec(name);
-  return found ? { name, day: found[1], time: `${found[2]}:${found[3]}`, turn: Number(found[4] ?? 0) } : null;
+  const found = /^quraani-(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2})(\d{2})(?: ?\(\d+\))?\.json$/.exec(name);
+  return found ? { name, day: found[1], time: `${found[2]}:${found[3]}`, order: found.slice(1, 5).join('') } : null;
 }
-export const newestFirst = (a: Copy, b: Copy) => `${b.day}${b.time}`.localeCompare(`${a.day}${a.time}`) || b.turn - a.turn;
+export const newestFirst = (a: Copy, b: Copy) => a.order < b.order ? 1 : a.order > b.order ? -1 : 0;
 
 const DAYS = 7, MONTHS = 3;
 /**

@@ -46,19 +46,19 @@ test('a file that is not a copy, or is from a newer version, is told apart', () 
 });
 
 test('names are read back, and only those are the app\'s', () => {
-  expect(copyName(new Date(2026, 11, 8, 9, 7))).toBe('quraani-2026-12-08-0907.json');
-  expect(readName('quraani-2026-12-08-0907 (1).json')).toMatchObject({ day: '2026-12-08', time: '09:07' });
+  expect(copyName(new Date(2026, 11, 8, 9, 7, 5))).toBe('quraani-2026-12-08-090705.json');
+  expect(readName('quraani-2026-12-08-090705 (1).json')).toMatchObject({ day: '2026-12-08', time: '09:07' });
   expect(readName('photo.jpg')).toBeNull();
   expect(lastName('content://com.android.externalstorage.documents/tree/primary%3ADocuments%2F%D9%82%D8%B1%D8%A2%D9%86%D9%8A')).toBe('قرآني');
-  expect(lastName('content://x/tree/primary%3ADocuments/document/primary%3ADocuments%2Fquraani-2026-12-08-0907.json')).toBe('quraani-2026-12-08-0907.json');
+  expect(lastName('content://x/tree/primary%3ADocuments/document/primary%3ADocuments%2Fquraani-2026-12-08-090705.json')).toBe('quraani-2026-12-08-090705.json');
 });
 
 test('the last copy of each of seven days is kept, and of each of three months', () => {
-  const copy = (day, time = '0900') => readName(`quraani-${day}-${time}.json`);
+  const copy = (day, time = '090000') => readName(`quraani-${day}-${time}.json`);
   const days = ['01', '02', '03', '04', '05', '06', '07', '08', '09'].map((d) => copy(`2026-12-${d}`));
-  const early = copy('2026-12-09', '0800'), november = copy('2026-11-30'), october = copy('2026-10-31'), september = copy('2026-09-30');
+  const early = copy('2026-12-09', '080000'), november = copy('2026-11-30'), october = copy('2026-10-31'), september = copy('2026-09-30');
   expect(outdated([...days, early, copy('2026-11-10'), november, october, september]).map((c) => c.name).sort())
-    .toEqual(['quraani-2026-09-30-0900.json', 'quraani-2026-11-10-0900.json', 'quraani-2026-12-01-0900.json', 'quraani-2026-12-02-0900.json', 'quraani-2026-12-09-0800.json']);
+    .toEqual(['quraani-2026-09-30-090000.json', 'quraani-2026-11-10-090000.json', 'quraani-2026-12-01-090000.json', 'quraani-2026-12-02-090000.json', 'quraani-2026-12-09-080000.json']);
 });
 
 test('halaqat begun since stay; signed in, those on the phone stay as the account knows them', () => {
@@ -78,7 +78,7 @@ test('chosen once, the folder gets a copy whenever something changed, and one ca
   expect(copies(folder)).toHaveLength(1);
   // Nothing changed: nothing written.
   expect(saveCopy()).toBe(false);
-  // Changed within the same minute: the later copy is the one kept.
+  // Changed at once: the later copy is the one kept.
   goals.set({ v: 1, items: ['ختمة', 'ورد'] });
   expect(saveCopy()).toBe(true);
   expect(copies(folder)).toHaveLength(1);

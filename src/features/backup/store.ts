@@ -63,7 +63,8 @@ export function saveCopy(force = false): boolean {
   if (!data || data.empty || (!force && !settings.failing && data.mark === settings.mark)) return false;
   publish({ saving: true });
   try {
-    const at = new Date();
+    // Always later than the last, by its name too: that is how the latest is known.
+    const at = new Date(Math.max(Date.now(), (settings.savedAt ?? 0) + 1000));
     writeCopy(folder, copyName(at), encodeBackup(data, at.getTime(), appVersion()));
     keep({ savedAt: at.getTime(), mark: data.mark, failing: undefined });
     return true;
