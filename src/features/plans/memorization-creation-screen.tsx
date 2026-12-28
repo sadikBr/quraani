@@ -15,7 +15,7 @@ import { createMemorizationPlan, memoryFor, quarterLabel, spanCount } from './me
 import { dateLabel, localDate } from './dates';
 import { t } from '@/i18n';
 import { PlanField, PlanLoading, PlanNotice, PlanScreen, SwitchRow } from './components';
-import { AmountPicker, BoardLabel, CreationBar, CreationBoard, CreationFooter, CreationSection, CreationSteps, MemoryPicker, ScheduleRow, c } from './goal-creation-components';
+import { AmountPicker, BoardLabel, BoardNote, CreationBar, CreationBoard, CreationFooter, CreationSection, CreationSteps, MemoryPicker, ScheduleRow, c } from './goal-creation-components';
 import { PlanDateField } from './plan-date-field';
 import { WeekdayPicker } from './recurring-components';
 import { MemorizedSelectionSheet } from './memorized-selection-sheet';
@@ -91,8 +91,8 @@ export function MemorizationCreationScreen() {
             <CreationBoard>
               <BoardLabel center>{t('memorization.creation.amount.title')}</BoardLabel>
               <AmountPicker label={t('memorization.weeklyAmountLabel')} value={amount} onChange={setAmount} unit={t('memorization.creation.amount.unit')} presets={['1', '2', '4', '8']} presetLabel={quarterLabel} minimum={1} maximum={240} parse={value => Number(normalizeArabicSearch(value))} />
-              {Number.isInteger(weeklyQuarters) && weeklyQuarters > 0 && <Text style={{ color: p.foreground, fontSize: 15, fontWeight: '700', textAlign: 'center' }}>{t('memorization.creation.amount.summary', { amount: quarterLabel(weeklyQuarters) })}</Text>}
-              <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>{t('memorization.creation.amount.description')}</Text>
+              {Number.isInteger(weeklyQuarters) && weeklyQuarters > 0 && <BoardNote strong>{t('memorization.creation.amount.summary', { amount: quarterLabel(weeklyQuarters) })}</BoardNote>}
+              <BoardNote>{t('memorization.creation.amount.description')}</BoardNote>
             </CreationBoard>
             <CreationSection title={t('memorization.creation.days.title')} description={t('memorization.creation.days.description')}>
               <WeekdayPicker days={days} onChange={setDays} quickOptions={[{ label: t('memorization.mondayAndWednesday'), value: [1, 3] }, { label: t('common.weekdays.everyDay'), value: [0, 1, 2, 3, 4, 5, 6] }]} />

@@ -3,13 +3,13 @@ import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { groundPalette } from '@/components/gilding/context';
 import { LeatherPanel } from '@/components/gilding/boards';
+import { Facts, FullWidth, type Fact } from '@/components/gilding/leather';
 import { Medal } from '@/components/gilding/medallion';
 import { Clasp, useSize } from '@/components/gilding/metal';
 import { Picture, Stamp } from '@/components/gilding/pieces';
 import { pictures } from '@/components/gilding/pictures';
 import { TodayWay } from '@/features/quran-reader/components/home/goal-today';
 import { SurahName } from '@/features/quran-reader/components/ui/surah-name';
-import { readerLayout } from '@/features/quran-reader/design';
 import { gild } from '@/features/quran-reader/gilding';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
@@ -17,7 +17,7 @@ import { formatList, t } from '@/i18n';
 import { rangeLabel, type PlanIndex } from './engine';
 import type { TrailState } from './goal-card';
 
-export interface Fact { id: string; value: string; label: string }
+export type { Fact };
 /** What a goal's page shows round its medallion: the clasp at its foot, today's portion under it, and the goal's figures. */
 export interface GoalFace { action?: { label: string; disabled?: boolean; onPress: () => void }; portion?: ReactNode; /** Over the figures, on their leather. */ band?: ReactNode; facts?: Fact[] }
 
@@ -48,20 +48,6 @@ export function GoalHead({ figure, action, portion, band, facts }: { figure: Rea
     {portion && <View style={{ alignSelf: 'stretch', marginTop: 18, gap: 12 }}>{portion}</View>}
     {(!!facts?.length || !!band) && <FullWidth style={{ marginTop: 22 }}><LeatherPanel palette={p} style={{ paddingVertical: 18, gap: 16 }}>{band}{!!facts?.length && <Facts facts={facts} />}</LeatherPanel></FullWidth>}
   </View>;
-}
-
-/** What spans the page from edge to edge, inside its gutters. */
-export function FullWidth({ children, style }: { children: ReactNode; style?: object }) {
-  const { width } = useWindowDimensions();
-  return <View style={[{ alignSelf: 'stretch', marginHorizontal: -readerLayout.gutter - Math.max(0, (width - readerLayout.maxWidth) / 2) }, style]}>{children}</View>;
-}
-
-function Facts({ facts }: { facts: Fact[] }) {
-  const { palette: p } = useReadingPreferences();
-  return <View style={{ flexDirection: 'row', gap: 8 }}>{facts.map(({ id, value, label }) => <View key={id} accessible accessibilityLabel={`${label}: ${value}`} style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
-    <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: p.ornament, fontSize: 20, lineHeight: 33, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{value}</Text>
-    <Text numberOfLines={2} style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 20, textAlign: 'center' }}>{label}</Text>
-  </View>)}</View>;
 }
 
 /** Today's portion (or the next): the way from its first surah to its last; within one surah, its name and the ayahs. */
@@ -101,7 +87,7 @@ export function MedalSurahs({ index, surahs, detail }: { index?: PlanIndex; sura
   return <>
     {index && (surahs.length > 2 ? <Text numberOfLines={4} style={{ color: foil, fontSize: 19, lineHeight: 32, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{formatList(surahs.map((n) => index.surahNames[n]))}</Text>
       : surahs.map((n) => <SurahName key={n} number={n} name={index.surahNames[n]} size={surahs.length > 1 ? 34 : 42} color={foil} align="center" />))}
-    <Text maxFontSizeMultiplier={1.15} numberOfLines={2} style={{ color: p.foreground, fontSize: 15, lineHeight: 23, textAlign: 'center' }}>{detail}</Text>
+    {!!detail && <Text maxFontSizeMultiplier={1.15} numberOfLines={2} style={{ color: p.foreground, fontSize: 15, lineHeight: 23, textAlign: 'center' }}>{detail}</Text>}
   </>;
 }
 

@@ -10,6 +10,8 @@ import { isDarkColor, mixColor, withAlpha } from '@/features/quran-reader/design
 import { WEEKDAYS } from '@/features/plans/recurring';
 import { t } from '@/i18n';
 import { NAME_LIMIT, REMINDER_LEADS, type ReminderLead } from './model';
+import { Lawh } from '@/components/craft/lawh';
+import { groundPalette } from '@/components/gilding/context';
 import { HalaqaMark } from './ring';
 
 /**
@@ -17,12 +19,12 @@ import { HalaqaMark } from './ring';
  * under it as on a lawh (gold while it is being written), and how the halaqa reads so far under it
  * (`facts`: its riwayah, its days, its time).
  */
-export function NamePlate({ value, onChange, facts, palette: p }: { value: string; onChange: (value: string) => void; facts: string; palette: ReaderPalette }) {
+export function NamePlate({ value, onChange, facts, palette }: { value: string; onChange: (value: string) => void; facts: string; palette: ReaderPalette }) {
+  const p = groundPalette(palette, 'walnut');
   const [focused, setFocused] = useState(false);
   const [width, setWidth] = useState(0);
-  return <ArchPanel palette={p} rise={40} tone={focused ? p.ornament : undefined} contentStyle={s.plate}>
-    <HalaqaMark palette={p} width={44} />
-    <Text style={{ color: p.mutedForeground, fontSize: 12, fontWeight: '600', marginTop: 8 }}>{t('halaqat.form.name')}</Text>
+  const body = <>
+    <Text style={{ color: p.mutedForeground, fontSize: 12, fontWeight: '600', marginTop: p.gilding ? 0 : 8 }}>{t('halaqat.form.name')}</Text>
     <TextInput accessibilityLabel={t('halaqat.form.name')} value={value} onChangeText={onChange} placeholder={t('halaqat.form.namePlaceholder')}
       placeholderTextColor={withAlpha(p.mutedForeground, 0.6)} maxLength={NAME_LIMIT} selectionColor={p.primary} returnKeyType="done"
       onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
@@ -33,7 +35,9 @@ export function NamePlate({ value, onChange, facts, palette: p }: { value: strin
       </Svg>}
     </View>
     <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center', marginTop: 8 }}>{facts}</Text>
-  </ArchPanel>;
+  </>;
+  if (p.gilding) return <Lawh wood palette={palette} contentStyle={{ alignItems: 'center' }}>{body}</Lawh>;
+  return <ArchPanel palette={p} rise={40} tone={focused ? p.ornament : undefined} contentStyle={s.plate}><HalaqaMark palette={p} width={44} />{body}</ArchPanel>;
 }
 
 /**

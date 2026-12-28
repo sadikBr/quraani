@@ -21,6 +21,13 @@ export default {
   reach_few: '{{count, number}} أيام متتالية',
   reach_many: '{{count, number}} يومًا متتاليًا',
   reach_other: '{{count, number}} يوم متتالٍ',
+  /** Under the number of days in a row, written large in the medallion. */
+  inARow_zero: 'لا أيام متتالية بعد',
+  inARow_one: 'يوم واحد',
+  inARow_two: 'يومان متتاليان',
+  inARow_few: 'أيام متتالية',
+  inARow_many: 'يومًا متتاليًا',
+  inARow_other: 'يوم متتالٍ',
   message: {
     /** Nothing recorded yet, ever. */
     start: 'اقرأ اليوم في المصحف أو سجّل وردك، ليبدأ عدّ أيامك.',

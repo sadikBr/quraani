@@ -1,79 +1,22 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { groundPalette } from '@/components/gilding/context';
-import { LeatherPanel } from '@/components/gilding/boards';
-import { Clasp, ON_GOLD, Plate, useSize } from '@/components/gilding/metal';
-import { Leaf, Picture, Relief, Stamp } from '@/components/gilding/pieces';
+import { Clasp, useSize } from '@/components/gilding/metal';
+import { Picture, Stamp } from '@/components/gilding/pieces';
 import { pictures } from '@/components/gilding/pictures';
-import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-icon';
+import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-icon';
 import { gild } from '@/features/quran-reader/gilding';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { PersonPhoto } from '@/features/account/avatar';
 import { formatList, formatNumber, t } from '@/i18n';
-import { FullWidth } from '@/features/plans/gilded-detail';
-import type { Seat } from './ring';
+import { SeatBoard, SeatStar, type Seat } from '@/components/gilding/seats';
+import { BoardCount, LeatherButton, LeatherNote, LeatherSection, LineCount } from '@/components/gilding/leather';
 import type { Grade } from './model';
-import { legible } from './shared';
+import { legible } from '@/features/quran-reader/colors';
 import { JUZS, type Khatma, type KhatmaPart } from './khatma';
 
+export { BoardCount, LeatherButton, LeatherNote, LeatherSection, LineCount, SeatBoard, SeatStar };
 /** The halaqat in the gilding design: the board the halaqa sits round, and what lies on leather in its pages. */
-
-const ltr = { direction: 'ltr' } as const;
-/** The board, in its own units: its width, the circle its seats are on, and how large a seat can be. */
-const BOARD = { width: 350, orbit: 131.5, seat: 45 };
-
-/**
- * One in the halaqa, as a star: gilded once heard, outlined in gold while here and waiting, struck
- * blind until they are marked, fainter when away. `number` is theirs in the halaqa.
- */
-export function SeatStar({ seat, size, number }: { seat: Seat; size: number; number?: number }) {
-  const { palette } = useReadingPreferences(), p = groundPalette(palette, 'leather'), { foil, leather } = gild(palette);
-  const gold = seat === 'heard' || seat === 'me', shown = number !== undefined && size > 27;
-  return <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', opacity: seat === 'away' ? 0.6 : 1 }}>
-    {gold ? <View style={StyleSheet.absoluteFill}><Picture source={pictures.goldStar} /></View>
-      : <Stamp name="khatam" size={size} on={seat === 'present'} palette={p} base={leather.base} style={StyleSheet.absoluteFill} />}
-    {seat === 'open' ? <ReaderIcon name="plus" color={foil} size={size * 0.42} />
-      : shown && <Text maxFontSizeMultiplier={1} style={{ color: gold ? ON_GOLD : seat === 'present' ? foil : p.mutedForeground, fontSize: size * 0.34, lineHeight: size * 0.5, fontWeight: '700', textAlign: 'center' }}>{formatNumber(number)}</Text>}
-  </View>;
-}
-
-/**
- * Where each of `n` sits round the board, as angles from its top toward the right. Where a clasp
- * closes the foot of the board, they sit round the rest of it, so it covers no one.
- */
-function seatAngles(n: number, clasp: boolean) {
-  if (!clasp) return Array.from({ length: n }, (_, i) => (2 * Math.PI * i) / n);
-  const gap = Math.PI * 0.42, step = (2 * Math.PI - gap) / n, first = Math.floor(n / 2);
-  // The places from one side of the clasp round to the other; the first is the one at the top.
-  return Array.from({ length: n }, (_, i) => -Math.PI + gap / 2 + step * (((first + i) % n) + 0.5));
-}
-
-/** The halaqa round its board of leather, from the top toward the right: a star for each in it, and in the middle what `children` say. */
-export function SeatBoard({ width, seats, children, label, numbers, struck = false, clasp = false }: { /** A clasp closes its foot. */ clasp?: boolean; /** Struck into the leather it is on, not a board lying on the page. */ struck?: boolean; width: number; seats: readonly Seat[]; children?: ReactNode; label?: string; /** What each seat carries, where it has the room: its number in the halaqa, or its place among them. */ numbers?: readonly number[] }) {
-  const { palette: p } = useReadingPreferences(), { leather } = gild(p), k = width / BOARD.width, n = Math.max(1, seats.length), angles = seatAngles(n, clasp);
-  const size = Math.min(BOARD.seat, 2 * BOARD.orbit * Math.sin(Math.PI / Math.max(2, clasp ? n * 1.27 : n)) * 0.98) * k;
-  return <View accessible={!!label} accessibilityRole={label ? 'image' : undefined} accessibilityLabel={label} style={{ width, height: width, alignItems: 'center', justifyContent: 'center' }}>
-    <View pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[StyleSheet.absoluteFill, ltr]}>
-      {!struck && <><Picture source={pictures.seats.skin} tint={leather.base} /><Relief pair={pictures.seats} material={leather} /></>}
-      <Picture source={pictures.seats.gold} />
-      {seats.map((seat, i) => {
-        const angle = angles[i], x = width / 2 + BOARD.orbit * k * Math.sin(angle), y = width / 2 - BOARD.orbit * k * Math.cos(angle);
-        return <Leaf key={i} order={Math.min(i, 14)} style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size }}><SeatStar seat={seat} size={size} number={numbers?.[i]} /></Leaf>;
-      })}
-    </View>
-    <View style={{ width: width * 0.5, alignItems: 'center' }}>{children}</View>
-  </View>;
-}
-
-/** What the middle of the board says: a number in gold, and what it counts. */
-export function BoardCount({ value, caption, small = false }: { value: string; caption?: string; small?: boolean }) {
-  const { palette } = useReadingPreferences(), p = groundPalette(palette, 'leather');
-  return <>
-    <Text maxFontSizeMultiplier={1.1} style={{ color: gild(palette).foil, fontSize: small ? 30 : 46, lineHeight: small ? 46 : 70, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{value}</Text>
-    {!!caption && <Text maxFontSizeMultiplier={1.1} numberOfLines={2} style={{ color: p.foreground, fontSize: small ? 12.5 : 16, lineHeight: small ? 18 : 24, marginTop: small ? -6 : -4, textAlign: 'center' }}>{caption}</Text>}
-  </>;
-}
 
 /** The head of a halaqa's page: its board lying on the page, the clasp at its foot (`action`), and under it what is said of it. */
 export function HalaqaHead({ seats, center, kicker, title, detail, children, action, onPress, label, ringLabel, numbers }: {
@@ -93,18 +36,6 @@ export function HalaqaHead({ seats, center, kicker, title, detail, children, act
   return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ alignItems: 'center', opacity: pressed ? 0.94 : 1 })}>{body}</Pressable> : <View style={{ alignItems: 'center' }}>{body}</View>;
 }
 
-/** A band of leather across the page with its heading in gold, and what it holds. */
-export function LeatherSection({ title, detail, children, gap = 4 }: { title: string; detail?: string; children: ReactNode; gap?: number }) {
-  const { palette: p } = useReadingPreferences(), { foil, hideMuted } = gild(p);
-  return <FullWidth><LeatherPanel palette={p} style={{ gap, paddingVertical: 18 }}>
-    <View style={{ alignItems: 'center', marginBottom: 6 }}>
-      <Text accessibilityRole="header" style={{ color: foil, fontSize: 21, lineHeight: 34, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{title}</Text>
-      {!!detail && <Text style={{ color: hideMuted, fontSize: 14.5, lineHeight: 21, textAlign: 'center' }}>{detail}</Text>}
-    </View>
-    {children}
-  </LeatherPanel></FullWidth>;
-}
-
 /** Someone in the halaqa on its leather: their star, their name and a line, and what closes it. */
 export function PersonLine({ seat, number, name, detail, trailing, label, onPress }: { seat: Seat; number: number; name: string; detail: string; trailing?: ReactNode; label?: string; onPress: () => void }) {
   const { palette: p } = useReadingPreferences();
@@ -121,10 +52,6 @@ export function PersonLine({ seat, number, name, detail, trailing, label, onPres
 export function LeatherGrade({ grade }: { grade: Grade }) {
   const { palette: p } = useReadingPreferences();
   return <Text style={{ color: grade === 'repeat' ? legible(p.destructive, gild(p).leather.base) : grade === 'fair' ? p.mutedForeground : p.ornament, fontSize: 15, lineHeight: 22, fontWeight: '700' }}>{t(`halaqat.grades.${grade}`)}</Text>;
-}
-export function LeatherNote({ text }: { text: string }) {
-  const { palette: p } = useReadingPreferences();
-  return <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 24, textAlign: 'center' }}>{text}</Text>;
 }
 /** The way to bring someone in, at the foot of the leather. */
 export function InviteLine({ title, detail, icon = 'user-plus', onPress }: { title: string; detail?: string; icon?: 'user-plus' | 'plus'; onPress: () => void }) {
@@ -219,12 +146,6 @@ export function HalaqaLine({ name, detail, status, live, seats, center, label, o
     <ReaderIcon name="chevron" color={foil} size={18} />
   </Pressable>;
 }
-/** The number in the middle of a small board. */
-export function LineCount({ value }: { value: string }) {
-  const { palette: p } = useReadingPreferences();
-  return <Text maxFontSizeMultiplier={1.1} numberOfLines={1} style={{ color: gild(p).foil, fontSize: 22, lineHeight: 34, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{value}</Text>;
-}
-
 /** What the seats of a session say: a star of each kind, how many sit so, and what it means. */
 export function SeatKeys({ items }: { items: { seat: Seat; label: string; count: number }[] }) {
   const { palette: p } = useReadingPreferences();
@@ -235,18 +156,7 @@ export function SeatKeys({ items }: { items: { seat: Seat; label: string; count:
   </View>)}</View>;
 }
 
-/** A small button of words on the leather: a plate of gold (`main`), or gold words alone. */
-export function LeatherButton({ text, icon, main = false, label, hint, onPress }: { text: string; icon?: ReaderIconName; main?: boolean; label?: string; hint?: string; onPress: () => void }) {
-  const { palette: p } = useReadingPreferences(), ink = main ? ON_GOLD : gild(p).foil;
-  return <Pressable accessibilityRole="button" accessibilityLabel={label ?? text} accessibilityHint={hint} onPress={onPress} hitSlop={6} style={({ pressed }) => [s.small, !main && { paddingHorizontal: 6 }, { opacity: pressed ? 0.7 : 1 }]}>
-    {main && <Plate />}
-    {icon && <ReaderIcon name={icon} color={ink} size={16} />}
-    <Text style={{ color: ink, fontSize: 15, lineHeight: 23, fontWeight: '700' }}>{text}</Text>
-  </Pressable>;
-}
-
 const s = StyleSheet.create({
-  small: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 38, paddingHorizontal: 14 },
   clasp: { height: 56, minWidth: 214, paddingHorizontal: 44, alignItems: 'center', justifyContent: 'center' },
   person: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, paddingVertical: 4 },
 });

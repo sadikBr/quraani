@@ -28,7 +28,7 @@ import { RecurringCreationScreen } from './recurring-creation-screen';
 import { RevisionCreationScreen } from './revision-creation-screen';
 import { saveWithReminder } from './save-with-reminder';
 import { currentGoal, DuplicateGoalError } from './goal-limit';
-import { AmountPicker, BoardLabel, CreationBar, CreationBoard, CreationFooter, CreationSection, CreationSteps, ExistingGoalCard, GoalTypeChoices, c } from './goal-creation-components';
+import { AmountPicker, BoardLabel, BoardNote, CreationBar, CreationBoard, CreationFooter, CreationSection, CreationSteps, ExistingGoalCard, GoalTypeChoices, c } from './goal-creation-components';
 import { HeroPanel, HeroStat, JuzRing, RingWords, juzShares } from './plan-detail-components';
 import { Copy, PlanField, PlanLoading, PlanNotice, PlanScreen, SwitchRow } from './components';
 import { StartPointPicker } from './start-point-picker';
@@ -138,8 +138,8 @@ function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: Seque
                   minimum={kind === 'khatma' ? 1 : increment} maximum={kind === 'khatma' ? 52 : (index?.[unit].length ?? 2) - 1} increment={kind === 'khatma' ? 1 : increment} parse={parsePlanNumber}
                   presetLabel={value => t(`plans.units.${kind === 'khatma' ? 'weeks' : unit}`, { count: value })} />
               </View>
-              {kind === 'khatma' && <View style={{ gap: 8 }}><Text style={{ color: p.mutedForeground, fontSize: 13, fontWeight: '600' }}>{t('khatma.create.amount.divideBy')}</Text><Segments palette={p} value={unit} onChange={setUnit} options={unitOptions} /></View>}
-              <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>{kind === 'khatma' ? t('khatma.create.amount.khatmaDescription') : t('khatma.create.amount.wirdDescription')}</Text>
+              {kind === 'khatma' && <View style={{ gap: 8 }}><BoardNote start>{t('khatma.create.amount.divideBy')}</BoardNote><Segments palette={p} value={unit} onChange={setUnit} options={unitOptions} /></View>}
+              <BoardNote>{kind === 'khatma' ? t('khatma.create.amount.khatmaDescription') : t('khatma.create.amount.wirdDescription')}</BoardNote>
             </CreationBoard>
             <CreationSection title={t('khatma.create.timing.title')}>
               <View style={{ gap: 8 }}><Text style={{ color: p.foreground, fontSize: 14, fontWeight: '600' }}>{t('khatma.create.timing.riwayah')}</Text><Segments palette={p} value={riwayah} onChange={setRiwayah} options={[{ value: 'warsh', label: t('common.riwayah.warsh.name') }, { value: 'hafs', label: t('common.riwayah.hafs.name') }]} /></View>
