@@ -2,7 +2,7 @@
   "expo": {
     "name": "قرآني",
     "slug": "quran-mobile",
-    "version": "1.9.7",
+    "version": "1.9.8",
     "orientation": "portrait",
     "icon": "./assets/brand/icon.png",
     "scheme": "quranmobile",
