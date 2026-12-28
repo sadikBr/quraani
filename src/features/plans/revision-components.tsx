@@ -8,8 +8,7 @@ import { formatList, formatNumber, t } from '@/i18n';
 import { mergeSpans, quarterLabel, spanCount } from './memorization';
 import { normalizeRevision, revisionDay, revisionPassLength, revisionPassProgress } from './revision';
 import { ayahRangeLabel, type PlanIndex } from './engine';
-import type { GoalFace } from './gilded-detail';
-import { HeroPanel, JuzRing, RingWords, RingKey, juzShares } from './plan-detail-components';
+import { HeroPanel, JuzRing, RingKey, juzShares } from './plan-detail-components';
 import type { RevisionPlan } from './types';
 
 export function revisionDaysLabel(count: number) { return t('revision.days', { count }); }
@@ -19,7 +18,7 @@ export function dailyAmountLabel(quarters: number) { return t('revision.dailyAmo
  * The pass round the ring of the thirty ajza': a juz' fills with gold as this pass revises it,
  * what is memorized and still ahead is outlined in gold, and the juz' being revised is ringed.
  */
-export function RevisionHero({ plan, index, compact = false, face }: { plan: RevisionPlan; index: PlanIndex; compact?: boolean; face?: Omit<GoalFace, 'facts'> }) {
+export function RevisionHero({ plan, index, compact = false }: { plan: RevisionPlan; index: PlanIndex; compact?: boolean }) {
   const { palette: p } = useReadingPreferences();
   const progress = useMemo(() => revisionPassProgress(plan), [plan]), days = useMemo(() => revisionPassLength(plan), [plan]);
   const percent = Math.min(progress >= 1 ? 100 : 99, Math.floor(progress * 100));
@@ -30,16 +29,12 @@ export function RevisionHero({ plan, index, compact = false, face }: { plan: Rev
   const current = held.findIndex((x, i) => x - revised[i] > 0.0001);
   const count = held.filter(x => x > 0).length;
   const pass = empty ? t('revision.title') : t('revision.hero.pass', { ordinal: ordinalLabel(plan.pass) });
-  const facts = empty ? [] : [
-    { id: 'held', value: t('revision.hero.facts.juzCount', { count }), label: t('revision.hero.facts.held') },
-    { id: 'pass', value: revisionDaysLabel(days), label: t('revision.hero.facts.pass') },
-    { id: 'now', value: current < 0 ? '—' : t('memorization.hero.facts.juzNumber', { juz: current + 1 }), label: t('revision.hero.facts.now') },
-  ];
-  return <HeroPanel face={face && { ...face, facts }} title={empty ? t('revision.hero.emptyTitle') : progress === 0 ? t('revision.hero.newPass') : t('revision.hero.steady')}
+  return <HeroPanel title={empty ? t('revision.hero.emptyTitle') : progress === 0 ? t('revision.hero.newPass') : t('revision.hero.steady')}
     detail={empty ? t('revision.hero.emptyDetail') : `${t('revision.ayahCount', { count: spanCount(plan.memorized) })} · ${t('revision.hero.passLength', { days: revisionDaysLabel(days) })}`}
     figure={<JuzRing done={revised} held={held} current={current} size={compact ? 212 : 244} percent={percent}
       label={formatList([t('revision.hero.progressLabel'), t('revision.percent', { percent }), pass, ...(empty ? [] : [t('revision.band.label', { count })])])}>
-      <RingWords compact={compact} value={t('revision.percent', { percent })} detail={pass} />
+      <Text style={{ color: p.foreground, fontSize: compact ? 36 : 42, lineHeight: compact ? 56 : 64, fontFamily: 'ReaderNaskhBold' }}>{t('revision.percent', { percent })}</Text>
+      <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18, textAlign: 'center' }}>{pass}</Text>
     </JuzRing>}>
     {!compact && !empty && <View style={{ alignItems: 'center', gap: 8, marginTop: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>

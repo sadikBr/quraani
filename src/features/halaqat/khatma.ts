@@ -45,8 +45,6 @@ export function khatmaFrom(value: unknown): KhatmaView {
 }
 
 export const readCount = (khatma: Khatma) => khatma.parts.filter((p) => p.done).length;
-/** Each juz' as a part of a medallion: whole when read. */
-export const sharesOf = (khatma: Khatma) => Array.from({ length: JUZS }, (_, i) => khatma.parts.some((p) => p.juz === i + 1 && p.done) ? 1 : 0);
 export const freeCount = (khatma: Khatma) => JUZS - khatma.parts.length;
 
 /** Why something couldn't be done, from what the account answered. */

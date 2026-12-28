@@ -32,13 +32,6 @@ export default {
     left_few: 'بقيت على رمضان {{count, number}} أيام',
     left_many: 'بقي على رمضان {{count, number}} يومًا',
     left_other: 'بقي على رمضان {{count, number}} يوم',
-    /** Under the number of days left, written large: «٤٢ يومًا على رمضان». */
-    leftCaption_zero: 'يومًا على رمضان',
-    leftCaption_one: 'يوم على رمضان',
-    leftCaption_two: 'يومان على رمضان',
-    leftCaption_few: 'أيام على رمضان',
-    leftCaption_many: 'يومًا على رمضان',
-    leftCaption_other: 'يوم على رمضان',
     starts: 'يبدأ حسابيًا في {{date}}، وقد يختلف بيوم بحسب رؤية الهلال.',
     prepare: 'استعد لرمضان',
     khatmaDetail: 'أنشئ ختمتك الآن لتبدأ مع أول أيام الشهر.',
@@ -60,10 +53,6 @@ export default {
     dayLabel: 'اليوم {{day, number}}',
     nothing: 'لم يُسجَّل شيء',
     future: 'لم يأتِ بعد',
-    /** Under the day of the month, written large in the medallion: «١٢ من رمضان». */
-    ofMonth: 'من رمضان',
-    /** In the gilding design: what the stars of the days say. */
-    starsKey: 'النجمة الذهبية ليوم صمته، والمفرّغة ليوم عليك قضاؤه، والزهرتان تحتها للورد والتراويح.',
     key: 'لون اليوم للصيام، والنقطتان للورد والتراويح.',
     storageError: 'تعذّر حفظ يومياتك على جهازك. ستُعاد المحاولة تلقائيًا.',
   },

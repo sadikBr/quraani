@@ -3,8 +3,7 @@
 Supports a dated khatma, a continuous daily wird, memorization, revision of the
 memorized Quran, and recurring surah reading.
 Each goal owns its riwayah, schedule, progress and optional reminder. No
-account or server is needed. Routes live in `src/app/plans` (`/plans` itself leads to the
-home screen's «الأهداف» tab, `/home?tab=goals`: the widget opens it); the reader menu opens
+account or server is needed. Routes live in `src/app/plans`; the reader menu opens
 the goals overview.
 
 The UI calls these **goals (الأهداف)**. Existing `/plans` routes, storage keys,
@@ -278,11 +277,3 @@ value.
 
 A repeating khatma that is reopened days after completion starts its next cycle
 today rather than on the day after completion, so it never starts overdue.
-
-## In the gilding design
-
-A goal is a medallion of tooled leather, gilded as far as it has come (`components/gilding/medallion.tsx`):
-small ones on the list (`gilded-goal.tsx`: ten parts for a share, seven for a recurring reading's last
-times), a large one of thirty parts, a juz' each, at the head of its page (`gilded-detail.tsx`, which
-also holds the clasp that starts today's portion, the portion, and the goal's figures on leather).
-The list has no start button of its own: a goal opens its page, whose clasp starts the reading.

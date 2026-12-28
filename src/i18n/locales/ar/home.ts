@@ -22,9 +22,6 @@ export default {
   /** The cards to swipe on «اليوم». */
   now: {
     title: 'ما ينتظرك اليوم',
-    /** What a goal asks for today, in a line; the surah names include «سورة». Within one surah, its ayahs alone. */
-    across: 'من {{from}} {{fromAyah, number}} إلى {{to}} {{toAyah, number}}',
-    within: 'الآيات \u2066{{first, number}}–{{last, number}}\u2069',
     /** A halaqa meeting today, on its tile. */
     halaqaStart: 'ابدأ الحصة',
     halaqaNotStarted: 'لم تبدأ بعد',

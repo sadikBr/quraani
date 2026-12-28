@@ -3,9 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
-import { mixColor, readerElevation, withAlpha } from '@/features/quran-reader/design';
-import { GroundProvider } from '@/components/gilding/context';
-import { Walnut } from '@/components/gilding/pieces';
+import { mixColor, withAlpha } from '@/features/quran-reader/design';
 
 /** Height of the lawh's head, the rounded handle above the board. */
 const HEAD = 30;
@@ -43,20 +41,12 @@ export function lawhColors(p: ReaderPalette) {
  * Content on a lawh. The outline is drawn to the size the content takes; the content sits below
  * the handle. `tone` colours the edge (a result).
  */
-export function Lawh({ palette: p, tone, wood = false, style, contentStyle, children }: {
-  palette: ReaderPalette; /** In the gilding design, a board of walnut in a fillet of gold; what is on it is coloured for it. */ wood?: boolean; tone?: string; style?: StyleProp<ViewStyle>; contentStyle?: StyleProp<ViewStyle>; children: ReactNode;
+export function Lawh({ palette: p, tone, style, contentStyle, children }: {
+  palette: ReaderPalette; tone?: string; style?: StyleProp<ViewStyle>; contentStyle?: StyleProp<ViewStyle>; children: ReactNode;
 }) {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const colors = lawhColors(p);
   const stroke = tone ? 2 : 1.5;
-  if (wood && p.gilding) return <View style={style}>
-    <View aria-hidden style={[lawh.handle, readerElevation(1, p)]}><Walnut /><View style={[lawh.hole, { backgroundColor: p.background }]} /></View>
-    <View style={[lawh.board, readerElevation(2, p)]}>
-      <Walnut style={{ borderRadius: 14 }} />
-      <View pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill, { margin: 6, borderRadius: 10, borderWidth: tone ? 2 : 1.2, borderColor: tone ?? '#E0B45A' }]} />
-      <GroundProvider value="walnut"><View style={[{ paddingHorizontal: 18, paddingBottom: 18 }, contentStyle, { paddingTop: 22 }]}><OnSurface>{children}</OnSurface></View></GroundProvider>
-    </View>
-  </View>;
   return <View style={style} onLayout={(event) => {
     const { width, height } = event.nativeEvent.layout;
     if (!size || Math.abs(size.width - width) > 0.5 || Math.abs(size.height - height) > 0.5) setSize({ width, height });
@@ -104,9 +94,3 @@ export function Lozenge({ size = 12, fill, stroke }: { size?: number; fill: stri
     <Path d={`M ${h} 0.75 L ${size - 0.75} ${h} L ${h} ${size - 0.75} L 0.75 ${h} Z`} fill={fill} stroke={stroke ?? fill} strokeWidth={1.25} />
   </Svg>;
 }
-
-const lawh = StyleSheet.create({
-  handle: { alignSelf: 'center', width: 104, height: 34, borderTopLeftRadius: 22, borderTopRightRadius: 22, overflow: 'hidden', alignItems: 'center', paddingTop: 9, marginBottom: -4 },
-  hole: { width: 10, height: 10, borderRadius: 5 },
-  board: { borderRadius: 14 },
-});

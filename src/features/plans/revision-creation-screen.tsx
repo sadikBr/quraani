@@ -17,7 +17,7 @@ import { ayahRangeLabel } from './engine';
 import { dateLabel, localDate } from './dates';
 import { t } from '@/i18n';
 import { PlanField, PlanLoading, PlanNotice, SwitchRow } from './components';
-import { AmountPicker, BoardLabel, BoardNote, CreationBar, CreationBoard, CreationFooter, CreationSection, CreationSteps, MemoryPicker, ScheduleRow, c } from './goal-creation-components';
+import { AmountPicker, BoardLabel, CreationBar, CreationBoard, CreationFooter, CreationSection, CreationSteps, MemoryPicker, ScheduleRow, c } from './goal-creation-components';
 import { PlanDateField } from './plan-date-field';
 import { WeekdayPicker } from './recurring-components';
 import { MemorizedSelectionSheet } from './memorized-selection-sheet';
@@ -97,8 +97,8 @@ export function RevisionCreationScreen() {
               <CreationBoard>
                 <BoardLabel center>{t('revision.creation.amount.title')}</BoardLabel>
                 <AmountPicker label={t('revision.amount.label')} value={amount} onChange={setAmount} unit={t('revision.amount.unit')} presets={['1', '2', '4', '8']} presetLabel={quarterLabel} minimum={1} maximum={REVISION_MAX_QUARTERS} parse={value => Number(normalizeArabicSearch(value))} />
-                {Number.isInteger(dailyQuarters) && dailyQuarters > 0 && <BoardNote strong>{t('revision.dailyAmount', { amount: quarterLabel(dailyQuarters) })}</BoardNote>}
-                <BoardNote>{t('revision.creation.amount.description')}</BoardNote>
+                {Number.isInteger(dailyQuarters) && dailyQuarters > 0 && <Text style={{ color: p.foreground, fontSize: 15, fontWeight: '700', textAlign: 'center' }}>{t('revision.dailyAmount', { amount: quarterLabel(dailyQuarters) })}</Text>}
+                <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>{t('revision.creation.amount.description')}</Text>
               </CreationBoard>
               <CreationSection title={t('revision.creation.days.title')} description={t('revision.creation.days.description')}>
                 <WeekdayPicker days={days} onChange={setDays} quickOptions={[{ label: t('common.weekdays.everyDay'), value: EVERY_DAY }, { label: t('revision.weekdays.exceptFriday'), value: [0, 1, 2, 3, 4, 6] }, { label: t('revision.weekdays.mondayThursday'), value: [1, 4] }]} />

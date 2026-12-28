@@ -8,6 +8,13 @@ import type { VersionChanges } from '@/features/updates/manifest';
  */
 const changelog: readonly VersionChanges[] = [
   {
+    version: '1.9.9', date: '2026-12-28',
+    changes: [
+      { kind: 'better', title: 'التذهيب كما عرفته أول مرة', detail: 'عاد تصميم التذهيب إلى مظهره الأول في كل الصفحات. ولم يتغير شيء من أهدافك ومحفوظك وسجلّك.' },
+      { kind: 'fixed', title: 'ملخص الحضور على الهواتف الصغيرة', detail: 'صار ملخص الحضور في حصة الحلقة يظهر كاملًا بعد أن كان مقصوصًا.' },
+    ],
+  },
+  {
     version: '1.9.8', date: '2026-12-28',
     changes: [
       { kind: 'better', title: 'التسميع بحلّة جديدة', detail: 'في تصميم التذهيب، تختار أسئلتك على لوح من الخشب، ولكل موضع نجمة تُذهَّب حين تتقنه، وفي النهاية تجتمع نجومك حول نتيجتك.' },

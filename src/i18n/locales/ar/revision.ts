@@ -51,11 +51,6 @@ export default {
     invalidData: 'بيانات المراجعة غير صالحة ({{what}}).',
   },
   hero: {
-    /** The goal's figures on its page, each value over its label. */
-    facts: {
-      juzCount_zero: 'لا أجزاء', juzCount_one: 'جزء واحد', juzCount_two: 'جزءان', juzCount_few: '{{count, number}} أجزاء', juzCount_many: '{{count, number}} جزءًا', juzCount_other: '{{count, number}} جزء',
-      held: 'محفوظك في', pass: 'مدة الدورة', now: 'تراجع الآن',
-    },
     /** {{ordinal}} is a feminine ordinal agreeing with الدورة (hero.ordinal.*), or a number past the tenth. */
     pass: 'الدورة {{ordinal}} من المراجعة',
     ordinal: {

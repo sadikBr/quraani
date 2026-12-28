@@ -11,8 +11,6 @@ import { withAlpha } from '@/features/quran-reader/design';
 import { PersonPhoto } from '@/features/account/avatar';
 import { initialOf } from '@/features/account/profile';
 import { formatList, formatNumber, t } from '@/i18n';
-import { useGroundPalette } from '@/components/gilding/context';
-import { BoardLine, LeatherButton, RingPodium, type PodiumPlace } from './gilded';
 
 export interface BoardRow { key: string; name: string; photo?: string; cacheKey?: string; total: number; recent: number; me?: boolean }
 type Period = 'recent' | 'total';
@@ -23,12 +21,9 @@ type Period = 'recent' | 'total';
  * their points. The one reading is marked.
  * How points are counted is a tap away.
  */
-export function Scoreboard({ rows, palette }: { rows: BoardRow[]; palette: ReaderPalette }) {
-  // In the gilding design the board lies on leather, and so its colours are the leather's.
-  const p = useGroundPalette(palette);
+export function Scoreboard({ rows, palette: p }: { rows: BoardRow[]; palette: ReaderPalette }) {
   const [period, setPeriod] = useState<Period>('recent');
   const [how, setHow] = useState(false);
-  const [all, setAll] = useState(false);
   const sorted = [...rows].sort((a, b) => b[period] - a[period] || a.name.localeCompare(b.name, 'ar'));
   // Equal points, equal place.
   const rankOf = (row: BoardRow) => 1 + sorted.filter((x) => x[period] > row[period]).length;
@@ -36,15 +31,11 @@ export function Scoreboard({ rows, palette }: { rows: BoardRow[]; palette: Reade
   // The first three on a podium once anyone has points, the others listed under it.
   const podium = !none && sorted.length >= 3;
   const rest = podium ? sorted.slice(3) : sorted;
-  const place = (row: BoardRow): PodiumPlace => {
-    const name = row.me ? t('halaqat.me.you', { name: row.name }) : row.name, rank = rankOf(row);
-    return { key: row.key, name, label: formatList([t('halaqat.sharing.rank', { rank }), name, t('halaqat.sharing.points', { count: row[period] })]), photo: row.photo, cacheKey: row.cacheKey, initial: initialOf(row.name, t('halaqat.sharing.noInitial')), rank, points: row[period], me: row.me };
-  };
-  return <View style={{ gap: p.gilding ? 8 : 12 }}>
+  return <View style={{ gap: 12 }}>
     <Segments palette={p} value={period} onChange={setPeriod}
       options={[{ value: 'recent', label: t('halaqat.sharing.month') }, { value: 'total', label: t('halaqat.sharing.all') }]} />
-    {podium && (p.gilding ? <RingPodium places={sorted.slice(0, 3).map((row) => ({ ...place(row), name: row.name }))} /> : <Podium rows={sorted.slice(0, 3)} rankOf={rankOf} period={period} palette={p} />)}
-    {p.gilding ? (!podium || all || rest.length < 3 ? rest : rest.filter((row) => row.me)).map((row) => <BoardLine key={row.key} place={place(row)} />) : rest.length > 0 && <Surface palette={p} style={{ gap: 0, paddingHorizontal: 6, paddingVertical: 6 }}>
+    {podium && <Podium rows={sorted.slice(0, 3)} rankOf={rankOf} period={period} palette={p} />}
+    {rest.length > 0 && <Surface palette={p} style={{ gap: 0, paddingHorizontal: 6, paddingVertical: 6 }}>
       {rest.map((row, i) => {
         const rank = rankOf(row), points = row[period];
         const name = row.me ? t('halaqat.me.you', { name: row.name }) : row.name;
@@ -59,7 +50,6 @@ export function Scoreboard({ rows, palette }: { rows: BoardRow[]; palette: Reade
         </View>;
       })}
     </Surface>}
-    {p.gilding && podium && rest.length > 2 && !all && <View style={{ alignSelf: 'center' }}><LeatherButton text={t('halaqat.sharing.wholeBoard')} onPress={() => setAll(true)} /></View>}
     {none && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{t('halaqat.sharing.noPoints')}</Text>}
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: how }} onPress={() => setHow((x) => !x)} hitSlop={6}
       style={({ pressed }) => [s.how, { opacity: pressed ? 0.7 : 1 }]}>

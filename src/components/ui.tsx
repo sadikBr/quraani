@@ -187,7 +187,7 @@ export function Empty({ icon, title, description, children, palette, motif }: Pr
 
 /** One of a few: side by side on a track, the chosen one raised on it in gold. The track takes the page's colour on a surface, and a surface's on the page. */
 export function Tabs<T extends string>({ options, value, onChange, palette, label, role = 'tab' }: {
-  options: readonly { value: T; label: string; badge?: ReactNode; icon?: ReaderIconName; hint?: string }[]; /** Undefined while none is chosen. */ value: T | undefined; onChange: (value: T) => void; palette?: ReaderPalette; label?: string; role?: 'tab' | 'button' | 'radio';
+  options: readonly { value: T; label: string; badge?: ReactNode; icon?: ReaderIconName; hint?: string }[]; value: T; onChange: (value: T) => void; palette?: ReaderPalette; label?: string; role?: 'tab' | 'button' | 'radio';
 }) {
   const p = usePalette(palette), within = useOnSurface();
   return <View accessibilityRole={role === 'tab' ? 'tablist' : role === 'radio' ? 'radiogroup' : undefined} accessibilityLabel={label} style={[ui.tabs, { backgroundColor: within ? p.background : p.card }, p.gilding && { backgroundColor: mixColor(within ? p.card : p.background, '#000000', isDarkColor(p.background) ? 0.28 : 0.07), borderRadius: 9 }]}>

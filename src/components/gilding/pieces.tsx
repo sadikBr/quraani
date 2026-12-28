@@ -130,7 +130,7 @@ export function Cover({ width, value, palette: p, children }: { width: number; v
   </View>;
 }
 /** A piece of gold settling into its place, one after another from the right. */
-export function Leaf({ order, style, children }: { order: number; style: ViewStyle; children: ReactNode }) {
+function Leaf({ order, style, children }: { order: number; style: ViewStyle; children: ReactNode }) {
   const [settled] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const animation = Animated.timing(settled, { toValue: 1, delay: 120 + order * 45, duration: 420, useNativeDriver: Platform.OS !== 'web' });

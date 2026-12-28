@@ -15,11 +15,8 @@ import { readerLayout, readerShape, withAlpha } from '@/features/quran-reader/de
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatList, formatNumber, t } from '@/i18n';
-import { Stamp } from '@/components/gilding/pieces';
-import { GoalHead, GoalMedal } from '@/features/plans/gilded-detail';
-import { BoardCount, JuzStars, LeatherSection } from './gilded';
 import { ConfirmDialog } from './confirm-dialog';
-import { freeCount, JUZS, readCount, sharesOf, type Khatma, type KhatmaPart } from './khatma';
+import { freeCount, JUZS, readCount, type Khatma, type KhatmaPart } from './khatma';
 import { activeStudents, type Student } from './model';
 import { useHalaqa, useMembership } from './provider';
 import { displayName, useHalaqaIndex } from './shared';
@@ -45,7 +42,6 @@ export function KhatmaScreen() {
   const khatma = view?.khatma, supervisor = !!view?.supervisor;
   const open = khatma && !khatma.completedAt ? khatma : undefined;
   const mine = khatma?.parts.filter((x) => x.mine) ?? [];
-  const next = open && mine.find((x) => !x.done);
   const read = (juz: number) => {
     const ayah = index?.ayahs[index.juzs[juz - 1]];
     if (!ayah || !halaqa) return;
@@ -60,21 +56,14 @@ export function KhatmaScreen() {
   const close = () => setAsking(null);
   const part = asking && khatma?.parts.find((x) => x.juz === asking.juz);
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar flush={p.gilding} title={t('halaqat.khatma.title')} back={{ label: t('common.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/halaqat') }} palette={p}
+    <PageBar title={t('halaqat.khatma.title')} back={{ label: t('common.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/halaqat') }} palette={p}
       actions={busy || (loading && !view) ? <ActivityIndicator color={p.mutedForeground} /> : undefined} />
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24 }, p.gilding && { paddingTop: 14 }]}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24 }]}>
       {problem && <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" icon="restore" palette={p} onPress={() => void store?.refresh()}>{t('common.retry')}</Button>}>{t(`halaqat.khatma.problems.${problem}`)}</Alert>}
       {view && !khatma && <Empty icon="book" palette={p} title={t('halaqat.khatma.none')} description={supervisor ? t('halaqat.khatma.noneSupervisor') : t('halaqat.khatma.noneMember')}>
         {supervisor && <Button size="lg" icon="book" palette={p} block disabled={busy} onPress={() => void store?.start()}>{t('halaqat.khatma.start')}</Button>}
       </Empty>}
-      {khatma && p.gilding && <View style={{ alignItems: 'center' }}>
-        <GoalHead figure={<GoalMedal shares={sharesOf(khatma)}><BoardCount value={formatNumber(readCount(khatma))} caption={t('halaqat.khatma.ofTotal', { total: JUZS })} /></GoalMedal>}
-          action={next ? { label: t('halaqat.khatma.readJuz', { juz: next.juz }), disabled: !index, onPress: () => read(next.juz) } : !open && supervisor ? { label: t('halaqat.khatma.startNext'), disabled: busy, onPress: () => void store?.start() } : undefined} />
-        <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 25, lineHeight: 42, marginTop: 14, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{open ? t('halaqat.khatma.number', { number: khatma.number }) : t('halaqat.khatma.completed')}</Text>
-        <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 24, textAlign: 'center' }}>{open ? formatList([halaqa?.name ?? '', t('halaqat.khatma.free', { count: freeCount(open) })].filter(Boolean)) : t('halaqat.khatma.completedDetail')}</Text>
-        {!open && <Button variant="outline" icon="hand-heart" palette={p} style={{ marginTop: 12 }} onPress={() => setDua(true)}>{t('halaqat.khatma.dua')}</Button>}
-      </View>}
-      {khatma && !p.gilding && <ArchPanel palette={p} contentStyle={{ alignItems: 'center', gap: 4 }}>
+      {khatma && <ArchPanel palette={p} contentStyle={{ alignItems: 'center', gap: 4 }}>
         <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{halaqa?.name ?? ''}</Text>
         <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 26, lineHeight: 42, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{open ? t('halaqat.khatma.number', { number: khatma.number }) : t('halaqat.khatma.completed')}</Text>
         <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center' }}>{open ? formatList([t('halaqat.khatma.read', { done: readCount(open), total: JUZS }), t('halaqat.khatma.free', { count: freeCount(open) })]) : t('halaqat.khatma.completedDetail')}</Text>
@@ -86,13 +75,10 @@ export function KhatmaScreen() {
       </ArchPanel>}
       {open && <Section title={t('halaqat.khatma.mine')} palette={p}>
         {mine.length ? <RowGroup palette={p}>
-          {mine.map((x) => <MyJuz key={x.juz} part={x} index={index} busy={busy} palette={p} onRead={p.gilding && x === next ? undefined : () => read(x.juz)} onFinish={() => finish(x.juz)} onUnfinish={() => void mark(x.juz, false)} onLeave={() => void store?.leave(x.juz)} />)}
+          {mine.map((x) => <MyJuz key={x.juz} part={x} index={index} busy={busy} palette={p} onRead={() => read(x.juz)} onFinish={() => finish(x.juz)} onUnfinish={() => void mark(x.juz, false)} onLeave={() => void store?.leave(x.juz)} />)}
         </RowGroup> : <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t('halaqat.khatma.noMine')}</Text>}
       </Section>}
-      {khatma && p.gilding && <LeatherSection title={t('halaqat.khatma.all')}>
-        <JuzStars khatma={khatma} disabled={busy || !open} canOpen={(x) => !x || (supervisor && !x.mine)} onPress={(juz) => setAsking({ kind: 'take', juz })} describe={stateOf} />
-      </LeatherSection>}
-      {khatma && !p.gilding && <Section title={t('halaqat.khatma.all')} palette={p}>
+      {khatma && <Section title={t('halaqat.khatma.all')} palette={p}>
         <JuzGrid khatma={khatma} palette={p} disabled={busy || !open}
           canOpen={(x) => !x || (supervisor && !x.mine)} onPress={(juz) => setAsking({ kind: 'take', juz })} />
       </Section>}
@@ -129,11 +115,11 @@ function stateOf(part: KhatmaPart | undefined) {
 
 /** One of the user's juz': where it runs, and what to do with it. */
 function MyJuz({ part, index, busy, palette: p, onRead, onFinish, onUnfinish, onLeave }: {
-  part: KhatmaPart; index: PlanIndex | undefined; busy: boolean; palette: ReaderPalette; /** Left out where the page's clasp already opens it. */ onRead?: () => void; onFinish: () => void; onUnfinish: () => void; onLeave: () => void;
+  part: KhatmaPart; index: PlanIndex | undefined; busy: boolean; palette: ReaderPalette; onRead: () => void; onFinish: () => void; onUnfinish: () => void; onLeave: () => void;
 }) {
   return <View style={s.mine}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      {p.gilding ? <Stamp name="khatam" on size={48} palette={p} base={p.card}><Text style={{ color: p.ornament, fontSize: 17, lineHeight: 26, fontWeight: '700' }}>{formatNumber(part.juz)}</Text></Stamp> : <Medallion value={part.juz} size={42} palette={p} current={part.done} />}
+      <Medallion value={part.juz} size={42} palette={p} current={part.done} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text style={{ color: p.foreground, fontSize: 16, fontWeight: '600', lineHeight: 24 }}>{t('halaqat.khatma.juz', { juz: part.juz })}</Text>
         <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{part.done ? t('halaqat.khatma.state.mineDone') : index ? ayahRangeLabel(index, index.juzs[part.juz - 1], index.juzs[part.juz]) : ''}</Text>
@@ -141,7 +127,7 @@ function MyJuz({ part, index, busy, palette: p, onRead, onFinish, onUnfinish, on
       {part.done && <Button size="sm" variant="ghost" icon="undo" palette={p} disabled={busy} onPress={onUnfinish}>{t('halaqat.khatma.unfinish')}</Button>}
     </View>
     {!part.done && <View style={s.actions}>
-      {onRead && <Button size="sm" icon="book" palette={p} disabled={!index} onPress={onRead}>{t('halaqat.khatma.readNow')}</Button>}
+      <Button size="sm" icon="book" palette={p} disabled={!index} onPress={onRead}>{t('halaqat.khatma.readNow')}</Button>
       <Button size="sm" variant="outline" icon="check" palette={p} disabled={busy} onPress={onFinish}>{t('halaqat.khatma.finish')}</Button>
       <Button size="sm" variant="ghost" palette={p} disabled={busy} onPress={onLeave}>{t('halaqat.khatma.leave')}</Button>
     </View>}

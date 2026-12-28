@@ -82,7 +82,7 @@ export function GoalCardFrame({ id, name, kind, summary, status, due, done = fal
   accessibilityDetail?: string; muted?: boolean;
 }) {
   const { palette: p } = useReadingPreferences();
-  if (p.gilding) return <GildedGoal name={name} detail={due && portion ? portion : status} status={due && portion ? status : undefined} done={done} progress={progress} muted={muted}
+  if (p.gilding) return <GildedGoal name={name} kind={kind} detail={due && portion ? portion : status} done={done} progress={progress} start={start} muted={muted} palette={p}
     label={t('plans.card.openLabel', { name, status, detail: accessibilityDetail })} hint={portion ?? summary} onPress={() => router.push({ pathname: '/plans/[id]', params: { id } })} />;
   return <Surface palette={p}>
     <Pressable accessibilityRole="button" accessibilityLabel={t('plans.card.openLabel', { name, status, detail: accessibilityDetail })} accessibilityHint={portion}

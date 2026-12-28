@@ -19,10 +19,9 @@ import { AmountPicker } from './goal-creation-components';
 import { currentRevisionGoal, isCurrentGoal } from './goal-limit';
 import { quarterLabel, spanCount } from './memorization';
 import { MemorizedSelectionSheet } from './memorized-selection-sheet';
-import { PracticeGoalCard, PracticeGoalRow } from '../practice/goal-card';
+import { PracticeGoalCard } from '../practice/goal-card';
 import { remindersSupported, requestPlanReminders } from './notifications';
 import { PlanDateField } from './plan-date-field';
-import { Portion } from './gilded-detail';
 import { DateSeal, DetailAction, DetailScreen, d, PlanSettingsSheet, PortionHeading, PortionStats } from './plan-detail-components';
 import { shortDate, weekdayDateLabel } from './presentation';
 import { formatNumber, t } from '@/i18n';
@@ -117,36 +116,14 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
   const first = ayahs[0], last = ayahs.at(-1);
   const resumed = !!day && day.remaining[0].start > day.spans[0].start;
   const schedule = useMemo(() => index && plan.status === 'active' ? remainingPassDays(plan, today).map(item => ({ date: item.date, ranges: item.spans })) : [], [index, plan, today]);
-  const spans = !!index && !!day && day.spans.length > 1 && <View style={{ gap: 6 }}>
-        <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: p.gilding ? 'center' : 'right' }}>{t('revision.detail.portion.spans', { count: day.spans.length })}</Text>
-        {day.spans.map(range => { const done = !day.remaining.some(r => r.end === range.end); return <View key={range.start} style={[d.row, { gap: 8, justifyContent: p.gilding ? 'center' : 'flex-start' }]}>
-          <ReaderIcon name={done ? 'check' : 'bookmark'} color={done ? p.ornament : p.mutedForeground} size={15} />
-          <Text style={{ color: done ? p.mutedForeground : p.foreground, fontSize: 13, ...(p.gilding ? { flexShrink: 1 } : { flex: 1 }), textDecorationLine: done ? 'line-through' : 'none' }}>{ayahRangeLabel(index, range.start, range.end)}</Text>
-        </View>; })}
-      </View>;
-  const finish = <DetailAction icon="check" label={t('revision.detail.actions.finishToday')} disabled={busy} onPress={() => void mutate(current => {
-          if (current.revision !== plan.revision) throw new Error(t('revision.detail.errors.portionChanged'));
-          return finishRevisionDay(current, localDate());
-        })} />;
-  const portionTitle = !day ? '' : day.due ? t('revision.detail.portion.due') : doneToday ? t('revision.detail.portion.doneNext') : t('revision.detail.portion.next');
-  // In the gilding design today's revision lies under the medallion, whose clasp opens it.
-  const face = p.gilding ? !index || !day || !portion ? {} : {
-    ...(day.due ? { action: { label: resumed ? t('revision.detail.actions.continue') : t('revision.detail.actions.start'), disabled: busy, onPress: openReading } } : {}),
-    portion: <>
-      {doneToday && !day.due && <View style={[d.row, { justifyContent: 'center' }]}><ReaderIcon name="check" color={p.ornament} size={18} /><Text style={{ color: p.ornament, fontSize: 16, lineHeight: 25, fontWeight: '600' }}>{t('revision.card.doneToday')}</Text></View>}
-      <Portion index={index} start={portion.start} from={day.remaining[0].start} end={portion.end} title={day.due ? portionTitle : t('revision.detail.portion.next')} detail={ayahCountLabel(ayahs.length)} palette={p} />
-      {day.due ? finish : <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21, textAlign: 'center' }}>{t('revision.detail.portion.opensOn', { date: weekdayDateLabel(day.date) })}</Text>}
-      {spans}
-    </>,
-  } : undefined;
   return <DetailScreen plan={plan} onBack={back} onSettings={openSettings}>
     <PlanNotice message={message || mismatch || error} retry={error ? retry : undefined} /><PlanNotice message={reminderError} />
     {!index && !error && <PlanLoading />}
-    {index && !mismatch && <RevisionHero plan={plan} index={index} face={face} />}
-    {!p.gilding && index && !mismatch && day && first && last && <PlanCard>
+    {index && !mismatch && <RevisionHero plan={plan} index={index} />}
+    {index && !mismatch && day && first && last && <PlanCard>
       <View style={[d.row, { alignItems: 'flex-start', gap: 14 }]}>
         <View style={[d.grow, { gap: 2 }]}>
-          <PortionHeading due={day.due} title={portionTitle} />
+          <PortionHeading due={day.due} title={day.due ? t('revision.detail.portion.due') : doneToday ? t('revision.detail.portion.doneNext') : t('revision.detail.portion.next')} />
           <SurahName number={first.surahNumber} name={index.surahNames[first.surahNumber]} size={54} color={p.ornament} />
           <Text style={{ color: p.foreground, fontSize: 22, lineHeight: 36, fontFamily: 'ReaderNaskhBold' }}>{first.surahNumber !== last.surahNumber ? t('revision.detail.portion.fromAyah', { ayah: first.ayahNumber }) : ayahs.length === 1 ? t('revision.detail.portion.ayah', { ayah: first.ayahNumber }) : t('revision.detail.portion.ayahs', { from: first.ayahNumber, to: last.ayahNumber })}</Text>
           {first.surahNumber !== last.surahNumber && <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('revision.detail.portion.until', { surah: index.surahNames[last.surahNumber], ayah: last.ayahNumber })}</Text>}
@@ -155,10 +132,19 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
       </View>
       <PortionStats items={[{ id: 'ayahs', label: t('revision.detail.stats.ayahs'), value: formatNumber(ayahs.length) }, { id: 'words', label: t('revision.detail.stats.words'), value: formatNumber(ayahs.reduce((n, a) => n + a.text.split(/\s+/).filter(Boolean).length, 0)) },
         { id: 'pages', label: first.pageNumber === last.pageNumber ? t('revision.detail.stats.page') : t('revision.detail.stats.pages'), value: first.pageNumber === last.pageNumber ? formatNumber(first.pageNumber) : t('revision.detail.stats.pageRange', { from: first.pageNumber, to: last.pageNumber }) }]} />
-      {spans}
+      {day.spans.length > 1 && <View style={{ gap: 6 }}>
+        <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('revision.detail.portion.spans', { count: day.spans.length })}</Text>
+        {day.spans.map(range => { const done = !day.remaining.some(r => r.end === range.end); return <View key={range.start} style={[d.row, { gap: 8 }]}>
+          <ReaderIcon name={done ? 'check' : 'bookmark'} color={done ? p.ornament : p.mutedForeground} size={15} />
+          <Text style={{ color: done ? p.mutedForeground : p.foreground, fontSize: 13, flex: 1, textDecorationLine: done ? 'line-through' : 'none' }}>{ayahRangeLabel(index, range.start, range.end)}</Text>
+        </View>; })}
+      </View>}
       {day.due ? <View style={{ gap: 4 }}>
         <DetailAction primary icon="book" label={resumed ? t('revision.detail.actions.continue') : t('revision.detail.actions.start')} disabled={busy} onPress={openReading} />
-        {finish}
+        <DetailAction icon="check" label={t('revision.detail.actions.finishToday')} disabled={busy} onPress={() => void mutate(current => {
+          if (current.revision !== plan.revision) throw new Error(t('revision.detail.errors.portionChanged'));
+          return finishRevisionDay(current, localDate());
+        })} />
         {resumed && <Text style={{ color: p.mutedForeground, fontSize: 12, textAlign: 'center' }}>{t('revision.detail.portion.resumeNote')}</Text>}
       </View> : <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{doneToday ? `${t('revision.detail.portion.accepted')} ` : ''}{t('revision.detail.portion.opensOn', { date: weekdayDateLabel(day.date) })}</Text>}
     </PlanCard>}
@@ -185,9 +171,8 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
         label={t('revision.detail.actions.openGoal', { name: owner.name })} onPress={() => router.push({ pathname: '/plans/[id]', params: { id: owner.id } })} />
         : <Row icon="check" palette={p} title={t('revision.detail.memorized.title')} detail={t('revision.detail.memorized.own', { count: spanCount(plan.memorized) })}
           label={t('revision.detail.actions.editMemorized')} disabled={busy} onPress={() => { setMessage(''); setChoosing(true); }} />}
-      {p.gilding && <PracticeGoalRow riwayah={plan.riwayah} />}
     </RowGroup>}
-    {!p.gilding && index && !mismatch && plan.status !== 'archived' && !!plan.memorized.length && <PracticeGoalCard riwayah={plan.riwayah} />}
+    {index && !mismatch && plan.status !== 'archived' && !!plan.memorized.length && <PracticeGoalCard riwayah={plan.riwayah} />}
     {index && !mismatch && !!plan.log.length && <Section title={t('revision.detail.logTitle')} palette={p}>
       <RowGroup palette={p}>{plan.log.slice(-5).reverse().map((log, i) => <Row key={`${log.date}-${i}`} palette={p} leading={<Medallion value={log.pass} size={34} palette={p} label={t('revision.passNumber', { pass: log.pass })} />}
         title={ayahRangeLabel(index, log.from, log.to)}

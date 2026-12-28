@@ -6,8 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { GhostLines, Lawh, lawhColors } from '@/components/craft/lawh';
 import { Cartouche } from '@/components/craft/marks';
 import { SurahName } from '@/features/quran-reader/components/ui/surah-name';
-import { Button, Tabs } from '@/components/ui';
-import { groundPalette } from '@/components/gilding/context';
+import { Button } from '@/components/ui';
 import { legible } from '@/features/quran-reader/colors';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { readerElevation, readerShape, withAlpha } from '@/features/quran-reader/design';
@@ -68,8 +67,6 @@ export const gradeTone = (p: ReaderPalette, grade: Grade) => legible(({ excellen
 /** A grade, in its colour. */
 export function GradeMark({ grade, palette: p, label }: { grade: Grade; palette: ReaderPalette; label?: string }) {
   const tone = gradeTone(p, grade);
-  // In the gilding design a word in its colour, without a pill.
-  if (p.gilding) return <Text numberOfLines={1} style={{ color: tone, fontSize: 14.5, fontWeight: '700', lineHeight: 22 }}>{label ?? t(`halaqat.grades.${grade}`)}</Text>;
   return <View style={[s.grade, { backgroundColor: withAlpha(tone, 0.12), borderColor: withAlpha(tone, 0.35) }]}>
     <Text numberOfLines={1} style={{ color: tone, fontSize: 12, fontWeight: '600', lineHeight: 18 }}>{label ?? t(`halaqat.grades.${grade}`)}</Text>
   </View>;
@@ -81,8 +78,6 @@ export const attendanceTone = (p: ReaderPalette, attendance: Attendance) => legi
 export function AttendancePicker({ value, onChange, palette: p, name, compact = false }: {
   value: Attendance | undefined; onChange: (value: Attendance) => void; palette: ReaderPalette; name: string; compact?: boolean;
 }) {
-  if (p.gilding) return <Tabs role="radio" palette={p} label={t('halaqat.attendance.label', { name })} value={value} onChange={onChange}
-    options={ATTENDANCE.map((option) => ({ value: option, label: t(`halaqat.attendance.${option}`) }))} />;
   return <View accessibilityRole="radiogroup" accessibilityLabel={t('halaqat.attendance.label', { name })} style={[s.attendance, compact && { gap: 4 }]}>
     {ATTENDANCE.map((option) => {
       const selected = option === value, tone = attendanceTone(p, option);
@@ -113,16 +108,14 @@ export interface LawhLine {
  * board wiped (dotted lines) and the words for none. The way to change it (or give one) is under
  * it. `tone` colours the board's edge (a grade).
  */
-export function LawhBoard({ lines, index, shape, palette, tone }: {
+export function LawhBoard({ lines, index, shape, palette: p, tone }: {
   lines: LawhLine[]; index: PlanIndex; shape: QuranShape; palette: ReaderPalette; tone?: string;
 }) {
-  // In the gilding design the lawh is what it is called after: a board of wood.
-  const p = palette.gilding ? groundPalette(palette, 'walnut') : palette;
   const [width, setWidth] = useState(0);
   // Side by side while each half keeps room for a surah's frame.
   const split = lines.length > 1 && (width - RULE) / lines.length >= 132;
   const column = split ? (width - RULE * (lines.length - 1)) / lines.length : width;
-  return <Lawh wood palette={palette} tone={tone} contentStyle={{ paddingTop: 40, paddingBottom: 18, paddingHorizontal: 12 }}>
+  return <Lawh palette={p} tone={tone} contentStyle={{ paddingTop: 40, paddingBottom: 18, paddingHorizontal: 12 }}>
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flexDirection: split ? 'row' : 'column', minHeight: 40 }}>
       {width > 0 && lines.map((line, i) => <Fragment key={line.title}>
         {i > 0 && (split ? <LawhRule palette={p} vertical /> : <LawhRule palette={p} />)}
