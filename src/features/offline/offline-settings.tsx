@@ -7,6 +7,7 @@ import { Surface } from '@/components/craft/surface';
 import { Button } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { formatSize } from '@/features/recitation/recitation-settings';
+import { useKeepAwakeWhileShown } from '@/hooks/use-keep-awake-while-shown';
 import { t } from '@/i18n';
 import { essentials, FIRST_TAFSIR, MUSHAFS, type OfflineItem } from './catalog';
 import { offlineSupported } from './library';
@@ -34,6 +35,7 @@ export function OfflineSettings() {
   const { palette: p, preferences: { riwayah } } = useReadingPreferences();
   const { saved, jobs, items } = useOffline();
   useEffect(() => { void loadList(); }, []);
+  useKeepAwakeWhileShown('offline-settings', jobs.some((job) => job.state !== 'paused'));
   const first = useMemo(() => essentials(riwayah).flatMap((id) => items.find((item) => item.id === id) ?? FALLBACK.find((item) => item.id === id) ?? []), [riwayah, items]);
   if (!offlineSupported) return <Surface palette={p}><Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t('offline.phoneOnly')}</Text></Surface>;
   const missing = first.filter((item) => !saved.has(item.id) && !jobs.some((job) => job.item.id === item.id));

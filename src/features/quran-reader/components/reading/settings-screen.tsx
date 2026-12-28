@@ -53,6 +53,8 @@ export function SettingsScreen() {
   const { tab, open, pages } = useSwipeTabs(TAB_IDS, initial);
   // To the mushaf when opened from it; to the home screen or the prayer times when opened from there.
   const back = useBack();
+  // All five names on a narrow phone, without their icons.
+  const narrow = useWindowDimensions().width < 380;
   // The swipe's gesture needs a gesture root; the app's stack screens have none of their own.
   return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView style={[s.root, { backgroundColor: p.background }]}>
     <StatusBar style={dark || p.gilding ? 'light' : 'dark'} />
@@ -67,7 +69,7 @@ export function SettingsScreen() {
           return <Pressable key={value} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: active }} aria-selected={active} onPress={() => open(value)}
             style={({ pressed }) => [s.tab, { opacity: pressed && !active ? 0.6 : 1 }]}>
             <View style={s.tabLabel}>
-              <ReaderIcon name={icon} color={active ? p.ornament : p.mutedForeground} size={16} />
+              {!narrow && <ReaderIcon name={icon} color={active ? p.ornament : p.mutedForeground} size={16} />}
               <Text numberOfLines={1} style={{ color: active ? p.foreground : p.mutedForeground, fontSize: 17, lineHeight: 30, fontFamily: active ? 'ReaderNaskhBold' : 'ReaderNaskhSemibold' }}>{label}</Text>
             </View>
             <BrushStroke on={active} width={56} color={p.ornament} />

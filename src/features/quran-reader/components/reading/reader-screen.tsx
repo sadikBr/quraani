@@ -508,7 +508,7 @@ function RiwayahReaderScreen({ paging }: { paging: ReaderPaging }) {
               <QuranPage key={`${displayPage.number}:${jumpRevision}:${asText ? 'text' : mode === 'page' ? 'practice' : textLayout}`} page={practicing && practicePlan ? practicePlan.page : textPage!} quran={content.data.quran} layout={mode === 'page' && !asText ? 'ayah' : textLayout} fontFamily={font.fontFamily}
                 visibleWords={practicing ? visibleWords : undefined} fontSize={fontSize} spacious={spacious} palette={palette} selectedAyah={isCurrent ? position.ayah : null}
                 onTap={tapAyah} onSelect={select} onRule={tajweedRules ? (ayah, rule, runs, tapped) => setRuleAt({ ayah, rule, runs, tapped }) : undefined} onNavigate={navigate} onTargetOffset={isCurrent ? targetOffset : undefined}
-                onAyahOffset={isCurrent ? recordPracticeOffset : undefined} />}
+                onAyahOffset={isCurrent ? recordPracticeOffset : undefined} quiet={asText} />}
             </>
           ) : <ReaderStatus palette={palette} icon="alert" title={t('reader.screen.pageUnavailable')} alert />}
           {ready && session && displayNumber === lastPageNumber && <PlanReadingEnd session={session} actions={planActions} />}

@@ -9,6 +9,7 @@ import { Alert, Button } from '@/components/ui';
 import { LibrarySearch } from '@/features/quran-reader/components/ui/library-chrome';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { normalizeArabicSearch } from '@/features/quran-reader/utils/search';
+import { useKeepAwakeWhileShown } from '@/hooks/use-keep-awake-while-shown';
 import { t } from '@/i18n';
 import { SERVICES, type OfflineItem } from './catalog';
 import { itemName, OfflineRow } from './offline-row';
@@ -26,6 +27,7 @@ export function OfflineListScreen() {
   const { saved, jobs, items, list: status } = useOffline();
   const [query, setQuery] = useState('');
   useEffect(() => { void loadList(); }, []);
+  useKeepAwakeWhileShown('offline-list', jobs.some((job) => job.state !== 'paused'));
   // What was on the phone when the page opened keeps the top: rows do not move while they are read.
   const [top] = useState(() => new Set([...saved.keys(), ...jobs.map((job) => job.item.id)]));
   const lines = useMemo(() => {

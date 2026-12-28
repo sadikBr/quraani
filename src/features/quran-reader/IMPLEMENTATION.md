@@ -358,9 +358,10 @@ serve what an ayah opens, the printed pages and the Hafs colours.
 - There are no automatic request retries or corpus crawling. Numeric
   `Retry-After` headers are exposed for 429/error handling.
 
-Daily full-resource refresh is the initial correction policy. A later official
-offline-download feature can use versioned dumps and delta sync. The changes
-endpoint is not required for this cache strategy.
+Daily full-resource refresh is the correction policy of this cache. What the reader
+downloads to read offline is kept apart from it, never evicted, and read first
+(`src/features/offline/README.md`). A printed page neither on the phone nor reachable is
+shown as text (`page-as-text.tsx`), with the ways to download the mushaf or try again.
 
 ## Entry points and checks
 
