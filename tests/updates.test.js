@@ -4,7 +4,7 @@ import changelog from '../src/i18n/locales/ar/changelog';
 import { changesBetween, compareVersions, decodeManifest, LATER_MS, toOffer } from '../src/features/updates/manifest';
 
 const app = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8')).expo;
-const manifest = { version: '1.2.0', build: 12, url: 'https://github.com/sadikBr/quraani/releases/download/v1.2.0/quraani-v1.2.0.apk', size: 1000, md5: 'a'.repeat(32), changes: changelog };
+const manifest = { version: '1.2.0', build: 12, url: 'https://github.com/sadikBr/quraani/releases/download/v1.2.0/quraani-v1.2.0.apk', size: 1000, md5: 'a'.repeat(32), changes: changelog.slice(0, 20) };
 
 test('the version to publish says what it changed', () => {
   expect(changelog[0].version).toBe(app.version);
