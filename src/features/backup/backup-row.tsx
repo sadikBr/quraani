@@ -9,6 +9,7 @@ import { useAccount } from '@/features/account/provider';
 import { useActivity } from '@/features/activity/provider';
 import { localDate } from '@/features/plans/dates';
 import { shortDate } from '@/features/plans/presentation';
+import { legible } from '@/features/quran-reader/colors';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { t } from '@/i18n';
 import { backupSupported } from './folder';
@@ -26,7 +27,7 @@ export function BackupRow() {
   const { palette: p } = useReadingPreferences();
   const { ready, folder, savedAt, failing } = useBackup();
   if (!backupSupported || !ready) return null;
-  return <RowGroup palette={p}><Row icon="smartphone" role="link" palette={p} title={t('backup.rowTitle')} tone={failing ? p.warning : undefined}
+  return <RowGroup palette={p}><Row icon="smartphone" role="link" palette={p} title={t('backup.rowTitle')} tone={failing ? legible(p.warning, p.card) : undefined}
     detail={failing ? t(`backup.problems.${failing.issue}`) : folder ? savedAt ? savedWhen(savedAt) : t('backup.on') : t('backup.off')} onPress={() => router.push('/backup')} /></RowGroup>;
 }
 
@@ -40,7 +41,7 @@ export function BackupCard() {
   const { user } = useAccount(), { streak, ready: activityReady } = useActivity();
   if (!backupSupported || !ready) return null;
   // eslint-disable-next-line react-hooks/purity -- told of when the screen is next drawn
-  if (folder) return failing && Date.now() - failing.since > PATIENCE_MS ? <RowGroup palette={p}><Row icon="alert" tone={p.warning} palette={p} title={t('backup.stopped')} detail={t('backup.stoppedDetail')} onPress={() => router.push('/backup')} /></RowGroup> : null;
+  if (folder) return failing && Date.now() - failing.since > PATIENCE_MS ? <RowGroup palette={p}><Row icon="alert" tone={legible(p.warning, p.card)} palette={p} title={t('backup.stopped')} detail={t('backup.stoppedDetail')} onPress={() => router.push('/backup')} /></RowGroup> : null;
   if (declined || user !== null || !activityReady || streak.total < WORTH) return null;
   return <Surface palette={p} style={{ gap: 12 }}>
     <View style={{ gap: 2 }}>
