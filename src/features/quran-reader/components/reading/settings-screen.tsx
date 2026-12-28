@@ -63,16 +63,16 @@ export function SettingsScreen() {
     <View>
       {/* Laid out evenly across the page; a large text size lets the row scroll instead of clipping. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={t('settings.tabs.label')}
-        style={s.tabScroll} contentContainerStyle={s.tabs}>
+        style={s.tabScroll} contentContainerStyle={[s.tabs, narrow && { paddingHorizontal: 4 }]}>
         {tabs.map(({ value, label, icon }) => {
           const active = value === tab;
           return <Pressable key={value} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: active }} aria-selected={active} onPress={() => open(value)}
-            style={({ pressed }) => [s.tab, { opacity: pressed && !active ? 0.6 : 1 }]}>
+            style={({ pressed }) => [s.tab, narrow && { paddingHorizontal: 3 }, { opacity: pressed && !active ? 0.6 : 1 }]}>
             <View style={s.tabLabel}>
               {!narrow && <ReaderIcon name={icon} color={active ? p.ornament : p.mutedForeground} size={16} />}
               <Text numberOfLines={1} style={{ color: active ? p.foreground : p.mutedForeground, fontSize: 17, lineHeight: 30, fontFamily: active ? 'ReaderNaskhBold' : 'ReaderNaskhSemibold' }}>{label}</Text>
             </View>
-            <BrushStroke on={active} width={56} color={p.ornament} />
+            <BrushStroke on={active} width={narrow ? 40 : 56} color={p.ornament} />
           </Pressable>;
         })}
       </ScrollView>
