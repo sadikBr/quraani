@@ -8,6 +8,7 @@ import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { contrastRatio } from '@/features/quran-reader/colors';
 import { readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
 import { formatNumber } from '@/i18n';
+import type { Seat } from '@/components/gilding/seats';
 import { absent, entryOf, heard, type Halaqa, type HalaqaSession } from './model';
 
 /**
@@ -17,7 +18,7 @@ import { absent, entryOf, heard, type Halaqa, type HalaqaSession } from './model
  * away (a broken ring). On a member's phone their own seat is gold, haloed; a seat kept for whoever
  * joins next is open (drawn dashed, a cross in it).
  */
-export type Seat = 'heard' | 'present' | 'waiting' | 'away' | 'me' | 'open';
+export type { Seat };
 
 /** The seats of a session (or of a day without one): each active participant's state. */
 export function seatsOf(halaqa: Halaqa, session: HalaqaSession | undefined, students = halaqa.students.filter((s) => !s.leftOn)): Seat[] {

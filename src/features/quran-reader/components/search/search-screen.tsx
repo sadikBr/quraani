@@ -109,7 +109,7 @@ export function SearchScreen({ saved = false }: { saved?: boolean }) {
     </View></View>}
     <FlatList ref={list} data={available ? matches.items : []} keyExtractor={item => ayahKey(item.reference)} style={l.list} contentContainerStyle={l.content}
       initialNumToRender={6} maxToRenderPerBatch={8} windowSize={7} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'} showsVerticalScrollIndicator={false}
-      ItemSeparatorComponent={Gap}
+      ItemSeparatorComponent={saved && p.gilding ? WideGap : Gap}
       ListHeaderComponent={<View>
         {storageError && <Text accessibilityRole="alert" style={{ color: p.destructive, fontSize: 13, marginBottom: 12 }}>{t('library.bookmarks.storageError')}</Text>}
         {content?.stale && <Text style={{ color: p.mutedForeground, fontSize: 12, marginBottom: 10 }}>{t('library.stale')}</Text>}
@@ -149,6 +149,7 @@ export function SearchScreen({ saved = false }: { saved?: boolean }) {
 
 const none: string[] = [];
 
+function WideGap() { return <View style={{ height: 22 }} />; }
 function Gap() { return <View style={{ height: 12 }} />; }
 
 const s = StyleSheet.create({

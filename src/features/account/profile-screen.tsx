@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { ArchPanel } from '@/components/craft/panels';
+import { LeatherPanel } from '@/components/gilding/boards';
+import { FullWidth } from '@/components/gilding/leather';
 import { PageBar, PageTitle, page } from '@/components/craft/page';
 import { Alert, Button } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
@@ -84,11 +86,11 @@ export function ProfileScreen() {
 
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <PageBar title={t('account.profile.title')} back={{ label: t('common.back'), onPress: leave }} palette={p} />
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 22 }]}>
-        <PageTitle subtitle={t('account.profile.lead')} palette={p} />
-        <ArchPanel palette={p} rise={40} contentStyle={s.portrait}>
-          <Avatar size={152} photo={preview} cacheKey={photo === undefined ? profile?.avatar ?? undefined : undefined} initial={initialOf(shownName, email)} palette={p}
+      <PageBar flush={p.gilding} title={t('account.profile.title')} back={{ label: t('common.back'), onPress: leave }} palette={p} />
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 22 }, p.gilding && { paddingTop: 0 }]}>
+        {!p.gilding && <PageTitle subtitle={t('account.profile.lead')} palette={p} />}
+        <Portrait>
+          <Avatar size={p.gilding ? 190 : 152} photo={preview} cacheKey={photo === undefined ? profile?.avatar ?? undefined : undefined} initial={initialOf(shownName, email)} palette={p}
             busy={busy === 'photo'} label={hasPhoto ? t('account.profile.photoLabel', { name: shownName.trim() || email }) : t('account.profile.noPhotoLabel')} />
           <View style={s.actions}>
             <Button variant="outline" icon="image" palette={p} disabled={!!busy} onPress={() => void choose()}>
@@ -98,10 +100,8 @@ export function ProfileScreen() {
               {t('account.profile.removePhoto')}
             </Button>}
           </View>
-          <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20, textAlign: 'center' }}>
-            {photo === undefined ? t('account.profile.photoHint') : photo ? t('account.profile.photoPending') : t('account.profile.removePending')}
-          </Text>
-        </ArchPanel>
+          <PageTitle center palette={p} subtitle={photo === undefined ? t('account.profile.photoHint') : photo ? t('account.profile.photoPending') : t('account.profile.removePending')} />
+        </Portrait>
         <Field label={t('account.profile.name')}>
           {(field) => <TextInput {...field} style={[field.style, s.name]} value={shownName} onChangeText={setNameText} maxLength={NAME_LIMIT}
             placeholder={t('account.profile.namePlaceholder')} autoCapitalize="words" autoCorrect={false} autoComplete="name" textContentType="name"
@@ -123,6 +123,12 @@ export function ProfileScreen() {
       </CreationFooter>
     </KeyboardAvoidingView>
   </SafeAreaView>;
+}
+
+/** What frames the photo: the arched window, or in the gilding design the leather that goes on from the head. */
+function Portrait({ children }: { children: ReactNode }) {
+  const { palette: p } = useReadingPreferences();
+  return p.gilding ? <FullWidth><LeatherPanel palette={p} flush style={{ alignItems: 'center', gap: 10, paddingTop: 16 }}>{children}</LeatherPanel></FullWidth> : <ArchPanel palette={p} rise={40} contentStyle={s.portrait}>{children}</ArchPanel>;
 }
 
 const s = StyleSheet.create({

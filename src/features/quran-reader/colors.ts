@@ -30,3 +30,11 @@ export function contrastRatio(a: string, b: string) {
   if (la === null || lb === null) return 1;
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
+
+/** A colour taken toward black or white until it reads on `ground`. */
+export function legible(color: string, ground: string) {
+  const toward = isDarkColor(ground) ? '#FFFFFF' : '#000000';
+  let made = color;
+  for (let share = 0.08; contrastRatio(made, ground) < 4.5 && share < 1; share += 0.08) made = mixColor(color, toward, share);
+  return made;
+}

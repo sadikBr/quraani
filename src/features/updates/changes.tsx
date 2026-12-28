@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { Rule } from '@/components/craft/marks';
+import { Medallion, Rule } from '@/components/craft/marks';
 import { RowGroup } from '@/components/craft/page';
 import { Badge, Button } from '@/components/ui';
 import { readerElevation, readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
@@ -27,11 +27,11 @@ export function ChangeList({ versions, headed, palette: p }: { versions: readonl
         <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{shortDate(v.date)}</Text>
       </View>}
       {v.changes.map((change) => <View key={change.title} accessible accessibilityLabel={formatList([t(`updates.kinds.${change.kind}`), change.title, ...(change.detail ? [change.detail] : [])])} style={s.change}>
-        <View style={s.icon}><ReaderIcon name={icons[change.kind]} color={p.ornament} size={21} /></View>
+        <View style={s.icon}>{p.gilding ? <Medallion value="" size={24} palette={p} current={change.kind === 'new'} /> : <ReaderIcon name={icons[change.kind]} color={p.ornament} size={21} />}</View>
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <View style={s.title}>
             <Text style={{ flexShrink: 1, color: p.foreground, fontSize: 16, lineHeight: 25, fontWeight: '600' }}>{change.title}</Text>
-            <Badge palette={p} variant={change.kind === 'fixed' ? 'outline' : 'secondary'}>{t(`updates.kinds.${change.kind}`)}</Badge>
+            {p.gilding ? <Text style={{ color: p.ornament, fontSize: 13.5, lineHeight: 21, fontWeight: '600' }}>{t(`updates.kinds.${change.kind}`)}</Text> : <Badge palette={p} variant={change.kind === 'fixed' ? 'outline' : 'secondary'}>{t(`updates.kinds.${change.kind}`)}</Badge>}
           </View>
           {!!change.detail && <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 23 }}>{change.detail}</Text>}
         </View>

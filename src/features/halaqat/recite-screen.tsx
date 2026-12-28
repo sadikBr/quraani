@@ -1,3 +1,4 @@
+import { legible } from '@/features/quran-reader/colors';
 import { Surface } from '@/components/craft/surface';
 import { useState } from 'react';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, TextInput, View, type AccessibilityActionEvent, useWindowDimensions } from 'react-native';
@@ -25,7 +26,7 @@ import {
   assignmentFor, entryOf, GRADES, MARK_LIMIT, markCount, newId, NOTE_LIMIT, ordinal, RECITATION_KINDS, samePortion, sessionClosed, sessionOn, spanOf, suggestGrade, suggestNext, validPortion,
   type Assignment, type Attendance, type Grade, type Halaqa, type Mark, type MarkKind, type Portion, type QuranShape, type Recitation, type RecitationKind, type Student,
 } from './model';
-import { AttendancePicker, gradeTone, legible, LawhBoard, useHalaqaIndex, useLinkedStudent, displayName } from './shared';
+import { AttendancePicker, gradeTone, LawhBoard, useHalaqaIndex, useLinkedStudent, displayName } from './shared';
 import { usePlans } from '@/features/plans/provider';
 import { PortionSheet } from './portion-sheet';
 import { rtlInput } from '@/lib/ui-text-alignment';

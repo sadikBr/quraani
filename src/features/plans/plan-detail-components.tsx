@@ -8,6 +8,8 @@ import { khatam } from '@/components/craft/art';
 import { Cartouche, Medallion } from '@/components/craft/marks';
 import { PageBar, PageTitle, SheetGrabber, SheetTitle, page } from '@/components/craft/page';
 import { ArchPanel } from '@/components/craft/panels';
+import { LeatherPanel } from '@/components/gilding/boards';
+import { Facts, FullWidth } from '@/components/gilding/leather';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { IconButton, type ReaderIconName } from '../quran-reader/components/ui/reader-chrome';
 import { SurahName } from '../quran-reader/components/ui/surah-name';
@@ -121,6 +123,14 @@ export function RingKey({ filled, label }: { filled: boolean; label: string }) {
 export function HeroPanel({ figure, title, detail, stats, children, face }: { figure: ReactNode; title: string; detail?: string; stats?: ReactNode; children?: ReactNode; /** On a goal's own page in the gilding design: what goes round its medallion, in place of the words. */ face?: GoalFace }) {
   const { palette: p } = useReadingPreferences();
   if (p.gilding && face) return <GoalHead figure={figure} {...face} />;
+  // Making one: the same medallion on the page, what it comes to under it, and its figures on leather.
+  if (p.gilding) return <View style={{ alignItems: 'center' }}>
+    {figure}
+    <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 24, lineHeight: 40, fontFamily: 'ReaderNaskhBold', textAlign: 'center', marginTop: 10 }}>{title}</Text>
+    {!!detail && <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 23, textAlign: 'center' }}>{detail}</Text>}
+    {children}
+    {stats && <FullWidth style={{ marginTop: 18 }}><LeatherPanel palette={p} style={{ flexDirection: 'row', paddingVertical: 14 }}>{stats}</LeatherPanel></FullWidth>}
+  </View>;
   return <ArchPanel palette={p} rise={46} contentStyle={d.hero}>
     {figure}
     <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 22, lineHeight: 36, fontFamily: 'ReaderNaskhBold', textAlign: 'center', marginTop: 6 }}>{title}</Text>
@@ -133,6 +143,7 @@ export function HeroPanel({ figure, title, detail, stats, children, face }: { fi
 /** One of a hero's figures: what it is, then its value. */
 export function HeroStat({ label, value }: { label: string; value: string }) {
   const { palette: p } = useReadingPreferences();
+  if (p.gilding) return <View style={d.grow}><Facts facts={[{ id: label, label, value }]} /></View>;
   return <View style={[d.grow, { alignItems: 'center', gap: 2 }]}>
     <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 12 }}>{label}</Text>
     <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 16, lineHeight: 26, fontFamily: 'ReaderNaskhBold' }}>{value}</Text>
@@ -141,7 +152,6 @@ export function HeroStat({ label, value }: { label: string; value: string }) {
 
 /** A khatma's or a daily wird's progress: the round's ajza' on the ring, read so far filled. */
 export function ProgressHero({ plan, index, face }: { plan: SequentialPlan; index?: PlanIndex; face?: Omit<GoalFace, 'facts'> }) {
-  const { palette: p } = useReadingPreferences();
   const finished = plan.cycle.sessions.filter(s => s.end <= plan.cycle.cursor).length;
   const total = plan.cycle.sessions.length;
   const fraction = Math.max(0, Math.min(1, (plan.cycle.cursor - plan.cycle.start) / Math.max(1, plan.totalAyahs - plan.cycle.start)));

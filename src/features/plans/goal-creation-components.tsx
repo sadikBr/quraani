@@ -4,6 +4,10 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { khatam } from '@/components/craft/art';
+import { Stone } from '@/components/gilding/metal';
+import { Picture } from '@/components/gilding/pieces';
+import { pictures } from '@/components/gilding/pictures';
+import { gild } from '../quran-reader/gilding';
 import { Lawh } from '@/components/craft/lawh';
 import { BrushStroke, Medallion } from '@/components/craft/marks';
 import { PageBar, Row, Section, type Back } from '@/components/craft/page';
@@ -45,7 +49,12 @@ export function CreationSection({ title, children, description }: PropsWithChild
 /** The lawh of a creation form: the goal's main choice (how much, how long) written on the board. */
 export function CreationBoard({ children }: PropsWithChildren) {
   const { palette: p } = useReadingPreferences();
-  return <Lawh palette={p} contentStyle={{ gap: 16, paddingTop: 44 }}>{children}</Lawh>;
+  return <Lawh wood palette={p} contentStyle={{ gap: 16, paddingTop: 44 }}>{children}</Lawh>;
+}
+/** A line on the lawh, in the middle: what the choice comes to (`strong`), or what it means. */
+export function BoardNote({ children, strong = false, start = false }: { children: string; strong?: boolean; /** At the reading start, over a choice. */ start?: boolean }) {
+  const { palette: p } = useReadingPreferences();
+  return <Text style={{ color: strong ? p.foreground : p.mutedForeground, fontSize: strong ? 15 : p.gilding ? 14 : 13, lineHeight: strong ? 24 : 21, fontWeight: strong ? '700' : start ? '600' : '400', textAlign: start ? undefined : 'center' }}>{children}</Text>;
 }
 
 /** A label on the lawh, over the choice it names. */
@@ -95,7 +104,7 @@ export function CreationSteps({ step, canReview, onChange }: { step: 0 | 1; canR
         accessibilityState={{ selected: step === i, disabled: i === 1 && !canReview }} aria-selected={step === i} disabled={i === 1 && !canReview} onPress={() => onChange(i as 0 | 1)}
         style={({ pressed }) => [c.step, { opacity: pressed ? 0.6 : i === 1 && !canReview ? 0.5 : 1 }]}>
         <View style={[c.row, { gap: 6 }]}>
-          <Medallion value={i + 1} size={28} palette={p} current={step > i} tone={step >= i ? p.ornament : withAlpha(p.mutedForeground, 0.8)} />
+          <Medallion value={i + 1} size={28} palette={p} current={step > i} tone={p.gilding && step > i ? undefined : step >= i ? p.ornament : withAlpha(p.mutedForeground, 0.8)} />
           <Text style={{ color: step === i ? p.foreground : p.mutedForeground, fontSize: 16, lineHeight: 28, fontFamily: step === i ? 'ReaderNaskhBold' : 'ReaderNaskhSemibold' }}>{label}</Text>
         </View>
         <BrushStroke on={step === i} width={52} color={p.ornament} />
@@ -119,10 +128,10 @@ export function AmountPicker({ label, value, onChange, unit, presets, minimum, m
       <AmountButton label={t('plans.creation.amount.increase', { label })} plus disabled={amount >= maximum} onPress={() => change(1)} />
       <View style={{ alignItems: 'center', width: 128 }}>
         <View style={c.star}>
-          <Svg width={112} height={112} style={StyleSheet.absoluteFill} aria-hidden>
+          {p.gilding ? <View style={{ position: 'absolute', width: 126, height: 126 }}><Picture source={pictures.ring.gold} /></View> : <Svg width={112} height={112} style={StyleSheet.absoluteFill} aria-hidden>
             <Path d={khatam(56, 56, 38)} fill={withAlpha(p.ornament, 0.1)} stroke={p.ornament} strokeWidth={1.3} strokeLinejoin="round" />
             <Circle cx={56} cy={56} r={35} fill="none" stroke={withAlpha(p.ornament, 0.45)} strokeWidth={1} />
-          </Svg>
+          </Svg>}
           <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} selectTextOnFocus keyboardType={increment === 1 ? 'number-pad' : 'decimal-pad'} maxLength={7} selectionColor={p.primary}
             style={{ width: 96, minHeight: 52, padding: 0, fontFamily: 'UiNumericSemiBold', fontSize: value.length > 4 ? 22 : 32, letterSpacing: -0.8, color: p.foreground, textAlign: 'center', writingDirection: 'ltr' }} />
         </View>
@@ -144,6 +153,9 @@ export function AmountPicker({ label, value, onChange, unit, presets, minimum, m
 }
 function AmountButton({ label, plus = false, disabled, onPress }: { label: string; plus?: boolean; disabled: boolean; onPress: () => void }) {
   const { palette: p } = useReadingPreferences();
+  if (p.gilding) return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={4} style={({ pressed }) => ({ opacity: disabled ? 0.4 : pressed ? 0.8 : 1 })}>
+    <Stone size={50} enamel={gild(p).enamel}><ReaderIcon name={plus ? 'plus' : 'minus'} color="#FFFFFF" size={20} /></Stone>
+  </Pressable>;
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={4}
     style={({ pressed }) => [c.amountButton, { borderColor: p.input, backgroundColor: pressed ? p.accent : p.background, opacity: disabled ? 0.4 : 1 }]}>
     <ReaderIcon name={plus ? 'plus' : 'minus'} color={p.foreground} size={20} />

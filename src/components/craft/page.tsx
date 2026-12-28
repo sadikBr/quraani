@@ -48,11 +48,12 @@ function GildedBar({ back, title, actions, flush, palette }: { back?: Back; titl
  * What comes under the bar's title: a line about the page, and anything else that belongs with
  * it. A `title` given here is set large on its own line, for a page without a bar of its own.
  */
-export function PageTitle({ title, subtitle, palette: p, children }: { title?: string; subtitle?: string; palette: ReaderPalette; children?: ReactNode }) {
+export function PageTitle({ title, subtitle, palette, children, center = false }: { center?: boolean; title?: string; subtitle?: string; palette: ReaderPalette; children?: ReactNode }) {
+  const p = useGroundPalette(palette);
   if (!title && !subtitle && !children) return null;
   return <View style={{ gap: 2 }}>
     {!!title && <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 28, lineHeight: 46, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>}
-    {!!subtitle && <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{subtitle}</Text>}
+    {!!subtitle && <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: center ? 'center' : undefined }}>{subtitle}</Text>}
     {children}
   </View>;
 }
@@ -69,9 +70,10 @@ export function PageHeader({ back, actions, title, subtitle, palette: p, childre
 }
 
 /** A part of a page: its title in Naskh, a short note beside it, and what it holds. */
-export function Section({ title, detail, action, palette: p, children, style }: {
+export function Section({ title, detail, action, palette, children, style }: {
   title: string; detail?: string; action?: ReactNode; palette: ReaderPalette; children: ReactNode; style?: StyleProp<ViewStyle>;
 }) {
+  const p = useGroundPalette(palette);
   return <View style={[{ gap: 10 }, style]}>
     <View style={s.sectionHead}>
       <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 20, fontFamily: 'ReaderNaskhBold', lineHeight: 34 }}>{title}</Text>
@@ -92,7 +94,7 @@ export function RowGroup({ palette: p, children, style }: { palette: ReaderPalet
  * A row: what it is at the start (an icon in gold, or `leading`), its title and a line,
  * and at the end a value, a control, or the way in (a chevron, when it opens something).
  */
-export function Row({ title, detail, icon, leading, trailing, onPress, label, hint, role = 'button', selected, disabled, palette: p, tone, chevron }: {
+export function Row({ title, detail, icon, leading, trailing, onPress, label, hint, role = 'button', selected, disabled, palette, tone, chevron }: {
   title: string; detail?: string; icon?: ReaderIconName; leading?: ReactNode; trailing?: ReactNode; onPress?: () => void;
   label?: string; hint?: string; role?: 'button' | 'link' | 'switch' | 'radio' | 'checkbox'; selected?: boolean; disabled?: boolean; palette: ReaderPalette;
   /** The title's colour, for a row that carries meaning (destructive). */
@@ -100,6 +102,7 @@ export function Row({ title, detail, icon, leading, trailing, onPress, label, hi
   /** Show the chevron of a row that opens something (on by default for a row with `onPress` and no `trailing`). */
   chevron?: boolean;
 }) {
+  const p = useGroundPalette(palette);
   const body = <>
     {leading ?? (icon && <View style={s.icon}><ReaderIcon name={icon} color={tone ?? p.ornament} size={22} /></View>)}
     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
@@ -119,7 +122,8 @@ export function Row({ title, detail, icon, leading, trailing, onPress, label, hi
 }
 
 /** A setting on a row: its name at the start, what it is set to in gold at the end; it opens what changes it. */
-export function ValueRow({ title, value, hint, disabled, palette: p, onPress }: { title: string; value: string; hint?: string; disabled?: boolean; palette: ReaderPalette; onPress: () => void }) {
+export function ValueRow({ title, value, hint, disabled, palette, onPress }: { title: string; value: string; hint?: string; disabled?: boolean; palette: ReaderPalette; onPress: () => void }) {
+  const p = useGroundPalette(palette);
   return <Pressable accessibilityRole="button" accessibilityLabel={formatList([title, value])} accessibilityHint={hint} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
     style={({ pressed }) => [s.row, { gap: 8, opacity: disabled ? 0.55 : pressed ? 0.6 : 1 }]}>
     <Text style={{ color: p.foreground, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{title}</Text>
@@ -129,9 +133,10 @@ export function ValueRow({ title, value, hint, disabled, palette: p, onPress }: 
 }
 
 /** Something new to make: a row that opens with its icon in gold. */
-export function AddRow({ title, detail, onPress, disabled, palette: p, icon = 'plus' }: {
+export function AddRow({ title, detail, onPress, disabled, palette, icon = 'plus' }: {
   title: string; detail?: string; onPress: () => void; disabled?: boolean; palette: ReaderPalette; icon?: ReaderIconName;
 }) {
+  const p = useGroundPalette(palette);
   return <RowGroup palette={p}><Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={detail} disabled={disabled} onPress={onPress}
     style={({ pressed }) => [s.add, { opacity: disabled ? 0.55 : pressed ? 0.6 : 1 }]}>
     <View style={s.icon}><ReaderIcon name={icon} color={p.ornament} size={24} /></View>

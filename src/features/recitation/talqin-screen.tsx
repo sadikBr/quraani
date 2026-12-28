@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -7,7 +7,9 @@ import { ArabicText as Text } from '@/components/arabic-text';
 import { ArchPanel } from '@/components/craft/panels';
 import { Beads } from '@/components/craft/marks';
 import { page, PageBar, PageTitle, Row, RowGroup, Section, ValueRow } from '@/components/craft/page';
-import { Setting, Surface } from '@/components/craft/surface';
+import { LeatherPanel } from '@/components/gilding/boards';
+import { FullWidth } from '@/components/gilding/leather';
+import { OnSurface, Setting, Surface } from '@/components/craft/surface';
 import { Alert, Button, SwitchMark, Tabs } from '@/components/ui';
 import { useKeepAwakeWhileShown } from '@/hooks/use-keep-awake-while-shown';
 import { ordinal, portionAyahs, shapeOf, validPortion, type Portion } from '@/features/halaqat/model';
@@ -76,7 +78,7 @@ export function TalqinScreen() {
   const { reciter, loading, failed, retry: again } = useReciterChoice(quran, riwayah);
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <PageBar title={t('talqin.title')} back={{ label: t('common.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/home') }} flush={setting} palette={p} />
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={page.content}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, p.gilding && setting && { flexGrow: 1, paddingBottom: 0, gap: error || failed || recitation.error ? 14 : 0 }]}>
       {error && <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} icon="restore" onPress={retry}>{t('common.retry')}</Button>}>{error}</Alert>}
       {failed && setting && <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} onPress={again}>{t('common.retry')}</Button>}>{t('recitation.errors.reciters')}</Alert>}
       {recitation.error && <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} onPress={dismissError}>{t('common.close')}</Button>}>{recitation.error}</Alert>}
@@ -84,6 +86,7 @@ export function TalqinScreen() {
         : live ? <Live ayahs={index.ayahs.slice(ordinal(shape, refOf(recitation.build!.from)), ordinal(shape, refOf(recitation.build!.to)) + 1)} riwayah={riwayah} onReciter={() => setChanging(true)} palette={p} />
         : !setting ? <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 40 }} /> : <>
           {p.gilding ? <InlaidSteps count={count || FIRST_AYAHS} window={Number(window)} pause={pause} palette={p} /> : <PageTitle subtitle={t('talqin.subtitle')} palette={p} />}
+          <Settings>
           <Section title={t('talqin.what')} palette={p}>
             <RowGroup palette={p}>
               <ValueRow title={t('talqin.portion')} value={portion ? portionLabel(index, shape, portion) : t('talqin.choose')} hint={t('talqin.change')} palette={p} onPress={() => setChoosing(true)} />
@@ -104,12 +107,19 @@ export function TalqinScreen() {
               <Row title={t('talqin.pause')} detail={t('talqin.pauseDetail')} role="switch" selected={pause} palette={p} trailing={<SwitchMark checked={pause} palette={p} />} onPress={() => setPause(!pause)} />
             </Surface>
           </Section>
+          </Settings>
         </>}
     </ScrollView>
     {setting && <View style={s.foot}><Button size="lg" icon={portion ? 'play' : 'lines'} palette={p} block disabled={long} onPress={portion ? start : () => setChoosing(true)}>{portion ? t('talqin.start') : t('talqin.choose')}</Button></View>}
     {changing && quran && <ReciterPicker quran={quran} riwayah={riwayah} palette={p} onClose={() => setChanging(false)} />}
     {choosing && index && shape && <PortionSheet index={index} shape={shape} value={portion} title={t('talqin.portion')} subtitle={t('talqin.tooLong')} onClose={() => setChoosing(false)} onSave={(value) => { setChosen(value); setChoosing(false); }} />}
   </SafeAreaView>;
+}
+
+/** The settings under the steps: on the leather, down to the button, in the gilding design. */
+function Settings({ children }: { children: ReactNode }) {
+  const { palette: p } = useReadingPreferences();
+  return p.gilding ? <FullWidth style={{ flexGrow: 1 }}><LeatherPanel palette={p} fill style={{ gap: 18, paddingTop: 16, paddingBottom: 24 }}><OnSurface>{children}</OnSurface></LeatherPanel></FullWidth> : <>{children}</>;
 }
 
 const refOf = (ayah: { surahNumber: number; ayahNumber: number }) => ({ surah: ayah.surahNumber, ayah: ayah.ayahNumber });

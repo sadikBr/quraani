@@ -1,3 +1,5 @@
+import { groundPalette } from '@/components/gilding/context';
+import { Leather } from '@/components/gilding/pieces';
 import { Surface } from '@/components/craft/surface';
 import { memo, useMemo } from 'react';
 import { Platform, Pressable, StyleSheet, Text as QuranText, View } from 'react-native';
@@ -64,14 +66,17 @@ export const AyahResultCard = memo(function AyahResultCard({ item, palette: p, f
 }) {
   const runs = useMemo(() => foundRuns(item.text, query), [item.text, query]);
   const { surahNumber, ayahNumber } = item.reference;
-  return <Surface palette={p} style={s.card}>
+  // A saved ayah in the gilding design: its surah's title on a band of leather, as the mushaf heads a surah, and the ayah on the page under it.
+  const laid = !!p.gilding && saved && !!onNote, q = laid ? groundPalette(p, 'leather') : p;
+  const body = <>
     <Pressable accessibilityRole="button" accessibilityLabel={t('library.result.label', { surah: item.surahName, ayah: ayahNumber, page: item.pageNumber, text: item.text })} accessibilityHint={t('library.result.hint')} onPress={onOpen}
       style={({ pressed }) => [s.body, { opacity: pressed ? 0.65 : 1 }]}>
-      <View style={s.heading}>
-        <QuranText accessibilityLabel={item.surahName} numberOfLines={1} style={[calligraphyStyle(30), { color: p.ornament, lineHeight: 40, flexShrink: 1 }]}>{surahNameGlyph(surahNumber)}</QuranText>
-        <Medallion value={ayahNumber} size={34} palette={p} />
+      <View style={[s.heading, laid && s.band]}>
+        {laid && <><Leather palette={p} style={{ borderRadius: 7 }} /><View pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill, { margin: 4, borderRadius: 4, borderWidth: 1.2, borderColor: q.ornament }]} /></>}
+        <QuranText accessibilityLabel={item.surahName} numberOfLines={1} style={[calligraphyStyle(30), { color: q.ornament, lineHeight: 40, flexShrink: 1 }]}>{surahNameGlyph(surahNumber)}</QuranText>
+        <Medallion value={ayahNumber} size={34} palette={q} />
         <View style={{ flex: 1 }} />
-        <Text style={{ color: p.mutedForeground, fontSize: 12, marginEnd: bookmarked ? 26 : 0 }}>{t('library.index.item.page', { page: item.pageNumber })}</Text>
+        <Text style={{ color: q.mutedForeground, fontSize: laid ? 14 : 12, marginEnd: bookmarked && !laid ? 26 : 0 }}>{t('library.index.item.page', { page: item.pageNumber })}</Text>
       </View>
       <QuranText numberOfLines={lines} style={[s.ayah, { color: p.foreground, fontFamily }]}>
         {runs ? runs.map((run, i) => <QuranText key={i} style={run.found ? { color: p.ornament, backgroundColor: withAlpha(p.ornament, 0.13) } : undefined}>{display(run.text)}</QuranText>) : display(item.text)}
@@ -86,7 +91,7 @@ export const AyahResultCard = memo(function AyahResultCard({ item, palette: p, f
         {!note && !groups.length && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{t('notes.title')}</Text>}
       </View>
     </Pressable>}
-    {bookmarked && <Ribbon palette={p} />}
+    {bookmarked && !laid && <Ribbon palette={p} />}
     <View style={s.footer}>
       <Pressable accessibilityRole="button" accessibilityLabel={bookmarked ? t('library.result.unsaveLabel', { surah: item.surahName, ayah: ayahNumber }) : t('library.result.saveLabel', { surah: item.surahName, ayah: ayahNumber })} accessibilityState={{ disabled: !canSave, selected: bookmarked }} aria-pressed={bookmarked} disabled={!canSave} onPress={onSave}
         style={({ pressed }) => [s.action, { opacity: !canSave ? 0.4 : pressed ? 0.6 : 1 }]}>
@@ -97,7 +102,8 @@ export const AyahResultCard = memo(function AyahResultCard({ item, palette: p, f
         <Text style={{ color: p.primary, fontSize: 13, fontWeight: '600' }}>{t('library.result.open')}</Text><ReaderIcon name="chevron" color={p.primary} size={15} />
       </Pressable>
     </View>
-  </Surface>;
+  </>;
+  return laid ? <View style={{ gap: 6 }}>{body}</View> : <Surface palette={p} style={s.card}>{body}</Surface>;
 });
 
 /** The silk ribbon of a kept ayah, hanging from the card's top edge at its end. */
@@ -111,6 +117,7 @@ function Ribbon({ palette: p }: { palette: ReaderPalette }) {
 }
 
 const s = StyleSheet.create({
+  band: { minHeight: 56, paddingHorizontal: 18, marginBottom: 4 },
   card: { paddingTop: 10, paddingBottom: 6, gap: 4, overflow: 'hidden' },
   body: { gap: 4 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 8 },

@@ -1,10 +1,12 @@
 import { Surface } from '@/components/craft/surface';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { ArchPanel } from '@/components/craft/panels';
+import { LeatherPanel } from '@/components/gilding/boards';
+import { FullWidth, LeatherButton } from '@/components/gilding/leather';
 import { PageBar, PageTitle, Row, RowGroup, Section, page } from '@/components/craft/page';
 import { Alert, Button } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
@@ -41,8 +43,8 @@ export function AccountScreen() {
   const { palette: p } = useReadingPreferences();
   const { user } = useAccount();
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar title={t('account.title')} back={{ label: t('common.back'), onPress: () => router.back() }} palette={p} />
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24 }]}>
+    <PageBar flush={p.gilding} title={t('account.title')} back={{ label: t('common.back'), onPress: () => router.back() }} palette={p} />
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24 }, p.gilding && { paddingTop: 0 }]}>
       {user === undefined ? null : user ? <SignedIn email={user.email} /> : <SignedOut />}
     </ScrollView>
   </SafeAreaView>;
@@ -54,6 +56,14 @@ function SignedOut() {
     ['calendar', t('account.signedOut.items.plans')], ['users', t('account.signedOut.items.halaqat')], ['beads', t('account.signedOut.items.adhkar')],
     ['practice', t('account.signedOut.items.practice')], ['bookmark', t('account.signedOut.items.bookmarks')], ['book', t('account.signedOut.items.preferences')],
   ];
+  if (p.gilding) return <>
+    <FullWidth><LeatherPanel palette={p} flush style={{ paddingTop: 16 }}><LeatherItems lead={t('account.signedOut.lead')} title={t('account.signedOut.what')} items={items} /></LeatherPanel></FullWidth>
+    <View style={{ gap: 10 }}>
+      <Button size="lg" icon="user" palette={p} block onPress={() => router.push('/account/sign-in')}>{t('account.signedOut.signIn')}</Button>
+      <Text style={{ color: p.mutedForeground, fontSize: 14.5, lineHeight: 22, textAlign: 'center' }}>{t('account.signedOut.offline')}</Text>
+      <Text style={{ color: p.mutedForeground, fontSize: 14.5, lineHeight: 22, textAlign: 'center' }}>{t('account.signedOut.prayers')}</Text>
+    </View>
+  </>;
   return <>
     <PageTitle subtitle={t('account.signedOut.lead')} palette={p} />
     <Section title={t('account.signedOut.what')} palette={p}>
@@ -69,6 +79,16 @@ function SignedOut() {
       <Button size="lg" icon="user" palette={p} block onPress={() => router.push('/account/sign-in')}>{t('account.signedOut.signIn')}</Button>
       <Text style={{ color: p.mutedForeground, fontSize: 13, textAlign: 'center' }}>{t('account.signedOut.offline')}</Text>
     </View>
+  </>;
+}
+
+/** What the account keeps, on the leather that goes on from the head. */
+function LeatherItems({ lead, title, items }: { lead: string; title: string; items: [ReaderIconName, string][] }) {
+  const { palette: p } = useReadingPreferences();
+  return <>
+    <Text style={{ color: p.foreground, fontSize: 16, lineHeight: 26, textAlign: 'center' }}>{lead}</Text>
+    <Text accessibilityRole="header" style={{ color: p.ornament, fontSize: 21, lineHeight: 34, marginTop: 10, marginBottom: 6, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{title}</Text>
+    {items.map(([icon, label]) => <View key={label} style={[s.item, { paddingVertical: 11 }]}><ReaderIcon name={icon} color={p.ornament} size={22} /><Text style={{ flex: 1, color: p.foreground, fontSize: 16, lineHeight: 24 }}>{label}</Text></View>)}
   </>;
 }
 
@@ -123,6 +143,11 @@ function ProfileHero({ email }: { email: string }) {
   const name = profile?.fullName.trim() ?? '';
   const edit = () => router.push('/account/profile');
   const empty = profile !== undefined && !name && !profile.avatar;
+  if (p.gilding) return <FullWidth><LeatherPanel palette={p} flush style={{ alignItems: 'center', paddingTop: 16, paddingBottom: 22 }}>
+    <LeatherProfile name={name || t('account.title')} email={email} action={empty ? t('account.profile.addName') : t('account.profile.edit')} onPress={edit}>
+      <Avatar size={176} photo={profile?.photo?.url} cacheKey={profile?.avatar ?? undefined} initial={initialOf(name, email)} palette={p} />
+    </LeatherProfile>
+  </LeatherPanel></FullWidth>;
   return <ArchPanel palette={p} rise={46} contentStyle={s.hero}>
     <Pressable accessibilityRole="button" accessibilityLabel={t('account.profile.edit')} onPress={edit} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
       <Avatar size={128} photo={profile?.photo?.url} cacheKey={profile?.avatar ?? undefined} initial={initialOf(name, email)} palette={p} />
@@ -135,6 +160,16 @@ function ProfileHero({ email }: { email: string }) {
       {empty ? t('account.profile.addName') : t('account.profile.edit')}
     </Button>
   </ArchPanel>;
+}
+
+function LeatherProfile({ name, email, action, onPress, children }: { name: string; email: string; action: string; onPress: () => void; children: ReactNode }) {
+  const { palette: p } = useReadingPreferences();
+  return <>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('account.profile.edit')} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>{children}</Pressable>
+    <Text accessibilityRole="header" numberOfLines={2} style={{ color: p.foreground, fontSize: 26, lineHeight: 42, fontFamily: 'ReaderNaskhBold', textAlign: 'center', marginTop: 4 }}>{name}</Text>
+    <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 23, textAlign: 'center' }}>{`⁦${email}⁩`}</Text>
+    <View style={{ marginTop: 10 }}><LeatherButton icon="pencil" text={action} onPress={onPress} /></View>
+  </>;
 }
 
 /** One dataset changed both here and in the account: the user keeps one copy, for it alone. */

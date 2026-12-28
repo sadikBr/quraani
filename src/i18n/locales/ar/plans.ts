@@ -181,6 +181,8 @@ export default {
       create: 'إنشاء {{goal}}',
       existing: 'لديك هدف قراءة قائم. يمكنك إضافة قراءات متكررة إلى جانبه.',
       /** Link to the current reading goal. */
+      /** Under the reading goal already under way, on the page of new goals. */
+      underWay: 'هدف القراءة الحالي، ويمكنك بدء غيره بعد إتمامه.',
       viewExisting: 'افتح «{{name}}»',
       hint: 'يمكنك متابعة هدف قراءة واحد، وإضافة ما تشاء من القراءات المتكررة.',
     },

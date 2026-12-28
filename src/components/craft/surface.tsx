@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
+import { useGroundPalette } from '@/components/gilding/context';
 import { readerElevation } from '@/features/quran-reader/design';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 
@@ -20,7 +21,8 @@ export function Surface({ palette: p, children, style, radiogroup }: { palette: 
 }
 
 /** A setting on a surface: its name, and what sets it beside it (or under it, when it needs the width). */
-export function Setting({ title, detail, under = false, palette: p, children }: { title: string; detail?: string; under?: boolean; palette: ReaderPalette; children: ReactNode }) {
+export function Setting({ title, detail, under = false, palette, children }: { title: string; detail?: string; under?: boolean; palette: ReaderPalette; children: ReactNode }) {
+  const p = useGroundPalette(palette);
   return <View style={[s.setting, under ? s.under : s.beside]}>
     <Text style={{ color: p.foreground, fontSize: 16, lineHeight: 24, fontWeight: '600', flexShrink: 1 }}>{title}</Text>
     {under ? children : <View style={{ flex: 1, maxWidth: 210 }}>{children}</View>}

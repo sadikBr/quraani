@@ -8,7 +8,7 @@ import { Cartouche } from '@/components/craft/marks';
 import { SurahName } from '@/features/quran-reader/components/ui/surah-name';
 import { Button, Tabs } from '@/components/ui';
 import { groundPalette } from '@/components/gilding/context';
-import { contrastRatio, isDarkColor, mixColor } from '@/features/quran-reader/colors';
+import { legible } from '@/features/quran-reader/colors';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { readerElevation, readerShape, withAlpha } from '@/features/quran-reader/design';
 import { RIWAYAT, type Riwayah } from '@/features/quran-reader/riwayat';
@@ -63,13 +63,6 @@ export function portionDetail(index: PlanIndex, shape: QuranShape, portion: Port
   return formatList([t('halaqat.ayahCount', { count: portionAyahs(shape, portion) }), rangeLabel(index, span.start, span.end)]);
 }
 
-/** A colour taken toward black or white until it reads on `ground`. */
-export function legible(color: string, ground: string) {
-  const toward = isDarkColor(ground) ? '#FFFFFF' : '#000000';
-  let made = color;
-  for (let share = 0.08; contrastRatio(made, ground) < 4.5 && share < 1; share += 0.08) made = mixColor(color, toward, share);
-  return made;
-}
 export const gradeTone = (p: ReaderPalette, grade: Grade) => legible(({ excellent: p.success, good: p.ornament, fair: p.warning, repeat: p.destructive })[grade], p.card);
 
 /** A grade, in its colour. */
