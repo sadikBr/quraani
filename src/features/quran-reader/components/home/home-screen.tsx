@@ -1,5 +1,6 @@
 import { StreakCard } from '@/features/activity/streak-card';
 import { UpdateCard } from '@/features/updates/update-card';
+import { BackupCard } from '@/features/backup/backup-row';
 import { RamadanCard } from '@/features/ramadan/ramadan-card';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -144,6 +145,7 @@ function TodayTab({ onTab, onScrolled }: { onTab: (tab: Tab) => void; onScrolled
     <ContinueCard cover={cover} />
     <View style={[page.content, { paddingTop: 14, gap: 26 }]}>
       <UpdateCard />
+      <BackupCard />
       <Section title={t('home.now.title')} palette={p}><NowTiles covered={cover.goal?.plan.id} onTab={onTab} /></Section>
       <RamadanCard />
       <StreakCard />
@@ -151,6 +153,7 @@ function TodayTab({ onTab, onScrolled }: { onTab: (tab: Tab) => void; onScrolled
   </ScrollView>;
   return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { paddingTop: 18 }]}>
     <UpdateCard />
+    <BackupCard />
     <ContinueCard cover={cover} />
     <Section title={t('home.now.title')} palette={p}>
       <NowTiles covered={cover.goal?.plan.id} onTab={onTab} />

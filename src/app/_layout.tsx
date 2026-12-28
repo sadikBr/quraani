@@ -11,6 +11,7 @@ import type { ErrorBoundaryProps } from 'expo-router';
 import { installCrashReporter, noteScreen, reportError } from '@/features/crash/reporter';
 import { useOnboarding } from '@/features/onboarding/store';
 import { ReminderRenewalObserver } from '@/features/reminders/observer';
+import { BackupObserver } from '@/features/backup/observer';
 import { UpdatesProvider } from '@/features/updates/provider';
 import { WhatsNew } from '@/features/updates/changes';
 import { UpdateOffer } from '@/features/updates/offer';
@@ -91,6 +92,7 @@ function RootNavigator() {
           <PrayerNotificationObserver />
           <WirdWidgetObserver />
           <ReminderRenewalObserver />
+          <BackupObserver />
           <FirstScreen />
           <WhatsNew />
           <UpdateOffer />

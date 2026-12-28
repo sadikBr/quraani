@@ -7,6 +7,7 @@ import { ArabicText as Text } from '@/components/arabic-text';
 import { Beads } from '@/components/craft/marks';
 import { Row, RowGroup, page } from '@/components/craft/page';
 import { Alert, Button } from '@/components/ui';
+import { backupSupported } from '@/features/backup/folder';
 import { requestAdhkarReminders, remindersSupported } from '@/features/adhkar/notifications';
 import type { ReminderKind } from '@/features/adhkar/progress';
 import { useAdhkar } from '@/features/adhkar/provider';
@@ -83,6 +84,7 @@ function RiwayahStep() {
       {(['warsh', 'hafs'] as const).map((choice) => <RiwayahArch key={choice} id={choice} width={width} selected={riwayah === choice} palette={p} onPress={() => update({ riwayah: choice })} />)}
     </View>
     <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20, textAlign: 'center' }}>{t('welcome.riwayah.note')}</Text>
+    {backupSupported && <Button variant="ghost" icon="restore" palette={p} onPress={() => router.push('/backup')} style={{ alignSelf: 'center' }}>{t('welcome.riwayah.restore')}</Button>}
   </>;
 }
 
