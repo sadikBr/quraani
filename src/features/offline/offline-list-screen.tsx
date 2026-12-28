@@ -36,7 +36,7 @@ export function OfflineListScreen() {
     const mine = [...listed.values()].filter((item) => listOf(item) === list && (!needle || normalizeArabicSearch([itemName(item), item.kind === 'book' ? item.author : item.kind === 'translation' ? item.language : ''].join(' ')).includes(needle)));
     const rest = mine.filter((item) => !top.has(item.id)), found: Line[] = [];
     const add = (id: string, heading: string, group: OfflineItem[]) => { if (group.length) found.push({ id, heading }, ...group.map((item) => ({ id: item.id, item }))); };
-    add('here', t('offline.list.onPhone'), mine.filter((item) => top.has(item.id)));
+    add('here', t('offline.list.chosen'), mine.filter((item) => top.has(item.id)));
     if (list === 'tafsir') {
       add('fundamental', t('offline.list.fundamental'), rest.filter((item) => item.kind === 'book' && item.fundamental));
       add('all', t('offline.list.all'), rest.filter((item) => item.kind === 'book' && !item.fundamental));

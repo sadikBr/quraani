@@ -15,7 +15,7 @@ export function PageAsText({ palette: p, onRetry }: { palette: ReaderPalette; on
   return <View onTouchStart={keep} onTouchEnd={keep} style={[s.note, { backgroundColor: withAlpha(p.ornament, 0.08) }]}>
     <Text accessibilityLiveRegion="polite" style={{ color: p.foreground, fontSize: 14, lineHeight: 23, textAlign: 'center' }}>{t('reader.printed.asText')}</Text>
     <View style={s.actions}>
-      {offlineSupported && <Button size="sm" icon="download" palette={p} onPress={() => router.push('/settings?tab=offline')}>{t('reader.printed.download')}</Button>}
+      {offlineSupported && <Button size="sm" variant="outline" icon="download" palette={p} onPress={() => router.push('/settings?tab=offline')}>{t('reader.printed.download')}</Button>}
       <Button size="sm" variant="ghost" palette={p} onPress={onRetry}>{t('common.retry')}</Button>
     </View>
   </View>;

@@ -24,12 +24,7 @@ export default {
     sciencesDetail: 'معاني الكلمات والإعراب وأسباب النزول وغيرها',
     tafsirDetail: 'تفسير واحد أو أكثر، تقرؤه عند كل آية',
     translationsDetail: 'بأكثر من سبعين لغة',
-    onPhone_zero: 'لا شيء على جهازك',
-    onPhone_one: 'كتاب واحد على جهازك',
-    onPhone_two: 'كتابان على جهازك',
-    onPhone_few: '{{count, number}} كتب على جهازك',
-    onPhone_many: '{{count, number}} كتابًا على جهازك',
-    onPhone_other: '{{count, number}} كتاب على جهازك',
+    onPhone: 'على جهازك: {{count, number}}',
   },
   audio: {
     title: 'الصوت',
@@ -45,7 +40,8 @@ export default {
   list: {
     searchBook: 'اسم الكتاب أو المؤلف',
     searchLanguage: 'اللغة أو اسم الترجمة',
-    onPhone: 'على جهازك',
+    /** What was downloaded, or is on its way. */
+    chosen: 'اختياراتك',
     fundamental: 'المراجع الأساسية',
     all: 'كل الكتب',
     allTranslations: 'كل الترجمات',

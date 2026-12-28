@@ -242,6 +242,8 @@ export default {
       fatwa: 'فتاوى العلماء فيها',
     },
     books: {
+      /** The books downloaded to read without a connection. */
+      onPhone: 'على جهازك',
       choose: 'اختيار الكتاب',
       /** Under the open book: how many books treat the ayah, all of them to choose from. */
       among_zero: 'كتاب واحد',

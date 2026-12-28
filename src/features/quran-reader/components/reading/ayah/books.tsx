@@ -82,7 +82,7 @@ function BookList({ books, chosen, palette: p, onChoose }: { books: ServiceBook[
   const found = needle ? books.filter((book) => normalizeArabicSearch(`${book.name} ${book.author}`).includes(needle)) : books;
   const here = (book: ServiceBook) => saved.has(`book-${book.id}`);
   const sections = [
-    { title: t('offline.list.onPhone'), books: found.filter(here) },
+    { title: t('reader.sciences.books.onPhone'), books: found.filter(here) },
     { title: t('reader.sciences.books.fundamental'), books: found.filter((book) => book.fundamental && !here(book)) },
     { title: t('reader.sciences.books.rest'), books: found.filter((book) => !book.fundamental && !here(book)) },
   ].filter((section) => section.books.length);
