@@ -8,6 +8,13 @@ import type { VersionChanges } from '@/features/updates/manifest';
  */
 const changelog: readonly VersionChanges[] = [
   {
+    version: '1.10.0', date: '2026-12-28',
+    changes: [
+      { kind: 'new', title: 'اقرأ دون اتصال', detail: 'من الإعدادات، افتح «دون اتصال» ونزّل المصحف المطبوع وكتب التفسير وعلوم القرآن وترجمات المعاني، لتقرأها دون إنترنت.' },
+      { kind: 'fixed', title: 'فتح السور دون إنترنت', detail: 'إذا تعذّر تحميل صورة الصفحة، يظهر نصها مكانها بدل رسالة الخطأ.' },
+    ],
+  },
+  {
     version: '1.9.9', date: '2026-12-28',
     changes: [
       { kind: 'better', title: 'التذهيب كما عرفته أول مرة', detail: 'عاد تصميم التذهيب إلى مظهره الأول في كل الصفحات. ولم يتغير شيء من أهدافك ومحفوظك وسجلّك.' },
