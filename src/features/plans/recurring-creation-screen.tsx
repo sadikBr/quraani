@@ -16,10 +16,8 @@ import { createRecurringPlan, nextScheduledDate, RECURRING_PRESETS, weekdaysLabe
 import { addDays, dateLabel, localDate } from './dates';
 import { formatList, t } from '@/i18n';
 import { PlanField, PlanLoading, PlanNotice, SwitchRow } from './components';
-import { BoardLabel, BoardNote, CreationBar, CreationBoard, CreationFooter, CreationSection, CreationSteps, c } from './goal-creation-components';
+import { BoardLabel, CreationBar, CreationBoard, CreationFooter, CreationSection, CreationSteps, c } from './goal-creation-components';
 import { HeroPanel, SurahFrames } from './plan-detail-components';
-import type { PlanIndex } from './engine';
-import { GoalMedal, MedalSurahs } from './gilded-detail';
 import { PlanDateField } from './plan-date-field';
 import { SurahSelectionSheet } from './surah-selection-sheet';
 import { WeekdayPicker } from './recurring-components';
@@ -27,19 +25,6 @@ import type { ReadingWindow } from './types';
 import { timeInWindow, WindowFields } from './window-fields';
 import { saveWithReminder } from './save-with-reminder';
 import { remindersSupported, requestPlanReminders } from './notifications';
-
-const EVERY = [0, 1, 2, 3, 4, 5, 6];
-
-/** The surahs chosen, on the lawh, and the way to change them. */
-function ChooseSurahs({ index, surahs, onPress }: { index: PlanIndex | undefined; surahs: number[]; onPress: () => void }) {
-  const { palette: p } = useReadingPreferences();
-  return <Pressable accessibilityRole="button" accessibilityLabel={t('recurring.creation.what.chooseSurahs')} accessibilityHint={surahs.length && index ? formatList(surahs.map(n => index.surahNames[n])) : undefined} disabled={!index}
-    onPress={onPress} style={({ pressed }) => ({ alignItems: 'center', gap: 10, opacity: !index ? 0.5 : pressed ? 0.7 : 1, minHeight: 72, justifyContent: 'center' })}>
-    {surahs.length && index ? <SurahFrames index={index} surahs={surahs} />
-      : <View style={[c.row, { gap: 10 }]}><ReaderIcon name="book" color={p.ornament} size={20} /><Text style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{t('recurring.creation.what.placeholder')}</Text></View>}
-    <View style={[c.row, { gap: 6 }]}><ReaderIcon name={surahs.length ? 'pencil' : 'search'} size={14} color={p.primary} /><Text style={{ color: p.primary, fontSize: 14, fontWeight: '600' }}>{surahs.length ? t('recurring.creation.what.change') : t('recurring.creation.what.browse')}</Text></View>
-  </Pressable>;
-}
 
 export function RecurringCreationScreen({ preset }: { preset?: RecurringPreset }) {
   const initial = preset ? RECURRING_PRESETS[preset] : undefined;
@@ -97,9 +82,14 @@ export function RecurringCreationScreen({ preset }: { preset?: RecurringPreset }
           {step === 0 ? <>
             <CreationBoard>
               <BoardLabel center>{t('recurring.creation.what.title')}</BoardLabel>
-              <ChooseSurahs index={index} surahs={surahs} onPress={() => { Keyboard.dismiss(); setChoosing(true); }} />
+              <Pressable accessibilityRole="button" accessibilityLabel={t('recurring.creation.what.chooseSurahs')} accessibilityHint={surahs.length && index ? formatList(surahs.map(n => index.surahNames[n])) : undefined} disabled={!index}
+                onPress={() => { Keyboard.dismiss(); setChoosing(true); }} style={({ pressed }) => ({ alignItems: 'center', gap: 10, opacity: !index ? 0.5 : pressed ? 0.7 : 1, minHeight: 72, justifyContent: 'center' })}>
+                {surahs.length && index ? <SurahFrames index={index} surahs={surahs} />
+                  : <View style={[c.row, { gap: 10 }]}><ReaderIcon name="book" color={p.ornament} size={20} /><Text style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{t('recurring.creation.what.placeholder')}</Text></View>}
+                <View style={[c.row, { gap: 6 }]}><ReaderIcon name={surahs.length ? 'pencil' : 'search'} size={14} color={p.primary} /><Text style={{ color: p.primary, fontSize: 14, fontWeight: '600' }}>{surahs.length ? t('recurring.creation.what.change') : t('recurring.creation.what.browse')}</Text></View>
+              </Pressable>
               <View style={{ borderColor: withAlpha(p.ornament, 0.35), paddingTop: 14, gap: 8 }}>
-                <BoardNote start>{t('recurring.creation.what.riwayah')}</BoardNote>
+                <Text style={{ color: p.mutedForeground, fontSize: 13, fontWeight: '600' }}>{t('recurring.creation.what.riwayah')}</Text>
                 <Segments palette={p} value={riwayah} onChange={setRiwayah} options={[{ value: 'warsh', label: t('common.riwayah.warsh.name') }, { value: 'hafs', label: t('common.riwayah.hafs.name') }]} />
               </View>
             </CreationBoard>
@@ -107,7 +97,7 @@ export function RecurringCreationScreen({ preset }: { preset?: RecurringPreset }
               <WeekdayPicker days={days} onChange={setDays} /><WindowFields window={window} usualHour={initial?.hour ?? 20} onChange={changeWindow} /><PlanDateField label={t('goals.startingFrom')} mode="date" value={startDate} onChange={setStartDate} minimum={today} />
             </CreationSection>
           </> : <>
-            {preview.plan && index && <HeroPanel figure={p.gilding ? <GoalMedal compact shares={EVERY.map((day) => days.includes(day) ? 1 : 0)}><MedalSurahs index={index} surahs={surahs} detail="" /></GoalMedal> : <SurahFrames index={index} surahs={surahs} />} title={window ? `${weekdaysLabel(days)} · ${windowLabel(window)}` : weekdaysLabel(days)}
+            {preview.plan && index && <HeroPanel figure={<SurahFrames index={index} surahs={surahs} />} title={window ? `${weekdaysLabel(days)} · ${windowLabel(window)}` : weekdaysLabel(days)}
               detail={surahs.length > 1 ? t('recurring.creation.sessions.several') : t('recurring.creation.sessions.single')}>
               <Text style={{ color: p.mutedForeground, fontSize: 12, marginTop: 6 }}>{t('common.riwayahOf', { riwayah: RIWAYAT[riwayah].label })}</Text>
             </HeroPanel>}

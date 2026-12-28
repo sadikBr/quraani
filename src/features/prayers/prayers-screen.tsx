@@ -17,7 +17,6 @@ import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome'
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatDate, formatList, t } from '@/i18n';
-import { DayBoard } from './day-board';
 import { alertIcons, effectiveAlert, hijriLabel } from './format';
 import { alertsSupported } from './notifications';
 import { placeName } from './place';
@@ -33,7 +32,7 @@ type Sheet = 'location' | { alert: PrayerId };
 
 /**
  * The prayer times at the chosen place: the sun's road over the day with the next prayer and the
- * time left (a board of leather in the gilding design, the sky in an arched window in the other),
+ * time left, seen through a window,
  * then any day's six times, week by week, each opening its alert, and the qibla's compass. The
  * alerts, the athan and the calculation are in the settings' «الصلاة» tab.
  */
@@ -49,22 +48,17 @@ export function PrayersScreen() {
     <Row palette={p} icon="settings" role="link" title={t('prayers.settingsLink.title')} detail={t('prayers.settingsLink.detail')}
       onPress={() => router.push({ pathname: '/settings', params: { tab: 'prayers' } })} />
   </RowGroup>;
-  const board = !!p.gilding && !!place;
   return <Frame style={{ flex: 1, backgroundColor: p.background }}>
-    {!embedded && <PageBar flush={board} title={t('prayers.title')} palette={p} back={{ label: t('common.backToReading'), text: t('common.mushaf'), onPress: () => router.dismissTo('/') }} />}
-    <ScrollView showsVerticalScrollIndicator={false}>
-      {board && <DayBoard onPlace={() => setSheet('location')} />}
-      <View style={[page.content, board ? { paddingTop: 24, paddingBottom: 28 } : embedded && { paddingTop: 14 }]}>
-        {!board && (embedded ? place : <PageTitle palette={p}>{place}</PageTitle>)}
+    {!embedded && <PageBar title={t('prayers.title')} palette={p} back={{ label: t('common.backToReading'), text: t('common.mushaf'), onPress: () => router.dismissTo('/') }} />}
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, embedded && { paddingTop: 14 }]}>
+      {embedded ? place : <PageTitle palette={p}>{place}</PageTitle>}
       {error && <Alert variant="destructive" palette={p}>{t('prayers.storageError')}</Alert>}
       {!ready ? null : state.location ? <>
-        {!board && <DayWindow />}
+        <DayWindow />
         <DayTimes onAlert={(prayer) => setSheet({ alert: prayer })} />
-        {!board && <QiblaSection />}
+        <QiblaSection />
       </> : <LocationSetup onChoose={() => setSheet('location')} />}
-      {!board && links}
-      </View>
-      {board && <><QiblaSection /><View style={[page.content, { paddingTop: 24 }]}>{links}</View></>}
+      {links}
     </ScrollView>
     {sheet === 'location' && <LocationSheet onClose={() => setSheet(null)} />}
     {typeof sheet === 'object' && sheet && <AlertSheet prayer={sheet.alert} onClose={() => setSheet(null)} />}

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -20,7 +20,6 @@ import { HalaqaReminderError, remindersSupported, requestHalaqaReminders } from 
 import { photoOf, type JoinedHalaqa } from './membership';
 import { useMembership } from './provider';
 import { DoorPill, HalaqaDoor, RingCount, type Seat } from './ring';
-import { BoardCount, HalaqaHead, LeatherSection } from './gilded';
 import { Scoreboard } from './scoreboard';
 import { KhatmaCard } from './khatma-card';
 import { backOrHalaqat, halaqaFacts, LawhBoard, useHalaqaIndex } from './shared';
@@ -49,18 +48,11 @@ export function JoinedHalaqaScreen({ joined }: { joined: JoinedHalaqa }) {
   const mine = ranked.find((r) => r.me);
   const rank = mine ? 1 + ranked.filter((r) => r.recent > mine.recent).length : undefined;
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar flush={p.gilding} title={p.gilding ? halaqa.name : undefined} back={{ label: t('common.back'), onPress: backOrHalaqat }} palette={p}
+    <PageBar back={{ label: t('common.back'), onPress: backOrHalaqat }} palette={p}
       actions={membership.refreshing ? <ActivityIndicator color={p.mutedForeground} /> : <IconButton name="sync" label={t('halaqat.sharing.refresh')} palette={p} onPress={() => void refresh()} />} />
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24 }, p.gilding && { paddingTop: 14 }]}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24 }]}>
       {membership.problem && <Alert icon="cloud-alert" palette={p}>{t('halaqat.sharing.offline')}</Alert>}
-      {p.gilding ? <HalaqaHead seats={ranked.length ? ranked.map((r): Seat => r.me ? 'me' : 'present') : ['me']} numbers={ranked.map((r) => 1 + ranked.filter((x) => x.recent > r.recent).length)}
-        ringLabel={mine ? formatList([t('halaqat.list.myPoints', { count: mine.recent }), t('halaqat.list.myRank', { rank: rank!, total: ranked.length })]) : undefined}
-        center={<BoardCount value={formatNumber(mine?.recent ?? 0)} caption={t('halaqat.sharing.myPointsShort')} />}
-        title={meets === today ? t('halaqat.detail.meetsToday') : meets ? t('halaqat.list.nextMeeting', { date: weekdayDateLabel(meets) }) : undefined} kicker={halaqaFacts(halaqa)}
-        detail={teachers.length ? <View style={s.teachers}>
-          <View style={s.faces}>{teachers.slice(0, 3).map((x, i) => <View key={i} style={[{ borderRadius: 17, backgroundColor: p.background }, i > 0 && { marginStart: -10 }]}><PersonPhoto size={34} photo={photoOf(membership, x.avatar)} cacheKey={x.avatar} initial={initialOf(x.name, t('halaqat.sharing.noInitial'))} palette={p} /></View>)}</View>
-          <Text style={{ flexShrink: 1, color: p.mutedForeground, fontSize: 15, lineHeight: 23 }}>{t('halaqat.list.taughtBy', { name: formatList(teachers.map((x) => x.name)) })}</Text>
-        </View> : undefined} /> : <HalaqaDoor palette={p} kicker={halaqaFacts(halaqa)} title={halaqa.name}
+      <HalaqaDoor palette={p} kicker={halaqaFacts(halaqa)} title={halaqa.name}
         seats={ranked.map((r): Seat => r.me ? 'me' : 'waiting')} ringLabel={mine ? formatList([t('halaqat.list.myPoints', { count: mine.recent }), t('halaqat.list.myRank', { rank: rank!, total: ranked.length })]) : undefined}
         center={<RingCount tile palette={p} value={formatNumber(mine?.recent ?? 0)} caption={t('halaqat.sharing.myPointsShort')} />}
         detail={teachers.length ? <View style={s.teachers}>
@@ -73,7 +65,11 @@ export function JoinedHalaqaScreen({ joined }: { joined: JoinedHalaqa }) {
         </View> : undefined}>
         {meets && <DoorPill palette={p} filled={meets === today} icon="calendar"
           text={meets === today ? t('halaqat.list.meetsToday') : t('halaqat.list.nextMeeting', { date: weekdayDateLabel(meets) })} />}
-      </HalaqaDoor>}
+      </HalaqaDoor>
+
+      <KhatmaCard halaqa={halaqa.id} />
+
+      <MemberReminderCard halaqa={halaqa} />
 
       {error ? <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} icon="restore" onPress={retry}>{t('common.retry')}</Button>}>{error}</Alert>
         : !index || !shape ? <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 24 }} /> : <>
@@ -83,15 +79,12 @@ export function JoinedHalaqaScreen({ joined }: { joined: JoinedHalaqa }) {
               ...(assigned.revision ? [{ title: t('halaqat.lawh.revision'), portion: assigned.revision, emptyText: t('halaqat.sharing.noRevision') }] : []),
             ]} />
           </Section>
-          <KhatmaCard halaqa={halaqa.id} />
-          {joined.roster.length > 0 && <Board>
+          {joined.roster.length > 0 && <Section title={t('halaqat.sharing.board')} palette={p}>
             <Scoreboard palette={p} rows={joined.roster.map((r) => ({ key: r.student, name: r.name, photo: photoOf(membership, r.avatar), cacheKey: r.avatar, total: r.total, recent: r.recent, me: r.me }))} />
-          </Board>}
+          </Section>}
           <ReportRow halaqa={halaqa.id} student={student.id} />
           <StudentRecord halaqa={halaqa} student={student} index={index} shape={shape} self />
         </>}
-
-      <MemberReminderCard halaqa={halaqa} />
 
       <View style={{ alignItems: 'flex-start' }}>
         <Button variant="ghost" icon="log-out" tone={p.destructive} palette={p} onPress={() => { setLeaveFailed(false); setLeaving(true); }}>{t('halaqat.sharing.leave')}</Button>
@@ -102,12 +95,6 @@ export function JoinedHalaqaScreen({ joined }: { joined: JoinedHalaqa }) {
       confirm={t('halaqat.sharing.leave')} onClose={() => setLeaving(false)}
       onConfirm={() => { setLeaving(false); leave(halaqa.id).then(backOrHalaqat, () => setLeaveFailed(true)); }} />}
   </SafeAreaView>;
-}
-
-/** Everyone's points: on leather in the gilding design. */
-function Board({ children }: { children: ReactNode }) {
-  const { palette: p } = useReadingPreferences(), title = t('halaqat.sharing.board');
-  return p.gilding ? <LeatherSection title={title}>{children}</LeatherSection> : <Section title={title} palette={p}>{children}</Section>;
 }
 
 /**

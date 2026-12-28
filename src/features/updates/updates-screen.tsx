@@ -3,11 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useBack } from '@/components/back';
-import type { ReactNode } from 'react';
 import { ArchPanel } from '@/components/craft/panels';
-import { LeatherPanel } from '@/components/gilding/boards';
-import { groundPalette } from '@/components/gilding/context';
-import { FullWidth } from '@/components/gilding/leather';
 import { page, PageBar, Row, RowGroup, Section } from '@/components/craft/page';
 import { Alert, Button, Progress } from '@/components/ui';
 import { crashReportsSupported, setCrashReports, useCrashReports } from '@/features/crash/reporter';
@@ -30,34 +26,32 @@ export function UpdatesScreen() {
   const { supported, version, update, changes, stage, progress, checking, checkedAt, problem, check, download, cancel, install } = useUpdates();
   const crashReports = useCrashReports();
   const back = useBack();
-  // In the gilding design the version is on the leather that goes on from the head.
-  const q = groundPalette(p, 'leather');
   const issue = problem === 'check' ? t('updates.checkFailed') : problem ? t(`updates.errors.${problem}`) : '';
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar flush={p.gilding} back={back} title={t('updates.title')} palette={p} />
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, p.gilding && { paddingTop: 0 }]}>
-      <Hero>
-        <QuranniLogo color={q.ornament} size={48} />
-        <Text style={{ color: q.mutedForeground, fontSize: 13, marginTop: 6 }}>{update ? t('updates.available') : t('updates.current')}</Text>
-        <Text accessibilityRole="header" style={{ color: q.foreground, fontSize: 28, lineHeight: 44, fontFamily: 'ReaderNaskhBold' }}>{t('updates.version', { version: versionText(update?.version ?? version) })}</Text>
-        {update ? <Text style={{ color: q.mutedForeground, fontSize: 13 }}>{`${t('updates.current')}: ${versionText(version)} · ${t('updates.size', { size: Math.max(1, Math.round(update.size / 1048576)) })}`}</Text>
-          : supported ? <Text style={{ color: q.mutedForeground, fontSize: 13 }}>{checking ? t('updates.checking') : checkedAt ? `${t('updates.upToDate')} · ${t('updates.checkedAt', { date: shortDate(localDate(new Date(checkedAt))) })}` : t('updates.neverChecked')}</Text>
-            : <Text style={{ color: q.mutedForeground, fontSize: 13 }}>{t('updates.unsupported')}</Text>}
+    <PageBar back={back} title={t('updates.title')} palette={p} />
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={page.content}>
+      <ArchPanel palette={p} contentStyle={{ alignItems: 'center', gap: 4 }}>
+        <QuranniLogo color={p.ornament} size={48} />
+        <Text style={{ color: p.mutedForeground, fontSize: 13, marginTop: 6 }}>{update ? t('updates.available') : t('updates.current')}</Text>
+        <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 28, lineHeight: 44, fontFamily: 'ReaderNaskhBold' }}>{t('updates.version', { version: versionText(update?.version ?? version) })}</Text>
+        {update ? <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{`${t('updates.current')}: ${versionText(version)} · ${t('updates.size', { size: Math.max(1, Math.round(update.size / 1048576)) })}`}</Text>
+          : supported ? <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{checking ? t('updates.checking') : checkedAt ? `${t('updates.upToDate')} · ${t('updates.checkedAt', { date: shortDate(localDate(new Date(checkedAt))) })}` : t('updates.neverChecked')}</Text>
+            : <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('updates.unsupported')}</Text>}
         <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 14 }}>
           {!!issue && <Alert variant="destructive" palette={p}>{issue}</Alert>}
           {update && stage === 'idle' && <Button size="lg" icon="download" palette={p} block onPress={() => void download()}>{t('updates.download')}</Button>}
           {update && stage === 'downloading' && <>
-            <Text accessibilityLiveRegion="polite" style={{ color: q.foreground, fontSize: 14, textAlign: 'center' }}>{t('updates.downloading', { percent: Math.round(progress * 100) })}</Text>
+            <Text accessibilityLiveRegion="polite" style={{ color: p.foreground, fontSize: 14, textAlign: 'center' }}>{t('updates.downloading', { percent: Math.round(progress * 100) })}</Text>
             <Progress value={progress} palette={p} label={t('updates.downloading', { percent: Math.round(progress * 100) })} />
             <Button variant="ghost" palette={p} block onPress={cancel}>{t('updates.cancel')}</Button>
           </>}
           {update && stage === 'ready' && <>
             <Button size="lg" icon="smartphone" palette={p} block onPress={() => void install()}>{t('updates.install')}</Button>
-            <Text style={{ color: q.mutedForeground, fontSize: 13, lineHeight: 21 }}>{t('updates.installHint')}</Text>
+            <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{t('updates.installHint')}</Text>
           </>}
           {!update && supported && <Button variant="outline" icon="sync" palette={p} block disabled={checking} onPress={() => void check()}>{t('updates.check')}</Button>}
         </View>
-      </Hero>
+      </ArchPanel>
       {!!changes.length && <Section title={t('updates.whatYouGet')} palette={p}><ChangeList versions={changes} headed={changes.length > 1} palette={p} /></Section>}
       <RowGroup palette={p}>
         {crashReportsSupported && <SwitchRow key="crash" icon="alert" label={t('updates.crash.title')} detail={t('updates.crash.detail')} checked={crashReports} onChange={setCrashReports} />}
@@ -66,9 +60,4 @@ export function UpdatesScreen() {
       <Section title={t('updates.history')} palette={p}><ChangeHistory versions={changelog} palette={p} /></Section>
     </ScrollView>
   </SafeAreaView>;
-}
-
-function Hero({ children }: { children: ReactNode }) {
-  const { palette: p } = useReadingPreferences();
-  return p.gilding ? <FullWidth><LeatherPanel palette={p} flush style={{ alignItems: 'center', gap: 4, paddingTop: 16 }}>{children}</LeatherPanel></FullWidth> : <ArchPanel palette={p} contentStyle={{ alignItems: 'center', gap: 4 }}>{children}</ArchPanel>;
 }

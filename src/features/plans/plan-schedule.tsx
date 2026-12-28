@@ -52,7 +52,7 @@ function WeeklySchedule({ plan, index, today, current }: { plan: SequentialPlan;
           return <Pressable key={`${slot}:${session.end}`} accessibilityRole="button" accessibilityState={{ expanded: isExpanded }}
             accessibilityLabel={formatList([t('session.plan.sessionNumber', { number: slot + 1 }), rangeLabel(index, session.start, session.end), dateLabel(date), ...(status ? [status] : [])])}
             onPress={() => setExpanded(isExpanded ? null : slot)}
-            style={({ pressed }) => [styles.session, { backgroundColor: active ? withAlpha(p.gilding ? p.primary : p.ornament, 0.08) : pressed ? p.accent : 'transparent' }]}>
+            style={({ pressed }) => [styles.session, { backgroundColor: active ? withAlpha(p.ornament, 0.08) : pressed ? p.accent : 'transparent' }]}>
             <View style={styles.marker}>
               {offset > 0 && <View style={[styles.thread, styles.threadUp, { backgroundColor: withAlpha(p.ornament, 0.35) }]} />}
               {offset < visible.length - 1 && <View style={[styles.thread, styles.threadDown, { backgroundColor: withAlpha(p.ornament, 0.35) }]} />}

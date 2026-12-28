@@ -57,15 +57,5 @@ export function LeatherHead({ palette: p, gutter = 0 }: { palette: ReaderPalette
     </View>
   </View>;
 }
-/** A band of leather the width of the page between two edges of gold, for what belongs together. What is on it is coloured for leather. */
-export function LeatherPanel({ palette: p, flush = false, fill = false, style, children }: { palette: ReaderPalette; /** It goes on down to the foot of the page, without an edge there. */ fill?: boolean; /** It goes on from the head's leather, whose gold is then its upper edge. */ flush?: boolean; style?: StyleProp<ViewStyle>; children: ReactNode }) {
-  const { foil } = gild(p), thick = { height: 1.6, backgroundColor: withAlpha(foil, 0.95) }, thin = { height: 0.8, backgroundColor: withAlpha(foil, 0.6) };
-  return <View style={fill && { flexGrow: 1 }}>
-    <Leather palette={p} />
-    {!flush && <View aria-hidden style={{ gap: 1.6 }}><View style={thick} /><View style={thin} /></View>}
-    <OnLeather><View style={[{ width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 18, paddingVertical: 20 }, style]}>{children}</View></OnLeather>
-    {!fill && <View aria-hidden style={{ gap: 1.6 }}><View style={thin} /><View style={thick} /></View>}
-  </View>;
-}
 export const OnLeather = ({ children }: { children: ReactNode }) => <GroundProvider value="leather">{children}</GroundProvider>;
 export const OnWalnut = ({ children }: { children: ReactNode }) => <GroundProvider value="walnut">{children}</GroundProvider>;

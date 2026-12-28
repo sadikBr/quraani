@@ -68,12 +68,6 @@ last session's `next` before a date, or their first portions), what they have me
 when graded «يُعاد», and the next stretch of memorized ayahs for revision). A grade is suggested
 from the marks (`suggestGrade`); the teacher gives the final one.
 
-In the gilding design (`gilded.tsx`) a halaqa is a board of leather its participants sit round, a
-numbered star each: gilded once heard, outlined in gold while here, struck blind until marked,
-fainter when away (`SeatBoard`, `SeatStar`); a clasp at its foot opens the session, and the seats
-leave it room (`seatAngles`). People and points lie on bands of leather, the khatma is the
-medallion of thirty, and the lawh is a board of walnut. The other design keeps `ring.tsx`.
-
 Screens: the list (home tab «الحلقات», and `/halaqat`: those the user supervises, then those they
 joined), the halaqa (`/halaqat/[id]`, or a member's view of it), joining (`/halaqat/join`), its
 people and code (`/halaqat/members`), its form

@@ -15,8 +15,6 @@ import { useHalaqa, useMembership } from './provider';
 import { absent, activeStudents, currentAssignment, entryOf, heard, historyOf, monthStart, nextMeeting, scoresOf, sessionOn, type Halaqa, type Student } from './model';
 import { photoOf } from './membership';
 import { DoorPill, HalaqaDoor, HalaqaRing, RingCount, seatsOf } from './ring';
-import { Rosette } from '@/components/gilding/pieces';
-import { BoardCount, HalaqaHead, InviteLine, LeatherGrade, LeatherNote, LeatherSection, PersonLine } from './gilded';
 import { JoinedHalaqaScreen } from './joined-screen';
 import { Scoreboard } from './scoreboard';
 import { KhatmaCard } from './khatma-card';
@@ -61,28 +59,17 @@ function HalaqaDetail({ halaqa }: { halaqa: Halaqa }) {
     return { key: score.student, name: student.name, me: !!student.me, photo: photoOf(membership, avatar), cacheKey: avatar, total: score.total, recent: score.recent };
   });
   const openStudent = (student: Student) => router.push({ pathname: '/halaqat/student', params: { halaqa: halaqa.id, student: student.id } });
-  const g = p.gilding;
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar flush title={halaqa.name} back={{ label: t('common.back'), onPress: backOrHalaqat }} palette={p}
+    <PageBar title={halaqa.name} back={{ label: t('common.back'), onPress: backOrHalaqat }} palette={p}
       actions={<>
         <IconButton name="users" label={t('halaqat.detail.people')} palette={p} onPress={invite} />
         <IconButton name="settings" label={t('halaqat.detail.settings')} palette={p} onPress={() => router.push({ pathname: '/halaqat/new', params: { id: halaqa.id } })} />
       </>} />
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24 }, g && { paddingTop: 14 }]}>
-      {!g && <PageTitle subtitle={facts} palette={p} />}
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24 }]}>
+      <PageTitle subtitle={facts} palette={p} />
       {error && <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} icon="restore" onPress={retry}>{t('common.retry')}</Button>}>{error}</Alert>}
       <TodayDoor halaqa={halaqa} today={today} />
-      {g ? <LeatherSection title={t('halaqat.detail.students')}>
-        {students.length ? students.map((student) => {
-          const assigned = currentAssignment(halaqa, student), entry = entryOf(todaySession, student.id);
-          const last = historyOf(halaqa, student.id).find((h) => h.entry.recitations.length)?.entry.recitations.find((r) => r.kind === 'new');
-          return <PersonLine key={student.id} seat={heard(entry) ? 'heard' : 'present'} number={studentNumber(halaqa.students, student.id)} name={displayName(student)} onPress={() => openStudent(student)}
-            detail={index && shape && assigned.new ? portionLabel(index, shape, assigned.new) : t('halaqat.detail.noPortion')}
-            label={formatList([displayName(student), index && shape && assigned.new ? t('halaqat.detail.onPortion', { portion: portionLabel(index, shape, assigned.new) }) : t('halaqat.detail.noPortion')])}
-            trailing={last && <LeatherGrade grade={last.grade} />} />;
-        }) : <LeatherNote text={t('halaqat.detail.noStudents')} />}
-        <InviteLine title={t('halaqat.detail.addStudent')} onPress={invite} />
-      </LeatherSection> : <Section title={t('halaqat.detail.students')} detail={students.length ? t('halaqat.studentCount', { count: students.length }) : undefined} palette={p}>
+      <Section title={t('halaqat.detail.students')} detail={students.length ? t('halaqat.studentCount', { count: students.length }) : undefined} palette={p}>
         <RowGroup palette={p}>
         {students.length ? <RowGroup palette={p}>
           {students.map((student) => {
@@ -98,9 +85,9 @@ function HalaqaDetail({ halaqa }: { halaqa: Halaqa }) {
         </RowGroup> : <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t('halaqat.detail.noStudents')}</Text>}
         <AddRow title={t('halaqat.detail.addStudent')} detail={t('halaqat.detail.addStudentDetail')} onPress={invite} palette={p} icon="user-plus" />
         </RowGroup>
-      </Section>}
+      </Section>
       <KhatmaCard halaqa={halaqa.id} />
-      {g ? students.length > 0 && <LeatherSection title={t('halaqat.sharing.board')}><Scoreboard rows={board} palette={p} /></LeatherSection> : students.length > 0 && <Section title={t('halaqat.sharing.board')} palette={p}>
+      {students.length > 0 && <Section title={t('halaqat.sharing.board')} palette={p}>
         <Scoreboard rows={board} palette={p} />
       </Section>}
       {!!past.length && <Section title={t('halaqat.detail.past')} palette={p}>
@@ -109,7 +96,7 @@ function HalaqaDetail({ halaqa }: { halaqa: Halaqa }) {
             const came = session.entries.filter((e) => !absent(e)).length, recited = session.entries.filter((e) => heard(e)).length;
             // That day's ring: who was heard, who came, who was away.
             const seats = session.entries.map((e) => heard(e) ? 'heard' as const : absent(e) ? 'away' as const : 'present' as const);
-            return <Row key={session.id} palette={p} title={weekdayDateLabel(session.date)} leading={g ? <Rosette value={recited / Math.max(1, session.entries.length)} size={46} palette={p} base={p.card} /> : <HalaqaRing seats={seats} size={44} palette={p} />}
+            return <Row key={session.id} palette={p} title={weekdayDateLabel(session.date)} leading={<HalaqaRing seats={seats} size={44} palette={p} />}
               detail={t('halaqat.detail.pastSummary', { came, recited })}
               onPress={() => router.push({ pathname: '/halaqat/session', params: { halaqa: halaqa.id, date: session.date } })} />;
           })}
@@ -144,9 +131,6 @@ function TodayDoor({ halaqa, today }: { halaqa: Halaqa; today: string }) {
     : session ? formatList([heardOf, ...(away ? [t('halaqat.detail.away', { count: away })] : [])])
     : meets && meets !== today ? t('halaqat.list.nextMeeting', { date: weekdayDateLabel(meets) }) : t('halaqat.studentCount', { count: students.length });
   const action = !students.length ? t('halaqat.detail.addStudent') : session ? t('halaqat.detail.continue') : t('halaqat.detail.start');
-  if (p.gilding) return <HalaqaHead seats={!students.length ? ['open'] : session ? seatsOf(halaqa, session) : students.map(() => 'present' as const)} numbers={students.map((x) => studentNumber(halaqa.students, x.id))} title={title} kicker={formatList([weekdayDateLabel(today), ...(away ? [t('halaqat.detail.away', { count: away })] : [])])}
-    detail={!students.length || (!session && meets && meets !== today) ? detail : undefined} center={session ? <BoardCount value={formatNumber(done)} caption={t('halaqat.detail.heardOfTotal', { total: students.length })} /> : <BoardCount value={formatNumber(students.length)} caption={t('halaqat.detail.inCircle')} />}
-    label={formatList([title, detail, action])} action={action} onPress={open}><Text style={{ color: p.mutedForeground, fontSize: 14.5, lineHeight: 22, textAlign: 'center' }}>{halaqaFacts(halaqa)}</Text></HalaqaHead>;
   return <HalaqaDoor palette={p} seats={seatsOf(halaqa, session)} kicker={weekdayDateLabel(today)} title={title} detail={detail}
     ringLabel={session ? heardOf : t('halaqat.studentCount', { count: students.length })}
     center={session ? <RingCount tile palette={p} value={formatNumber(done)} caption={t('halaqat.detail.ofTotal', { total: students.length })} />

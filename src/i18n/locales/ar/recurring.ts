@@ -109,8 +109,6 @@ export default {
     reviewSchedule: 'متابعة',
   },
   detail: {
-    /** The goal's figures on its page, each value over its label; `hours` is «23:00–01:00». */
-    facts: { read: 'قراءات أتممتها', days: 'أيام القراءة', window: 'وقت القراءة', hours: '\u2066{{from}}–{{to}}\u2069' },
     errors: {
       saveChange: 'تعذّر حفظ التعديل. أعد المحاولة.',
       settings: 'تحقّق من اسم الهدف وأيام القراءة ووقت التذكير.',

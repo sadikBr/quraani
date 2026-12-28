@@ -9,8 +9,7 @@ week at a time: a strip of seven days (Monday to Sunday, as Morocco's calendars;
 underlined) with arrows to the previous and next week, up to 52 weeks either way. The chosen day's
 six times follow three by three, each with its alert's bell and opening it; on today those past are
 dimmed and the present one is on gold. «اليوم» comes back to today. Then the qibla, and
-«إعدادات الصلاة», which opens `/settings?tab=prayers`. In the gilding design the day and the qibla
-are bands of leather across the page (`day-board.tsx`, `LeatherPanel`).
+«إعدادات الصلاة», which opens `/settings?tab=prayers`.
 
 Everything else is in the settings' «الصلاة» tab (`prayer-settings.tsx`): the alerts and the athan
 (with its test and Android's conditions), the prayer times notification, and the calculation.

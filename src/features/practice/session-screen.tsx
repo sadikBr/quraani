@@ -1,5 +1,5 @@
-import { OnSurface, Surface } from '@/components/craft/surface';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Surface } from '@/components/craft/surface';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -32,11 +32,6 @@ import { usePractice, type PracticeSession } from './provider';
 import { cartouchePath, Lawh, lawhColors, Lozenge } from '@/components/craft/lawh';
 import { ArchPanel } from '@/components/craft/panels';
 import { khatam } from '@/components/craft/art';
-import { LeafPanel, OnLeather } from '@/components/gilding/boards';
-import { GroundProvider, groundPalette } from '@/components/gilding/context';
-import { Leather } from '@/components/gilding/pieces';
-import { legible } from '@/features/quran-reader/colors';
-import { answerGround, GildedSummary, GradeChoices, PlaceStars, SummaryButtons, SurahClasp } from './gilded';
 
 /** Colour of each grade: in the progress marks, the grade buttons and the summary. */
 export const gradeTone = (grade: Grade, p: ReaderPalette) => grade === 'good' ? p.success : grade === 'hesitant' ? p.warning : p.destructive;
@@ -78,9 +73,6 @@ function taskLabel(index: PlanIndex, place: PracticePlace, reach: Reach, helper 
   return pageEnd ? t(`${k}.completePage`) : following ? t(`${k}.completeMore`, { count: following }) : t(`${k}.completeAyah`);
 }
 
-/** The colour of a verdict, read where it is written. */
-const verdictTone = (right: boolean, p: ReaderPalette) => { const tone = right ? p.success : p.destructive; return p.gilding ? legible(tone, p.background) : tone; };
-
 /** A grade's name: what the reciter did («أتقنت»), or, listening to someone else, what it was («إتقان»). */
 export const gradeName = (grade: Grade, helper = false) => helper ? t(`practice.helper.grades.${grade}`) : t(`practice.session.grades.${grade}`);
 
@@ -103,10 +95,7 @@ function Session({ session }: { session: PracticeSession }) {
 }
 
 function SessionPages({ session }: { session: PracticeSession }) {
-  const { palette, preferences, dark } = useReadingPreferences();
-  // In the gilding design the session lies on leather: the place on a leaf of the page, all round it
-  // coloured for the leather.
-  const p = groundPalette(palette, 'leather'), gilding = !!palette.gilding;
+  const { palette: p, preferences, dark } = useReadingPreferences();
   const { grade, answer, begin, finishExam } = usePractice();
   const { index, quran, error, retry } = usePracticeContent(session.riwayah);
   // The session's riwayah, drawn as the reader draws it: in the letters, size and spacing chosen
@@ -209,16 +198,14 @@ function SessionPages({ session }: { session: PracticeSession }) {
   useEffect(() => { if (exam && finished && !session.recorded) finishExam(); }, [exam, finished, session.recorded, finishExam]);
   const close = () => router.canGoBack() ? router.back() : router.replace('/practice');
   const pages = [position - 1, position, position + 1].filter((i) => i >= 0 && i <= last);
-  const Ground = gilding ? OnLeather : Fragment;
   return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    {gilding ? <Leather palette={palette} /> : <PageStatusBar />}
-    <Ground>
+    <PageStatusBar />
     <View style={s.header}>
       <View style={s.navigation}>
-        <Button variant={gilding ? 'ghost' : 'outline'} icon="close" label={exam ? t('practice.exam.close') : t('practice.session.close')} onPress={close} />
+        <Button variant="outline" icon="close" label={exam ? t('practice.exam.close') : t('practice.session.close')} onPress={close} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={s.titleRow}>
-            <Text accessibilityRole="header" numberOfLines={1} style={{ color: p.foreground, fontSize: gilding ? 25 : 22, lineHeight: gilding ? 40 : 36, fontFamily: 'ReaderNaskhBold', flexShrink: 1 }}>{exam ? t('practice.exam.title') : t('practice.title')}</Text>
+            <Text accessibilityRole="header" numberOfLines={1} style={{ color: p.foreground, fontSize: 22, lineHeight: 36, fontFamily: 'ReaderNaskhBold', flexShrink: 1 }}>{exam ? t('practice.exam.title') : t('practice.title')}</Text>
             {helper && <View style={[s.helperBadge, { backgroundColor: withAlpha(p.ornament, 0.14) }]}>
               <ReaderIcon name="headphones" color={p.ornament} size={12} />
               <Text style={{ color: p.ornament, fontSize: 12, fontWeight: '600' }}>{t('practice.helper.badge')}</Text>
@@ -227,7 +214,7 @@ function SessionPages({ session }: { session: PracticeSession }) {
           <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 13 }}>{t('practice.riwayah', { riwayah: RIWAYAT[session.riwayah].label })}</Text>
         </View>
       </View>
-      {gilding ? <PlaceStars grades={grades} current={position} onSelect={setPosition} /> : exam ? <Marks grades={grades} current={position} palette={p} onSelect={setPosition} /> : <Segments grades={grades} current={position} palette={p} onSelect={setPosition} />}
+      {exam ? <Marks grades={grades} current={position} palette={p} onSelect={setPosition} /> : <Segments grades={grades} current={position} palette={p} onSelect={setPosition} />}
     </View>
     {error && <View style={s.notice}><Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} icon="restore" onPress={retry}>{t('common.retry')}</Button>}>{error}</Alert></View>}
     {!!listening && recitation.error && <View style={s.notice}><Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} onPress={dismissError}>{t('common.close')}</Button>}>{recitation.error}</Alert></View>}
@@ -240,7 +227,7 @@ function SessionPages({ session }: { session: PracticeSession }) {
             style={[StyleSheet.absoluteFill, { transform: [{ translateX: Animated.add(translation, -offset * (width || 360)) }] }]}>
             {page < last
               ? <PlacePage index={index} place={places[page]} position={page} total={last} revealed={seen(page)} complete={seen(page) >= (words[page]?.total ?? 0)} helped={helped[page]}
-                hinted={hinted[page]} grade={grades[page]} answered={answers[page] !== null} exam={exam} helper={helper} reach={exam ? 'ayah' : session.options.reach} riwayah={session.riwayah} font={font} tajweed={tajweed} palette={palette}
+                hinted={hinted[page]} grade={grades[page]} answered={answers[page] !== null} exam={exam} helper={helper} reach={exam ? 'ayah' : session.options.reach} riwayah={session.riwayah} font={font} tajweed={tajweed} palette={p}
                 playing={owns && listening!.position === page && recitation.status !== 'paused'} canListen={!!quran}
                 onHint={() => setHinted(hinted.map((x, i) => i === page ? true : x))} onListen={listen}
                 reciter={reciter?.name} onReciter={() => setChangingReciter(true)}
@@ -259,8 +246,7 @@ function SessionPages({ session }: { session: PracticeSession }) {
       : place.kind === 'surah'
       ? <SurahChoices index={index} place={place} chosen={answers[position]} calligraphy={fontsLoaded} helper={helper} palette={p} onChoose={pick} />
       : <Controls revealed={shown} total={total} grade={grades[position]} helped={helped[position]} exam={exam} helper={helper} locked={exam && session.recorded} palette={p} onReveal={reveal} onGrade={choose} position={position} />
-      : !gilding && <View style={s.controlsSpacer} />}
-    </Ground>
+      : <View style={s.controlsSpacer} />}
     {changingReciter && quran && <ReciterPicker quran={quran} riwayah={session.riwayah} palette={p} onClose={() => setChangingReciter(false)} />}
   </SafeAreaView></GestureHandlerRootView>;
 }
@@ -317,7 +303,6 @@ function PlacePage({ index, place, position, total, revealed, complete, helped, 
     </View>
     <PageArrow label={t('practice.session.next')} onPress={onNext} palette={p} />
   </View>;
-  const gilding = !!p.gilding;
   const body = <>
     {/* Not scrolled to the text when a tap gives its web view (tajweed) focus, on Android. */}
     <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={s.textArea} showsVerticalScrollIndicator={false} scrollsChildToFocus={false}
@@ -328,7 +313,7 @@ function PlacePage({ index, place, position, total, revealed, complete, helped, 
         if (!revealed) return;
         if (complete && !helped) scroll.current?.scrollTo({ y: 0, animated: true }); else if (!previous) scroll.current?.scrollToEnd({ animated: true });
       }}>
-      <PlaceText source={index} place={place} revealed={revealed} markers={showHint || revealed > 0} font={font} tajweed={tajweed} palette={p} background={gilding ? p.card : exam ? lawhColors(p).board : mixColor(p.card, p.ornament, 0.03)} ghost={exam} marked={helper}
+      <PlaceText source={index} place={place} revealed={revealed} markers={showHint || revealed > 0} font={font} tajweed={tajweed} palette={p} background={exam ? lawhColors(p).board : mixColor(p.card, p.ornament, 0.03)} ghost={exam} marked={helper}
         onRecited={previous ? (bottom) => {
           if (revealed && !(complete && !helped)) scroll.current?.scrollTo({ y: Math.max(0, bottom - viewHeight.current + 24), animated: true });
         } : undefined} />
@@ -345,9 +330,6 @@ function PlacePage({ index, place, position, total, revealed, complete, helped, 
       {checked && canListen && !!reciter && <ReciterChip name={reciter} palette={p} onPress={onReciter} />}
     </View>
   </>;
-  if (gilding) return <View style={[s.page, { paddingTop: 6 }]}><GroundProvider value="page">
-    <LeafPanel palette={p} tone={grade ? gradeTone(grade, p) : undefined} style={{ flex: 1 }} contentStyle={{ flex: 1, gap: 4 }}><OnSurface>{head}{body}</OnSurface></LeafPanel>
-  </GroundProvider></View>;
   if (exam) return <View style={s.page}>
     <Lawh palette={p} tone={grade ? gradeTone(grade, p) : undefined} style={{ flex: 1 }} contentStyle={{ flex: 1, paddingHorizontal: 12, paddingBottom: 10, gap: 4 }}>
       {head}{body}
@@ -374,14 +356,12 @@ function SurahChoices({ index, place, chosen, calligraphy, helper, palette: p, o
     <View style={s.choices} accessibilityRole="radiogroup" accessibilityLabel={t('practice.session.surahQuestion')}>
       {choices.map((surah, i) => {
         const right = answered && surah === own, wrong = answered && surah === chosen && surah !== own;
-        if (p.gilding) return <SurahClasp key={surah} surah={surah} name={index.surahNames[surah]} calligraphy={calligraphy} state={right ? 'right' : wrong ? 'wrong' : answered ? 'idle' : 'open'}
-          label={t('practice.session.choiceLabel', { surah: index.surahNames[surah], position: i + 1, total: choices.length })} onPress={() => onChoose(surah)} />;
         return <Cartouche key={surah} surah={surah} name={index.surahNames[surah]} calligraphy={calligraphy} palette={p}
           state={right ? 'right' : wrong ? 'wrong' : answered ? 'idle' : 'open'} label={t('practice.session.choiceLabel', { surah: index.surahNames[surah], position: i + 1, total: choices.length })}
           onPress={() => onChoose(surah)} />;
       })}
     </View>
-    <Text accessibilityLiveRegion="polite" style={{ color: answered ? verdictTone(chosen === own, p) : p.mutedForeground, fontSize: 14, fontWeight: '600', textAlign: 'center', minHeight: 22 }}>
+    <Text accessibilityLiveRegion="polite" style={{ color: answered ? (chosen === own ? p.success : p.destructive) : p.mutedForeground, fontSize: 14, fontWeight: '600', textAlign: 'center', minHeight: 22 }}>
       {answered ? chosen === own ? helper ? t('practice.helper.right') : t('practice.session.right') : t('practice.session.wrongAnswer', { surah: index.surahNames[own] }) : ''}
     </Text>
   </View>;
@@ -401,16 +381,16 @@ function EndingChoices({ index, place, chosen, font, helper, palette: p, onChoos
       {endings.map((ending, i) => {
         const own = ending.ayah === place.ayah, picked = ending.ayah === chosen;
         const tone = answered && own ? p.success : picked ? p.destructive : null;
-        const text = endingText(index, ending), laid = p.gilding && tone;
+        const text = endingText(index, ending);
         return <Pressable key={ending.ayah} accessibilityRole="radio" accessibilityState={{ checked: picked, disabled: answered }} aria-checked={picked} disabled={answered}
           accessibilityLabel={t('practice.session.endingLabel', { text, position: i + 1, total: endings.length })} onPress={() => onChoose(ending.ayah)}
-          style={({ pressed }) => [s.ending, { borderColor: laid ? p.ornament : tone ?? withAlpha(p.ornament, 0.5), backgroundColor: laid ? answerGround(p, own) : tone ? withAlpha(tone, 0.12) : pressed ? p.accent : p.gilding ? p.secondary : p.card, opacity: answered && !tone ? 0.5 : 1 }]}>
-          <NativeText numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, fontFamily: font.fontFamily, fontSize: 22, lineHeight: 42, color: laid ? '#FFFFFF' : tone ?? p.foreground, textAlign: 'center', writingDirection: 'rtl' }}>{font.display(text)}</NativeText>
-          {tone && <ReaderIcon name={own ? 'done' : 'wrong'} color={laid ? '#FFFFFF' : tone} size={18} />}
+          style={({ pressed }) => [s.ending, { borderColor: tone ?? withAlpha(p.ornament, 0.5), backgroundColor: tone ? withAlpha(tone, 0.12) : pressed ? p.accent : p.card, opacity: answered && !tone ? 0.5 : 1 }]}>
+          <NativeText numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, fontFamily: font.fontFamily, fontSize: 22, lineHeight: 42, color: tone ?? p.foreground, textAlign: 'center', writingDirection: 'rtl' }}>{font.display(text)}</NativeText>
+          {tone && <ReaderIcon name={own ? 'done' : 'wrong'} color={tone} size={18} />}
         </Pressable>;
       })}
     </View>
-    <Text accessibilityLiveRegion="polite" style={{ color: verdictTone(right, p), fontSize: 14, fontWeight: '600', textAlign: 'center', minHeight: 22 }}>
+    <Text accessibilityLiveRegion="polite" style={{ color: right ? p.success : p.destructive, fontSize: 14, fontWeight: '600', textAlign: 'center', minHeight: 22 }}>
       {!answered ? '' : right ? helper ? t('practice.helper.right') : t('practice.session.right') : t('practice.session.similarWrong', { place: placeLabel(index, chosen) })}
     </Text>
   </View>;
@@ -461,7 +441,7 @@ function Controls({ revealed, total, grade, helped, exam, helper, locked, positi
   return <View style={s.controls}>
     <Text style={{ color: p.foreground, fontSize: 14, fontWeight: '600', textAlign: 'center' }}>{helper ? t('practice.helper.question') : t('practice.session.question')}</Text>
     <View style={s.controlRow} accessibilityRole="radiogroup" accessibilityLabel={helper ? t('practice.helper.question') : t('practice.session.question')}>
-      {p.gilding ? <GradeChoices grade={grade} locked={locked} name={(g) => gradeName(g, helper)} label={(g) => t('practice.session.gradeLabel', { grade: gradeName(g, helper), position: position + 1 })} onGrade={onGrade} /> : GRADES.map((g) => {
+      {GRADES.map((g) => {
         const selected = grade === g, tone = gradeTone(g, p);
         return <Pressable key={g} accessibilityRole="radio" accessibilityState={{ checked: selected, disabled: locked }} aria-checked={selected} disabled={locked}
           accessibilityLabel={t('practice.session.gradeLabel', { grade: gradeName(g, helper), position: position + 1 })} onPress={() => onGrade(g)}
@@ -486,14 +466,6 @@ function Summary({ index, session, palette: p, onPrevious, onRetry, onClose }: {
   const open = useOpenInMushaf(session.riwayah);
   const helper = session.helper;
   const perfect = counts.good === total;
-  if (p.gilding) {
-    const finished = perfect ? helper ? t('practice.helper.perfect') : t('practice.summary.perfect') : helper ? t('practice.helper.done') : t('practice.summary.done');
-    return <GildedSummary index={index} places={session.places} grades={session.grades} counts={counts} value={formatNumber(counts.good)} caption={t('practice.exam.outOf', { total })} title={finished}
-      label={t(helper ? 'practice.helper.score' : 'practice.summary.score', { good: counts.good, total })} note={ungraded ? t('practice.summary.ungraded', { count: ungraded }) : undefined} name={(g) => gradeName(g, helper)} onOpen={(ayah) => open(index, ayah)}
-      missedTitle={helper ? t('practice.helper.review') : t('practice.summary.review')} missedNote={helper ? t('practice.helper.notRecorded') : undefined}>
-      <SummaryButtons retry={missed.length ? helper ? t('practice.helper.retry') : t('practice.summary.retry') : undefined} finish={t('practice.summary.finish')} onRetry={() => onRetry(missed)} onClose={onClose} onPrevious={onPrevious} />
-    </GildedSummary>;
-  }
   return <View style={s.page}>
     <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 8 }} showsVerticalScrollIndicator={false}>
     <ArchPanel palette={p} contentStyle={s.summary}>
@@ -569,12 +541,6 @@ function ExamSummary({ index, session, active, reduceMotion, palette: p, onPrevi
     Animated.timing(written, { toValue: 1, duration: reduceMotion ? 0 : 650, delay: reduceMotion ? 0 : 150, useNativeDriver: Platform.OS !== 'web' }).start();
   }, [active, unanswered, reduceMotion, written]);
   const gradeWord = t(`practice.exam.grades.${grade}`);
-  if (p.gilding) return <GildedSummary index={index} places={session.places} grades={session.grades} counts={counts} value={unanswered ? '' : formatNumber(points)} caption={unanswered ? t('practice.exam.unanswered', { count: unanswered }) : t('practice.exam.outOf', { total })}
-    title={unanswered ? t('practice.exam.title') : gradeWord} label={unanswered ? t('practice.exam.unanswered', { count: unanswered }) : t('practice.exam.scoreLabel', { points, total, grade: gradeWord })} name={(g) => gradeName(g, helper)} onOpen={(ayah) => open(index, ayah)}
-    missedTitle={helper ? t('practice.helper.review') : t('practice.summary.review')} missedNote={helper ? t('practice.helper.notRecorded') : t('practice.exam.reviewNote')}>
-    {unanswered ? <Button size="lg" block onPress={onUnanswered}>{t('practice.exam.toUnanswered')}</Button>
-      : <SummaryButtons retry={missed.length ? helper ? t('practice.helper.retry') : t('practice.summary.retry') : undefined} finish={t('practice.summary.finish')} onRetry={() => onRetry(missed)} onClose={onClose} onPrevious={onPrevious} />}
-  </GildedSummary>;
   return <View style={s.page}>
     <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 8 }} showsVerticalScrollIndicator={false}>
       <Lawh palette={p} contentStyle={{ alignItems: 'center', gap: 4, paddingBottom: 24 }}>

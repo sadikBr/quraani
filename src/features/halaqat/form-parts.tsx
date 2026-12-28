@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { ON_GOLD, Plate } from '@/components/gilding/metal';
+import { ON_GOLD } from '@/components/gilding/metal';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { nichePath, artColors, khatam } from '@/components/craft/art';
 import { ArchPanel } from '@/components/craft/panels';
@@ -10,8 +10,6 @@ import { isDarkColor, mixColor, withAlpha } from '@/features/quran-reader/design
 import { WEEKDAYS } from '@/features/plans/recurring';
 import { t } from '@/i18n';
 import { NAME_LIMIT, REMINDER_LEADS, type ReminderLead } from './model';
-import { Lawh } from '@/components/craft/lawh';
-import { groundPalette } from '@/components/gilding/context';
 import { HalaqaMark } from './ring';
 
 /**
@@ -19,12 +17,12 @@ import { HalaqaMark } from './ring';
  * under it as on a lawh (gold while it is being written), and how the halaqa reads so far under it
  * (`facts`: its riwayah, its days, its time).
  */
-export function NamePlate({ value, onChange, facts, palette }: { value: string; onChange: (value: string) => void; facts: string; palette: ReaderPalette }) {
-  const p = groundPalette(palette, 'walnut');
+export function NamePlate({ value, onChange, facts, palette: p }: { value: string; onChange: (value: string) => void; facts: string; palette: ReaderPalette }) {
   const [focused, setFocused] = useState(false);
   const [width, setWidth] = useState(0);
-  const body = <>
-    <Text style={{ color: p.mutedForeground, fontSize: 12, fontWeight: '600', marginTop: p.gilding ? 0 : 8 }}>{t('halaqat.form.name')}</Text>
+  return <ArchPanel palette={p} rise={40} tone={focused ? p.ornament : undefined} contentStyle={s.plate}>
+    <HalaqaMark palette={p} width={44} />
+    <Text style={{ color: p.mutedForeground, fontSize: 12, fontWeight: '600', marginTop: 8 }}>{t('halaqat.form.name')}</Text>
     <TextInput accessibilityLabel={t('halaqat.form.name')} value={value} onChangeText={onChange} placeholder={t('halaqat.form.namePlaceholder')}
       placeholderTextColor={withAlpha(p.mutedForeground, 0.6)} maxLength={NAME_LIMIT} selectionColor={p.primary} returnKeyType="done"
       onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
@@ -35,9 +33,7 @@ export function NamePlate({ value, onChange, facts, palette }: { value: string; 
       </Svg>}
     </View>
     <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center', marginTop: 8 }}>{facts}</Text>
-  </>;
-  if (p.gilding) return <Lawh wood palette={palette} contentStyle={{ alignItems: 'center' }}>{body}</Lawh>;
-  return <ArchPanel palette={p} rise={40} tone={focused ? p.ornament : undefined} contentStyle={s.plate}><HalaqaMark palette={p} width={44} />{body}</ArchPanel>;
+  </ArchPanel>;
 }
 
 /**
@@ -59,10 +55,10 @@ export function DayArcade({ days, onChange, palette: p }: { days: number[]; onCh
       return <Pressable key={day.value} accessibilityRole="checkbox" accessibilityLabel={day.label} accessibilityState={{ checked: on }} aria-checked={on} hitSlop={{ top: 4, bottom: 4 }}
         onPress={() => onChange(on ? days.filter((d) => d !== day.value) : [...days, day.value].sort((a, b) => a - b))} style={{ width: w, height: h }}>
         {({ pressed }) => <>
-          {p.gilding && on ? <Plate radius={8} /> : <Svg width={w} height={h} style={StyleSheet.absoluteFill} aria-hidden>
+          <Svg width={w} height={h} style={StyleSheet.absoluteFill} aria-hidden>
             <Path d={nichePath(p, w - 2, h - 2, rise, 1, 1, 8)} fill={on ? chosen.fill : pressed ? p.accent : 'transparent'}
               stroke={on ? chosen.edge : withAlpha(p.ornament, 0.45)} strokeWidth={1.2} />
-          </Svg>}
+          </Svg>
           <View style={[StyleSheet.absoluteFill, s.day, { paddingTop: p.gilding ? 0 : Math.round(rise * 0.45) }]}>
             <Text style={{ color: on ? chosen.letter : p.foreground, fontSize: 19, lineHeight: 28, fontFamily: 'ReaderNaskhBold' }}>{day.short}</Text>
             <Text numberOfLines={1} style={{ color: on ? chosen.name : p.mutedForeground, fontSize: 10, lineHeight: 14 }}>{t(`halaqat.form.dayNames.${day.value}`)}</Text>

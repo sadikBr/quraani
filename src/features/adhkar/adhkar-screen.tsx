@@ -16,10 +16,7 @@ import { PlanDateField } from '@/features/plans/plan-date-field';
 import { formatSize } from '@/features/recitation/recitation-settings';
 import { usePrayers, useNow } from '@/features/prayers/provider';
 import { prayerWindow } from '@/features/prayers/times';
-import { formatNumber, t } from '@/i18n';
-import { gild } from '@/features/quran-reader/gilding';
-import { TodayRow } from '@/features/quran-reader/components/home/gilded-home';
-import { AdhkarMedal, AdhkarPanel } from './gilded-adhkar';
+import { t } from '@/i18n';
 import { AUDIO_BYTES, collectionIcons, collections, COLLECTION_IDS, type CollectionId } from './content';
 import { collectionProgress, type CollectionProgress, type ReminderKind } from './progress';
 import { useAdhkar } from './provider';
@@ -80,7 +77,7 @@ export function AdhkarScreen() {
   const Frame = embedded ? View : SafeAreaView;
   return <Frame style={{ flex: 1, backgroundColor: p.background }}>
     {!embedded && <PageBar title={t('adhkar.title')} palette={p} back={{ label: t('common.backToReading'), text: t('common.mushaf'), onPress: () => router.dismissTo('/') }} />}
-    {p.gilding ? <GildedAdhkar now={now} error={error} palette={p} /> : <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, embedded && { paddingTop: 16 }]}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, embedded && { paddingTop: 16 }]}>
       {embedded ? <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t('adhkar.subtitle')}</Text>
         : <PageTitle subtitle={t('adhkar.subtitle')} palette={p} />}
       {error && <Alert variant="destructive" palette={p}>{t('adhkar.storageError')}</Alert>}
@@ -96,34 +93,8 @@ export function AdhkarScreen() {
         <OfflineAudio palette={p} />
       </RowGroup>
       <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 20, textAlign: 'center', paddingHorizontal: 12 }}>{t('adhkar.source')}</Text>
-    </ScrollView>}
+    </ScrollView>
   </Frame>;
-}
-
-/** The page in the gilding design: this time's adhkar as a medallion on the page, the others and the misbaha on a panel of leather, then the settings. */
-function GildedAdhkar({ now, error, palette: p }: { now: CollectionId; error: boolean; palette: ReaderPalette }) {
-  const { state, today } = useAdhkar(), { foil } = gild(p);
-  const progress = collectionProgress(state, now, today), { title, status, label } = describe(now, progress);
-  const said = state.day === today ? state.counts[now] : undefined, misbaha = state.misbaha ? t('adhkar.misbaha.count', { count: state.misbaha }) : t('adhkar.misbaha.empty');
-  return <ScrollView showsVerticalScrollIndicator={false}>
-    {error && <View style={{ padding: 16 }}><Alert variant="destructive" palette={p}>{t('adhkar.storageError')}</Alert></View>}
-    <AdhkarMedal icon={collectionIcons[now]} title={title} detail={status} shares={collections[now].map(({ key, count }) => (said?.[key] ?? 0) / Math.max(1, count))} complete={progress.complete}
-      action={progress.complete ? t('adhkar.open') : progress.started ? t('adhkar.resume') : t('adhkar.begin')} label={label} onPress={() => openCollection(now)} palette={p} />
-    <AdhkarPanel palette={p}>
-      {COLLECTION_IDS.filter((id) => id !== now).map((id) => {
-        const progress = collectionProgress(state, id, today), { title, status, label } = describe(id, progress);
-        return <TodayRow key={id} mark={<ReaderIcon name={collectionIcons[id]} color={foil} size={24} />} title={title} detail={progress.complete ? t('adhkar.completed') : t(`adhkar.collections.${id}.detail`)} note={status} done={progress.complete} label={label} onPress={() => openCollection(id)} />;
-      })}
-      <TodayRow mark={<ReaderIcon name="beads" color={foil} size={24} />} title={t('adhkar.misbaha.title')} detail={t('adhkar.misbaha.empty')} note={state.misbaha ? formatNumber(state.misbaha) : ''} done={false} label={t('adhkar.openLabel', { title: t('adhkar.misbaha.title'), state: misbaha })} onPress={() => router.push('/misbaha')} />
-    </AdhkarPanel>
-    <View style={[page.content, { paddingTop: 24 }]}>
-      <RowGroup palette={p}>
-        <Reminders palette={p} />
-        <OfflineAudio palette={p} />
-      </RowGroup>
-      <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 20, textAlign: 'center', paddingHorizontal: 12 }}>{t('adhkar.source')}</Text>
-    </View>
-  </ScrollView>;
 }
 
 /**

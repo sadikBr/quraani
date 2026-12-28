@@ -15,7 +15,7 @@ import type { Riwayah } from '@/features/quran-reader/riwayat';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatList, t } from '@/i18n';
 
-export const WAYS = [
+const WAYS = [
   ...(hearingSupported ? [{ id: 'voice', icon: 'mic', motif: 'ripple', to: '/hearing' }] as const : []),
   { id: 'questions', icon: 'practice', motif: 'khatam', to: '/practice/questions' },
   { id: 'talqin', icon: 'headphones', motif: 'arches', to: '/talqin' },
@@ -49,12 +49,12 @@ export function GardenCard({ riwayah, palette: p }: { riwayah: Riwayah; palette:
   const flower = flowers.filter((f) => !f.complete && f.known).sort((a, b) => b.known - a.known)[0] ?? flowers.filter((f) => f.complete).at(-1) ?? flowers[0];
   const way = !known ? t('map.detail') : next ? t('map.stages.next', { count: left, stage: t(`map.stages.${next}`) }) : t('map.stages.last');
   return <Pressable accessibilityRole="link" accessibilityLabel={p.gilding ? formatList([t('map.gilded.title'), t('map.known', { pages: t('map.pages', { count: known }) })]) : formatList([t('map.title'), ...(known ? [t(`map.stages.${stage}`)] : []), way])} onPress={() => router.push('/memorization-map')}
-    style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1 })}><Surface palette={p} style={[s.garden, p.gilding && { backgroundColor: 'transparent', elevation: 0, shadowOpacity: 0, boxShadow: undefined, padding: 0 }]}>
-    {p.gilding ? <ChestMark width={118} values={[...flowers].sort((a, b) => a.juz - b.juz).map((x) => x.complete ? 1 : x.known / x.pages.length)} palette={p} /> : <FlowerDrawing pages={flower.pages} size={92} complete={flower.complete} palette={p} />}
+    style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1 })}><Surface palette={p} style={s.garden}>
+    {p.gilding ? <ChestMark values={[...flowers].sort((a, b) => a.juz - b.juz).map((x) => x.complete ? 1 : x.known / x.pages.length)} palette={p} /> : <FlowerDrawing pages={flower.pages} size={92} complete={flower.complete} palette={p} />}
     {p.gilding ? <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-      <Text style={{ color: p.foreground, fontSize: 23, lineHeight: 38, fontFamily: 'ReaderNaskhBold' }}>{t('map.gilded.title')}</Text>
-      <Text style={{ color: p.ornament, fontSize: 15.5, lineHeight: 23, fontWeight: '600' }}>{t('map.known', { pages: t('map.pages', { count: known }) })}</Text>
-      <Text style={{ color: p.mutedForeground, fontSize: 14.5, lineHeight: 22 }}>{t('map.gilded.whole', { count: flowers.filter((x) => x.complete).length })}</Text>
+      <Text style={{ color: p.foreground, fontSize: 20, lineHeight: 33, fontFamily: 'ReaderNaskhBold' }}>{t('map.gilded.title')}</Text>
+      <Text style={{ color: p.ornament, fontSize: 14, lineHeight: 21, fontWeight: '600' }}>{t('map.known', { pages: t('map.pages', { count: known }) })}</Text>
+      <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{t('map.gilded.whole', { count: flowers.filter((x) => x.complete).length })}</Text>
     </View> : <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
       <Text style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{t('map.title')}</Text>
       {known > 0 && <Text style={{ color: p.ornament, fontSize: 13, lineHeight: 20, fontWeight: '600' }}>{`${t(`map.stages.${stage}`)} · ${t('map.known', { pages: t('map.pages', { count: known }) })}`}</Text>}

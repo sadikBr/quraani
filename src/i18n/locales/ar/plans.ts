@@ -103,15 +103,6 @@ export default {
       completed_few: 'أتممتها اليوم',
       completed_many: 'أتممتها اليوم',
       completed_other: 'أتممتها اليوم',
-      /** Under the day's stars: how many portions the day holds, before any is completed. */
-      portions_zero: 'لا أوراد اليوم',
-      portions_one: 'ورد واحد اليوم',
-      portions_two: 'وردان اليوم',
-      portions_few: '{{count, number}} أوراد اليوم',
-      portions_many: '{{count, number}} وردًا اليوم',
-      portions_other: '{{count, number}} ورد اليوم',
-      /** The same, once some are completed: «أتممت 1 من 3 اليوم». */
-      doneOfToday: 'أتممت {{completed, number}} من {{total, number}} اليوم',
     },
     empty: {
       archiveTitle: 'أرشيفك فارغ',
@@ -181,8 +172,6 @@ export default {
       create: 'إنشاء {{goal}}',
       existing: 'لديك هدف قراءة قائم. يمكنك إضافة قراءات متكررة إلى جانبه.',
       /** Link to the current reading goal. */
-      /** Under the reading goal already under way, on the page of new goals. */
-      underWay: 'هدف القراءة الحالي، ويمكنك بدء غيره بعد إتمامه.',
       viewExisting: 'افتح «{{name}}»',
       hint: 'يمكنك متابعة هدف قراءة واحد، وإضافة ما تشاء من القراءات المتكررة.',
     },
@@ -249,8 +238,6 @@ export default {
       started: 'وردًا بعد ورد',
       notStarted: 'على بركة الله',
       progressLabel: 'تقدّم القراءة',
-      /** Label of how many portions are read, «17 من 28». */
-      portionsDone: 'أوراد أتممتها',
       /** Label of the khatma's duration (its value is plans.units.weeks). */
       duration: 'مدة الختمة',
       /** Label of the daily wird amount (its value is plans.units). */

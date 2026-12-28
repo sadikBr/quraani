@@ -277,10 +277,7 @@ function GradePicker({ grade, suggested, palette: p, onChange, onClear }: { grad
       <Text style={{ flex: 1, color: p.foreground, fontSize: 14, fontWeight: '600' }}>{t('halaqat.recite.grade')}</Text>
       {onClear && <Button size="sm" variant="ghost" palette={p} onPress={onClear}>{t('halaqat.recite.notHeard')}</Button>}
     </View>
-    {p.gilding ? <>
-      <Tabs role="radio" palette={p} label={t('halaqat.recite.grade')} value={grade ?? undefined} onChange={onChange} options={GRADES.map((g) => ({ value: g, label: t(`halaqat.grades.${g}`) }))} />
-      {!grade && <Text style={{ color: p.ornament, fontSize: 14.5, lineHeight: 22, fontWeight: '600' }}>{t('halaqat.recite.suggestedGrade', { grade: t(`halaqat.grades.${suggested}`) })}</Text>}
-    </> : <View accessibilityRole="radiogroup" accessibilityLabel={t('halaqat.recite.grade')} style={s.gradeRow}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={t('halaqat.recite.grade')} style={s.gradeRow}>
       {GRADES.map((g) => {
         const selected = g === grade, tone = gradeTone(p, g), hinted = !grade && g === suggested;
         return <Pressable key={g} accessibilityRole="radio" accessibilityLabel={hinted ? formatList([t(`halaqat.grades.${g}`), t('halaqat.recite.suggested')]) : t(`halaqat.grades.${g}`)}
@@ -291,7 +288,7 @@ function GradePicker({ grade, suggested, palette: p, onChange, onClear }: { grad
           {hinted && <Text style={{ color: tone, fontSize: 10, textAlign: 'center' }}>{t('halaqat.recite.suggested')}</Text>}
         </Pressable>;
       })}
-    </View>}
+    </View>
   </View>;
 }
 

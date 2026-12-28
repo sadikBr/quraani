@@ -8,8 +8,6 @@ import { khatam } from '@/components/craft/art';
 import { Cartouche, Medallion } from '@/components/craft/marks';
 import { PageBar, PageTitle, SheetGrabber, SheetTitle, page } from '@/components/craft/page';
 import { ArchPanel } from '@/components/craft/panels';
-import { LeatherPanel } from '@/components/gilding/boards';
-import { Facts, FullWidth } from '@/components/gilding/leather';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { IconButton, type ReaderIconName } from '../quran-reader/components/ui/reader-chrome';
 import { SurahName } from '../quran-reader/components/ui/surah-name';
@@ -19,7 +17,6 @@ import { RIWAYAT } from '../quran-reader/riwayat';
 import type { AyahSpan, ReadingPlan, SequentialPlan } from './types';
 import type { PlanIndex } from './engine';
 import { shortDate } from './presentation';
-import { GoalHead, GoalMedal, MedalWords, type GoalFace } from './gilded-detail';
 import { formatDate, formatList, t } from '@/i18n';
 
 function statusLabel(plan: ReadingPlan) {
@@ -34,11 +31,10 @@ function statusLabel(plan: ReadingPlan) {
 export function DetailScreen({ plan, onBack, onSettings, children }: PropsWithChildren<{ plan: ReadingPlan; onBack: () => void; onSettings: () => void }>) {
   const { palette: p } = useReadingPreferences();
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar flush title={plan.name} palette={p} back={{ label: t('plans.back'), onPress: onBack }}
+    <PageBar title={plan.name} palette={p} back={{ label: t('plans.back'), onPress: onBack }}
       actions={<IconButton name="settings" label={t('plans.detail.settings')} palette={p} onPress={onSettings} />} />
-    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={[page.content, { gap: 22 }, p.gilding && { paddingTop: 12 }]}>
-      {/* In the gilding design the medallion says it. */}
-      {!p.gilding && <PageTitle palette={p}>
+    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={[page.content, { gap: 22 }]}>
+      <PageTitle palette={p}>
         <View style={[d.row, { gap: 8, marginTop: 2 }]}>
           <View style={[d.state, { backgroundColor: withAlpha(plan.status === 'active' ? p.ornament : p.mutedForeground, 0.12) }]}>
             <View style={[d.dot, { backgroundColor: plan.status === 'active' ? p.ornament : p.mutedForeground }]} />
@@ -46,9 +42,8 @@ export function DetailScreen({ plan, onBack, onSettings, children }: PropsWithCh
           </View>
           <Text numberOfLines={1} style={{ flexShrink: 1, color: p.mutedForeground, fontSize: 13 }}>{t('common.riwayahOf', { riwayah: RIWAYAT[plan.riwayah].label })}</Text>
         </View>
-      </PageTitle>}
+      </PageTitle>
       {children}
-      {p.gilding && <Text style={{ color: p.mutedForeground, fontSize: 13, textAlign: 'center' }}>{t('common.riwayahOf', { riwayah: RIWAYAT[plan.riwayah].label })}</Text>}
     </ScrollView>
   </SafeAreaView>;
 }
@@ -71,10 +66,6 @@ export function juzShares(index: PlanIndex, spans: AyahSpan[]) {
  */
 export function JuzRing({ done, held, current, size = 244, label, percent, children }: { done: number[]; held?: number[]; current?: number; size?: number; label: string; percent?: number; children?: ReactNode }) {
   const { palette: p } = useReadingPreferences();
-  if (p.gilding) return <View accessible accessibilityRole={percent === undefined ? 'image' : 'progressbar'} accessibilityLabel={label} accessibilityValue={percent === undefined ? undefined : { min: 0, max: 100, now: percent }}>
-    {/* What is the goal's to go through and still ahead is only washed with gold. */}
-    <GoalMedal compact={size < 240} shares={Array.from({ length: 30 }, (_, i) => Math.max(done[i] ?? 0, (held?.[i] ?? 0) > 0 && held!.some(x => x < 0.999) ? 0.01 : 0))}>{children}</GoalMedal>
-  </View>;
   const c = size / 2, radius = c - 13, a = size > 220 ? 5.2 : 4.4;
   const star = (i: number) => { const angle = -Math.PI / 2 - (i * 2 * Math.PI) / 30; return { x: c + radius * Math.cos(angle), y: c + radius * Math.sin(angle) }; };
   return <View accessible accessibilityRole={percent === undefined ? 'image' : 'progressbar'} accessibilityLabel={label}
@@ -97,16 +88,6 @@ export function JuzRing({ done, held, current, size = 244, label, percent, child
   </View>;
 }
 
-/** In the middle of a ring: the figure, and what it is of. */
-export function RingWords({ value, detail, compact = false }: { value: string; detail: string; compact?: boolean }) {
-  const { palette: p } = useReadingPreferences();
-  if (p.gilding) return <MedalWords value={value} detail={detail} compact={compact} />;
-  return <>
-    <Text style={{ color: p.foreground, fontSize: compact ? 36 : 42, lineHeight: compact ? 56 : 64, fontFamily: 'ReaderNaskhBold' }}>{value}</Text>
-    <Text style={{ color: p.mutedForeground, fontSize: 12.5, lineHeight: 19, textAlign: 'center' }}>{detail}</Text>
-  </>;
-}
-
 /** A small star in the legend of a ring. */
 export function RingKey({ filled, label }: { filled: boolean; label: string }) {
   const { palette: p } = useReadingPreferences();
@@ -120,17 +101,8 @@ export function RingKey({ filled, label }: { filled: boolean; label: string }) {
  * A goal's progress seen through an arched window: the ring (`figure`), then a word for where
  * the goal stands, a line under it, and its figures (`stats`) at the foot.
  */
-export function HeroPanel({ figure, title, detail, stats, children, face }: { figure: ReactNode; title: string; detail?: string; stats?: ReactNode; children?: ReactNode; /** On a goal's own page in the gilding design: what goes round its medallion, in place of the words. */ face?: GoalFace }) {
+export function HeroPanel({ figure, title, detail, stats, children }: { figure: ReactNode; title: string; detail?: string; stats?: ReactNode; children?: ReactNode }) {
   const { palette: p } = useReadingPreferences();
-  if (p.gilding && face) return <GoalHead figure={figure} {...face} />;
-  // Making one: the same medallion on the page, what it comes to under it, and its figures on leather.
-  if (p.gilding) return <View style={{ alignItems: 'center' }}>
-    {figure}
-    <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 24, lineHeight: 40, fontFamily: 'ReaderNaskhBold', textAlign: 'center', marginTop: 10 }}>{title}</Text>
-    {!!detail && <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 23, textAlign: 'center' }}>{detail}</Text>}
-    {children}
-    {stats && <FullWidth style={{ marginTop: 18 }}><LeatherPanel palette={p} style={{ flexDirection: 'row', paddingVertical: 14 }}>{stats}</LeatherPanel></FullWidth>}
-  </View>;
   return <ArchPanel palette={p} rise={46} contentStyle={d.hero}>
     {figure}
     <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 22, lineHeight: 36, fontFamily: 'ReaderNaskhBold', textAlign: 'center', marginTop: 6 }}>{title}</Text>
@@ -143,7 +115,6 @@ export function HeroPanel({ figure, title, detail, stats, children, face }: { fi
 /** One of a hero's figures: what it is, then its value. */
 export function HeroStat({ label, value }: { label: string; value: string }) {
   const { palette: p } = useReadingPreferences();
-  if (p.gilding) return <View style={d.grow}><Facts facts={[{ id: label, label, value }]} /></View>;
   return <View style={[d.grow, { alignItems: 'center', gap: 2 }]}>
     <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 12 }}>{label}</Text>
     <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 16, lineHeight: 26, fontFamily: 'ReaderNaskhBold' }}>{value}</Text>
@@ -151,7 +122,8 @@ export function HeroStat({ label, value }: { label: string; value: string }) {
 }
 
 /** A khatma's or a daily wird's progress: the round's ajza' on the ring, read so far filled. */
-export function ProgressHero({ plan, index, face }: { plan: SequentialPlan; index?: PlanIndex; face?: Omit<GoalFace, 'facts'> }) {
+export function ProgressHero({ plan, index }: { plan: SequentialPlan; index?: PlanIndex }) {
+  const { palette: p } = useReadingPreferences();
   const finished = plan.cycle.sessions.filter(s => s.end <= plan.cycle.cursor).length;
   const total = plan.cycle.sessions.length;
   const fraction = Math.max(0, Math.min(1, (plan.cycle.cursor - plan.cycle.start) / Math.max(1, plan.totalAyahs - plan.cycle.start)));
@@ -160,18 +132,17 @@ export function ProgressHero({ plan, index, face }: { plan: SequentialPlan; inde
   const read = index ? juzShares(index, [{ start: plan.cycle.start, end: plan.cycle.cursor }]) : [];
   const round = index ? juzShares(index, [{ start: plan.cycle.start, end: plan.totalAyahs }]) : undefined;
   const current = index && plan.cycle.cursor < plan.totalAyahs ? index.juzs.findIndex((start, i) => start <= plan.cycle.cursor && plan.cycle.cursor < index.juzs[i + 1]) : undefined;
-  const stats = [
-    { id: 'amount', label: plan.goal.type === 'khatma' ? t('plans.detail.hero.duration') : t('plans.detail.hero.dailyWird'), value: plan.goal.type === 'khatma' ? t('plans.units.weeks', { count: plan.goal.weeks }) : t(`plans.units.${plan.unit}`, { count: plan.goal.amount }) },
-    { id: 'end', label: plan.cycle.completedOn ? t('plans.detail.hero.completedOn') : plan.goal.type === 'khatma' ? t('plans.detail.hero.completionDate') : t('plans.detail.hero.remainingLabel'), value: plan.cycle.completedOn ? shortDate(plan.cycle.completedOn) : plan.goal.type === 'khatma' ? shortDate(plan.cycle.sessions.at(-1)!.date) : t('plans.detail.hero.remaining', { count: total - finished }) },
-  ];
-  const cycle = t('plans.detail.hero.cycle', { cycle: plan.cycle.number });
-  return <HeroPanel face={face && { ...face, facts: [{ id: 'done', label: t('plans.detail.hero.portionsDone'), value: t('plans.card.doneOf', { done: finished, total }) }, ...stats] }} title={fraction === 1 ? t('plans.detail.hero.finished') : fraction > 0 ? t('plans.detail.hero.started') : t('plans.detail.hero.notStarted')}
+  return <HeroPanel title={fraction === 1 ? t('plans.detail.hero.finished') : fraction > 0 ? t('plans.detail.hero.started') : t('plans.detail.hero.notStarted')}
     detail={t('plans.progress.completedOfTotal', { completed: finished, count: total })}
     figure={<JuzRing done={read} held={round?.some(x => x < 1) ? round : undefined} current={current} percent={percent}
-      label={formatList([t('plans.detail.hero.progressLabel'), t('plans.percent', { percent }), cycle])}>
-      <RingWords value={t('plans.percent', { percent })} detail={cycle} />
+      label={formatList([t('plans.detail.hero.progressLabel'), t('plans.percent', { percent }), t('plans.detail.hero.cycle', { cycle: plan.cycle.number })])}>
+      <Text style={{ color: p.foreground, fontSize: 42, lineHeight: 64, fontFamily: 'ReaderNaskhBold' }}>{t('plans.percent', { percent })}</Text>
+      <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('plans.detail.hero.cycle', { cycle: plan.cycle.number })}</Text>
     </JuzRing>}
-    stats={stats.map(({ id, label, value }) => <HeroStat key={id} label={label} value={value} />)} />;
+    stats={<>
+      <HeroStat label={plan.goal.type === 'khatma' ? t('plans.detail.hero.duration') : t('plans.detail.hero.dailyWird')} value={plan.goal.type === 'khatma' ? t('plans.units.weeks', { count: plan.goal.weeks }) : t(`plans.units.${plan.unit}`, { count: plan.goal.amount })} />
+      <HeroStat label={plan.cycle.completedOn ? t('plans.detail.hero.completedOn') : plan.goal.type === 'khatma' ? t('plans.detail.hero.completionDate') : t('plans.detail.hero.remainingLabel')} value={plan.cycle.completedOn ? shortDate(plan.cycle.completedOn) : plan.goal.type === 'khatma' ? shortDate(plan.cycle.sessions.at(-1)!.date) : t('plans.detail.hero.remaining', { count: total - finished })} />
+    </>} />;
 }
 
 /**
