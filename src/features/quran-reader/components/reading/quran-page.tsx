@@ -39,6 +39,8 @@ interface Props {
     onTargetOffset?: (y: number) => void;
     onAyahOffset?: (ayah: Ayah, y: number) => void;
     visibleWords?: ReadonlyMap<string, number>;
+    /** The page says above why it is shown so: colours that could not be had are not spoken of again. */
+    quiet?: boolean;
 }
 
 export const QuranPage = memo(function QuranPage({
@@ -57,6 +59,7 @@ export const QuranPage = memo(function QuranPage({
     onTargetOffset,
     onAyahOffset,
     visibleWords,
+    quiet = false,
 }: Props) {
     const { preferences: { tajweed }, dark } = useReadingPreferences();
     const coloring = useTajweed(page, quran, tajweed);
@@ -175,7 +178,7 @@ export const QuranPage = memo(function QuranPage({
                 { backgroundColor: palette.card },
             ]}
         >
-            {tajweed && coloring.error && <View style={{ gap: 8, padding: 12 }}><ArabicText style={{ color: palette.mutedForeground }}>{t('reader.page.tajweedError')}</ArabicText><ReaderButton palette={palette} onPress={coloring.retry}>{t('common.retry')}</ReaderButton></View>}
+            {tajweed && coloring.error && !quiet && <View style={{ gap: 8, padding: 12 }}><ArabicText style={{ color: palette.mutedForeground }}>{t('reader.page.tajweedError')}</ArabicText><ReaderButton palette={palette} onPress={coloring.retry}>{t('common.retry')}</ReaderButton></View>}
             {sections.map((section) => (
                 <View key={section.surah.number} style={styles.section} onLayout={(event) => {
                     if (section.surah.number === selectedAyah?.surahNumber) { offsets.current.section = event.nativeEvent.layout.y; reportTarget(); }

@@ -22,9 +22,14 @@ interface Props {
   onTap: (ayah: Ayah) => void;
   onSelect: (ayah: Ayah) => void;
   onTargetOffset?: (y: number) => void;
+  /** The page cannot be had now (no connection, and not on the phone): the text is shown in its place. */
+  onUnavailable?: (page: number) => void;
 }
 
-export const PrintedQuranPage = memo(function PrintedQuranPage({ page, palette, selectedAyah, onTap, onSelect, onTargetOffset }: Props) {
+/** How long a page not on the phone is waited for before its text is shown. */
+const PATIENCE_MS = 8000;
+
+export const PrintedQuranPage = memo(function PrintedQuranPage({ page, palette, selectedAyah, onTap, onSelect, onTargetOffset, onUnavailable }: Props) {
   const [rendered, setRendered] = useState<{ artwork: PrintedPage; image: PrintedImage } | undefined>(() => {
     const artwork = getCachedPrintedPage(page);
     const image = artwork && getCachedPrintedImage(artwork, palette.foreground, palette.ornament);
@@ -38,9 +43,15 @@ export const PrintedQuranPage = memo(function PrintedQuranPage({ page, palette, 
     let active = true;
     loadPrintedPage(page).then(async (artwork) => ({ artwork, image: await loadPrintedImage(artwork, palette.foreground, palette.ornament) }))
       .then((value) => { if (active) setRendered(value); })
-      .catch(() => { if (active) setError(true); });
+      .catch(() => { if (active) { setError(true); onUnavailable?.(page.number); } });
     return () => { active = false; };
-  }, [page, retry, palette.foreground, palette.ornament]);
+  }, [page, retry, palette.foreground, palette.ornament, onUnavailable]);
+  const waiting = !rendered && !error;
+  useEffect(() => {
+    if (!waiting || !onUnavailable) return;
+    const timer = setTimeout(() => onUnavailable(page.number), PATIENCE_MS);
+    return () => clearTimeout(timer);
+  }, [waiting, onUnavailable, page.number]);
   if (error) return <View accessibilityRole="alert" style={styles.status}>
     <Text style={{ color: palette.mutedForeground }}>{t('reader.printed.loadError')}</Text>
     <ReaderButton palette={palette} onPress={() => { setError(false); setRetry(retry + 1); }}>{t('common.retry')}</ReaderButton>

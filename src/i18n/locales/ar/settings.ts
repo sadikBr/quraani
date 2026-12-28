@@ -1,10 +1,11 @@
 /** The settings screen: the mushaf (riwayah, reading mode), the Quran text's look, recitation, appearance, prayers. */
 export default {
-  tabs: { label: 'أقسام الإعدادات', reading: 'القراءة', recitation: 'التلاوة', appearance: 'المظهر', prayers: 'الصلاة' },
+  tabs: { label: 'أقسام الإعدادات', reading: 'القراءة', recitation: 'التلاوة', appearance: 'المظهر', prayers: 'الصلاة', offline: 'دون اتصال' },
   /** Headline and sentence at the top of each settings tab (the reading tab has group headings instead). */
   intro: {
     recitation: { title: 'تلاوة تعينك على الحفظ', detail: 'اختر القارئ وعدد مرات التكرار، ونزّل التلاوة لتستمع إليها دون اتصال.' },
     appearance: { title: 'مظهر يناسبك', detail: 'اختر تصميم التطبيق، ثم ألوانه. كل تصميم يعمل مع كل الألوان.' },
+    offline: { title: 'معك دون اتصال', detail: 'النص القرآني وأهدافك وأذكارك معك دائمًا. نزّل من هنا غير ذلك لتقرأه دون إنترنت.' },
     prayers: { title: 'صلاتك في وقتها', detail: 'اختر طريقة حساب المواقيت وكيفية التنبيه لكل صلاة.' },
   },
   /** The reading tab's last section: how the Quran text looks. */

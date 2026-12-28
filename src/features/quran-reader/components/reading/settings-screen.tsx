@@ -23,16 +23,18 @@ import { QuranTextSettings } from './quran-text-settings';
 import { ModeDrawing } from './settings-ui';
 import { mixColor, isDarkColor, readerLayout, withAlpha } from '../../design';
 import { RecitationSettings } from '@/features/recitation/recitation-settings';
+import { OfflineSettings } from '@/features/offline/offline-settings';
 import { PrayerSettings } from '@/features/prayers/prayer-settings';
 import { t } from '@/i18n';
 import { useBack } from '@/components/back';
 
-type SettingsTab = 'reading' | 'recitation' | 'appearance' | 'prayers';
+type SettingsTab = 'reading' | 'recitation' | 'appearance' | 'prayers' | 'offline';
 const tabs: { value: SettingsTab; label: string; icon: ReaderIconName }[] = [
   { value: 'reading', get label() { return t('settings.tabs.reading'); }, icon: 'book' },
   { value: 'recitation', get label() { return t('settings.tabs.recitation'); }, icon: 'headphones' },
   { value: 'appearance', get label() { return t('settings.tabs.appearance'); }, icon: 'sun' },
   { value: 'prayers', get label() { return t('settings.tabs.prayers'); }, icon: 'mosque' },
+  { value: 'offline', get label() { return t('settings.tabs.offline'); }, icon: 'download' },
 ];
 const TAB_IDS = tabs.map(tab => tab.value);
 const isTab = (value: unknown): value is SettingsTab => tabs.some(tab => tab.value === value);
@@ -51,6 +53,8 @@ export function SettingsScreen() {
   const { tab, open, pages } = useSwipeTabs(TAB_IDS, initial);
   // To the mushaf when opened from it; to the home screen or the prayer times when opened from there.
   const back = useBack();
+  // All five names on a narrow phone, without their icons.
+  const narrow = useWindowDimensions().width < 380;
   // The swipe's gesture needs a gesture root; the app's stack screens have none of their own.
   return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView style={[s.root, { backgroundColor: p.background }]}>
     <StatusBar style={dark || p.gilding ? 'light' : 'dark'} />
@@ -59,16 +63,16 @@ export function SettingsScreen() {
     <View>
       {/* Laid out evenly across the page; a large text size lets the row scroll instead of clipping. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={t('settings.tabs.label')}
-        style={s.tabScroll} contentContainerStyle={s.tabs}>
+        style={s.tabScroll} contentContainerStyle={[s.tabs, narrow && { paddingHorizontal: 4 }]}>
         {tabs.map(({ value, label, icon }) => {
           const active = value === tab;
           return <Pressable key={value} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: active }} aria-selected={active} onPress={() => open(value)}
-            style={({ pressed }) => [s.tab, { opacity: pressed && !active ? 0.6 : 1 }]}>
+            style={({ pressed }) => [s.tab, narrow && { paddingHorizontal: 3 }, { opacity: pressed && !active ? 0.6 : 1 }]}>
             <View style={s.tabLabel}>
-              <ReaderIcon name={icon} color={active ? p.ornament : p.mutedForeground} size={16} />
+              {!narrow && <ReaderIcon name={icon} color={active ? p.ornament : p.mutedForeground} size={16} />}
               <Text numberOfLines={1} style={{ color: active ? p.foreground : p.mutedForeground, fontSize: 17, lineHeight: 30, fontFamily: active ? 'ReaderNaskhBold' : 'ReaderNaskhSemibold' }}>{label}</Text>
             </View>
-            <BrushStroke on={active} width={56} color={p.ornament} />
+            <BrushStroke on={active} width={narrow ? 40 : 56} color={p.ornament} />
           </Pressable>;
         })}
       </ScrollView>
@@ -92,6 +96,7 @@ function SettingsPage({ tab }: { tab: SettingsTab }) {
     {tab === 'reading' && <ReadingSettings />}
     {tab === 'recitation' && <RecitationSettings palette={p} />}
     {tab === 'prayers' && <PrayerSettings />}
+    {tab === 'offline' && <OfflineSettings />}
     {tab === 'appearance' && <>
       <Section title={t('settings.design.title')} palette={p}><DesignPicker design={preferences.design} appearance={preferences.appearance} onChange={(design) => update({ design })} palette={p} /></Section>
       <Section title={t('settings.appearance.title')} palette={p}><ReaderThemePicker appearance={preferences.appearance} onChange={value => update({ appearance: value })} palette={p} /></Section>

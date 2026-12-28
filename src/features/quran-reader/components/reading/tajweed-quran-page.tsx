@@ -15,8 +15,10 @@ import { t } from '@/i18n';
 interface Props {
   page: QuranPage; quran: Quran; palette: ReaderPalette; dark: boolean; selectedAyah: AyahReference | null;
   onTap: () => void; onSelect: (ayah: Ayah) => void; onNavigate: (page: number) => void; onTargetOffset?: (y: number) => void;
+  /** The page cannot be had now: the text is shown in its place. */
+  onUnavailable?: (page: number) => void;
 }
-export const TajweedQuranPage = memo(function TajweedQuranPage({ page, quran, palette, dark, selectedAyah, onTap, onSelect, onNavigate, onTargetOffset }: Props) {
+export const TajweedQuranPage = memo(function TajweedQuranPage({ page, quran, palette, dark, selectedAyah, onTap, onSelect, onNavigate, onTargetOffset, onUnavailable }: Props) {
   const [data, setData] = useState<{ blocks: TajweedBlock[]; font: string }>();
   const [height, setHeight] = useState(650);
   const [bodySize, setBodySize] = useState(32);
@@ -41,9 +43,9 @@ export const TajweedQuranPage = memo(function TajweedQuranPage({ page, quran, pa
       const blocks = loaded.filter((block): block is TajweedBlock => block !== null).sort((a, b) => a.surah - b.surah);
       for (const ayah of page.ayahs) if (!blocks.some((b) => b.lines.some((l) => l.words.some((w) => w.surah === ayah.surahNumber && w.ayah === ayah.ayahNumber)))) throw new Error('Incomplete tajweed page');
       if (active) setData({ blocks, font });
-    }).catch(() => { if (active) setError(true); });
+    }).catch(() => { if (active) { setError(true); onUnavailable?.(page.number); } });
     return () => { active = false; };
-  }, [page, quran, retry]);
+  }, [page, quran, retry, onUnavailable]);
   const selected = selectedAyah ? `${selectedAyah.surahNumber}:${selectedAyah.ayahNumber}` : null;
   // The document embeds the page font, so only its content and theme rebuild it.
   // Selection and measured opening heights are applied in place (see tajweed-bridge).

@@ -26,6 +26,8 @@ import { ayahKey } from '../../utils/references';
 import type { Ayah, AyahReference } from '@/lib/quranpedia/types';
 import { QuranPage } from './quran-page';
 import { PrintedQuranPage } from './printed-quran-page';
+import { PageAsText } from './page-as-text';
+import { useOffline } from '@/features/offline/store';
 import { ReaderButton } from './reader-button';
 import { ReaderDrawer } from './reader-drawer';
 import { HoldTextPreferences, useReadingPreferences } from '../../state/reading-preferences-provider';
@@ -46,6 +48,8 @@ import { useReadingPlaces } from '../../state/reading-places-provider';
 import { ElsewhereOffer } from './elsewhere-offer';
 import { useCountsAsReading } from '@/features/activity/provider';
 import { t } from '@/i18n';
+
+const NONE: ReadonlySet<number> = new Set();
 
 export function ReaderScreen() {
   useKeepAwakeWhileShown('reader');
@@ -119,6 +123,15 @@ function RiwayahReaderScreen({ paging }: { paging: ReaderPaging }) {
   useLayoutEffect(() => { latestPosition.current = position; }, [position]);
   const ready = positionReady && (!planId || !!session);
   const pageNumber = Math.max(firstPage, Math.min(lastPageNumber, position.pageNumber));
+  // Printed pages that could not be had (no connection, and not downloaded), shown as text: for the
+  // mushaf being read only, until it is downloaded, and tried again once the reader comes back to them.
+  const savedMushafs = useOffline().saved;
+  const print = useMemo(() => ({ riwayah, tajweed, savedMushafs }), [riwayah, tajweed, savedMushafs]);
+  const [notPrinted, setNotPrinted] = useState<{ print: object; pages: ReadonlySet<number> }>({ print, pages: NONE });
+  const unprinted = notPrinted.print === print ? notPrinted.pages : NONE;
+  const showAsText = useCallback((number: number) => setNotPrinted((current) => ({ print, pages: new Set([...(current.print === print ? current.pages : []), number]
+    .filter((other) => Math.abs(other - latestPosition.current.pageNumber) <= 3)) })), [print]);
+  const retryPrinted = (number: number) => setNotPrinted((current) => ({ ...current, pages: new Set([...current.pages].filter((other) => other !== number)) }));
   const [jumpRevision, setJumpRevision] = useState(0);
   const jumpPending = useRef(false);
   const [pageTranslation] = useState(() => new Animated.Value(0));
@@ -424,6 +437,8 @@ function RiwayahReaderScreen({ paging }: { paging: ReaderPaging }) {
         const surahName = content?.data.quran.surahs.find((surah) => surah.number === displayPage?.ayahs[0]?.surahNumber)?.name;
         const isCurrent = offset === 0;
         const practicing = isCurrent && practiceActive;
+        // A printed page that cannot be had now is read as text.
+        const asText = mode === 'page' && !practicing && unprinted.has(displayNumber);
         if (!isCurrent && !displayPage) return null;
         // The complete page shares one horizontal transform. The top and bottom
         // overlays animate independently without changing the reading viewport.
@@ -475,7 +490,7 @@ function RiwayahReaderScreen({ paging }: { paging: ReaderPaging }) {
           paddingTop: topInset + (practicing && mode === 'page' ? 64 : 8),
           paddingBottom: (practicing ? 124 : 8) + bottomInset,
         }]}>
-        <View style={[styles.content, mode === 'page' && !practicing && styles.centeredContent]}>
+        <View style={[styles.content, mode === 'page' && !practicing && !asText && styles.centeredContent]}>
           {ready && session && displayNumber === firstPage && <View onLayout={isCurrent ? event => { openingHeight.current = event.nativeEvent.layout.height; } : undefined}><PlanReadingOpening session={session} /></View>}
           {font.error || (error && !content) ? (
             <ReaderStatus palette={palette} icon={font.error ? 'alert' : 'book'} alert
@@ -485,13 +500,16 @@ function RiwayahReaderScreen({ paging }: { paging: ReaderPaging }) {
           ) : !font.loaded || !content || !ready ? (
             <ReaderStatus palette={palette} busy title={t('reader.screen.preparing')} detail={t('reader.screen.preparingDetail')} />
           ) : displayPage ? (
-            mode === 'page' && !practicing && tajweed && riwayah === 'hafs' ? <TajweedQuranPage key={`${displayPage.number}:${jumpRevision}`} page={displayPage} quran={content.data.quran} palette={palette} dark={dark} selectedAyah={isCurrent ? position.ayah : null} onTap={toggleActions} onSelect={select} onNavigate={navigate} onTargetOffset={isCurrent ? targetOffset : undefined} /> :
-            mode === 'page' && !practicing ? <PrintedQuranPage key={`${displayPage.number}:${jumpRevision}`} page={displayPage} palette={palette}
-              selectedAyah={isCurrent ? position.ayah : null} onTap={tapAyah} onSelect={select} onTargetOffset={isCurrent ? targetOffset : undefined} /> :
-              <QuranPage key={`${displayPage.number}:${jumpRevision}:${mode === 'page' ? 'practice' : textLayout}`} page={practicing && practicePlan ? practicePlan.page : textPage!} quran={content.data.quran} layout={mode === 'page' ? 'ayah' : textLayout} fontFamily={font.fontFamily}
+            <>
+            {asText && <PageAsText palette={palette} onRetry={() => retryPrinted(displayPage.number)} />}
+            {mode === 'page' && !practicing && !asText && tajweed && riwayah === 'hafs' ? <TajweedQuranPage key={`${displayPage.number}:${jumpRevision}`} page={displayPage} quran={content.data.quran} palette={palette} dark={dark} selectedAyah={isCurrent ? position.ayah : null} onTap={toggleActions} onSelect={select} onNavigate={navigate} onTargetOffset={isCurrent ? targetOffset : undefined} onUnavailable={showAsText} /> :
+            mode === 'page' && !practicing && !asText ? <PrintedQuranPage key={`${displayPage.number}:${jumpRevision}`} page={displayPage} palette={palette}
+              selectedAyah={isCurrent ? position.ayah : null} onTap={tapAyah} onSelect={select} onTargetOffset={isCurrent ? targetOffset : undefined} onUnavailable={showAsText} /> :
+              <QuranPage key={`${displayPage.number}:${jumpRevision}:${asText ? 'text' : mode === 'page' ? 'practice' : textLayout}`} page={practicing && practicePlan ? practicePlan.page : textPage!} quran={content.data.quran} layout={mode === 'page' && !asText ? 'ayah' : textLayout} fontFamily={font.fontFamily}
                 visibleWords={practicing ? visibleWords : undefined} fontSize={fontSize} spacious={spacious} palette={palette} selectedAyah={isCurrent ? position.ayah : null}
                 onTap={tapAyah} onSelect={select} onRule={tajweedRules ? (ayah, rule, runs, tapped) => setRuleAt({ ayah, rule, runs, tapped }) : undefined} onNavigate={navigate} onTargetOffset={isCurrent ? targetOffset : undefined}
-                onAyahOffset={isCurrent ? recordPracticeOffset : undefined} />
+                onAyahOffset={isCurrent ? recordPracticeOffset : undefined} quiet={asText} />}
+            </>
           ) : <ReaderStatus palette={palette} icon="alert" title={t('reader.screen.pageUnavailable')} alert />}
           {ready && session && displayNumber === lastPageNumber && <PlanReadingEnd session={session} actions={planActions} />}
         </View>

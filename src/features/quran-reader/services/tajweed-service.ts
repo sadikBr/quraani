@@ -2,12 +2,11 @@ import type { Surah } from '@/lib/quranpedia/types';
 import { RIWAYAT } from '../riwayat';
 import { contentStorage } from '../storage/content-storage';
 import { decodeTajweedPrintedSurah, decodeTajweedSurah } from '../utils/tajweed';
+import { savedTajweed, savedTajweedFont } from '@/features/offline/library';
+import { fetchTajweed, fetchTajweedFont, SOURCE_EDITION, type TajweedFormat as Format } from './tajweed-source';
 import { forgetWarshTajweed, loadWarshTajweed } from './warsh-tajweed-service';
 
-type Format = 'tajweed' | 'tajweed-uthmani';
 interface Entry { html: string; fetchedAt: number }
-/** Quranpedia's printed Hafs edition supplies colors for the Hafs Unicode text (mushaf 2). */
-const SOURCE_EDITION = 1;
 /** Annotations for a fixed corpus rarely change; expired copies are used while refreshing. */
 const TTL = 30 * 24 * 60 * 60 * 1000;
 const RETRY_MS = 5 * 60_000;
@@ -16,14 +15,9 @@ const refreshing = new Set<string>();
 const retryAt = new Map<string, number>();
 const memory = new Map<string, Entry & { surah?: Surah; data?: unknown }>();
 
+/** From the downloaded coloured mushaf when it is on the phone. */
 async function download(format: Format, surah: Surah): Promise<string> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 20000);
-  try {
-    const response = await fetch(`https://quranpedia.net/surah/${SOURCE_EDITION}/${surah.number}/${format}`, { signal: controller.signal });
-    if (!response.ok) throw new Error(`Tajweed request failed (${response.status})`);
-    return await response.text();
-  } finally { clearTimeout(timeout); }
+  return savedTajweed(format, surah.number) ?? fetchTajweed(format, surah.number);
 }
 
 async function load<T>(surah: Surah, format: Format, decode: (html: string, surah: Surah) => T): Promise<T> {
@@ -113,21 +107,15 @@ export function loadTajweedFont(page: number): Promise<string> {
   const task = (async () => {
     const cached = await contentStorage.getItem(key).catch(() => null);
     if (cached?.startsWith('data:font/woff2;base64,d09GMg')) return cached;
-    const controller = new AbortController(); const timeout = setTimeout(() => controller.abort(), 15000);
-    try {
-      const response = await fetch(`https://static-cdn.tarteel.ai/qul/fonts/quran_fonts/v4-tajweed/woff2/p${page}.woff2`, { signal: controller.signal });
-      if (!response.ok) throw new Error('Tajweed font unavailable');
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      if (String.fromCharCode(...bytes.slice(0, 4)) !== 'wOF2' || bytes.length > 2000000) throw new Error('Invalid tajweed font');
-      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-      const chunks: string[] = [];
-      for (let i = 0; i < bytes.length; i += 3) {
-        const a = bytes[i], b = bytes[i + 1] ?? 0, c = bytes[i + 2] ?? 0;
-        chunks.push(alphabet[a >> 2] + alphabet[((a & 3) << 4) | (b >> 4)] + (i + 1 < bytes.length ? alphabet[((b & 15) << 2) | (c >> 6)] : '=') + (i + 2 < bytes.length ? alphabet[c & 63] : '='));
-      }
-      const uri = `data:font/woff2;base64,${chunks.join('')}`;
-      void contentStorage.setItem(key, uri).catch(() => {}); return uri;
-    } finally { clearTimeout(timeout); }
+    const bytes = savedTajweedFont(page) ?? await fetchTajweedFont(page);
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    const chunks: string[] = [];
+    for (let i = 0; i < bytes.length; i += 3) {
+      const a = bytes[i], b = bytes[i + 1] ?? 0, c = bytes[i + 2] ?? 0;
+      chunks.push(alphabet[a >> 2] + alphabet[((a & 3) << 4) | (b >> 4)] + (i + 1 < bytes.length ? alphabet[((b & 15) << 2) | (c >> 6)] : '=') + (i + 2 < bytes.length ? alphabet[c & 63] : '='));
+    }
+    const uri = `data:font/woff2;base64,${chunks.join('')}`;
+    void contentStorage.setItem(key, uri).catch(() => {}); return uri;
   })().catch((error) => { fonts.delete(page); throw error; });
   fonts.set(page, task); while (fonts.size > 12) fonts.delete(fonts.keys().next().value!);
   return task;

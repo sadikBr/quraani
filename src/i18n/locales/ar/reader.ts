@@ -242,6 +242,8 @@ export default {
       fatwa: 'فتاوى العلماء فيها',
     },
     books: {
+      /** The books downloaded to read without a connection. */
+      onPhone: 'على جهازك',
       choose: 'اختيار الكتاب',
       /** Under the open book: how many books treat the ayah, all of them to choose from. */
       among_zero: 'كتاب واحد',
@@ -332,6 +334,9 @@ export default {
     regionLabel: 'الآية {{ayah}} من السورة {{surah}}. {{text}}. اضغط لإظهار أدوات القراءة، واضغط على رقم الآية أو اضغط عليها مطوّلًا لفتح خياراتها.',
     regionHint: 'اضغط لإظهار أدوات القراءة، واضغط على رقم الآية أو اضغط عليها مطوّلًا لفتح خياراتها.',
     loadError: 'تعذّر تحميل هذه الصفحة من المصحف.',
+    /** Above the page's text, shown because its print is neither on the phone nor reachable. */
+    asText: 'يظهر نص هذه الصفحة لأن صورتها ليست على جهازك.',
+    download: 'تنزيل المصحف',
     loading: 'جارٍ تحميل صفحة المصحف…',
     /** "سورة الفاتحة" */
     surahTitle: 'سورة {{name}}',
