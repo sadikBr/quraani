@@ -4,7 +4,7 @@ import { ArabicText as Text } from '@/components/arabic-text';
 import { Button } from '@/components/ui';
 import { Chest, CHEST, chestPlace, Lens, Picture, Stamp } from '@/components/gilding/pieces';
 import { pictures } from '@/components/gilding/pictures';
-import { gild } from '@/features/quran-reader/gilding';
+import { gild, METALS } from '@/features/quran-reader/gilding';
 import { readerLayout, withAlpha } from '@/features/quran-reader/design';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatList, formatNumber, t } from '@/i18n';
@@ -25,7 +25,7 @@ export function MemorizedChest({ flowers, care, careLabel, careDetail, only, onO
 }) {
   const window = Math.min(useWindowDimensions().width, readerLayout.maxWidth);
   const width = Math.min(window - 6, 440), k = width / CHEST.width, v = CHEST.volume * k;
-  const { foil, hideMuted } = gild(p);
+  const { foil, hideMuted, metal } = gild(p);
   const byJuz = [...flowers].sort((a, b) => a.juz - b.juz);
   const values = byJuz.map(shareOf);
   const height = CHEST.height * k, lens = 104 * k;
@@ -53,7 +53,7 @@ export function MemorizedChest({ flowers, care, careLabel, careDetail, only, onO
       <View style={{ position: 'absolute', left: glass.x - lens / 2, top: glass.y - lens / 2 }}><Lens size={lens} palette={p} /></View>
       <Svg width={width} height={height + lens + 24 * k} style={{ position: 'absolute', left: 0, top: 0 }}>
         <Circle cx={spot.x} cy={spot.y} r={spot.r} fill="none" stroke="#FFFFFF" strokeWidth={1.3} />
-        {tangents(spot, glass).map((d) => <Path key={d} d={d} stroke="#E2B75A" strokeWidth={1.2} />)}
+        {tangents(spot, glass).map((d) => <Path key={d} d={d} stroke={METALS[metal].flat} strokeWidth={1.2} />)}
       </Svg>
     </View>}
     {care && <View style={{ alignItems: 'center', paddingTop: 10 }}><Button size="lg" icon="practice" palette={p} label={formatList([t('map.recite'), t('map.page', { page: care.page })])} onPress={onCare} style={{ minWidth: 220 }}>{t('map.recite')}</Button></View>}

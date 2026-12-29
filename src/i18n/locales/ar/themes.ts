@@ -11,7 +11,7 @@ export default {
   emerald: 'زمرد وذهب',
   /** Sand beige with warm brown. */
   sand: 'رمال الصحراء',
-  /** Soft pink with deep rose. */
+  /** Soft pink with damask rose and leaf green. */
   rose: 'ورد جوري',
   /** Navy blue with pale blue and gold. */
   midnight: 'سماء الليل',
@@ -27,19 +27,19 @@ export default {
   copper: 'نحاس عتيق',
   /** Pale sky blue with blue and gold. */
   porcelain: 'خزف سماوي',
-  /** Pale peach with terracotta. */
+  /** Pale apricot with deep petrol blue and orange. */
   apricot: 'زهر المشمش',
   /** Charcoal with silver blue. */
   silver: 'حبر وفضة',
   /** Deep wine red with pink and gold. */
   garnet: 'حبات الرمان',
-  /** Deep teal with aqua and pale gold. */
+  /** Deep sea blue with a pink jewel and rose gold. */
   pearl: 'لؤلؤ الأعماق',
   /** Cream paper with indigo ink. */
   manuscript: 'مداد نيلي',
   /** Pale grey with coral red. */
   marble: 'رخام ومرجان',
-  /** Amber leather on dark olive. */
+  /** Olive leather on dark olive, with an amber jewel. */
   amber: 'زيتون وعنبر',
   /** Night blue with terracotta and gold, like Andalusian tilework. */
   andalus: 'زليج أندلسي',
@@ -47,7 +47,7 @@ export default {
   glacier: 'الجليد الأزرق',
   /** Night blue with sky blue; the dark companion of glacier. */
   glacierNight: 'ليل جليدي',
-  /** Pale lemon cream with raspberry and indigo, like a sunrise. */
+  /** Pale butter yellow with coral and violet, like a sunrise. */
   coralMint: 'الشروق',
   /** Plum with orange glow; the dark companion of coralMint, like dusk. */
   coralMintNight: 'الغسق',
@@ -59,7 +59,7 @@ export default {
   almond: 'زهر اللوز',
   /** Pale grey blue with slate and silver. */
   cloud: 'غيم الشتاء',
-  /** Pale orchid with royal purple and gold. */
+  /** Pale orchid with royal purple, emerald and gold. */
   purple: 'أرجوان',
   /** Warm cream with deep cedar green, gold and garnet. */
   cedar: 'أرز الأطلس',
@@ -75,4 +75,16 @@ export default {
   forest: 'غابة الليل',
   /** Rose sand on indigo night with silver, like dunes under the moon. */
   dunes: 'ليل الصحراء',
+  /** Undyed ivory leather with gold and emerald. */
+  ivory: 'عاج وذهب',
+  /** Black leather on tan paper, with vermilion, like a scribe's inks. */
+  ink: 'حبر وورق',
+  /** Burgundy leather on cream paper with gold, like the classic bindings. */
+  jujube: 'عنّابي',
+  /** Saffron on dark aubergine with gold. */
+  saffron: 'زعفران',
+  /** Fig purple on dark green with gold and olive green. */
+  fig: 'تين وزيتون',
+  /** Blue black with rose gold, like kohl. */
+  kohl: 'كحل',
 } as const;

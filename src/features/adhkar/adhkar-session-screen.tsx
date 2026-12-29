@@ -1,11 +1,15 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Platform, Pressable, ScrollView, StyleSheet, Vibration, View, type GestureResponderEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useKeepAwakeWhileShown } from '@/hooks/use-keep-awake-while-shown';
-import Svg, { Circle, ClipPath, Defs, G, Path } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { createPager, useRecentre } from '@/components/pager';
+import { useGroundPalette, useMetal } from '@/components/gilding/context';
+import { useSvgId } from '@/components/gilding/metal';
+import { gild, METALS } from '@/features/quran-reader/gilding';
+import { CollectionShamsa, CounterFace, FootButton, HeadButton, SessionFoot, SessionHead } from './gilded-adhkar';
 import { PageStatusBar } from '@/components/gilding/page-status-bar';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Alert, Button } from '@/components/ui';
@@ -118,12 +122,23 @@ function Session({ id }: { id: CollectionId }) {
   };
   const dhikr = items[index];
   const pages = [index - 1, index, index + 1].filter((i) => i >= 0 && i <= last);
+  const back = () => router.canGoBack() ? router.back() : router.replace('/adhkar');
+  const string = <Thread items={items} counts={counts} current={index} onSelect={jump} palette={p}
+    onPrevious={index > 0 ? () => pager.go(index - 1) : undefined} onNext={index < last ? () => pager.go(index + 1) : undefined} />;
   // The pager's gesture needs a gesture root; the app's stack screens have none of their own.
-  return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
+  return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView edges={p.gilding ? ['top', 'left', 'right'] : undefined} style={{ flex: 1, backgroundColor: p.background }}>
+    {p.gilding ? <SessionHead title={title} detail={dhikr ? t('adhkar.session.position', { position: index + 1, total: last }) : progress.complete ? t('adhkar.completed') : t('adhkar.progress', { done: progress.done, total: progress.total })}
+      back={{ label: t('adhkar.session.back'), onPress: back }} palette={p} actions={<OnGround render={(on) => <>
+        <HeadButton label={t('adhkar.session.textSize')} expanded={sizing} onPress={() => setSizing((open) => !open)} palette={on}><LettersMark color={sizing ? on.ornament : on.foreground} /></HeadButton>
+        <HeadButton icon="index" label={t('adhkar.session.index')} onPress={() => setIndexOpen(true)} palette={on} />
+      </>} />}>
+      {sizing && <OnGround render={(on) => <TextSizeBar step={state.textSize} palette={on} onChange={setTextSize} />} />}
+      {string}
+    </SessionHead> : <>
     <PageStatusBar />
     <View style={s.header}>
       <View style={s.bar}>
-        <Button variant="outline" icon="back" palette={p} label={t('adhkar.session.back')} onPress={() => router.canGoBack() ? router.back() : router.replace('/adhkar')} />
+        <Button variant="outline" icon="back" palette={p} label={t('adhkar.session.back')} onPress={back} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text accessibilityRole="header" numberOfLines={1} style={{ color: p.foreground, fontSize: 21, lineHeight: 34, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
           <Text numberOfLines={1} style={{ color: progress.complete ? p.ornament : p.mutedForeground, fontSize: 12, lineHeight: 18 }}>
@@ -134,9 +149,9 @@ function Session({ id }: { id: CollectionId }) {
         <Button variant="outline" icon="index" palette={p} label={t('adhkar.session.index')} onPress={() => setIndexOpen(true)} />
       </View>
       {sizing && <TextSizeBar step={state.textSize} palette={p} onChange={setTextSize} />}
-      <Thread items={items} counts={counts} current={index} palette={p} onSelect={jump}
-        onPrevious={index > 0 ? () => pager.go(index - 1) : undefined} onNext={index < last ? () => pager.go(index + 1) : undefined} />
+      {string}
     </View>
+    </>}
     {clip.error && <View style={s.notice}><Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} onPress={dismissClipError}>{t('common.close')}</Button>}>{t('adhkar.audio.error')}</Alert></View>}
     <GestureDetector gesture={pager.pan}>
       <View style={s.pager} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
@@ -155,7 +170,7 @@ function Session({ id }: { id: CollectionId }) {
     </GestureDetector>
     {dhikr ? <Controls dhikr={dhikr} said={counts[dhikr.key] ?? 0} palette={p} hint={!progress.started}
       playing={clip.id !== null && clip.id === dhikr.audio} loading={clip.loading && clip.id === dhikr.audio}
-      onCount={count} onUndo={undo} /> : <View style={s.controlsSpacer} />}
+      onCount={count} onUndo={undo} /> : !p.gilding && <View style={s.controlsSpacer} />}
     {indexOpen && <AdhkarIndexSheet title={title} items={items} counts={counts} current={index} palette={p} onClose={() => setIndexOpen(false)}
       onSelect={(target) => { setIndexOpen(false); jump(target); }}
       onRestart={() => { reset(id); setIndexOpen(false); jump(0); }} />}
@@ -171,9 +186,10 @@ function Session({ id }: { id: CollectionId }) {
  * The string is drawn whole, at the width it is given, with the beads where `beadLayout` puts
  * them; a tap finds its bead from where it fell.
  */
-function Thread({ items, counts, current, palette: p, onSelect, onPrevious, onNext }: {
+function Thread({ items, counts, current, palette, onSelect, onPrevious, onNext }: {
   items: Dhikr[]; counts: Record<string, number>; current: number; palette: ReaderPalette; onSelect: (index: number) => void; onPrevious?: () => void; onNext?: () => void;
 }) {
+  const p = useGroundPalette(palette), id = useSvgId(), metal = useMetal();
   const [width, setWidth] = useState(0);
   const beads = beadLayout(items.length, current, width, HALO + 4);
   const select = (event: GestureResponderEvent) => {
@@ -188,18 +204,19 @@ function Thread({ items, counts, current, palette: p, onSelect, onPrevious, onNe
     <Pressable onPress={select} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} hitSlop={{ top: 8, bottom: 8 }} focusable={false} style={s.beads}
       accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" {...(Platform.OS === 'web' ? { 'aria-hidden': true } : {})}>
       {width > 0 && <Svg width={width} height={BEADS_HEIGHT} pointerEvents="none" aria-hidden>
+        {p.gilding && <Defs><RadialGradient id={`bead${id}`} cx="0.36" cy="0.28" r="0.85">{METALS[metal].dome.map(([offset, color]) => <Stop key={offset} offset={offset} stopColor={color} />)}</RadialGradient></Defs>}
         <Path d={`M0 ${y}H${width}`} stroke={withAlpha(p.ornament, 0.4)} strokeWidth={1} />
         {items.map((d, i) => {
           const said = counts[d.key] ?? 0;
           const finished = said >= d.count;
-          const fill = finished ? p.ornament : said ? withAlpha(p.ornament, 0.45) : p.background;
+          const fill = finished ? p.gilding ? `url(#bead${id})` : p.ornament : said ? withAlpha(p.ornament, 0.45) : p.gilding ? gild(p).leather.base : p.background;
           const x = beads.x(i);
           return i === current
             ? <G key={d.key}>
               <Circle cx={x} cy={y} r={HALO / 2 - 0.5} fill={withAlpha(p.ornament, 0.1)} stroke={withAlpha(p.ornament, 0.45)} strokeWidth={0.8} />
               <Circle cx={x} cy={y} r={finished ? 6.5 : 5.75} fill={fill} stroke={p.ornament} strokeWidth={finished ? 0 : 1.5} />
             </G>
-            : <Circle key={d.key} cx={x} cy={y} r={4} fill={fill} stroke={finished || said ? p.ornament : withAlpha(p.ornament, 0.6)} strokeWidth={1} />;
+            : <Circle key={d.key} cx={x} cy={y} r={p.gilding ? Math.min(6, Math.max(4, beads.gap * 0.3)) : 4} fill={fill} stroke={finished || said ? p.ornament : withAlpha(p.ornament, 0.6)} strokeWidth={1} />;
         })}
       </Svg>}
     </Pressable>
@@ -228,16 +245,24 @@ function DhikrPage({ dhikr, position, total, said, palette: p, scale, mushaf }: 
   const reading = quranReadings[dhikr.key];
   const passages = useMemo(() => reading && mushaf ? resolveReading(mushaf.quran, reading) : null, [reading, mushaf]);
   const where = t('adhkar.session.position', { position, total });
+  const words = <>
+    {reading && passages && mushaf
+      ? <QuranDhikr reading={reading} passages={passages} quran={mushaf.quran} fontFamily={mushaf.fontFamily} display={mushaf.display} size={Math.round(quranFontSize(readingLength(passages)) * scale)} palette={p} />
+      : <DhikrText text={dhikr.text} size={size} color={p.foreground} ornament={p.ornament} justified={{ hiddenColor: p.gilding ? p.background : p.card }} />}
+    {!!dhikr.surahs?.length && <View style={s.surahs}>{dhikr.surahs.map((surah) => <SurahButton key={surah} surah={surah} palette={p} />)}</View>}
+  </>;
+  // In the gilding design the dhikr stands on the page itself, between the head and the foot.
+  if (p.gilding) return <ScrollView style={{ flex: 1 }} contentContainerStyle={s.open} showsVerticalScrollIndicator={false}>
+    {words}
+    {!!dhikr.note && <Text style={{ color: p.mutedForeground, fontSize: 14.5, lineHeight: 23, textAlign: 'center' }}>{dhikr.note}</Text>}
+  </ScrollView>;
   return <View style={s.page}>
     <ArchPanel palette={p} rise={RISE} tone={done ? withAlpha(p.ornament, 0.85) : undefined} style={{ flex: 1 }} contentStyle={s.panel}>
       <View style={s.crown}>
         <Medallion value={position} size={46} palette={p} current={done} label={done ? formatList([where, t('adhkar.session.done')]) : where} />
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={s.textArea} showsVerticalScrollIndicator={false}>
-        {reading && passages && mushaf
-          ? <QuranDhikr reading={reading} passages={passages} quran={mushaf.quran} fontFamily={mushaf.fontFamily} display={mushaf.display} size={Math.round(quranFontSize(readingLength(passages)) * scale)} palette={p} />
-          : <DhikrText text={dhikr.text} size={size} color={p.foreground} ornament={p.ornament} justified={{ hiddenColor: p.card }} />}
-        {!!dhikr.surahs?.length && <View style={s.surahs}>{dhikr.surahs.map((surah) => <SurahButton key={surah} surah={surah} palette={p} />)}</View>}
+        {words}
         {!!dhikr.note && <View style={s.note}>
           <Svg width={12} height={12} aria-hidden><Path d={khatam(6, 6, 3.4)} fill={withAlpha(p.ornament, 0.15)} stroke={withAlpha(p.ornament, 0.8)} strokeWidth={1} /></Svg>
           <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>{dhikr.note}</Text>
@@ -262,21 +287,30 @@ const AYN_ICON = { width: 530 * (AYN_LARGE + AYN_SMALL) + AYN_GAP, height: 776 *
  * puts a line's text at its own height in the line.
  */
 function TextSizeButton({ open, palette: p, onPress }: { open: boolean; palette: ReaderPalette; onPress: () => void }) {
-  const { width, height, baseline } = AYN_ICON;
   return <Pressable accessibilityRole="button" accessibilityLabel={t('adhkar.session.textSize')} accessibilityState={{ expanded: open }} aria-expanded={open} onPress={onPress} hitSlop={4}
     style={({ pressed }) => [s.sizeButton, { borderColor: open ? p.ornament : p.input, backgroundColor: pressed ? p.accent : open ? withAlpha(p.ornament, 0.12) : p.background }, readerElevation(1, p)]}>
-    {/* Read from the right: the small letter, then the large. */}
-    <Svg width={width} height={height} aria-hidden>
-      <Path d={AYN} fill={p.foreground} transform={`translate(${width - 613 * AYN_SMALL} ${baseline}) scale(${AYN_SMALL})`} />
-      <Path d={AYN} fill={p.foreground} transform={`translate(${-83 * AYN_LARGE} ${baseline}) scale(${AYN_LARGE})`} />
-    </Svg>
+    <LettersMark color={p.foreground} />
   </Pressable>;
+}
+
+/** The two letters, read from the right: the small, then the large. */
+function LettersMark({ color }: { color: string }) {
+  const { width, height, baseline } = AYN_ICON;
+  return <Svg width={width} height={height} aria-hidden>
+    <Path d={AYN} fill={color} transform={`translate(${width - 613 * AYN_SMALL} ${baseline}) scale(${AYN_SMALL})`} />
+    <Path d={AYN} fill={color} transform={`translate(${-83 * AYN_LARGE} ${baseline}) scale(${AYN_LARGE})`} />
+  </Svg>;
+}
+/** Draws with the palette of what lies under it. */
+function OnGround({ render }: { render: (palette: ReaderPalette) => ReactNode }) {
+  const { palette } = useReadingPreferences();
+  return render(useGroundPalette(palette));
 }
 
 /** Smaller and larger, with the steps between them as beads that grow; the window behind changes at once. */
 function TextSizeBar({ step, palette: p, onChange }: { step: number; palette: ReaderPalette; onChange: (step: number) => void }) {
   const last = TEXT_SCALES.length - 1;
-  return <View style={[s.sizeBar, { backgroundColor: withAlpha(p.ornament, 0.07), borderColor: withAlpha(p.ornament, 0.3) }]}>
+  return <View style={[s.sizeBar, p.gilding ? { borderWidth: 0 } : { backgroundColor: withAlpha(p.ornament, 0.07), borderColor: withAlpha(p.ornament, 0.3) }]}>
     <Button size="sm" variant="outline" palette={p} icon="minus" label={t('adhkar.session.smaller')} disabled={step <= 0} onPress={() => onChange(step - 1)} />
     <View accessible accessibilityLabel={t('adhkar.session.textSizeValue', { step: step + 1, total: last + 1 })} style={s.sizeMiddle}>
       <Text style={{ color: p.mutedForeground, fontSize: 12 }}>{t('adhkar.session.textSize')}</Text>
@@ -324,6 +358,13 @@ function ClosingPage({ id, title, left, total, palette: p, onRemaining, onPrevio
   id: CollectionId; title: string; left: number; total: number; palette: ReaderPalette; onRemaining: () => void; onPrevious: () => void;
 }) {
   const complete = left === 0;
+  if (p.gilding) return <ScrollView style={{ flex: 1 }} contentContainerStyle={s.finished} showsVerticalScrollIndicator={false}>
+    <CollectionShamsa title={complete ? t('adhkar.session.finishedTitle') : title} detail={complete ? t('adhkar.completed') : t('adhkar.progress', { done: total - left, total })} share={(total - left) / Math.max(1, total)} palette={p}
+      action={complete ? undefined : t('adhkar.resume')} label={t('adhkar.session.goToRemaining')} onPress={onRemaining} />
+    <Text style={{ color: p.foreground, fontSize: 17, lineHeight: 27, fontWeight: '600', textAlign: 'center' }}>{complete ? t('adhkar.session.finishedDetail', { title }) : t('adhkar.session.left', { count: left })}</Text>
+    {complete ? <View style={{ alignSelf: 'stretch', paddingHorizontal: 40 }}><Button palette={p} block onPress={() => router.canGoBack() ? router.back() : router.replace('/adhkar')}>{t('adhkar.session.back')}</Button></View>
+      : <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 23, textAlign: 'center', marginTop: -10 }}>{t('adhkar.session.leftDetail')}</Text>}
+  </ScrollView>;
   return <View style={s.page}>
     <ArchPanel palette={p} rise={RISE} tone={complete ? withAlpha(p.ornament, 0.85) : undefined} style={{ flex: 1 }} contentStyle={[s.panel, s.closing]}>
       <ClosingFigure id={id} complete={complete} palette={p} />
@@ -386,27 +427,39 @@ function Controls({ dhikr, said, palette: p, hint, playing, loading, onCount, on
     onCount();
   };
   const state = done ? t('adhkar.session.done') : t('adhkar.session.remaining', { remaining, count: dhikr.count });
+  const line = hint ? t('adhkar.session.hint') : t('adhkar.times', { count: dhikr.count });
+  const counter = (face: (pressed: boolean) => ReactNode, style: object) => <Pressable accessibilityRole="button" accessibilityLabel={t('adhkar.session.countLabel', { state })} accessibilityHint={done ? undefined : t('adhkar.session.countHint')}
+    accessibilityState={{ disabled: done }} accessibilityActions={[{ name: 'decrement', label: t('adhkar.session.undo') }]}
+    onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'decrement') onUndo(); }}
+    onPress={press} onLongPress={onUndo} delayLongPress={500} style={style}>
+    {({ pressed }) => <Animated.View style={[s.ring, style, { transform: [{ scale }] }]}>{face(pressed)}</Animated.View>}
+  </Pressable>;
+  if (p.gilding) return <SessionFoot palette={p}>
+    <View style={[s.controlRow, { gap: 22 }]}>
+      {dhikr.audio !== undefined ? <FootButton icon={playing ? 'pause' : 'headphones'} loading={loading} selected={playing} label={playing ? t('adhkar.audio.stop') : t('adhkar.audio.listen')} onPress={() => toggleClip(dhikr.audio!)} palette={p} />
+        : <View style={s.sideSpacer} />}
+      {counter(() => <CounterFace count={dhikr.count} said={said} palette={p} />, { width: undefined, height: undefined })}
+      <FootButton icon="minus" label={t('adhkar.session.undo')} disabled={said === 0} onPress={onUndo} palette={p} />
+    </View>
+    {hint && <OnGround render={(on) => <Text style={{ color: on.mutedForeground, fontSize: 14, lineHeight: 21, textAlign: 'center' }}>{line}</Text>} />}
+    <SafeAreaView edges={['bottom']} />
+  </SessionFoot>;
   return <View style={s.controls}>
     <View style={s.controlRow}>
       {dhikr.audio !== undefined
         ? <RoundButton icon={playing ? 'pause' : 'headphones'} loading={loading} selected={playing} label={playing ? t('adhkar.audio.stop') : t('adhkar.audio.listen')}
           onPress={() => toggleClip(dhikr.audio!)} palette={p} />
         : <View style={s.roundSpacer} />}
-      <Pressable accessibilityRole="button" accessibilityLabel={t('adhkar.session.countLabel', { state })} accessibilityHint={done ? undefined : t('adhkar.session.countHint')}
-        accessibilityState={{ disabled: done }} accessibilityActions={[{ name: 'decrement', label: t('adhkar.session.undo') }]}
-        onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'decrement') onUndo(); }}
-        onPress={press} onLongPress={onUndo} delayLongPress={500} style={s.counter}>
-        {({ pressed }) => <Animated.View style={[s.ring, { transform: [{ scale }] }]}>
-          <CounterRing count={dhikr.count} said={said} done={done} pressed={pressed} palette={p} />
-          {done ? <ReaderIcon name="check" color={p.card} size={38} /> : <>
-            <Text style={{ color: p.foreground, fontSize: remaining >= 100 ? 30 : 38, lineHeight: remaining >= 100 ? 46 : 56, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{formatNumber(remaining)}</Text>
-            {dhikr.count > 1 && <Text style={{ color: p.mutedForeground, fontSize: 11, lineHeight: 14, marginTop: -6 }}>{t('adhkar.session.of', { count: dhikr.count })}</Text>}
-          </>}
-        </Animated.View>}
-      </Pressable>
+      {counter((pressed) => <>
+        <CounterRing count={dhikr.count} said={said} done={done} pressed={pressed} palette={p} />
+        {done ? <ReaderIcon name="check" color={p.card} size={38} /> : <>
+          <Text style={{ color: p.foreground, fontSize: remaining >= 100 ? 30 : 38, lineHeight: remaining >= 100 ? 46 : 56, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{formatNumber(remaining)}</Text>
+          {dhikr.count > 1 && <Text style={{ color: p.mutedForeground, fontSize: 11, lineHeight: 14, marginTop: -6 }}>{t('adhkar.session.of', { count: dhikr.count })}</Text>}
+        </>}
+      </>, s.counter)}
       <RoundButton icon="minus" label={t('adhkar.session.undo')} disabled={said === 0} onPress={onUndo} palette={p} />
     </View>
-    <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18, textAlign: 'center', minHeight: 18 }}>{hint ? t('adhkar.session.hint') : t('adhkar.times', { count: dhikr.count })}</Text>
+    <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18, textAlign: 'center', minHeight: 18 }}>{line}</Text>
   </View>;
 }
 
@@ -446,6 +499,9 @@ const s = StyleSheet.create({
   page: { flex: 1, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4 },
   panel: { flex: 1, paddingTop: 12, paddingHorizontal: 18, paddingBottom: 10, gap: 4 },
   crown: { alignItems: 'center' },
+  open: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 22, paddingVertical: 22, gap: 20 },
+  finished: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 22, paddingBottom: 30 },
+  sideSpacer: { width: 54, height: 54 },
   arrow: { width: 40, height: 40, borderRadius: readerShape.pill, alignItems: 'center', justifyContent: 'center' },
   textArea: { flexGrow: 1, justifyContent: 'center', paddingVertical: 10, gap: 16 },
   surahs: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },

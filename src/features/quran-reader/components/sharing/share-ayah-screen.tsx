@@ -1,3 +1,4 @@
+import { darkHead } from '@/features/quran-reader/gilding';
 import { useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -41,7 +42,7 @@ export function ShareAyahScreen() {
   const chapter = content?.data.quran.surahs.find((item) => item.number === Number(surah));
   const ayah = chapter?.ayahs.find((item) => item.ayahNumber === Number(number));
   return <SafeAreaView style={[styles.root, { backgroundColor: palette.background }]}>
-    <StatusBar style={dark || palette.gilding ? 'light' : 'dark'} hidden={false} />
+    <StatusBar style={darkHead(palette, dark) ? 'light' : 'dark'} hidden={false} />
     <PageBar title={t('share.title')} back={back} palette={palette} />
     {loading || (!fontsLoaded && !fontError) ? <View style={styles.center}><ActivityIndicator color={palette.primary} accessibilityLabel={t('share.preparing')} /></View>
       : error || fontError || !ayah || !chapter ? <View style={[styles.center, { gap: 16, padding: 24 }]}>

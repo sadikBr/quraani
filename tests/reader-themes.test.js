@@ -5,7 +5,7 @@ import { readerThemeOptions, readerThemes, resolveReaderTheme } from '../src/fea
 test('every theme survives preference storage without losing reading settings', () => {
   for (const { id } of readerThemeOptions) {
     const saved = { appearance: id, mode: 'text', textLayout: 'flowing', fontSize: 36, spacious: true };
-    expect(decodeReadingPreferences(JSON.stringify(saved))).toEqual({ design: 'gilding', designChosen: false, riwayah: 'warsh', tajweed: false, tajweedRules: true, reciters: {}, repeat: 1, listening: 'ayah', surahReciters: {}, surahRepeat: 1, warshScript: 'maghribi', thumunPages: false, ...saved });
+    expect(decodeReadingPreferences(JSON.stringify(saved))).toEqual({ design: 'gilding', designChosen: false, metal: 'theme', auto: { light: 'light', dark: 'dark' }, riwayah: 'warsh', tajweed: false, tajweedRules: true, reciters: {}, repeat: 1, listening: 'ayah', surahReciters: {}, surahRepeat: 1, warshScript: 'maghribi', thumunPages: false, ...saved });
   }
   for (const appearance of ['toString', '__proto__', 'constructor', {}, null]) {
     expect(decodeReadingPreferences(JSON.stringify({ appearance })).appearance).toBe('system');
@@ -20,6 +20,16 @@ test('only the device option follows system appearance; custom night themes use 
     expect(resolveReaderTheme(id, 'dark')).toEqual({ palette: readerThemes[id], dark });
     expect(resolveReaderTheme(id, 'light')).toEqual({ palette: readerThemes[id], dark });
   }
+});
+
+test('following the device moves between the two themes chosen for it, each of its own kind', () => {
+  const auto = { light: 'ivory', dark: 'emerald' };
+  expect(decodeReadingPreferences(JSON.stringify({ auto })).auto).toEqual(auto);
+  expect(decodeReadingPreferences(JSON.stringify({ auto: { light: 'emerald', dark: 'ivory' } })).auto).toEqual({ light: 'light', dark: 'dark' });
+  expect(decodeReadingPreferences(JSON.stringify({ auto: { light: 'system', dark: 'toString' } })).auto).toEqual({ light: 'light', dark: 'dark' });
+  expect(resolveReaderTheme('system', 'light', 'arches', 'theme', auto)).toEqual({ palette: readerThemes.ivory, dark: false });
+  expect(resolveReaderTheme('system', 'dark', 'arches', 'theme', auto)).toEqual({ palette: readerThemes.emerald, dark: true });
+  expect(resolveReaderTheme('rose', 'dark', 'arches', 'theme', auto).palette).toBe(readerThemes.rose);
 });
 
 function luminance(hex) {

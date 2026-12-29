@@ -1,10 +1,9 @@
 /** The settings screen: the mushaf (riwayah, reading mode), the Quran text's look, recitation, appearance, prayers. */
 export default {
   tabs: { label: 'أقسام الإعدادات', reading: 'القراءة', recitation: 'التلاوة', appearance: 'المظهر', prayers: 'الصلاة', offline: 'دون اتصال' },
-  /** Headline and sentence at the top of each settings tab (the reading tab has group headings instead). */
+  /** Headline and sentence at the top of each settings tab (the reading and appearance tabs have group headings instead). */
   intro: {
     recitation: { title: 'تلاوة تعينك على الحفظ', detail: 'اختر القارئ وعدد مرات التكرار، ونزّل التلاوة لتستمع إليها دون اتصال.' },
-    appearance: { title: 'مظهر يناسبك', detail: 'اختر تصميم التطبيق، ثم ألوانه. كل تصميم يعمل مع كل الألوان.' },
     offline: { title: 'معك دون اتصال', detail: 'النص القرآني وأهدافك وأذكارك معك دائمًا. نزّل من هنا غير ذلك لتقرأه دون إنترنت.' },
     prayers: { title: 'صلاتك في وقتها', detail: 'اختر طريقة حساب المواقيت وكيفية التنبيه لكل صلاة.' },
   },
@@ -97,13 +96,22 @@ export default {
     arches: { label: 'الأقواس', detail: 'أبواب المغرب وزخارفها' },
     gilding: { label: 'التذهيب', detail: 'مصحف من جلد يُذهَّب كلما قرأت' },
   },
+  /** What the ornament of the gilding design is laid in; the first choice leaves each theme its own. Names under round samples, one or two words. */
+  metal: {
+    title: 'معدن الزخارف',
+    theme: 'حسب الألوان',
+    gold: 'ذهب',
+    silver: 'فضة',
+    copper: 'ذهب وردي',
+  },
   appearance: {
     title: 'الألوان',
     label: 'ألوان التطبيق',
-    /** {{theme}} is the selected theme name, shown in bold. */
-    current: 'الألوان الحالية: {{theme}}',
-    systemDetail: 'يتبدّل بين الفاتح والداكن وفق إعدادات الجهاز.',
-    /** Headings of the two groups of themes. */
+    /** Under the switch «تلقائي» while it is off: what it does. */
+    systemDetail: 'يتبدّل بين لونين وفق إعدادات الجهاز.',
+    /** Under it while it is on: the names of the two themes chosen for it. */
+    systemThemes: 'الفاتح: {{light}}، والداكن: {{dark}}',
+    /** The two tabs the themes are under. */
     darkShades: 'ألوان داكنة',
     lightShades: 'ألوان فاتحة',
     /** Accessibility hint of each theme. */

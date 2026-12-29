@@ -77,6 +77,23 @@ export function Stone({ size, enamel, children, style }: { size: number; enamel:
   </View>;
 }
 
+/** A long groove with round ends in a gold setting, its floor in the shadow of its upper edge. */
+export function Channel({ width: w, height: h, rim, ground }: { width: number; height: number; rim: number; ground: Material }) {
+  const id = useSvgId(), floor = (inset: number) => ({ x: inset, y: inset, width: w - inset * 2, height: h - inset * 2, rx: h / 2 - inset });
+  return <Svg width={w} height={h + 2} aria-hidden>
+    <Defs>
+      <RimGradient id={`rim${id}`} />
+      <LinearGradient id={`floor${id}`} x1="0" y1="0" x2="0" y2="1">
+        <Stop offset="0" stopColor={mixColor(ground.base, '#000000', 0.62)} /><Stop offset="0.45" stopColor={mixColor(ground.base, '#000000', 0.36)} /><Stop offset="1" stopColor={mixColor(ground.base, '#000000', 0.2)} />
+      </LinearGradient>
+    </Defs>
+    <Rect x={0.5} y={1.6} width={w - 1} height={h} rx={h / 2} fill="#000000" fillOpacity={0.18} />
+    <Rect {...floor(0)} fill={`url(#rim${id})`} />
+    <Rect {...floor(rim)} fill={mixColor(ground.base, '#000000', 0.75)} />
+    <Rect {...floor(rim + 0.7)} fill={`url(#floor${id})`} />
+  </Svg>;
+}
+
 /** A plate of gold leaf behind what is chosen, an incised line just inside its edge. */
 export function Plate({ radius = 7, line = true, style }: { radius?: number; line?: boolean; style?: StyleProp<ViewStyle> }) {
   const id = useSvgId(), metal = useMetal();

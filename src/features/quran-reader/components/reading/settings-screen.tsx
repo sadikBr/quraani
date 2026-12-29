@@ -17,6 +17,7 @@ import { useReadingPreferences } from '../../state/reading-preferences-provider'
 import type { ReaderPalette } from '../../theme';
 import type { ReaderMode } from '../../types/reader';
 import { DesignPicker } from './design-picker';
+import { MetalPicker } from './metal-picker';
 import { ReaderThemePicker } from './reader-theme-picker';
 import { ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
 import { QuranTextSettings } from './quran-text-settings';
@@ -25,6 +26,7 @@ import { mixColor, isDarkColor, readerLayout, withAlpha } from '../../design';
 import { RecitationSettings } from '@/features/recitation/recitation-settings';
 import { OfflineSettings } from '@/features/offline/offline-settings';
 import { PrayerSettings } from '@/features/prayers/prayer-settings';
+import { darkHead } from '@/features/quran-reader/gilding';
 import { t } from '@/i18n';
 import { useBack } from '@/components/back';
 
@@ -57,7 +59,7 @@ export function SettingsScreen() {
   const narrow = useWindowDimensions().width < 380;
   // The swipe's gesture needs a gesture root; the app's stack screens have none of their own.
   return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView style={[s.root, { backgroundColor: p.background }]}>
-    <StatusBar style={dark || p.gilding ? 'light' : 'dark'} />
+    <StatusBar style={darkHead(p, dark) ? 'light' : 'dark'} />
     <PageHeader back={back}
       title={t('common.settings')} palette={p} />
     <View>
@@ -83,13 +85,12 @@ export function SettingsScreen() {
 
 /**
  * One tab's settings, with the app's colophon below. Each tab opens with its introduction, but for
- * the reading tab, whose sections say what they are: the riwayah, the reading mode, then how the
- * Quran text looks.
+ * the reading and appearance tabs, whose sections say what they are.
  */
 function SettingsPage({ tab }: { tab: SettingsTab }) {
   const { preferences, update, palette: p } = useReadingPreferences();
   return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { paddingTop: 20 }]}>
-    {tab !== 'reading' && <View style={s.intro}>
+    {tab !== 'reading' && tab !== 'appearance' && <View style={s.intro}>
       <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 22, lineHeight: 36, fontFamily: 'ReaderNaskhBold' }}>{t(`settings.intro.${tab}.title`)}</Text>
       <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t(`settings.intro.${tab}.detail`)}</Text>
     </View>}
@@ -98,8 +99,9 @@ function SettingsPage({ tab }: { tab: SettingsTab }) {
     {tab === 'prayers' && <PrayerSettings />}
     {tab === 'offline' && <OfflineSettings />}
     {tab === 'appearance' && <>
-      <Section title={t('settings.design.title')} palette={p}><DesignPicker design={preferences.design} appearance={preferences.appearance} onChange={(design) => update({ design })} palette={p} /></Section>
-      <Section title={t('settings.appearance.title')} palette={p}><ReaderThemePicker appearance={preferences.appearance} onChange={value => update({ appearance: value })} palette={p} /></Section>
+      <Section title={t('settings.design.title')} palette={p}><DesignPicker design={preferences.design} metal={preferences.metal} appearance={preferences.appearance} auto={preferences.auto} onChange={(design) => update({ design })} palette={p} /></Section>
+      {preferences.design === 'gilding' && <Section title={t('settings.metal.title')} palette={p}><MetalPicker metal={preferences.metal} onChange={(metal) => update({ metal })} palette={p} /></Section>}
+      <Section title={t('settings.appearance.title')} palette={p}><ReaderThemePicker appearance={preferences.appearance} auto={preferences.auto} metal={preferences.metal} onChange={update} palette={p} /></Section>
     </>}
     <Colophon palette={p} />
   </ScrollView>;

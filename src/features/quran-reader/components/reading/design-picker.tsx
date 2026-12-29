@@ -12,17 +12,17 @@ import { t } from '@/i18n';
 import { readerLayout, readerShape, withAlpha } from '../../design';
 import { gild } from '../../gilding';
 import { useQuranFont } from '../../hooks/use-quran-font';
-import { appDesigns, resolveReaderTheme, type AppDesign, type ReaderAppearance, type ReaderPalette } from '../../theme';
+import { appDesigns, resolveReaderTheme, type AppDesign, type AutoThemes, type MetalChoice, type ReaderAppearance, type ReaderPalette } from '../../theme';
 import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography';
 
 /** How the app is drawn: each design shown as the head of the home screen, in the colours chosen, so both choices are seen together. */
-export function DesignPicker({ design, appearance, onChange, palette: p }: { design: AppDesign; appearance: ReaderAppearance; onChange: (design: AppDesign) => void; palette: ReaderPalette }) {
+export function DesignPicker({ design, metal, appearance, auto, onChange, palette: p }: { design: AppDesign; metal: MetalChoice; appearance: ReaderAppearance; auto: AutoThemes; onChange: (design: AppDesign) => void; palette: ReaderPalette }) {
   const system = useColorScheme();
   const inner = Math.min(useWindowDimensions().width, readerLayout.maxWidth) - 32;
   const w = Math.min(240, Math.floor((inner - 12) / 2)), h = Math.round(w * 1.42);
   return <View accessibilityRole="radiogroup" accessibilityLabel={t('settings.design.title')} style={{ flexDirection: 'row', gap: 12 }}>
     {appDesigns.map((id) => {
-      const on = id === design, look = resolveReaderTheme(appearance, system, id).palette;
+      const on = id === design, look = resolveReaderTheme(appearance, system, id, metal, auto).palette;
       return <Pressable key={id} accessibilityRole="radio" accessibilityLabel={t(`settings.design.${id}.label`)} accessibilityHint={t(`settings.design.${id}.detail`)} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => onChange(id)}
         style={({ pressed }) => ({ width: w, gap: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
         <View style={{ padding: 3, borderRadius: 17, borderWidth: 2, borderColor: on ? p.ornament : 'transparent' }}>
