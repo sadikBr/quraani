@@ -119,6 +119,20 @@ def goals():
         f = lambda v: f'{v:g}'; req = lambda n: f"require('@/assets/gilding/goal-{name}-{n}.webp')"
         rows.append(f"  {name}: {{\n    pictures: {{ skin: {req('skin')}, shade: {req('shade')}, light: {req('light')} }},\n    slices: [\n" + ''.join(f"      {{ source: {req(f'gold-{i}')}, x: {f(x)}, y: {f(y)}, w: {f(w)}, h: {f(h_)} }},\n" for i, (x, y, w, h_) in enumerate(out)) + '    ],\n  },\n')
     open('/home/claude/quraani/src/components/gilding/goal-slices.ts', 'w').write("import type { ImageProps } from 'expo-image';\n\ntype Source = ImageProps['source'];\ninterface Board { pictures: { skin: Source; shade: Source; light: Source }; slices: readonly { source: Source; x: number; y: number; w: number; h: number }[] }\n/** The goals' boards, one for each kind of goal, and the gold of each piece by piece from the right (see `GOAL`). Written by `gilding/source/export.py` in the `design-library` branch. */\nexport const goalBoards = {\n" + ''.join(rows) + '} satisfies Record<string, Board>;\n')
+def volumes():
+    """the goals' volumes: each its leather, what shades and lights it, its gilt edges, and its gold cut from the right"""
+    rows = []; k = 3.; out_scale = 1.8
+    for name in ('khatma', 'wird', 'memorization', 'revision', 'recurring'):
+        g = load(f'vol_{name}_g'); b = load(f'vol_{name}_b'); cx = np.load(f'/tmp/craft/out/p_vol_{name}_g.map.npz')['cx'].astype(np.float32); H, W = b['L'].shape; w, h = W / k, H / k
+        paper = np.clip(b['m2'][..., 2], 0, 1); skin = 1 - paper; ad, al = split(b['L'], 'leather'); y, x = np.mgrid[0:H, 0:W] / k; edge = np.clip(np.minimum.reduce([x, w - x, y, h - y]) / 12, 0, 1); sh = cast(skin, k, dx=-2.5, dy=6., soft=7., dark=.42) * edge
+        save(f'volume-{name}-shade', None, ad * skin + sh * paper, w, h, out_scale, aq=80); save(f'volume-{name}-skin', None, skin, w, h, 1.2); save(f'volume-{name}-light', None, al * skin, w, h, out_scale, aq=80)
+        c, a = gold(g); c = bleed(c, a); a[a < .02] = 0; N = 10; idx = np.clip(((231. - cx) / 202. * N).astype(int), 0, N - 1); idx = np.where(cx < -900, 99, idx)
+        def piece(n, i):
+            m = cv2.GaussianBlur((idx == i).astype(np.float32), (0, 0), .8); ai = np.where(a > .02, a * np.clip(m * 2.3, 0, 1), 0); ys, xs = np.where(ai > .03); x0, x1, y0, y1 = xs.min() // 6 * 6, min(W, (xs.max() // 6 + 1) * 6), ys.min() // 6 * 6, min(H, (ys.max() // 6 + 1) * 6)
+            save(f'volume-{name}-{n}', c[y0:y1, x0:x1], ai[y0:y1, x0:x1], (x1 - x0) / k, (y1 - y0) / k, out_scale, q=82); f = lambda v: f'{v:g}'; return f"{{ source: require('@/assets/gilding/volume-{name}-{n}.webp'), x: {f(x0 / k)}, y: {f(y0 / k)}, w: {f((x1 - x0) / k)}, h: {f((y1 - y0) / k)} }}"
+        req = lambda n: f"require('@/assets/gilding/volume-{name}-{n}.webp')"
+        rows.append(f"  {name}: {{\n    pictures: {{ skin: {req('skin')}, shade: {req('shade')}, light: {req('light')} }},\n    edges: {piece('edges', 99)},\n    slices: [\n" + ''.join(f"      {piece(f'gold-{i}', i)},\n" for i in range(N)) + '    ],\n  },\n')
+    open('/home/claude/quraani/src/components/gilding/volume-slices.ts', 'w').write("import type { ImageProps } from 'expo-image';\n\ntype Source = ImageProps['source'];\ninterface Piece { source: Source; x: number; y: number; w: number; h: number }\ninterface Book { pictures: { skin: Source; shade: Source; light: Source }; edges: Piece; slices: readonly Piece[] }\n/** The goals' volumes, one for each kind of goal: its gilt edges, and its gold piece by piece from the right (see `VOLUME`). Written by `gilding/source/export.py` in the `design-library` branch. */\nexport const volumes = {\n" + ''.join(rows) + '} satisfies Record<string, Book>;\n')
 def chest():
     """the chest of thirty volumes: its frame, their skins, and the gold of all of them in five steps"""
     g = load('chest_g'); b = load('chest_b'); mp = np.load('/tmp/craft/out/p_chest_g.map.npz')['cx'].astype(np.float32); k = 3.; X0, Y0, V, P = 22, 78, 66, 70; q = (X0 - 19, Y0 - 19, X0 + 346 + 19, Y0 + 416 + 23); w, h = q[2] - q[0], q[3] - q[1]
