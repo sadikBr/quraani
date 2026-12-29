@@ -8,6 +8,13 @@ import type { VersionChanges } from '@/features/updates/manifest';
  */
 const changelog: readonly VersionChanges[] = [
   {
+    version: '1.11.1', date: '2026-12-29',
+    changes: [
+      { kind: 'better', title: 'صفحة «اليوم» أوضح', detail: 'أمام كل ما عليك اليوم «ابدأ» أو «تابع»، وما أتممته يبقى في القائمة وعليه علامة.' },
+      { kind: 'better', title: 'مواظبتك في أعلى الصفحة', detail: 'اضغط عدد أيامك المتتالية تحت التاريخ لترى سجلّ أيامك كلها.' },
+    ],
+  },
+  {
     version: '1.11.0', date: '2026-12-28',
     changes: [
       { kind: 'new', title: 'نسخ احتياطي تلقائي', detail: 'اختر مجلدًا في هاتفك مرة واحدة، ثم تُنسخ إليه أهدافك ومحفوظك وعلاماتك وحلقاتك كلما تغيّرت، وتبقى النسخ حتى لو حُذف التطبيق. تجده في صفحة الحساب.' },
