@@ -134,10 +134,11 @@ function Weeks({ weeks, start = 0, today }: { weeks: ScheduleDay[][]; start?: nu
   const [week, setWeek] = useState(start);
   const at = Math.min(week, weeks.length - 1), days = weeks[at] ?? [];
   const monday = -((new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7);
-  const holds = (from: number) => days.some(({ date }) => date >= addDays(today, from) && date <= addDays(today, from + 6));
+  // The first week with anything still ahead is this one, when it begins by Sunday; the one after it is the next.
+  const now = weeks.findIndex((x) => x.at(-1)!.date >= today), begins = (by: number) => !!first && first <= addDays(today, monday + by);
   const first = days[0]?.date, last = days.at(-1)?.date;
   const range = !first || !last ? '' : first === last ? shortDate(first) : t('session.weekly.range', { from: first.slice(0, 7) === last.slice(0, 7) ? formatDate(first, { day: 'numeric' }) : shortDate(first), to: shortDate(last) });
-  const name = first && last && last >= today && holds(monday) ? t('session.weekly.thisWeek') : first && first > today && holds(monday + 7) ? t('session.weekly.nextWeek') : undefined;
+  const name = now < 0 ? undefined : at === now && begins(6) ? t('session.weekly.thisWeek') : at === now + 1 && begins(13) ? t('session.weekly.nextWeek') : undefined;
   const arrow = (icon: 'chevron' | 'chevron-right', label: string, to: number) => { const off = to < 0 || to >= weeks.length; return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off }} disabled={off} hitSlop={6} onPress={() => setWeek(to)}
     style={({ pressed }) => [s.arrow, { opacity: off ? 0.3 : pressed ? 0.6 : 1 }]}><ReaderIcon name={icon} color={p.ornament} size={20} /></Pressable>; };
   return <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 }}>
