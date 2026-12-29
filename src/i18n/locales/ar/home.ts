@@ -21,7 +21,6 @@ export default {
   },
   /** The cards to swipe on «اليوم». */
   now: {
-    title: 'ما ينتظرك اليوم',
     /** A halaqa meeting today, on its tile. */
     halaqaStart: 'ابدأ الحصة',
     halaqaNotStarted: 'لم تبدأ بعد',
@@ -30,6 +29,8 @@ export default {
     /** Above the adhkar of this part of the day. */
     adhkar: 'حان وقت الذكر',
     begin: 'ابدأ',
+    /** Something of today's already begun. */
+    resume: 'تابع',
     noGoals: 'ضع لنفسك هدفًا',
     goalsDone: 'أتممت ورد اليوم',
     goalsLater: 'تجد أهدافك ومواعيدها في «الأهداف».',
@@ -39,7 +40,6 @@ export default {
     createGoal: 'إنشاء هدف',
     emptyTitle: 'ابدأ بختمة، أو خطة للحفظ، أو سورة تقرؤها كل أسبوع.',
     emptyAction: 'أنشئ هدفك الأول',
-    completed: 'أتممت ورد اليوم، تقبّل الله منك.',
     nothingDue: 'ليس لديك ورد مقرر اليوم.',
     upcoming: 'موعدك القادم: {{name}} · {{date}}',
     overdue: 'ورد فائت',

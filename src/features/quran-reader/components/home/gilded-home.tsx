@@ -13,6 +13,8 @@ import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatList, t } from '@/i18n';
 import { readerLayout } from '../../design';
 import { GoalToday, GoalName, goalWords } from './goal-today';
+import { StreakLink } from '@/features/activity/streak-link';
+import type { Streak } from '@/features/activity/log';
 import type { CoverGoal } from './use-cover-place';
 import type { ReadingPlace } from '../../hooks/use-reading-place';
 import { ReaderIcon } from '../ui/reader-chrome';
@@ -21,17 +23,17 @@ import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography'
 /** The parts of the home screen in the gilding design: a leather head, the mushaf's cover hanging from it, and the sections along the foot. */
 
 /** The head: what the page is, a line under it in gold, and the way to the account and the settings. */
-export function GildedHead({ title, detail, over = false, actions, palette }: { title: string; detail?: string; /** What hangs from it has been drawn up under it. */ over?: boolean; actions: ReactNode; palette: ReaderPalette }) {
-  return <OnLeather><Head title={title} detail={detail} over={over} actions={actions} palette={palette} /></OnLeather>;
+export function GildedHead({ title, streak, over = false, actions, palette }: { title: string; /** Today's: the run of days under the date, the way to all the days. */ streak?: Streak; /** What hangs from it has been drawn up under it. */ over?: boolean; actions: ReactNode; palette: ReaderPalette }) {
+  return <OnLeather><Head title={title} streak={streak} over={over} actions={actions} palette={palette} /></OnLeather>;
 }
-function Head({ title, detail, over, actions, palette }: { title: string; detail?: string; over: boolean; actions: ReactNode; palette: ReaderPalette }) {
+function Head({ title, streak, over, actions, palette }: { title: string; streak?: Streak; over: boolean; actions: ReactNode; palette: ReaderPalette }) {
   const p = useGroundPalette(palette);
   return <View style={s.head}>
     {over && <HeadShadow />}
     <LeatherHead palette={palette} />
     <View style={{ flex: 1, minWidth: 0 }}>
-      <Text accessibilityRole="header" numberOfLines={1} style={{ color: p.foreground, fontSize: detail ? 21 : 26, lineHeight: detail ? 32 : 44, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
-      {!!detail && <Text numberOfLines={1} style={{ color: p.ornament, fontSize: 15, lineHeight: 21 }}>{detail}</Text>}
+      <Text accessibilityRole="header" numberOfLines={1} style={{ color: p.foreground, fontSize: streak ? 21 : 26, lineHeight: streak ? 32 : 44, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
+      {streak && <StreakLink streak={streak} size={15} palette={p} />}
     </View>
     {actions}
   </View>;
@@ -96,17 +98,22 @@ export function MushafCover({ place, known, name, calligraphy, gilded, goal, act
   </Pressable>;
 }
 
-/** Something of today's: its rosette gilded as far as it is done, its name and a line, and its share in gold or a check. */
-export function TodayRow({ title, detail, share, done, label, onPress, palette: p }: { title: string; detail: string; share: number; done: boolean; label: string; onPress: () => void; palette: ReaderPalette }) {
+/**
+ * Something to do today: its rosette gilded as far as it has come, its name and a line, and at the
+ * end what a tap does, in gold, over how far along it is; a check once today's part is done.
+ */
+export function TodayRow({ title, detail, share, done, action, label, onPress, palette: p }: { title: string; detail: string; share: number; done: boolean; action?: string; label: string; onPress: () => void; palette: ReaderPalette }) {
   const percent = Math.floor(share * 100);
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.row, { opacity: pressed ? 0.65 : 1 }]}>
-    <Rosette value={done ? 1 : share} palette={p} />
+    <Rosette value={share} palette={p} />
     <View style={{ flex: 1, minWidth: 0 }}>
       <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 20, lineHeight: 32, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
       <Text numberOfLines={2} style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{detail}</Text>
     </View>
-    {done ? <ReaderIcon name="check" color={p.ornament} size={22} /> : percent > 0 ? <Text style={{ color: p.ornament, fontSize: 21, lineHeight: 30, fontWeight: '600' }}>{t('plans.percent', { percent })}</Text>
-      : <ReaderIcon name="chevron" color={p.mutedForeground} size={18} />}
+    {done ? <ReaderIcon name="check" color={p.ornament} size={22} /> : action ? <View style={{ alignItems: 'center' }}>
+      <Text style={{ color: p.ornament, fontSize: 18, lineHeight: 30, fontWeight: '600' }}>{action}</Text>
+      {percent > 0 && <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{t('plans.percent', { percent })}</Text>}
+    </View> : <ReaderIcon name="chevron" color={p.mutedForeground} size={18} />}
   </Pressable>;
 }
 

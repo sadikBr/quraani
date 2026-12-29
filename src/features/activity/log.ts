@@ -109,11 +109,6 @@ export function streakOf(days: Record<string, number>, today: string): Streak {
   return { current, best, today: done, total: dates.length };
 }
 
-/** The last `count` days, oldest first, each with whether something was recorded on it. */
-export function recentDays(days: Record<string, number>, today: string, count = 7): { date: string; done: boolean }[] {
-  return Array.from({ length: count }, (_, i) => { const date = addDays(today, i - count + 1); return { date, done: !!days[date] }; });
-}
-
 /** A month as weeks from Monday to Sunday (as Morocco's calendars): each cell a date of the month, or null outside it. */
 export function monthWeeks(month: string): (string | null)[][] {
   const first = `${month}-01`;

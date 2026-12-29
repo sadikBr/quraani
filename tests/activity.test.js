@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { activityOf, countedDays, decodeActivity, defaultActivityState, markRead, mergeActivity, monthWeeks, recentDays, shiftMonth, streakOf } from '../src/features/activity/log';
+import { activityOf, countedDays, decodeActivity, defaultActivityState, markRead, mergeActivity, monthWeeks, shiftMonth, streakOf } from '../src/features/activity/log';
 
 const state = (days) => ({ version: 1, days });
 
@@ -10,7 +10,6 @@ test('the run of days ends today or yesterday, and the longest run is remembered
   expect(streakOf(days, '2026-11-13')).toEqual({ current: 2, best: 3, today: false, total: 6 });
   expect(streakOf(days, '2026-11-14').current).toBe(0);
   expect(streakOf({}, '2026-11-12')).toEqual({ current: 0, best: 0, today: false, total: 0 });
-  expect(recentDays(days, '2026-11-12').map((d) => d.done)).toEqual([false, false, false, false, false, true, true]);
 });
 
 test('days come from every kind of goal, and are kept after the goal is gone', () => {

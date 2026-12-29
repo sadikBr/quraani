@@ -5,9 +5,9 @@
 export default {
   title: 'مواظبتك',
   subtitle: 'الأيام التي قرأت فيها أو حفظت أو راجعت.',
-  /** Spoken on the home card: «مواظبتك: ٥ أيام متتالية. فتح سجلّ الأيام». */
+  /** Spoken on the run of days in the head of the home screen, after what it says. */
   open: 'فتح سجلّ الأيام',
-  /** The run of days, as a count under the flame. */
+  /** The run of days, as a count beside the flame. */
   run_zero: 'لا أيام متتالية بعد',
   run_one: 'يوم واحد',
   run_two: 'يومان متتاليان',
@@ -57,7 +57,5 @@ export default {
     notDone: '{{date}}',
     today: 'اليوم',
   },
-  /** Spoken on the home card's strip of the last seven days. */
-  week: 'آخر سبعة أيام: قرأت في {{days}}',
   note: 'يُحتسب اليوم إذا سجّلت فيه تقدّمًا في أحد أهدافك، أو قرأت في المصحف بضع دقائق.',
 } as const;
