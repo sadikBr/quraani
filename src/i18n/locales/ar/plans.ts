@@ -146,6 +146,8 @@ export default {
     recurring: {
       title: 'سور تعود إليها',
       description: 'اختر سورًا تقرؤها بانتظام في أيام تناسبك، أو ابدأ بأحد الاقتراحات.',
+      /** Under «قراءة متكررة», on its book. */
+      booksDetail: 'سور تقرؤها في أيام تختارها',
       customLabel: 'إنشاء قراءة متكررة',
       customTitle: 'سور أخرى',
       customDetail: 'في أيام تختارها',

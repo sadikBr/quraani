@@ -29,9 +29,13 @@ import { RevisionCreationScreen } from './revision-creation-screen';
 import { saveWithReminder } from './save-with-reminder';
 import { currentGoal, DuplicateGoalError } from './goal-limit';
 import { AmountPicker, BoardLabel, CreationBar, CreationBoard, CreationFooter, CreationSection, CreationSteps, ExistingGoalCard, GoalTypeChoices, c } from './goal-creation-components';
-import { HeroPanel, HeroStat, JuzRing, juzShares } from './plan-detail-components';
+import { HeroPanel, HeroStat, JuzRing, juzShares, roundFigures } from './plan-detail-components';
 import { Copy, PlanField, PlanLoading, PlanNotice, PlanScreen, SwitchRow } from './components';
 import { StartPointPicker } from './start-point-picker';
+import { OnSurface, Setting } from '@/components/craft/surface';
+import { AmountBoard, CreationHero } from './gilded-creation';
+import { GoalHero, MushafBoard } from './gilded-page';
+import { PlanSchedule } from './plan-schedule';
 
 export function parsePlanNumber(value: string) {
   return Number(value.replace(/[٠-٩]/g, n => String(n.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, n => String(n.charCodeAt(0) - 1776)).replace(/[٫,]/g, '.').trim());
@@ -112,18 +116,50 @@ function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: Seque
   const unitOptions = [{ value: 'pages', label: t('khatma.create.units.pages') }, { value: 'hizbs', label: t('khatma.create.units.hizbs') }, { value: 'juzs', label: t('khatma.create.units.juzs') }] as const;
   const increment = unit === 'pages' ? 1 : unit === 'hizbs' ? 0.25 : 0.125;
   const startAyah = preview.plan && index ? index.ayahs[preview.plan.cycle.start] : undefined;
+  const g = p.gilding && !blocked, known = preview.plan && index ? { plan: preview.plan, index } : undefined;
+  const weekly = kind === 'khatma', quantity = parsePlanNumber(weekly ? weeks : amount), round = known && roundFigures(known.plan, known.index);
+  // The ajza' it goes through, ringed on the board: all of them, or from where it begins.
+  const way = round?.held ?? Array.from({ length: 30 }, () => 1);
+  const picker = { label: weekly ? t('khatma.create.amount.khatmaLabel') : t('khatma.create.amount.wirdLabel'), value: weekly ? weeks : amount, onChange: weekly ? setWeeks : setAmount,
+    unit: weekly ? t('khatma.create.amount.weeks', { count: quantity }) : t(`khatma.create.amount.perDay.${unit}`, { count: quantity }), presets: weekly ? ['2', '4', '8', '12'] : unit === 'pages' ? ['2', '5', '10', '20'] : unit === 'hizbs' ? ['0.25', '0.5', '1', '2'] : ['0.125', '0.25', '0.5', '1'],
+    minimum: weekly ? 1 : increment, maximum: weekly ? 52 : (index?.[unit].length ?? 2) - 1, increment: weekly ? 1 : increment, parse: parsePlanNumber, presetLabel: (value: number) => t(`plans.units.${weekly ? 'weeks' : unit}`, { count: value }) };
+  const summary = weekly ? t('khatma.create.summary.khatma', { count: quantity }) : t(`khatma.create.summary.wird.${unit}`, { count: quantity });
+  const yours = <>
+    <PlanField label={t('goals.name')} value={name} onChange={setName} placeholder={t(`khatma.create.defaultName.${kind}`)} />
+    <RowGroup palette={p}>
+      <SwitchRow icon="loop" checked={repeat} onChange={setRepeat} label={t('khatma.repeat')} detail={t('khatma.create.repeatDetail')} />
+      <SwitchRow icon="bell" checked={reminder} onChange={setReminder} disabled={!remindersSupported} label={t('khatma.create.reminder')} detail={remindersSupported ? t('khatma.create.reminderDetail') : t('goals.reminder.enableOnPhone')} />
+    </RowGroup>
+    {reminder && <PlanDateField label={t('goals.reminder.time')} value={time} onChange={setTime} mode="time" />}
+  </>;
+  // In the gilding design the goal's own board opens each step, as it will on the goal's page.
+  const gilded = g && <OnSurface>{step === 0 ? <>
+    <AmountBoard kind="khatma" title={weekly ? t('khatma.create.amount.khatmaTitle') : t('khatma.create.amount.wirdTitle')} held={way} current={round?.current} {...picker} />
+    <Setting title={t('khatma.create.amount.divideBy')} under palette={p}><Segments palette={p} value={unit} onChange={value => { setUnit(value); if (!weekly) setAmount(value === 'pages' ? '5' : '1'); }} options={unitOptions} /></Setting>
+    <Setting title={t('khatma.create.timing.riwayah')} under palette={p}><Segments palette={p} value={riwayah} onChange={setRiwayah} options={[{ value: 'warsh', label: t('common.riwayah.warsh.name') }, { value: 'hafs', label: t('common.riwayah.hafs.name') }]} /></Setting>
+    <PlanDateField label={t('khatma.create.timing.startDate')} value={startDate} onChange={setStartDate} mode="date" minimum={today} />
+    {index && <Section title={t('khatma.create.start.title')} palette={p}><StartPointPicker index={index} value={start} onChange={setStart} onCurrentPosition={() => void currentPage()} /></Section>}
+  </> : known && round && <>
+    <CreationHero><GoalHero board={<MushafBoard kind="khatma" percent={0} figure={formatNumber(round.total)} above={summary} below={t('khatma.create.summary.sessions')} juzs={[]} held={way} current={round.current}
+      label={formatList([summary, t('session.plan.total', { count: round.total })])} />}>
+      <Text style={{ color: p.foreground, fontSize: 17, lineHeight: 26, fontWeight: '600', textAlign: 'center' }}>{weekly ? t('session.weekly.range', { from: shortDate(startDate), to: shortDate(known.plan.cycle.sessions.at(-1)!.date) }) : `${t('khatma.create.summary.start')} · ${shortDate(startDate)}`}</Text>
+    </GoalHero></CreationHero>
+    <View style={{ gap: 16 }}>{yours}</View>
+    {replacesRepeat && <Copy muted>{t('khatma.create.replacesRepeat')}</Copy>}
+    <PlanSchedule plan={known.plan} index={known.index} today={today} />
+  </>}</OnSurface>;
   return <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: p.background }}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <CreationBar kind={kind} label={t('goals.newGoal')} back={{ label: step ? t('khatma.create.backToSetup') : t('plans.back'), onPress: () => { if (step) changeStep(0); else router.back(); } }} disabled={busy} />
+      <CreationBar kind={kind} label={g ? t(`goals.types.${kind}`) : t('goals.newGoal')} back={{ label: step ? t('khatma.create.backToSetup') : t('plans.back'), onPress: () => { if (step) changeStep(0); else router.back(); } }} disabled={busy} />
       <ScrollView ref={scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={c.content}>
-        <PageTitle title={blocked ? t('khatma.create.heading.blocked') : step ? t('khatma.create.heading.review') : t('khatma.create.heading.setup')}
-          subtitle={blocked ? t('khatma.create.subheading.blocked') : step ? t('khatma.create.subheading.review') : t('khatma.create.subheading.setup')} palette={p} />
-        {!blocked && <CreationSteps step={step} canReview={!!preview.plan && !busy} onChange={changeStep} />}
+        {!g && <PageTitle title={blocked ? t('khatma.create.heading.blocked') : step ? t('khatma.create.heading.review') : t('khatma.create.heading.setup')}
+          subtitle={blocked ? t('khatma.create.subheading.blocked') : step ? t('khatma.create.subheading.review') : t('khatma.create.subheading.setup')} palette={p} />}
+        {!blocked && !g && <CreationSteps step={step} canReview={!!preview.plan && !busy} onChange={changeStep} />}
         {/* Always a native view: blocking touches while saving makes it one, and unblocking
             would flatten it away again, which, with the content changing at the same time,
             crashed Android's renderer (a view inserted while it still had a parent). */}
         <View collapsable={false} pointerEvents={busy ? 'none' : 'auto'} style={{ gap: 24 }}>
-          {blocked ? <>
+          {gilded ? gilded : blocked ? <>
             <GoalTypeChoices kind={kind} existing={blocked} onChange={() => {}} />
             <ExistingGoalCard goal={blocked} onOpen={() => openGoal(blocked.id)} />
             <Copy muted>{t('khatma.create.blockedNote')}</Copy>
@@ -133,10 +169,7 @@ function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: Seque
               <View style={{ gap: 12, borderColor: withAlpha(p.ornament, 0.35), paddingTop: 14 }}>
                 <BoardLabel>{kind === 'khatma' ? t('khatma.create.amount.khatmaTitle') : t('khatma.create.amount.wirdTitle')}</BoardLabel>
                 {kind === 'wird' && <Segments palette={p} value={unit} onChange={value => { setUnit(value); setAmount(value === 'pages' ? '5' : '1'); }} options={unitOptions} />}
-                <AmountPicker label={kind === 'khatma' ? t('khatma.create.amount.khatmaLabel') : t('khatma.create.amount.wirdLabel')} value={kind === 'khatma' ? weeks : amount} onChange={kind === 'khatma' ? setWeeks : setAmount}
-                  unit={kind === 'khatma' ? t('khatma.create.amount.weeks', { count: parsePlanNumber(weeks) }) : t(`khatma.create.amount.perDay.${unit}`, { count: parsePlanNumber(amount) })} presets={kind === 'khatma' ? ['2', '4', '8', '12'] : unit === 'pages' ? ['2', '5', '10', '20'] : unit === 'hizbs' ? ['0.25', '0.5', '1', '2'] : ['0.125', '0.25', '0.5', '1']}
-                  minimum={kind === 'khatma' ? 1 : increment} maximum={kind === 'khatma' ? 52 : (index?.[unit].length ?? 2) - 1} increment={kind === 'khatma' ? 1 : increment} parse={parsePlanNumber}
-                  presetLabel={value => t(`plans.units.${kind === 'khatma' ? 'weeks' : unit}`, { count: value })} />
+                <AmountPicker {...picker} />
               </View>
               {kind === 'khatma' && <View style={{ gap: 8 }}><Text style={{ color: p.mutedForeground, fontSize: 13, fontWeight: '600' }}>{t('khatma.create.amount.divideBy')}</Text><Segments palette={p} value={unit} onChange={setUnit} options={unitOptions} /></View>}
               <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>{kind === 'khatma' ? t('khatma.create.amount.khatmaDescription') : t('khatma.create.amount.wirdDescription')}</Text>
@@ -170,12 +203,7 @@ function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: Seque
               </Section>
             </>}
             <Section title={t('khatma.create.makeItYours')} palette={p}>
-              <PlanField label={t('goals.name')} value={name} onChange={setName} placeholder={t(`khatma.create.defaultName.${kind}`)} />
-              <RowGroup palette={p}>
-                <SwitchRow icon="loop" checked={repeat} onChange={setRepeat} label={t('khatma.repeat')} detail={t('khatma.create.repeatDetail')} />
-                <SwitchRow icon="bell" checked={reminder} onChange={setReminder} disabled={!remindersSupported} label={t('khatma.create.reminder')} detail={remindersSupported ? t('khatma.create.reminderDetail') : t('goals.reminder.enableOnPhone')} />
-              </RowGroup>
-              {reminder && <PlanDateField label={t('goals.reminder.time')} value={time} onChange={setTime} mode="time" />}
+              {yours}
             </Section>
             {replacesRepeat && <Copy muted>{t('khatma.create.replacesRepeat')}</Copy>}
           </>}

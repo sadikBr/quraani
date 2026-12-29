@@ -113,7 +113,8 @@ const s = StyleSheet.create({
   plate: { alignItems: 'center', paddingTop: 30, paddingHorizontal: 18, paddingBottom: 20 },
   name: { alignSelf: 'stretch', minHeight: 56, paddingVertical: 4, paddingHorizontal: 8, fontSize: 24, fontFamily: 'ReaderNaskhBold', textAlign: 'center', writingDirection: 'rtl' },
   stars: { flexDirection: 'row', marginHorizontal: -4 },
-  star: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  // As large as seven of them have room for.
+  star: { width: '100%', maxWidth: 48, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
   arcade: { flexDirection: 'row' },
   day: { alignItems: 'center', justifyContent: 'center' },
   track: { flexDirection: 'row' },

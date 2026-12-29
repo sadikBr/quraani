@@ -23,7 +23,7 @@ import type { SequentialGoal, SequentialPlan } from './types';
  */
 export function CreationBar({ back, kind, label, disabled = false }: { back: Back; kind: GoalKind; label: string; disabled?: boolean }) {
   const { palette: p } = useReadingPreferences();
-  if (p.gilding) return <PageBar title={label} back={disabled ? undefined : back} palette={p} />;
+  if (p.gilding) return <PageBar flush title={label} back={disabled ? undefined : back} palette={p} />;
   return <View style={c.bar}>
     <Button variant="ghost" style={{ marginStart: -10 }} icon="back" label={back.label} palette={p} disabled={disabled} onPress={back.onPress}>{back.text}</Button>
     <View style={{ flex: 1 }} />

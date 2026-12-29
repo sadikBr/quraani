@@ -33,24 +33,24 @@ export function StartPointPicker({ index, value, onChange, onCurrentPosition }: 
   const ayah = position === undefined ? undefined : index.ayahs[position];
   return <View style={{ gap: 14 }}>
     <Tabs role="radio" palette={p} label={t('khatma.startPoint.modesLabel')} value={value.kind} onChange={kind => onChange(startAtPosition(index, kind, position ?? 0))}
-      options={modes.map(mode => ({ value: mode.kind, icon: mode.icon, label: t(`khatma.startPoint.modes.${mode.kind}.label`), hint: t(`khatma.startPoint.modes.${mode.kind}.startFrom`) }))} />
+      options={modes.map(mode => ({ value: mode.kind, icon: p.gilding ? undefined : mode.icon, label: t(`khatma.startPoint.modes.${mode.kind}.label`), hint: t(`khatma.startPoint.modes.${mode.kind}.startFrom`) }))} />
     <Pressable accessibilityRole="button" accessibilityLabel={t(`khatma.startPoint.kinds.${value.kind}.change`, { position: ayah ? t('khatma.startPoint.position', { surah: index.surahNames[ayah.surahNumber], page: ayah.pageNumber, ayah: ayah.ayahNumber }) : t('khatma.startPoint.choosePosition') })}
       onPress={() => { Keyboard.dismiss(); setOpen(true); }} style={({ pressed }) => [s.preview, { opacity: pressed ? 0.6 : 1 }]}>
       <View style={[s.row, { gap: 12 }]}>
         <Medallion value={value.number} size={48} palette={p} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <View style={[s.row, { justifyContent: 'space-between' }]}>
+          {!p.gilding && <View style={[s.row, { justifyContent: 'space-between' }]}>
             <Text style={{ color: p.mutedForeground, fontSize: 12 }}>{t('khatma.startPoint.startsHere')}</Text>
             <Text style={{ color: p.foreground, fontSize: 12, fontWeight: '600' }}>{t(`khatma.startPoint.kinds.${value.kind}.numbered`, { number: value.number })}</Text>
-          </View>
+          </View>}
           {ayah ? <SurahName number={ayah.surahNumber} name={index.surahNames[ayah.surahNumber]} size={34} color={p.ornament} /> : <Text style={{ color: p.foreground, fontSize: 20, fontWeight: '600' }}>{t('khatma.startPoint.chooseStart')}</Text>}
-          {ayah && <Text style={{ color: p.mutedForeground, fontSize: 12 }}>{t('khatma.startPoint.ayahPage', { ayah: ayah.ayahNumber, page: ayah.pageNumber })}</Text>}
+          {ayah && <Text style={{ color: p.mutedForeground, fontSize: p.gilding ? 14 : 12 }}>{t('khatma.startPoint.ayahPage', { ayah: ayah.ayahNumber, page: ayah.pageNumber })}</Text>}
         </View>
         <ReaderIcon name="chevron" size={16} color={p.mutedForeground} />
       </View>
-      <View style={s.row}>
+      {!p.gilding && <View style={s.row}>
         <ReaderIcon name="pencil" size={14} color={p.primary} /><Text style={{ color: p.primary, fontSize: 14, fontWeight: '600' }}>{t(`khatma.startPoint.kinds.${value.kind}.pick`)}</Text>
-      </View>
+      </View>}
     </Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel={t('khatma.startPoint.useSaved')} onPress={onCurrentPosition}
       style={({ pressed }) => [s.saved, { opacity: pressed ? 0.6 : 1 }]}>

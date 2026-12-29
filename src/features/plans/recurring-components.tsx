@@ -11,19 +11,26 @@ import { usePlans } from './provider';
 import { completedOccurrences, occurrenceProgress, recurringMoment, scheduledOn, weekdaysLabel, windowLabel } from './recurring';
 import type { RecurringPlan } from './types';
 
+const usualDays = () => [{ label: t('common.weekdays.everyDay'), value: [0, 1, 2, 3, 4, 5, 6] }, { label: t('recurring.weekdayPicker.fridayOnly'), value: [5] }];
+const sameDays = (a: number[], b: number[]) => a.length === b.length && a.every(value => b.includes(value));
+/** The usual choices of days, each in one tap. */
+export function WeekdayChips({ days, onChange, options = usualDays() }: { days: number[]; onChange: (days: number[]) => void; options?: { label: string; value: number[] }[] }) {
+  const { palette: p } = useReadingPreferences();
+  return <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>{options.map(option =>
+    <Chip key={option.label} palette={p} label={option.label} selected={sameDays(option.value, days)} onPress={() => onChange(option.value)} />)}</View>;
+}
+
 /** Days of the week as an arcade of arches, with quick choices above them and what is chosen said under them. */
-export function WeekdayPicker({ days, onChange, quickOptions = [{ label: t('common.weekdays.everyDay'), value: [0, 1, 2, 3, 4, 5, 6] }, { label: t('recurring.weekdayPicker.fridayOnly'), value: [5] }], emptyLabel }: {
+export function WeekdayPicker({ days, onChange, quickOptions = usualDays(), emptyLabel }: {
   days: number[]; onChange: (days: number[]) => void; quickOptions?: { label: string; value: number[] }[];
   /** Said when no day is chosen, where days are optional (otherwise choosing one is asked for). */
   emptyLabel?: string;
 }) {
   const { palette: p } = useReadingPreferences();
-  const isChosen = (option: { value: number[] }) => option.value.length === days.length && option.value.every(value => days.includes(value));
   // What is chosen is said by the quick choice itself, when it is one of them.
-  const said = p.gilding && quickOptions.some(isChosen);
+  const said = p.gilding && quickOptions.some(option => sameDays(option.value, days));
   return <View style={{ gap: 12 }}>
-    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>{quickOptions.map(option =>
-      <Chip key={option.label} palette={p} label={option.label} selected={isChosen(option)} onPress={() => onChange(option.value)} />)}</View>
+    <WeekdayChips days={days} onChange={onChange} options={quickOptions} />
     <DayArcade days={days} onChange={onChange} palette={p} />
     {!said && <Text accessibilityLiveRegion="polite" style={{ color: days.length || emptyLabel ? p.mutedForeground : p.destructive, fontSize: 13 }}>{days.length ? weekdaysLabel(days) : emptyLabel ?? t('recurring.weekdayPicker.chooseDay')}</Text>}
   </View>;
