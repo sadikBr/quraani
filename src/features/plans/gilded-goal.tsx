@@ -40,7 +40,8 @@ export function GildedGoal({ name, kind, detail, done, progress, start, muted, l
   const trail = progress?.trail, read = trail?.filter((x) => x === 'done').length ?? 0;
   const value = trail ? read / Math.max(1, trail.length) : progress?.share ?? (progress?.done ?? 0) / Math.max(1, progress?.count ?? 1);
   const { board } = BINDING;
-  return <View style={{ alignSelf: 'center', marginBottom: -8, opacity: muted ? 0.55 : 1 }}>
+  // Laid from the left, as the binding is drawn: in a right-to-left parent a phone would count `left` from the right.
+  return <View style={{ direction: 'ltr', alignSelf: 'center', marginBottom: -8, opacity: muted ? 0.55 : 1 }}>
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
       <Binding kind={kind} width={width} value={value} palette={p}><Title k={k} percent={progress?.value} surahs={surahs} palette={p} /></Binding>
     </Pressable>
@@ -62,6 +63,6 @@ export function GildedGoal({ name, kind, detail, done, progress, start, muted, l
 }
 
 const s = StyleSheet.create({
-  board: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+  board: { position: 'absolute', direction: 'rtl', alignItems: 'center', justifyContent: 'center' },
   start: { minWidth: 116, paddingHorizontal: 28, alignItems: 'center', justifyContent: 'center' },
 });
