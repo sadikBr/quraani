@@ -74,7 +74,7 @@ export function HomeScreen() {
   const [scrolled, setScrolled] = useState<Partial<Record<Tab, boolean>>>({});
   const onScrolled = (id: Tab) => (now: boolean) => setScrolled((was) => !!was[id] === now ? was : { ...was, [id]: now });
   const sections = <SwipePages pages={pages} render={(id) => id === 'today' ? <TodayTab onTab={open} onScrolled={onScrolled('today')} /> : <Embedded>
-    {id === 'prayers' ? <PrayersScreen onScrolled={onScrolled('prayers')} /> : id === 'goals' ? <PlansScreen onScrolled={onScrolled('goals')} /> : id === 'adhkar' ? <AdhkarScreen /> : id === 'halaqat' ? <HalaqatScreen /> : <PracticeScreen />}
+    {id === 'prayers' ? <PrayersScreen onScrolled={onScrolled('prayers')} /> : id === 'goals' ? <PlansScreen onScrolled={onScrolled('goals')} /> : id === 'adhkar' ? <AdhkarScreen onScrolled={onScrolled('adhkar')} /> : id === 'halaqat' ? <HalaqatScreen /> : <PracticeScreen />}
   </Embedded>} />;
   const hasGoals = plans.some((plan) => plan.status !== 'archived');
   const actions = <>

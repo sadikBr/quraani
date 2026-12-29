@@ -3,6 +3,11 @@ export const pictures = {
   leather: { shade: require('@/assets/gilding/leather-shade.webp'), light: require('@/assets/gilding/leather-light.webp') },
   cover: { skin: require('@/assets/gilding/cover-skin.webp'), shade: require('@/assets/gilding/cover-shade.webp'), light: require('@/assets/gilding/cover-light.webp') },
   day: { skin: require('@/assets/gilding/day-skin.webp'), shade: require('@/assets/gilding/day-shade.webp'), light: require('@/assets/gilding/day-light.webp') },
+  adhkar: { skin: require('@/assets/gilding/adhkar-skin.webp'), shade: require('@/assets/gilding/adhkar-shade.webp'), light: require('@/assets/gilding/adhkar-light.webp') },
+  misbaha: {
+    stones: require('@/assets/gilding/misbaha-stones.webp'), silk: require('@/assets/gilding/misbaha-silk.webp'), shade: require('@/assets/gilding/misbaha-shade.webp'), light: require('@/assets/gilding/misbaha-light.webp'),
+    gold: require('@/assets/gilding/misbaha-gold.webp'), bead: require('@/assets/gilding/misbaha-bead.webp'),
+  },
   month: { skin: require('@/assets/gilding/month-skin.webp'), shade: require('@/assets/gilding/month-shade.webp'), light: require('@/assets/gilding/month-light.webp') },
   rope: { gold: require('@/assets/gilding/rope.webp'), shade: require('@/assets/gilding/rope-shade.webp'), light: require('@/assets/gilding/rope-light.webp') },
   star: { gold: require('@/assets/gilding/star.webp'), shade: require('@/assets/gilding/star-shade.webp'), light: require('@/assets/gilding/star-light.webp') },

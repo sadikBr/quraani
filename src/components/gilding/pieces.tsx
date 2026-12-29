@@ -9,6 +9,7 @@ import { daySlices } from './day-slices';
 import { goalBoards } from './goal-slices';
 import { volumes } from './volume-slices';
 import { bindings } from './binding-slices';
+import { adhkarCord, adhkarSlices } from './adhkar-slices';
 import { monthDay, monthMoon, monthSlices } from './month-slices';
 import { useMetal } from './context';
 import { useSize } from './metal';
@@ -263,6 +264,46 @@ function Leaf({ order, style, children }: { order: number; style: ViewStyle; chi
     return () => animation.stop();
   }, [settled, order]);
   return <Animated.View style={[style, { opacity: settled }]}>{children}</Animated.View>;
+}
+
+/** The adhkar's medallion, as it was made: its size with the shadow it casts, and its window. */
+export const SHAMSA = { size: 382, foot: 360, window: 184 } as const;
+/**
+ * The adhkar's medallion: a sunburst of rays tooled round a corded window, gilded part by part from
+ * the top toward the right as far as `value`. `children` lie in its window.
+ */
+export function Shamsa({ width, value, palette: p, children }: { width: number; value: number; palette: ReaderPalette; children: ReactNode }) {
+  const k = width / SHAMSA.size, { leather } = gild(p), laid = laidOf(value, adhkarSlices.length), window = SHAMSA.window * k;
+  const at = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }): ViewStyle => ({ position: 'absolute', left: x * k, top: y * k, width: w * k, height: h * k });
+  return <View style={[ltr, { width, height: width, alignItems: 'center', justifyContent: 'center' }]}>
+    <View {...hidden} style={StyleSheet.absoluteFill}>
+      <Picture source={pictures.adhkar.skin} tint={leather.base} />
+      <Relief pair={pictures.adhkar} material={leather} />
+      <View style={at(adhkarCord)}><Picture source={adhkarCord.source} /></View>
+      {adhkarSlices.map((piece, i) => i < laid && <Leaf key={i} order={i / 2} style={at(piece)}><Picture source={piece.source} /></Leaf>)}
+    </View>
+    <View style={{ width: window, height: window, alignItems: 'center', justifyContent: 'center', direction: 'rtl' }}>{children}</View>
+  </View>;
+}
+
+/** The misbaha, as it was made: its size, how far down its loop lies in it, and how large a stone is. */
+export const MISBAHA = { width: 290, height: 446, down: 4, stone: 11.51 } as const;
+/**
+ * The misbaha: polished stones of the theme's jewel on a silk cord, with gold spacers, imam and cap
+ * and a silk tassel. `beads` are where its stones lie; the first `counted` of them are gold.
+ */
+export function Misbaha({ width, beads, counted, palette: p }: { width: number; beads: readonly { x: number; y: number }[]; counted: number; palette: ReaderPalette }) {
+  const k = width / MISBAHA.width, { enamel, leather, foil } = gild(p), r = MISBAHA.stone * k, last = beads[counted - 1], { misbaha } = pictures;
+  const at = ({ x, y }: { x: number; y: number }, half: number): ViewStyle => ({ position: 'absolute', left: x * k - half, top: (y + MISBAHA.down) * k - half, width: half * 2, height: half * 2 });
+  return <View {...hidden} style={[ltr, { width, height: MISBAHA.height * k }]}>
+    <Picture source={misbaha.stones} tint={enamel.base} />
+    <Picture source={misbaha.silk} tint={leather.base} />
+    <Picture source={misbaha.shade} tint="#000000" />
+    <Picture source={misbaha.light} tint="#FFFFFF" />
+    <Picture source={misbaha.gold} />
+    {last && <View style={[at(last, r + 6 * k), { borderRadius: r + 6 * k, backgroundColor: foil, opacity: 0.28 }]} />}
+    {beads.slice(0, counted).map((bead, i) => <View key={i} style={at(bead, r * 2)}><Picture source={misbaha.bead} /></View>)}
+  </View>;
 }
 
 /** The chest, as it was made: its size, its first volume at the top right, a volume, and from one to the next. */

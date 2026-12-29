@@ -7,6 +7,8 @@
  * the dhikr changed kept part of its old size.
  */
 export interface BeadLayout {
+  /** From one bead to the next, away from the one shown. */
+  gap: number;
   /** The centre of bead `index`, from the string's left end. */
   x(index: number): number;
   /** The bead under a point `x` from the string's left end (the nearest one, within the string). */
@@ -14,7 +16,7 @@ export interface BeadLayout {
 }
 
 export function beadLayout(count: number, current: number, width: number, wide: number): BeadLayout {
-  if (count <= 1 || width <= 0) return { x: () => width / 2, at: () => 0 };
+  if (count <= 1 || width <= 0) return { gap: width, x: () => width / 2, at: () => 0 };
   const here = Math.min(Math.max(0, Math.round(current)), count - 1);
   const slot = Math.min(wide, width);
   const narrow = (width - slot) / (count - 1);
@@ -22,6 +24,7 @@ export function beadLayout(count: number, current: number, width: number, wide: 
   const start = (i: number) => (i <= here ? i * narrow : here * narrow + slot + (i - here - 1) * narrow);
   const size = (i: number) => (i === here ? slot : narrow);
   return {
+    gap: narrow,
     x: (i) => width - (start(i) + size(i) / 2),
     at: (x) => {
       const from = width - x;
