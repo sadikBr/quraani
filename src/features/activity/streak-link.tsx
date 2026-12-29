@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
+import { useGroundPalette } from '@/components/gilding/context';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatList, t } from '@/i18n';
@@ -15,7 +16,8 @@ export function streakMessage(streak: Streak): string {
 }
 
 /** In the head of the home screen: the flame and the run of days, which open the page of all the days. */
-export function StreakLink({ streak, size, palette: p }: { streak: Streak; size: number; palette: ReaderPalette }) {
+export function StreakLink({ streak, size, palette }: { streak: Streak; size: number; palette: ReaderPalette }) {
+  const p = useGroundPalette(palette);
   // A single day is no run yet: the page's name says more than «يوم واحد».
   const run = streak.current > 1 ? t('activity.run', { count: streak.current }) : t('activity.title');
   return <Pressable accessibilityRole="link" accessibilityLabel={formatList([t('activity.title'), ...(streak.current > 1 ? [run] : []), streakMessage(streak)])} accessibilityHint={t('activity.open')}

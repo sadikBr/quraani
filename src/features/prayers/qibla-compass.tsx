@@ -5,16 +5,13 @@ import { useIsFocused } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { artColors, khatam, star } from '@/components/craft/art';
 import { Lozenge } from '@/components/craft/lawh';
-import { Section } from '@/components/craft/page';
 import { usePageShown } from '@/components/swipe-tabs';
 import { Alert, Button } from '@/components/ui';
 import { isDarkColor, mixColor, withAlpha } from '@/features/quran-reader/design';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
-import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { t } from '@/i18n';
 import { headingSupported, useHeading } from './heading';
-import { usePrayers } from './provider';
 import { distanceToKaaba, facing, qiblaBearing, turn, windOf } from './qibla';
 
 const nativeDriver = Platform.OS !== 'web';
@@ -23,16 +20,6 @@ const MIHRAB = { w: 46, h: 58 };
 const TOP = MIHRAB.h - 2;
 /** The compass's size at most, and its bezel's breadth at that size. */
 const MAX = 320, BEZEL = 34;
-
-/** The qibla from the place of the prayer times, under its own heading on the prayer times page. */
-export function QiblaSection() {
-  const { palette: p } = useReadingPreferences();
-  const { state } = usePrayers();
-  if (!state.location) return null;
-  return <Section title={t('prayers.qibla.title')} palette={p}>
-    <QiblaCompass place={state.location} palette={p} />
-  </Section>;
-}
 
 /** Whether the app is in front (the compass rests while it is not). */
 function useAppActive() {
@@ -50,7 +37,7 @@ function useAppActive() {
  * the words say where the qibla lies; with the phone's compass on, the rose turns with the phone,
  * and the reader turns until the Kaaba stands under the mihrab, which then lights up.
  */
-function QiblaCompass({ place, palette: p }: { place: { latitude: number; longitude: number }; palette: ReaderPalette }) {
+export function QiblaCompass({ place, palette: p }: { place: { latitude: number; longitude: number }; palette: ReaderPalette }) {
   const bearing = qiblaBearing(place), distance = Math.round(distanceToKaaba(place));
   const [started, setStarted] = useState(false);
   const focused = useIsFocused(), shown = usePageShown(), awake = useAppActive();

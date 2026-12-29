@@ -42,17 +42,12 @@ export default {
   },
   /** Browsing the times of other days, a week at a time. */
   week: {
-    /** «5 – 11 أكتوبر». */
-    range: '{{from}} – {{to}}',
-    label: 'أسبوع {{range}}',
     previous: 'الأسبوع السابق',
     next: 'الأسبوع التالي',
     /** Short weekday names over the day numbers, from Sunday (d0) to Saturday (d6). */
     days: { d0: 'أحد', d1: 'اثنين', d2: 'ثلاثاء', d3: 'أربعاء', d4: 'خميس', d5: 'جمعة', d6: 'سبت' },
     /** Spoken label of today's day: «اليوم، الأحد 11 أكتوبر». */
     todayLabel: 'اليوم، {{date}}',
-    /** Above the times of the chosen day; other days show their date. */
-    titles: { today: 'مواقيت اليوم', tomorrow: 'مواقيت الغد', yesterday: 'مواقيت الأمس' },
     today: 'اليوم',
     backToToday: 'العودة إلى اليوم',
   },
@@ -61,6 +56,8 @@ export default {
   /** The qibla from the place of the prayer times: a compass whose rose turns under a mihrab. */
   qibla: {
     title: 'القبلة',
+    /** Under «القبلة», on the row that opens its page. */
+    link: 'نحو {{wind}}',
     /** At rest: where the qibla lies, by the eight winds. */
     towards: 'القبلة نحو {{wind}}',
     winds: {
@@ -108,8 +105,6 @@ export default {
     m7: 'رجب', m8: 'شعبان', m9: 'رمضان', m10: 'شوال', m11: 'ذو القعدة', m12: 'ذو الحجة',
   },
   alerts: {
-    title: 'التنبيهات',
-    description: 'إشعار أو أذان عند دخول وقت كل صلاة.',
     enable: 'التنبيه عند دخول الوقت',
     phoneOnly: 'التنبيهات متوفرة في تطبيق الهاتف.',
     permissionDenied: 'الإشعارات غير مفعّلة للتطبيق. فعّلها من إعدادات الهاتف ثم أعد المحاولة.',
@@ -117,6 +112,8 @@ export default {
     syncFailed: 'تعذّر جدولة بعض التنبيهات. افتح هذه الصفحة لاحقًا لإعادة المحاولة.',
     noLocation: 'حدّد موقعك أولًا لتصلك التنبيهات.',
     kinds: { off: 'بلا تنبيه', notify: 'إشعار', takbir: 'تكبير', full: 'الأذان كاملًا' },
+    /** The same over their columns, where every prayer's alert is set. */
+    short: { off: 'بلا', notify: 'إشعار', takbir: 'تكبير', full: 'أذان' },
     details: {
       off: 'لن يصلك تنبيه عند دخول هذا الوقت.',
       notify: 'إشعار بنغمة الهاتف المعتادة.',
@@ -130,6 +127,8 @@ export default {
     offNote: 'التنبيهات متوقفة. اختيار تنبيه هنا يفعّل تنبيهات جميع الصلوات وفق إعداداتها.',
     voice: 'صوت الأذان كاملًا',
     takbirSound: 'صوت التكبير',
+    /** Over the takbir's and the athan's sounds, the athan's screen and the reminder before. */
+    sounds: 'الأذان والتذكير',
     /** A switch; once on, the lengths below it. */
     before: 'تذكير قبل الوقت',
     /** Spoken name of the lengths. */
@@ -229,7 +228,6 @@ export default {
     title: 'تجربة: {{title}}',
   },
   reliability: {
-    title: 'لتصلك التنبيهات في وقتها',
     exact: 'اسمح للتطبيق بضبط المنبّهات لتصلك التنبيهات في مواعيدها.',
     exactAction: 'السماح بالمنبّهات',
     screen: 'فعّل إشعارات ملء الشاشة لتظهر شاشة الأذان حتى عندما يكون الهاتف مقفلًا.',
@@ -237,11 +235,9 @@ export default {
     battery: 'قد يؤخّر وضع توفير البطارية التنبيهات أو يمنعها. استثنِ التطبيق من قيوده.',
     batteryAction: 'إعدادات البطارية',
     silent: 'في الوضع الصامت أو وضع «عدم الإزعاج»، يصلك إشعار دون تشغيل الأذان الكامل. أما عند تجربة التنبيه، فيُشغَّل الأذان حتى في هذين الوضعين.',
-    ok: 'كل شيء جاهز لتصلك التنبيهات في وقتها.',
   },
   calculation: {
     title: 'طريقة الحساب',
-    description: 'الطريقة الافتراضية هي طريقة وزارة الأوقاف والشؤون الإسلامية المغربية، ويمكنك تغييرها.',
     method: 'الطريقة',
     madhab: 'وقت العصر',
     madhabs: { shafi: 'الجمهور', hanafi: 'الحنفية' },
@@ -350,10 +346,6 @@ export default {
     tomorrow: 'غدًا',
     /** The live countdown to the next prayer; %s is the time left, «1:23:45». */
     countdown: 'بعد %s',
-  },
-  home: {
-    /** After Isha the next day is shown: «غدًا، 29 ربيع الآخر 1448 هـ». */
-    tomorrow: 'غدًا، {{date}}',
   },
   countries: {
     MA: 'المغرب', SA: 'السعودية', EG: 'مصر', DZ: 'الجزائر', TN: 'تونس', LY: 'ليبيا', MR: 'موريتانيا', SN: 'السنغال',

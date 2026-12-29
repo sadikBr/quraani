@@ -3,16 +3,21 @@
 The five prayers and sunrise at the user's place, the next one with a countdown, and alerts at
 each time: a notification, the takbir, or the whole athan. Route: `/prayers`.
 
-The screen (`prayers-screen.tsx`) keeps to the times: the place (tapped to change it), the next
-prayer with a ticking countdown on the sun's road over the day, both dates, then any day's times, a
-week at a time: a strip of seven days (Monday to Sunday, as Morocco's calendars; the chosen day
-underlined) with arrows to the previous and next week, up to 52 weeks either way. The chosen day's
-six times follow three by three, each with its alert's bell and opening it; on today those past are
-dimmed and the present one is on gold. «اليوم» comes back to today. Then the qibla, and
-«إعدادات الصلاة», which opens `/settings?tab=prayers`.
+The screen (`prayers-screen.tsx`) keeps to the times: the place (tapped to change it; in the gilding
+design it is in the page's head), then the next prayer with a ticking countdown. In the gilding design
+it is in the day's arch (`DayArch`), whose gold goes round with the day, a rosette for each of its six
+times, all of it gilded from Isha to midnight; in the other, a window on the sun's road over the day.
+Then any day's times: its two dates, a strip of its week (Monday to Sunday, as Morocco's calendars; the
+chosen day underlined) with arrows to the previous and next week, up to 52 weeks either way, and its six
+times in rows, each with its alert's bell and opening it; the next one is in gold, and on today those
+past are dimmed. «اليوم» comes back to today. At the foot, the ways to the qibla (`/qibla`,
+`qibla-screen.tsx`), to Ramadan when it is near, and to the prayer settings.
 
-Everything else is in the settings' «الصلاة» tab (`prayer-settings.tsx`): the alerts and the athan
-(with its test and Android's conditions), the prayer times notification, and the calculation.
+Everything else is in the prayer settings (`prayer-settings.tsx`), on a page of their own
+(`/prayer-settings`) and in the settings' «الصلاة» tab: the alerts and the athan (with its test, and
+Android's conditions while one is not met), the calculation, the prayer times notification and the
+widgets. The six alerts are set
+on one board: a row for each prayer, a column for each kind, a tap to choose.
 
 The home screen shows this screen in place, without its own header, as its «الصلاة» tab.
 
@@ -165,7 +170,7 @@ by an earlier version show their notification's text instead.
 ## The qibla (`qibla.ts`, `heading.ts`, `qibla-compass.tsx`, `CompassModule.kt`)
 
 The qibla is the great circle's bearing from the prayer times' place to the Kaaba (adhan's
-`Qibla`), with the distance to Makkah. The prayer times page shows it as a compass under a mihrab:
+`Qibla`), with the distance to Makkah. Its page (`/qibla`) shows it as a compass under a mihrab:
 at rest, north up and the qibla in words; with the compass on, the rose turns with the phone until
 the Kaaba stands under the mihrab, which lights up (within 3°, held until 6°). It runs only while
 the page is seen (the screen focused, the home tab shown, the app in front).

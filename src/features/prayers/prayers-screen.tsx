@@ -1,20 +1,22 @@
 import { memo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { star } from '@/components/craft/art';
 import { BrushStroke } from '@/components/craft/marks';
-import { page, PageBar, PageTitle, Row, RowGroup } from '@/components/craft/page';
+import { page, PageBar, Row, RowGroup } from '@/components/craft/page';
+import { OnSurface } from '@/components/craft/surface';
 import { ArchPanel } from '@/components/craft/panels';
-import { groundPalette } from '@/components/gilding/context';
-import { Plate } from '@/components/gilding/metal';
+import { useGroundPalette } from '@/components/gilding/context';
+import { DAY, DayArch } from '@/components/gilding/pieces';
 import { Alert, Button } from '@/components/ui';
 import { useEmbedded } from '@/components/embedded';
 import { readerShape, withAlpha } from '@/features/quran-reader/design';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
+import { gild } from '@/features/quran-reader/gilding';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatDate, formatList, t } from '@/i18n';
 import { alertIcons, effectiveAlert, hijriLabel } from './format';
@@ -22,50 +24,75 @@ import { alertsSupported } from './notifications';
 import { placeName } from './place';
 import { AlertSheet, LocationSheet, useLocate } from './prayer-sheets';
 import { usePrayers, useNow } from './provider';
-import { QiblaSection } from './qibla-compass';
 import { RamadanRow } from '@/features/ramadan/ramadan-card';
-import type { PrayerState } from './settings';
+import { qiblaBearing, windOf } from './qibla';
+import type { PrayerLocation, PrayerState } from './settings';
 import { sunPath } from './sheet';
 import { clock, countdown, dayOf, dayTimes, PRAYERS, prayerWindow, shiftDay, type PrayerId } from './times';
 
 type Sheet = 'location' | { alert: PrayerId };
 
 /**
- * The prayer times at the chosen place: the sun's road over the day with the next prayer and the
- * time left, seen through a window,
- * then any day's six times, week by week, each opening its alert, and the qibla's compass. The
- * alerts, the athan and the calculation are in the settings' «الصلاة» tab.
+ * The prayer times at the chosen place: the next prayer with the time left, in the day's arch
+ * (gilded as the day goes; in the other design, a window on the sun's road), then any day's six
+ * times, week by week, each opening its alert, and the ways to the qibla and to the settings'
+ * «الصلاة» tab, which holds the alerts, the athan and the calculation.
  */
-export function PrayersScreen() {
+export function PrayersScreen({ onScrolled }: { /** On the home screen: whether the arch has gone under the head it hangs from. */ onScrolled?: (scrolled: boolean) => void }) {
   const { palette: p } = useReadingPreferences();
   const { state, ready, error } = usePrayers();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const embedded = useEmbedded();
   const Frame = embedded ? View : SafeAreaView;
-  const place = ready && state.location ? <PlaceButton onPress={() => setSheet('location')} /> : null;
-  const links = ready && <RowGroup palette={p}>
-    <RamadanRow />
-    <Row palette={p} icon="settings" role="link" title={t('prayers.settingsLink.title')} detail={t('prayers.settingsLink.detail')}
-      onPress={() => router.push({ pathname: '/settings', params: { tab: 'prayers' } })} />
-  </RowGroup>;
+  const placed = ready && !!state.location, choose = () => setSheet('location');
+  const hero = !ready ? null : state.location ? <NextPrayer /> : <LocationSetup onChoose={choose} />;
+  const body = <>
+    {error && <Alert variant="destructive" palette={p}>{t('prayers.storageError')}</Alert>}
+    {!p.gilding && hero}
+    {placed && <DayTimes onAlert={(prayer) => setSheet({ alert: prayer })} />}
+    {ready && <Links />}
+  </>;
+  const back = { label: t('common.backToReading'), text: t('common.mushaf'), onPress: () => router.dismissTo('/') };
   return <Frame style={{ flex: 1, backgroundColor: p.background }}>
-    {!embedded && <PageBar title={t('prayers.title')} palette={p} back={{ label: t('common.backToReading'), text: t('common.mushaf'), onPress: () => router.dismissTo('/') }} />}
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, embedded && { paddingTop: 14 }]}>
-      {embedded ? place : <PageTitle palette={p}>{place}</PageTitle>}
-      {error && <Alert variant="destructive" palette={p}>{t('prayers.storageError')}</Alert>}
-      {!ready ? null : state.location ? <>
-        <DayWindow />
-        <DayTimes onAlert={(prayer) => setSheet({ alert: prayer })} />
-        <QiblaSection />
-      </> : <LocationSetup onChoose={() => setSheet('location')} />}
-      {links}
-    </ScrollView>
+    {!embedded && <PageBar title={t('prayers.title')} palette={p} flush back={back} actions={p.gilding && state.location ? <View style={{ maxWidth: '45%' }}><PlaceLink location={state.location} onPress={choose} palette={p} /></View> : undefined} />}
+    {p.gilding ? <ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={(event) => onScrolled?.(event.nativeEvent.contentOffset.y > 3)}>
+      {hero}
+      <View style={[page.content, { paddingTop: 0, gap: 20 }]}>{body}</View>
+    </ScrollView> : <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, embedded && { paddingTop: 14 }]}>
+      {placed && <PlaceButton onPress={choose} />}
+      {body}
+    </ScrollView>}
     {sheet === 'location' && <LocationSheet onClose={() => setSheet(null)} />}
     {typeof sheet === 'object' && sheet && <AlertSheet prayer={sheet.alert} onClose={() => setSheet(null)} />}
   </Frame>;
 }
 
-/** The place, under the page's title: its name, and the way to change it. */
+/** What opens from here: the qibla, Ramadan when it is near, and the prayers' settings. */
+function Links() {
+  const { palette: p } = useReadingPreferences();
+  const { state } = usePrayers();
+  const rows = <>
+    {state.location && <Row palette={p} icon="compass" role="link" title={t('prayers.qibla.title')} detail={t('prayers.qibla.link', { wind: t(`prayers.qibla.winds.${windOf(qiblaBearing(state.location))}`) })} onPress={() => router.push('/qibla')} />}
+    <RamadanRow />
+    <Row palette={p} icon="settings" role="link" title={t('prayers.settingsLink.title')} detail={t('prayers.settingsLink.detail')}
+      onPress={() => router.push('/prayer-settings')} />
+  </>;
+  return p.gilding ? <OnSurface><View>{rows}</View></OnSurface> : <RowGroup palette={p}>{rows}</RowGroup>;
+}
+
+/** In the head of the page: the place in gold, which opens the choice of another. */
+export function PlaceLink({ location, onPress, palette }: { location: PrayerLocation; onPress: () => void; palette: ReaderPalette }) {
+  const p = useGroundPalette(palette);
+  const place = placeName(location);
+  return <Pressable accessibilityRole="button" accessibilityLabel={t('prayers.location.changeLabel', { place })} onPress={onPress} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+    style={({ pressed }) => [s.placeLink, { opacity: pressed ? 0.6 : 1 }]}>
+    <ReaderIcon name="map-pin" color={p.ornament} size={16} />
+    <Text numberOfLines={1} style={{ flexShrink: 1, color: p.ornament, fontSize: 15, lineHeight: 21 }}>{place}</Text>
+    <ReaderIcon name="chevron" color={p.ornament} size={13} />
+  </Pressable>;
+}
+
+/** The place, at the head of the page in the other design: its name, and the way to change it. */
 function PlaceButton({ onPress }: { onPress: () => void }) {
   const { palette: p } = useReadingPreferences();
   const { state } = usePrayers();
@@ -128,21 +155,59 @@ const Sky = memo(function Sky({ state, day, minute, today, next, width, p }: {
   </Svg>;
 });
 
+/** The next prayer, its time and the time left, to the second. After Isha, the next day's Fajr. */
+function useNextPrayer() {
+  const { state } = usePrayers();
+  const now = useNow(1000);
+  if (!state.location) return null;
+  const { current, next } = prayerWindow(state.location, now, state);
+  return next && { now, current, next, name: t(`prayers.names.${next.prayer}`), time: clock(next.at), left: countdown(now, next.at) };
+}
+
+function NextPrayer() {
+  const { palette: p } = useReadingPreferences();
+  return p.gilding ? <NextInArch /> : <DayWindow />;
+}
+
+/** The width of the day's arch: the page's, as the mushaf's cover on «اليوم». */
+const useArchWidth = () => Math.min(useWindowDimensions().width, 460);
+
+/** The next prayer in the day's arch, gilded as far as the day has gone: the whole of it from Isha on, bare again after midnight. */
+function NextInArch() {
+  const { palette: p } = useReadingPreferences();
+  const width = useArchWidth();
+  const next = useNextPrayer();
+  if (!next) return null;
+  const { now, current, next: coming, name, time, left } = next;
+  const { foil, hide, hideMuted } = gild(p), today = dayOf(now), k = width / DAY.width;
+  // What has come of today: nothing until Fajr, everything once Isha has.
+  const passed = coming.day !== today ? PRAYERS.length : PRAYERS.indexOf(coming.prayer);
+  const share = current ? (now.getTime() - current.at.getTime()) / Math.max(1, coming.at.getTime() - current.at.getTime()) : 0;
+  return <View accessible accessibilityLabel={t('prayers.next.spoken', { prayer: name, time, countdown: left })} style={{ alignSelf: 'center' }}>
+    <DayArch width={width} passed={passed} share={Math.floor(share * 3) / 3} palette={p}>
+      <Text style={{ color: hideMuted, fontSize: 14.5, lineHeight: 22 }}>{coming.prayer === 'sunrise' ? t('prayers.next.sunriseLabel') : t('prayers.next.label')}</Text>
+      <Text numberOfLines={1} style={[s.gilded, { color: foil, fontSize: 40 * k, lineHeight: 62 * k, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }]}>{name}</Text>
+      <Text style={{ color: hide, fontSize: 27, lineHeight: 34, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{time}</Text>
+      <View style={[s.left, { marginTop: 2 }]}>
+        <Text style={{ color: hideMuted, fontSize: 15, lineHeight: 24 }}>{t('prayers.next.in')}</Text>
+        <Text style={{ color: hide, fontSize: 17, lineHeight: 24, fontVariant: ['tabular-nums'] }}>{left}</Text>
+      </View>
+    </DayArch>
+  </View>;
+}
+
 /**
  * The window: the sky with the sun's path in the arch, then the next prayer and its time, the time
- * left to the second, and the day's date in both calendars. After Isha, the next day's.
+ * left to the second. After Isha, the next day's.
  */
 function DayWindow() {
   const { palette: p } = useReadingPreferences();
   const { state } = usePrayers();
-  const now = useNow(1000);
   const [width, setWidth] = useState(0);
-  if (!state.location) return null;
-  const { next } = prayerWindow(state.location, now, state);
-  if (!next) return null;
+  const coming = useNextPrayer();
+  if (!coming) return null;
+  const { now, next, name, time, left } = coming;
   const today = next.day === dayOf(now);
-  const name = t(`prayers.names.${next.prayer}`), time = clock(next.at), left = countdown(now, next.at);
-  const date = formatDate(next.day, { weekday: 'long', day: 'numeric', month: 'long' });
   return <ArchPanel palette={p} rise={RISE} contentStyle={s.window}>
     <View onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
       <Sky state={state} day={next.day} minute={Math.floor(now.getTime() / 60_000) * 60_000} today={today} next={next.prayer} width={width} p={p} />
@@ -158,10 +223,6 @@ function DayWindow() {
         <Text style={{ color: p.primary, fontSize: 22, lineHeight: 30, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{left}</Text>
       </View>
     </View>
-    <View style={[s.dates, { borderColor: withAlpha(p.ornament, 0.35) }]}>
-      <Text style={{ color: p.foreground, fontSize: 14, fontWeight: '600', textAlign: 'center' }}>{today ? date : t('prayers.home.tomorrow', { date })}</Text>
-      <Text style={{ color: p.mutedForeground, fontSize: 13, textAlign: 'center' }}>{hijriLabel(next.day, state.hijriOffset)}</Text>
-    </View>
   </ArchPanel>;
 }
 
@@ -169,7 +230,23 @@ function DayWindow() {
 function LocationSetup({ onChoose }: { onChoose: () => void }) {
   const { palette: p } = useReadingPreferences();
   const locate = useLocate();
+  const arch = useArchWidth();
   const [width, setWidth] = useState(0);
+  const actions = <>
+    <Text style={{ alignSelf: 'center', color: p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center', maxWidth: 300 }}>{t('prayers.location.emptyText')}</Text>
+    <View style={s.setupActions}>
+      <Button palette={p} icon="locate" block disabled={locate.busy} onPress={() => void locate.run()}>{locate.busy ? t('prayers.location.locating') : t('prayers.location.useMine')}</Button>
+      <Button palette={p} variant="outline" icon="search" block onPress={onChoose}>{t('prayers.location.chooseCity')}</Button>
+    </View>
+    {!!locate.message && <Alert variant="destructive" palette={p}>{locate.message}</Alert>}
+  </>;
+  if (p.gilding) return <View>
+    <View style={{ alignSelf: 'center' }}><DayArch width={arch} passed={0} share={0} palette={p}>
+      <ReaderIcon name="map-pin" color={gild(p).foil} size={34} />
+      <Text accessibilityRole="header" style={{ color: gild(p).hide, fontSize: 25, lineHeight: 42, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{t('prayers.location.emptyTitle')}</Text>
+    </DayArch></View>
+    <View style={[page.content, { paddingVertical: 8, gap: 8 }]}>{actions}</View>
+  </View>;
   return <ArchPanel palette={p} rise={RISE} contentStyle={s.setup}>
     <View onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))} style={{ alignSelf: 'stretch', height: 96 }}>
       {width > 0 && <Svg width={width} height={96} aria-hidden>
@@ -183,12 +260,7 @@ function LocationSetup({ onChoose }: { onChoose: () => void }) {
       </View>}
     </View>
     <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 22, lineHeight: 36, fontFamily: 'ReaderNaskhBold', textAlign: 'center', marginTop: 4 }}>{t('prayers.location.emptyTitle')}</Text>
-    <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center', maxWidth: 300 }}>{t('prayers.location.emptyText')}</Text>
-    <View style={s.setupActions}>
-      <Button palette={p} icon="locate" block disabled={locate.busy} onPress={() => void locate.run()}>{locate.busy ? t('prayers.location.locating') : t('prayers.location.useMine')}</Button>
-      <Button palette={p} variant="outline" icon="search" block onPress={onChoose}>{t('prayers.location.chooseCity')}</Button>
-    </View>
-    {!!locate.message && <Alert variant="destructive" palette={p}>{locate.message}</Alert>}
+    {actions}
   </ArchPanel>;
 }
 
@@ -205,19 +277,7 @@ const weekStart = (day: string) => shiftDay(day, -((weekday(day) - FIRST_WEEKDAY
 const weeksBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / (7 * 86_400_000));
 const yearOf = (day: string) => day.slice(0, 4);
 
-/** «5 – 11 أكتوبر», «28 سبتمبر – 4 أكتوبر», with the year when it is not this one. */
-function weekRange(first: string, last: string, today: string) {
-  const withYear = yearOf(first) !== yearOf(today) || yearOf(last) !== yearOf(today);
-  const to = formatDate(last, withYear ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long' });
-  const from = first.slice(0, 7) === last.slice(0, 7) ? formatDate(first, { day: 'numeric' })
-    : formatDate(first, yearOf(first) !== yearOf(last) ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long' });
-  return t('prayers.week.range', { from, to });
-}
-
-/**
- * The times of any day, on one card: the week at its head (the chosen day underlined, as a word
- * on the lawh), then the day's six times, three by three.
- */
+/** The times of any day: its date in both calendars, the week it is in to choose another from, then its six times. */
 function DayTimes({ onAlert }: { onAlert: (prayer: PrayerId) => void }) {
   const { palette: p } = useReadingPreferences();
   const { state } = usePrayers();
@@ -233,82 +293,68 @@ function DayTimes({ onAlert }: { onAlert: (prayer: PrayerId) => void }) {
   const isToday = day === today;
   const choose = (next: string) => setChosen(next === today ? null : next);
   const times = dayTimes(state.location, day, state);
-  const { current } = prayerWindow(state.location, now, state);
-  const relative = isToday ? 'today' : day === shiftDay(today, 1) ? 'tomorrow' : day === shiftDay(today, -1) ? 'yesterday' : null;
-  const longDate = formatDate(day, yearOf(day) === yearOf(today) ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const title = relative ? t(`prayers.week.titles.${relative}`) : longDate;
-  const hijri = hijriLabel(day, state.hijriOffset);
-  const range = weekRange(days[0], days[6], today);
-  return <View style={{ gap: 12 }}>
+  const { current, next } = prayerWindow(state.location, now, state);
+  return <View style={{ gap: 10 }}>
     <View style={s.dayHeading}>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 20, lineHeight: 34, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
-        {!isToday && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{relative ? `${longDate} · ${hijri}` : hijri}</Text>}
+        <Text accessibilityRole="header" accessibilityLiveRegion="polite" numberOfLines={2} style={{ color: p.foreground, fontSize: 20, lineHeight: 34, fontFamily: 'ReaderNaskhBold' }}>
+          {formatDate(day, { weekday: 'long', day: 'numeric', month: 'long', ...(yearOf(day) === yearOf(today) ? {} : { year: 'numeric' }) })}
+        </Text>
+        <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{hijriLabel(day, state.hijriOffset)}</Text>
       </View>
       {!isToday && <Button size="sm" variant="outline" palette={p} icon="undo" label={t('prayers.week.backToToday')} onPress={() => setChosen(null)}>{t('prayers.week.today')}</Button>}
     </View>
-    <RowGroup palette={p}>
-      <View style={s.week}>
-        <View style={s.weekNavigation}>
-          <WeekArrow icon="chevron-right" label={t('prayers.week.previous')} disabled={offset <= -WEEK_LIMIT} onPress={() => choose(shiftDay(day, -7))} />
-          <Text accessibilityLiveRegion="polite" accessibilityLabel={t('prayers.week.label', { range })} numberOfLines={2}
-            style={{ flex: 1, textAlign: 'center', color: p.foreground, fontSize: 14, fontWeight: '600' }}>{range}</Text>
-          <WeekArrow icon="chevron" label={t('prayers.week.next')} disabled={offset >= WEEK_LIMIT} onPress={() => choose(shiftDay(day, 7))} />
-        </View>
-        <View accessibilityRole="tablist" style={s.days}>
-          {days.map((d) => {
-            const selected = d === day, isTodayPill = d === today;
-            const label = formatDate(d, { weekday: 'long', day: 'numeric', month: 'long' });
-            return <Pressable key={d} accessibilityRole="tab" accessibilityState={{ selected }} aria-selected={selected}
-              accessibilityLabel={isTodayPill ? t('prayers.week.todayLabel', { date: label }) : label} onPress={() => choose(d)}
-              style={({ pressed }) => [s.day, { backgroundColor: pressed && !selected ? p.accent : 'transparent' }]}>
-              <Text numberOfLines={1} style={{ color: isTodayPill ? p.ornament : p.mutedForeground, fontSize: 11, fontWeight: isTodayPill ? '700' : '500' }}>
-                {isTodayPill ? t('prayers.week.today') : t(`prayers.week.days.${WEEKDAYS[weekday(d)]}`)}
-              </Text>
-              <Text style={{ color: selected ? p.foreground : p.mutedForeground, fontSize: 18, lineHeight: 26, fontWeight: selected ? '700' : '500' }}>{String(Number(d.slice(8)))}</Text>
-              <BrushStroke on={selected} width={28} color={p.ornament} />
-            </Pressable>;
-          })}
-        </View>
-      </View>
-      <View style={s.times}>
-        {PRAYERS.map((prayer) => {
-          const at = times[prayer], valid = Number.isFinite(at.getTime());
-          const isCurrent = isToday && current?.day === today && current.prayer === prayer;
-          return <TimeTile key={prayer} prayer={prayer} time={valid ? clock(at) : '—'} current={isCurrent}
-            quiet={(isToday && !isCurrent && valid && at.getTime() <= now.getTime()) || prayer === 'sunrise'} onAlert={() => onAlert(prayer)} />;
+    <View style={s.week}>
+      <WeekArrow icon="chevron-right" label={t('prayers.week.previous')} disabled={offset <= -WEEK_LIMIT} onPress={() => choose(shiftDay(day, -7))} />
+      <View accessibilityRole="tablist" style={s.days}>
+        {days.map((d) => {
+          const selected = d === day, isTodayPill = d === today;
+          const label = formatDate(d, { weekday: 'long', day: 'numeric', month: 'long' });
+          return <Pressable key={d} accessibilityRole="tab" accessibilityState={{ selected }} aria-selected={selected}
+            accessibilityLabel={isTodayPill ? t('prayers.week.todayLabel', { date: label }) : label} onPress={() => choose(d)}
+            style={({ pressed }) => [s.day, { opacity: pressed && !selected ? 0.6 : 1 }]}>
+            <Text numberOfLines={1} style={{ color: isTodayPill ? p.ornament : p.mutedForeground, fontSize: 12, lineHeight: 18, fontWeight: isTodayPill ? '700' : '500' }}>{t(`prayers.week.days.${WEEKDAYS[weekday(d)]}`)}</Text>
+            <Text style={{ color: selected ? p.foreground : p.mutedForeground, fontSize: 18, lineHeight: 26, fontWeight: selected ? '700' : '500' }}>{String(Number(d.slice(8)))}</Text>
+            <BrushStroke on={selected} width={26} color={p.ornament} />
+          </Pressable>;
         })}
       </View>
-    </RowGroup>
+      <WeekArrow icon="chevron" label={t('prayers.week.next')} disabled={offset >= WEEK_LIMIT} onPress={() => choose(shiftDay(day, 7))} />
+    </View>
+    <View>
+      {PRAYERS.map((prayer) => {
+        const at = times[prayer], valid = Number.isFinite(at.getTime());
+        const isCurrent = isToday && current?.day === today && current.prayer === prayer;
+        return <TimeRow key={prayer} prayer={prayer} time={valid ? clock(at) : '—'} current={isCurrent} next={next?.day === day && next.prayer === prayer}
+          past={isToday && !isCurrent && valid && at.getTime() <= now.getTime()} onAlert={() => onAlert(prayer)} />;
+      })}
+    </View>
   </View>;
 }
 
-/** One of the day's times: its name, the time, and its alert, which it opens. The present one is on gold. */
-function TimeTile({ prayer, time, current, quiet, onAlert }: { prayer: PrayerId; time: string; current: boolean; quiet: boolean; onAlert: () => void }) {
+/** One of the day's times: its name, the time, and its alert, which it opens. Gold for the one to come, dimmed once another has followed it. */
+function TimeRow({ prayer, time, current, next, past, onAlert }: { prayer: PrayerId; time: string; current: boolean; next: boolean; past: boolean; onAlert: () => void }) {
   const { palette: p } = useReadingPreferences();
   const { state } = usePrayers();
   // With alerts off, each bell still shows its setting, dimmed.
   const kind = effectiveAlert(state.alerts[prayer]), on = state.enabled && kind !== 'off';
   const alert = state.enabled ? t(`prayers.alerts.kinds.${kind}`) : t('prayers.today.alertsOff'), name = t(`prayers.names.${prayer}`);
   const spoken = t('prayers.today.row', { prayer: name, time, alert });
-  const ground = groundPalette(p, current ? 'gold' : 'page'), ink = current && p.gilding ? ground.foreground : quiet ? p.mutedForeground : p.foreground;
+  const ink = next ? p.ornament : past ? p.mutedForeground : p.foreground;
   return <Pressable accessibilityRole={alertsSupported ? 'button' : undefined} disabled={!alertsSupported} onPress={onAlert}
     accessibilityLabel={current ? formatList([spoken, t('prayers.today.current')]) : spoken} accessibilityHint={alertsSupported ? t('prayers.today.alertLabel', { prayer: name, alert }) : undefined}
-    style={({ pressed }) => [s.time, { opacity: pressed ? 0.65 : 1 }]}>
-    {current && (p.gilding ? <Plate radius={8} /> : <View style={[StyleSheet.absoluteFill, { borderRadius: readerShape.lg, backgroundColor: withAlpha(p.ornament, 0.16) }]} />)}
-    <View style={s.timeName}>
-      <Text numberOfLines={1} style={{ flexShrink: 1, color: ink, fontSize: 16, lineHeight: 24, fontWeight: current ? '700' : '500' }}>{name}</Text>
-      {alertsSupported && <ReaderIcon name={alertIcons[kind]} color={on ? (current && p.gilding ? ground.foreground : p.ornament) : withAlpha(ink, 0.55)} size={15} />}
-    </View>
-    <Text numberOfLines={1} style={{ color: ink, fontSize: 24, lineHeight: 32, fontWeight: current ? '700' : '600', fontVariant: ['tabular-nums'] }}>{time}</Text>
+    style={({ pressed }) => [s.time, { opacity: pressed ? 0.6 : 1 }]}>
+    <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, color: ink, fontSize: 20, lineHeight: 32, fontFamily: 'ReaderNaskhBold' }}>{name}</Text>
+    <Text numberOfLines={1} style={{ color: ink, fontSize: 21, lineHeight: 30, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{time}</Text>
+    {alertsSupported && <ReaderIcon name={alertIcons[kind]} color={on ? p.ornament : withAlpha(p.mutedForeground, 0.7)} size={19} />}
   </Pressable>;
 }
 
 function WeekArrow({ icon, label, disabled, onPress }: { icon: 'chevron' | 'chevron-right'; label: string; disabled: boolean; onPress: () => void }) {
   const { palette: p } = useReadingPreferences();
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} hitSlop={6} onPress={onPress}
-    style={({ pressed }) => [s.arrow, { borderColor: p.border, backgroundColor: pressed ? p.accent : p.background, opacity: disabled ? 0.35 : 1 }]}>
-    <ReaderIcon name={icon} color={p.foreground} size={16} />
+    style={({ pressed }) => [s.arrow, { opacity: disabled ? 0.3 : pressed ? 0.6 : 1 }]}>
+    <ReaderIcon name={icon} color={p.mutedForeground} size={18} />
   </Pressable>;
 }
 
@@ -319,17 +365,15 @@ const s = StyleSheet.create({
   next: { alignItems: 'center', marginTop: -2 },
   nextName: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 14 },
   left: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 6, marginTop: -6 },
-  dates: { alignItems: 'center', gap: 2, marginTop: 14, paddingTop: 12, marginHorizontal: 24 },
   setup: { alignItems: 'center', gap: 8, paddingTop: 32, paddingBottom: 22 },
   pin: { position: 'absolute', top: 18 - 24, width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   setupActions: { alignSelf: 'stretch', gap: 8, marginTop: 10 },
   dayHeading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  week: { paddingHorizontal: 8, paddingTop: 10, paddingBottom: 4, gap: 6 },
-  weekNavigation: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 2 },
-  arrow: { width: 34, height: 34, borderRadius: 17, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  days: { flexDirection: 'row', gap: 2 },
-  day: { flex: 1, minWidth: 0, alignItems: 'center', paddingTop: 6, paddingBottom: 2, borderRadius: readerShape.lg },
-  times: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 4, paddingTop: 6, paddingBottom: 6 },
-  time: { width: '33.333%', minHeight: 78, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 8 },
-  timeName: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, maxWidth: '100%' },
+  week: { flexDirection: 'row', alignItems: 'center', marginHorizontal: -6 },
+  arrow: { width: 30, height: 48, alignItems: 'center', justifyContent: 'center' },
+  days: { flex: 1, flexDirection: 'row' },
+  day: { flex: 1, minWidth: 0, alignItems: 'center', paddingTop: 4 },
+  time: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 50 },
+  placeLink: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: 5 },
+  gilded: { textShadowColor: '#00000088', textShadowOffset: { width: 0, height: 1.5 }, textShadowRadius: 2 },
 });

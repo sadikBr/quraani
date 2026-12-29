@@ -32,7 +32,8 @@ import { AdhkarScreen, adhkarNow, collectionMotifs } from '@/features/adhkar/adh
 import { collectionIcons, collections, type CollectionId } from '@/features/adhkar/content';
 import { collectionProgress } from '@/features/adhkar/progress';
 import { useAdhkar } from '@/features/adhkar/provider';
-import { PrayersScreen } from '@/features/prayers/prayers-screen';
+import { PlaceLink, PrayersScreen } from '@/features/prayers/prayers-screen';
+import { LocationSheet } from '@/features/prayers/prayer-sheets';
 import { usePrayers, useNow } from '@/features/prayers/provider';
 import { prayerWindow } from '@/features/prayers/times';
 import { PracticeScreen } from '@/features/practice/practice-screen';
@@ -65,10 +66,13 @@ export function HomeScreen() {
   const asked = useLocalSearchParams<{ tab?: string }>().tab;
   const { tab, open, pages } = useSwipeTabs(TABS, TABS.find((id) => id === asked) ?? 'today');
   const { streak } = useActivity();
-  // Scrolled, the cover goes under the head it hangs from, which casts its shadow on it.
-  const [scrolled, setScrolled] = useState(false);
-  const sections = <SwipePages pages={pages} render={(id) => id === 'today' ? <TodayTab onTab={open} onScrolled={setScrolled} /> : <Embedded>
-    {id === 'prayers' ? <PrayersScreen /> : id === 'goals' ? <PlansScreen /> : id === 'adhkar' ? <AdhkarScreen /> : id === 'halaqat' ? <HalaqatScreen /> : <PracticeScreen />}
+  const { state: prayers } = usePrayers();
+  const [placing, setPlacing] = useState(false);
+  // Scrolled, what hangs from the head goes under it, and the head casts its shadow on it.
+  const [scrolled, setScrolled] = useState<Partial<Record<Tab, boolean>>>({});
+  const onScrolled = (id: Tab) => (now: boolean) => setScrolled((was) => !!was[id] === now ? was : { ...was, [id]: now });
+  const sections = <SwipePages pages={pages} render={(id) => id === 'today' ? <TodayTab onTab={open} onScrolled={onScrolled('today')} /> : <Embedded>
+    {id === 'prayers' ? <PrayersScreen onScrolled={onScrolled('prayers')} /> : id === 'goals' ? <PlansScreen /> : id === 'adhkar' ? <AdhkarScreen /> : id === 'halaqat' ? <HalaqatScreen /> : <PracticeScreen />}
   </Embedded>} />;
   const actions = <>
     {/* Without goals, the page itself offers the first. */}
@@ -77,10 +81,11 @@ export function HomeScreen() {
     <IconButton name="settings" label={t('common.settings')} palette={p} onPress={() => router.push('/settings')} />
   </>;
   if (p.gilding) return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
-    <GildedHead title={tab === 'today' ? weekdayDateLabel(today) : t(`home.tabs.${tab}`)} streak={tab === 'today' ? streak : undefined}
-      over={tab === 'today' && scrolled} actions={actions} palette={p} />
+    <GildedHead title={tab === 'today' ? weekdayDateLabel(today) : t(`home.tabs.${tab}`)} under={tab === 'today' ? <StreakLink streak={streak} size={15} palette={p} /> : tab === 'prayers' && prayers.location ? <PlaceLink location={prayers.location} onPress={() => setPlacing(true)} palette={p} /> : undefined}
+      over={!!scrolled[tab]} actions={actions} palette={p} />
     {sections}
     <GildedNav tabs={TABS} tab={tab} onOpen={open} palette={p} />
+    {placing && <LocationSheet onClose={() => setPlacing(false)} />}
   </SafeAreaView></GestureHandlerRootView>;
   // The pager's gesture needs a gesture root; the app's stack screens have none of their own.
   return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
