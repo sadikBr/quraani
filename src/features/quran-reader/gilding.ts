@@ -3,14 +3,27 @@ import type { ReaderPalette } from './theme';
 
 /**
  * The colours of the gilding design («التذهيب»): the app as a Quran bound in tooled leather. Gold
- * leaf, walnut and mother-of-pearl are what they are in every theme (their pieces are pictures);
- * the leather, the paper and the enamel take the theme's colours, worked out here.
+ * leaf (in some themes silver, or rose gold), walnut and mother-of-pearl are pictures; the leather,
+ * the paper and the enamel take the theme's colours, worked out here.
  */
+
+/** What the patterns are laid in: gold leaf, silver or rose gold. */
+export type Metal = 'gold' | 'silver' | 'copper';
+type Run = readonly (readonly [string, string])[];
+/** A metal as it is drawn: light over a rounded edge, over a plate, over a knob; flat, scratched, and where it glints; and as ink on leather, on a coloured page's leather and on paper. The pictures of it are in `metal-pictures.ts`. */
+export const METALS: Record<Metal, { rim: Run; plate: Run; dome: Run; flat: string; line: string; glint: string; edge: string; foil: string; foilOnColour: string; onPaper: string }> = {
+  gold: { rim: [['0', '#FFF6D8'], ['0.22', '#F2CD70'], ['0.5', '#B07D2E'], ['0.72', '#6F4A1C'], ['1', '#D9AE55']], plate: [['0', '#FBE7A8'], ['0.3', '#F0CB6C'], ['0.7', '#DDB053'], ['1', '#C6963C']], dome: [['0', '#FFF6D8'], ['0.35', '#F2CD70'], ['1', '#A8762B']],
+    flat: '#E2B75A', line: '#7A5522', glint: '#FFF3CF', edge: '#FFF0C4', foil: '#F2CD70', foilOnColour: '#F8DC94', onPaper: '#7E5016' },
+  silver: { rim: [['0', '#FFFFFF'], ['0.22', '#DDE4EB'], ['0.5', '#8D98A6'], ['0.72', '#4A5562'], ['1', '#BFC9D3']], plate: [['0', '#FAFCFD'], ['0.3', '#DFE5EB'], ['0.7', '#C2CBD4'], ['1', '#A0ABB7']], dome: [['0', '#FFFFFF'], ['0.35', '#DDE4EB'], ['1', '#7F8B99']],
+    flat: '#CBD3DB', line: '#586473', glint: '#FFFFFF', edge: '#FFFFFF', foil: '#DCE4EC', foilOnColour: '#EDF2F7', onPaper: '#4F5D6E' },
+  copper: { rim: [['0', '#FFEBE0'], ['0.22', '#EFAF93'], ['0.5', '#B0643F'], ['0.72', '#6B3420'], ['1', '#DB9675']], plate: [['0', '#FCD9C8'], ['0.3', '#F0B69D'], ['0.7', '#DC9878'], ['1', '#C27C5B']], dome: [['0', '#FFEBE0'], ['0.35', '#EFAF93'], ['1', '#A35A38']],
+    flat: '#E3A387', line: '#7C4029', glint: '#FFEDE4', edge: '#FFE6DA', foil: '#F2B9A1', foilOnColour: '#FAD2C1', onPaper: '#99482B' },
+};
 
 /** A material as a body colour with what shades and lights it: the relief's pictures are tinted with the two. */
 export interface Material { base: string; dark: string; light: string }
 export interface Gilding {
-  leather: Material; enamel: Material; silk: Material;
+  leather: Material; enamel: Material; silk: Material; metal: Metal;
   /** What is written on the leather, quieter on it, and in gold on it. */
   hide: string; hideMuted: string; foil: string;
   /** What is written on the walnut. */
@@ -33,12 +46,26 @@ export function enamelOf(color: string): Material {
   return { base, dark: mixColor(base, BLACK, 0.85), light: mixColor(base, WHITE, 0.8) };
 }
 
+interface Binding { leather: string; enamel: string; metal: Metal }
+const bindings = new WeakMap<ReaderPalette, Binding>();
+/** Says what a theme is bound in, apart from the colours of its page. */
+export const boundIn = (p: ReaderPalette, { leather, enamel, metal }: Binding) => { bindings.set(p, { leather, enamel, metal }); return p; };
+
 const made = new WeakMap<ReaderPalette, Gilding>();
 /** The materials of a gilded palette. */
 export const gild = (p: ReaderPalette): Gilding => made.get(p) ?? made.get(gildedPalette(p))!;
 
 /** The materials of a theme `p`, whose page as `page` is made over for the design. */
 function materials(p: ReaderPalette, page: ReaderPalette): Gilding {
+  const bound = bindings.get(p);
+  if (bound) {
+    const { leather, enamel, metal } = bound;
+    return {
+      leather: { base: leather, dark: mixColor(leather, BLACK, 0.86), light: mixColor(leather, WHITE, 0.7) }, enamel: enamelOf(enamel),
+      silk: { base: mixColor(leather, BLACK, 0.12), dark: mixColor(leather, BLACK, 0.85), light: mixColor(leather, WHITE, 0.5) },
+      hide: WHITE, hideMuted: mixColor(leather, WHITE, 0.84), foil: METALS[metal].foilOnColour, metal, wood: '#F2E3C4',
+    };
+  }
   const dark = isDarkColor(p.background);
   // Yellow deepens into olive: a theme whose main colour is its gold gives the enamel its own soft colour instead.
   const [hue, saturation] = toHsl(p.primary);
@@ -51,7 +78,7 @@ function materials(p: ReaderPalette, page: ReaderPalette): Gilding {
     silk: { base: mixColor(p.primary, BLACK, 0.3), dark: mixColor(p.primary, BLACK, 0.85), light: mixColor(p.primary, WHITE, 0.5) },
     hide: dark ? p.foreground : WHITE,
     hideMuted: dark ? p.mutedForeground : mixColor(leather.base, WHITE, 0.84),
-    foil: dark ? FOIL : FOIL_ON_COLOUR,
+    foil: dark ? METALS.gold.foil : METALS.gold.foilOnColour, metal: 'gold',
     wood: '#F2E3C4',
   };
 }
@@ -59,7 +86,7 @@ function materials(p: ReaderPalette, page: ReaderPalette): Gilding {
 /** Lets a palette made from a gilded one (for what lies on its leather) keep its materials. */
 export const shareGilding = (from: ReaderPalette, to: ReaderPalette) => { made.set(to, gild(from)); return to; };
 
-const FOIL = '#F2CD70', FOIL_ON_COLOUR = '#F8DC94', FOIL_ON_PAPER = '#8A5A1C', INK_ON_GOLD = '#2B1A08';
+const INK_ON_METAL = '#2B1A08';
 
 /** What a group lies on, on paper: the page tinted with the theme's main colour, as far as its quiet text still reads on it. */
 function surfaceOn(page: string, p: ReaderPalette): string {
@@ -78,13 +105,13 @@ const palettes = new WeakMap<ReaderPalette, ReaderPalette>();
 /**
  * A theme's palette for the gilding design. On a dark theme the page is its leather, a little
  * lighter than the theme's page so that what is pressed into it shows; on a light one it is paper,
- * and the bindings on it are leather of the theme's main colour. The gold is leaf in every theme.
+ * and the bindings on it are the leather the theme names, its patterns laid in the theme's metal.
  */
 export function gildedPalette(p: ReaderPalette): ReaderPalette {
   let palette = palettes.get(p);
   if (!palette) {
-    const dark = isDarkColor(p.background);
-    const background = dark ? mixColor(p.background, p.card, 0.7) : mixColor(p.background, WHITE, 0.45);
+    const dark = isDarkColor(p.background), { foil: FOIL, onPaper: FOIL_ON_PAPER } = METALS[bindings.get(p)?.metal ?? 'gold'];
+    const background = dark ? mixColor(p.background, p.card, 0.45) : p.background;
     const body = mixColor(p.card, p.accent, 0.42);
     palette = {
       ...p, gilding: true, background,
@@ -95,7 +122,7 @@ export function gildedPalette(p: ReaderPalette): ReaderPalette {
       border: dark ? mixColor(body, p.foreground, 0.12) : p.border,
       input: dark ? mixColor(body, FOIL, 0.3) : mixColor(p.border, FOIL_ON_PAPER, 0.35),
       // On the dark leather what is chosen or pressed is gold; the theme's main colour is kept for the enamel.
-      ...(dark ? { primary: FOIL, primaryForeground: INK_ON_GOLD, ring: FOIL } : {}),
+      ...(dark ? { primary: FOIL, primaryForeground: INK_ON_METAL, ring: FOIL } : {}),
     };
     palettes.set(p, palette);
     made.set(palette, materials(p, palette));

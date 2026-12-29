@@ -2,7 +2,8 @@ import { useId, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { mixColor } from '@/features/quran-reader/colors';
-import type { Material } from '@/features/quran-reader/gilding';
+import { METALS, type Material } from '@/features/quran-reader/gilding';
+import { useMetal } from './context';
 
 /**
  * What is pressed or chosen in the gilding design, drawn at any size: the enamel clasp of a
@@ -10,15 +11,13 @@ import type { Material } from '@/features/quran-reader/gilding';
  * as in the pictures of the pieces.
  */
 
-/** Gold leaf as light runs over a rounded edge, from the top. */
-const RIM = [['0', '#FFF6D8'], ['0.22', '#F2CD70'], ['0.5', '#B07D2E'], ['0.72', '#6F4A1C'], ['1', '#D9AE55']] as const;
-const PLATE = [['0', '#FBE7A8'], ['0.3', '#F0CB6C'], ['0.7', '#DDB053'], ['1', '#C6963C']] as const;
-/** Ink on gold leaf. */
+/** Ink on gold leaf, and on the other metals. */
 export const ON_GOLD = '#2B1A08';
 
 export const useSvgId = () => useId().replace(/[^\w-]/g, '');
 const stops = (list: readonly (readonly [string, string])[]) => list.map(([offset, color]) => <Stop key={offset} offset={offset} stopColor={color} />);
-export const RimGradient = ({ id }: { id: string }) => <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">{stops(RIM)}</LinearGradient>;
+/** The metal as light runs over a rounded edge, from the top. */
+export const RimGradient = ({ id }: { id: string }) => <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">{stops(METALS[useMetal()].rim)}</LinearGradient>;
 
 export function useSize() {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
@@ -38,7 +37,7 @@ export const claspTip = (w: number, h: number) => Math.min(h * 0.62, w * 0.17);
 
 /** The enamel clasp behind a button's words: translucent, ground flat, in a gold setting. */
 export function Clasp({ enamel, style }: { enamel: Material; style?: StyleProp<ViewStyle> }) {
-  const id = useSvgId();
+  const id = useSvgId(), metal = useMetal();
   const { size, onLayout } = useSize();
   const rim = size && size.height > 44 ? 2.6 : 2;
   return <View pointerEvents="none" aria-hidden onLayout={onLayout} style={[StyleSheet.absoluteFill, style]}>
@@ -53,7 +52,7 @@ export function Clasp({ enamel, style }: { enamel: Material; style?: StyleProp<V
       <Path d={claspPath(size.width, size.height)} fill={`url(#rim${id})`} />
       <Path d={claspPath(size.width, size.height, rim)} fill={mixColor(enamel.base, enamel.dark, 0.72)} />
       <Path d={claspPath(size.width, size.height, rim + 0.9)} fill={`url(#glass${id})`} />
-      <Path d={claspPath(size.width, size.height, rim * 0.42)} fill="none" stroke="#FFF3CF" strokeOpacity={0.5} strokeWidth={0.6} />
+      <Path d={claspPath(size.width, size.height, rim * 0.42)} fill="none" stroke={METALS[metal].glint} strokeOpacity={0.5} strokeWidth={0.6} />
     </Svg>}
   </View>;
 }
@@ -80,30 +79,30 @@ export function Stone({ size, enamel, children, style }: { size: number; enamel:
 
 /** A plate of gold leaf behind what is chosen, an incised line just inside its edge. */
 export function Plate({ radius = 7, line = true, style }: { radius?: number; line?: boolean; style?: StyleProp<ViewStyle> }) {
-  const id = useSvgId();
+  const id = useSvgId(), metal = useMetal();
   const { size, onLayout } = useSize();
   return <View pointerEvents="none" aria-hidden onLayout={onLayout} style={[StyleSheet.absoluteFill, style]}>
-    {!size ? <View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: '#E2B75A' }]} /> : <Svg width={size.width} height={size.height + 3} style={{ position: 'absolute', left: 0, top: 0 }}>
+    {!size ? <View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: METALS[metal].flat }]} /> : <Svg width={size.width} height={size.height + 3} style={{ position: 'absolute', left: 0, top: 0 }}>
       <Defs>
         <RimGradient id={`rim${id}`} />
-        <LinearGradient id={`leaf${id}`} x1="0" y1="0" x2="0.35" y2="1">{stops(PLATE)}</LinearGradient>
+        <LinearGradient id={`leaf${id}`} x1="0" y1="0" x2="0.35" y2="1">{stops(METALS[metal].plate)}</LinearGradient>
       </Defs>
       <Rect x={0.5} y={2.2} width={size.width - 1} height={size.height - 1} rx={radius} fill="#000000" fillOpacity={0.28} />
       <Rect x={0.5} y={0.5} width={size.width - 1} height={size.height - 1} rx={radius} fill={`url(#rim${id})`} />
       <Rect x={1.6} y={1.6} width={size.width - 3.2} height={size.height - 3.2} rx={Math.max(0, radius - 1.2)} fill={`url(#leaf${id})`} />
-      {line && size.height > 26 && <Rect x={4} y={4} width={size.width - 8} height={size.height - 8} rx={Math.max(0, radius - 3)} fill="none" stroke="#7A5522" strokeOpacity={0.55} strokeWidth={0.8} />}
+      {line && size.height > 26 && <Rect x={4} y={4} width={size.width - 8} height={size.height - 8} rx={Math.max(0, radius - 3)} fill="none" stroke={METALS[metal].line} strokeOpacity={0.55} strokeWidth={0.8} />}
     </Svg>}
   </View>;
 }
 
 /** A gilded knob, as the head of a pin. */
 export function Knob({ size }: { size: number }) {
-  const id = useSvgId(), c = size / 2;
+  const id = useSvgId(), metal = useMetal(), c = size / 2;
   return <Svg width={size} height={size} aria-hidden>
-    <Defs><RimGradient id={`rim${id}`} /><RadialGradient id={`dome${id}`} cx="0.36" cy="0.28" r="0.8">{stops([['0', '#FFF6D8'], ['0.35', '#F2CD70'], ['1', '#A8762B']])}</RadialGradient></Defs>
+    <Defs><RimGradient id={`rim${id}`} /><RadialGradient id={`dome${id}`} cx="0.36" cy="0.28" r="0.8">{stops(METALS[metal].dome)}</RadialGradient></Defs>
     <Circle cx={c} cy={c} r={c - 0.5} fill={`url(#rim${id})`} />
     <Circle cx={c} cy={c} r={c - 1.8} fill={`url(#dome${id})`} />
-    <Circle cx={c} cy={c} r={c * 0.55} fill="none" stroke="#7A5522" strokeOpacity={0.5} strokeWidth={0.8} />
+    <Circle cx={c} cy={c} r={c * 0.55} fill="none" stroke={METALS[metal].line} strokeOpacity={0.5} strokeWidth={0.8} />
   </Svg>;
 }
 

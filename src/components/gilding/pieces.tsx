@@ -10,7 +10,9 @@ import { goalBoards } from './goal-slices';
 import { volumes } from './volume-slices';
 import { bindings } from './binding-slices';
 import { monthDay, monthMoon, monthSlices } from './month-slices';
+import { useMetal } from './context';
 import { useSize } from './metal';
+import { metalPictures } from './metal-pictures';
 import { pictures } from './pictures';
 
 /**
@@ -28,7 +30,9 @@ type Pair = { shade: ImageSource; light: ImageSource };
 
 /** A picture filling its place, in its own colours or tinted with one. */
 export function Picture({ source, tint, style }: { source: ImageSource; tint?: string; style?: StyleProp<ViewStyle> }) {
-  return <Image source={source} tintColor={tint} contentFit="fill" cachePolicy="memory" style={[StyleSheet.absoluteFill, style as object]} />;
+  // Gold is laid in the theme's metal.
+  const metal = useMetal(), made = tint || metal === 'gold' ? source : metalPictures.get(source)?.[metal] ?? source;
+  return <Image source={made} tintColor={tint} contentFit="fill" cachePolicy="memory" style={[StyleSheet.absoluteFill, style as object]} />;
 }
 /** What shades and lights a colour laid under it. */
 export function Relief({ pair, material }: { pair: Pair; material: Material }) {
@@ -36,7 +40,9 @@ export function Relief({ pair, material }: { pair: Pair; material: Material }) {
 }
 /** The page itself as a material, for what is pressed into it. */
 export function pageMaterial(p: ReaderPalette, base = p.background): Material {
-  return isDarkColor(base) ? { ...gild(p).leather, base } : { base, dark: mixColor(p.foreground, p.primary, 0.3), light: '#FFFFFF' };
+  return isDarkColor(base) ? { base, dark: mixColor(base, '#000000', 0.86), light: mixColor(base, '#FFFFFF', 0.62) }
+    // Silver and rose gold are paler than gold: on paper, what they have not reached yet is pressed more lightly.
+    : { base, dark: mixColor(base, mixColor(p.foreground, p.primary, 0.3), gild(p).metal === 'gold' ? 1 : 0.42), light: '#FFFFFF' };
 }
 
 /** The height of the leather's picture for its width; its top and foot meet. */
