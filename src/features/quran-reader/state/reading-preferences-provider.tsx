@@ -22,7 +22,7 @@ export function ReadingPreferencesProvider({ children }: PropsWithChildren) {
   useEffect(() => registerDocument(storeDocument(store, READING_PREFERENCES_KEY, { decode: decodeReadingPreferences, fallback: defaultReadingPreferences, policy: 'restore' })), [store]);
   const { value: preferences, ready } = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   // What the theme's patterns are laid in, for what draws them without a palette.
-  const scheme = useColorScheme(), metal = preferences.design === 'gilding' ? gild(resolveReaderTheme(preferences.appearance, scheme, 'gilding', preferences.metal).palette).metal : 'gold';
+  const scheme = useColorScheme(), metal = preferences.design === 'gilding' ? gild(resolveReaderTheme(preferences.appearance, scheme, 'gilding', preferences.metal, preferences.auto).palette).metal : 'gold';
   return <PreferencesContext.Provider value={{ preferences, update: store.update }}>
     {ready ? <DesignContext.Provider value={preferences.design}><MetalContext.Provider value={metal}>{children}</MetalContext.Provider></DesignContext.Provider> : null}
   </PreferencesContext.Provider>;
@@ -70,6 +70,6 @@ export function useReadingPreferences() {
   const context = useContext(PreferencesContext);
   const systemTheme = useColorScheme(), ground = useGround();
   if (!context) throw new Error('ReadingPreferencesProvider is missing');
-  const { palette, dark } = resolveReaderTheme(context.preferences.appearance, systemTheme, context.preferences.design, context.preferences.metal);
+  const { palette, dark } = resolveReaderTheme(context.preferences.appearance, systemTheme, context.preferences.design, context.preferences.metal, context.preferences.auto);
   return { ...context, dark, palette: groundPalette(palette, ground) };
 }

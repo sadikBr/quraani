@@ -1,3 +1,4 @@
+import { darkHead } from '@/features/quran-reader/gilding';
 import { memo, useMemo, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -44,7 +45,7 @@ export function IndexScreen() {
   const tile = Math.floor((Math.min(width, readerLayout.maxWidth) - readerLayout.gutter * 2 - GAP * (COLUMNS - 1)) / COLUMNS);
   const calligraphy = font.loaded;
   return <SafeAreaView style={[l.root, { backgroundColor: p.background }]}>
-    <StatusBar style={dark || p.gilding ? 'light' : 'dark'} />
+    <StatusBar style={darkHead(p, dark) ? 'light' : 'dark'} />
     <LibraryHeader title={t('library.index.title')} subtitle={t('common.riwayahOf', { riwayah: RIWAYAT[preferences.riwayah].label })} icon="index" palette={p} />
     <View style={l.filters}>
       <WordTabs options={tabs} value={kind} onChange={value => { setKind(value); changeQuery(''); }} label={t('library.index.tabs.label')} palette={p} />

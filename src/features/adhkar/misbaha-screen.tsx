@@ -15,8 +15,6 @@ import { useAdhkar } from './provider';
 
 /** Beads on one round of the misbaha. */
 export const BEADS = 33;
-/** Whether the gilding design shows the modelled misbaha in place of the drawn one. */
-const NEW_MISBAHA = true;
 const nativeDriver = Platform.OS !== 'web';
 
 /**
@@ -120,7 +118,7 @@ export function MisbahaScreen() {
     <Pressable accessibilityRole="button" accessibilityLabel={t('adhkar.misbaha.label', { round: inRound, beads: BEADS, count })} accessibilityHint={t('adhkar.misbaha.tapHint')}
       onPress={press} style={s.surface} onLayout={(e) => setArea({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
       {scale > 0 && <Animated.View style={{ width: W * scale, height: H * scale, transform: [{ scale: pulse }] }}>
-        {p.gilding && NEW_MISBAHA ? <Misbaha width={W * scale} beads={tasbih.beads} counted={inRound} palette={p} /> : <Tasbih inRound={inRound} scale={scale} palette={p} />}
+        {p.gilding ? <Misbaha width={W * scale} beads={tasbih.beads} counted={inRound} palette={p} /> : <Tasbih inRound={inRound} scale={scale} palette={p} />}
         {glowing && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: glow }]}>
           <Svg width={W * scale} height={H * scale} viewBox={`0 0 ${W} ${H}`} aria-hidden>
             <Path d={tasbih.thread} fill="none" stroke={withAlpha(p.ornament, 0.35)} strokeWidth={tasbih.radius * 2 + 12} strokeLinejoin="round" />

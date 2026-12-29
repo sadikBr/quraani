@@ -91,6 +91,9 @@ function materials(p: ReaderPalette, page: ReaderPalette, metal: Metal): Gilding
   };
 }
 
+/** Whether the head of a page is dark, so that the phone's clock is written on it in white: in the gilding design it is the leather, whatever the page. */
+export const darkHead = (p: ReaderPalette, dark: boolean) => p.gilding ? isDarkColor(gild(p).leather.base) : dark;
+
 /** Lets a palette made from a gilded one (for what lies on its leather) keep its materials. */
 export const shareGilding = (from: ReaderPalette, to: ReaderPalette) => { made.set(to, gild(from)); return to; };
 

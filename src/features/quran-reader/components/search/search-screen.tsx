@@ -21,6 +21,7 @@ import { AyahResultCard } from './ayah-result-card';
 import { Chip } from '@/components/ui';
 import { groupsAt, groupsOf, noteAt, notedAyahs } from '@/features/notes/model';
 import { noteKey, useNotes } from '@/features/notes/provider';
+import { darkHead } from '@/features/quran-reader/gilding';
 import { t } from '@/i18n';
 
 // eslint-disable-next-line no-restricted-syntax -- Quran words used as search queries
@@ -86,7 +87,7 @@ export function SearchScreen({ saved = false }: { saved?: boolean }) {
   const undo = () => { if (removed && !bookmarkSet.has(ayahKey(removed.reference))) toggle(ayahKey(removed.reference)); setRemoved(undefined); };
   const surahs = new Set(savedItems.map(item => item.reference.surahNumber)).size;
   return <SafeAreaView style={[l.root, { backgroundColor: p.background }]}>
-    <StatusBar style={dark || p.gilding ? 'light' : 'dark'} />
+    <StatusBar style={darkHead(p, dark) ? 'light' : 'dark'} />
     <LibraryHeader title={saved ? t('library.bookmarks.title') : t('library.search.title')} subtitle={t('common.riwayahOf', { riwayah: RIWAYAT[preferences.riwayah].label })} icon={saved ? 'bookmark' : 'search'} palette={p} />
     {saved && (groups.length > 0 || noted.length > 0) && <View style={[l.filters, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={t('notes.filter.label')} style={{ flex: 1 }} contentContainerStyle={{ gap: 8 }}>

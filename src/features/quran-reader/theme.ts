@@ -392,9 +392,16 @@ export const metalChoices = ['theme', ...metals] as const;
 export type MetalChoice = typeof metalChoices[number];
 export const isMetalChoice = (value: unknown): value is MetalChoice => (metalChoices as readonly unknown[]).includes(value);
 
-export function resolveReaderTheme(appearance: ReaderAppearance, systemTheme: string | null | undefined, design: AppDesign = 'arches', metal: MetalChoice = 'theme') {
-  const id = appearance === 'system' ? (systemTheme === 'dark' ? 'dark' : 'light') : appearance;
-  return { palette: design === 'gilding' ? gildedPalette(readerThemes[id], metal === 'theme' ? undefined : metal) : readerThemes[id], dark: readerThemeOptions.some((option) => option.id === id && option.dark) };
+/** The themes the app moves between when it follows the device: one for its light setting, one for its dark. */
+export interface AutoThemes { light: ReaderThemeId; dark: ReaderThemeId }
+export const defaultAutoThemes: AutoThemes = { light: 'light', dark: 'dark' };
+export const isDarkTheme = (id: ReaderThemeId) => readerThemeOptions.some((option) => option.id === id && option.dark);
+/** The theme shown for what was chosen. */
+export const shownTheme = (appearance: ReaderAppearance, systemTheme: string | null | undefined, auto: AutoThemes): ReaderThemeId => appearance === 'system' ? auto[systemTheme === 'dark' ? 'dark' : 'light'] : appearance;
+
+export function resolveReaderTheme(appearance: ReaderAppearance, systemTheme: string | null | undefined, design: AppDesign = 'arches', metal: MetalChoice = 'theme', auto: AutoThemes = defaultAutoThemes) {
+  const id = shownTheme(appearance, systemTheme, auto);
+  return { palette: design === 'gilding' ? gildedPalette(readerThemes[id], metal === 'theme' ? undefined : metal) : readerThemes[id], dark: isDarkTheme(id) };
 }
 
 export const READER_FONT_MIN = 24;

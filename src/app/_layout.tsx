@@ -27,8 +27,7 @@ import { NotesProvider } from '@/features/notes/provider';
 import { RamadanProvider } from '@/features/ramadan/provider';
 import { ReadingPlacesProvider } from '@/features/quran-reader/state/reading-places-provider';
 import { AccountProvider } from '@/features/account/provider';
-import { isDarkColor } from '@/features/quran-reader/colors';
-import { gild } from '@/features/quran-reader/gilding';
+import { darkHead } from '@/features/quran-reader/gilding';
 import { readerThemes } from '@/features/quran-reader/theme';
 import { readerShape } from '@/features/quran-reader/design';
 import { localeInfo, t } from '@/i18n';
@@ -84,7 +83,7 @@ function RootNavigator() {
     <LocaleProvider direction="rtl">
       <View style={{ flex: 1, ...Platform.select({ native: { direction: 'rtl' as const } }) }} {...(Platform.OS === 'web' ? { dir: 'rtl', lang: localeInfo().tag } : {})}>
         {/* The head of every page is leather in the gilding design, dark in nearly every theme. */}
-        <StatusBar style={dark || (palette.gilding && isDarkColor(gild(palette).leather.base)) ? 'light' : 'dark'} hidden={false} />
+        <StatusBar style={darkHead(palette, dark) ? 'light' : 'dark'} hidden={false} />
         <ThemeProvider value={{ ...baseTheme, colors: { ...baseTheme.colors, background: palette.background, card: palette.card, text: palette.foreground, border: palette.border, primary: palette.primary } }}>
           <Stack screenOptions={{ headerShown: false }} />
           <PlanNotificationObserver />

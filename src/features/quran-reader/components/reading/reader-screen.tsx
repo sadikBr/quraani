@@ -1,4 +1,4 @@
-import { readingPalette } from '../../gilding';
+import { readingPalette, darkHead } from '../../gilding';
 import { loadTajweedFont } from '../../services/tajweed-service';
 import { TajweedQuranPage } from './tajweed-quran-page';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -426,7 +426,7 @@ function RiwayahReaderScreen({ paging }: { paging: ReaderPaging }) {
       {/* Let iOS manage transient home-indicator visibility without changing its
           policy (and safe-area layout) every time the reader tools are toggled. */}
       <Stack.Screen options={{ navigationBarHidden: immersive, autoHideHomeIndicator: true }} />
-      {focused && <StatusBar style={dark || palette.gilding ? 'light' : 'dark'} hidden={immersive} animated={!reduceMotion}
+      {focused && <StatusBar style={darkHead(palette, dark) ? 'light' : 'dark'} hidden={immersive} animated={!reduceMotion}
         hideTransitionAnimation={reduceMotion ? 'none' : 'slide'} />}
       <View style={styles.pager} accessibilityElementsHidden={overlayOpen} importantForAccessibility={overlayOpen ? 'no-hide-descendants' : 'auto'} {...(Platform.OS === 'web' ? { 'aria-hidden': overlayOpen } : {})}
         onLayout={(event) => { swipeWidth.current = event.nativeEvent.layout.width; setPageWidth(event.nativeEvent.layout.width); }} {...swipe.panHandlers}>
