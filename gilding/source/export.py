@@ -76,6 +76,21 @@ def cover():
         x0, x1, y0, y1 = xs.min() // 6 * 6, min(W, (xs.max() // 6 + 1) * 6), ys.min() // 6 * 6, min(H, (ys.max() // 6 + 1) * 6)
         save(f'cover-gold-{i}', c[y0:y1, x0:x1], ai[y0:y1, x0:x1], (x1 - x0) / k, (y1 - y0) / k, 2.5); out.append([x0 / k, y0 / k - Y0, (x1 - x0) / k, (y1 - y0) / k])
     json.dump(out, open('/tmp/craft/out/cover.json', 'w')); print('cover', h, out)
+def day():
+    """the day's arch: its skin, what shades and lights it, and its gold cut along the arch from the foot, up on the right, over and down: two pieces for Fajr, three for each stretch to the next time (the last with its rosette), two for the end"""
+    import day as Dy
+    g = load('day_g'); b = load('day_b'); z = np.load('/tmp/craft/out/p_day_g.map.npz'); H, W = b['L'].shape; k = 3.; Y0, Y1 = 46, 352; cut = np.s_[int(Y0 * k):int(Y1 * k)]; h = Y1 - Y0
+    paper = np.clip(b['m2'][..., 2], 0, 1); skin = 1 - paper; ad, al = split(b['L'], 'leather'); yy = np.mgrid[0:H, 0:W][0] / k; sh = cast(skin, k) * np.clip((Y1 - 2 - yy) / 12, 0, 1)
+    save('day-shade', None, (ad * skin + sh * paper)[cut], 390, h, 2.5); save('day-skin', None, skin[cut], 390, h, 1.5); save('day-light', None, (al * skin)[cut], 390, h, 2.5)
+    c, a = gold(g); c = bleed(c, a); a = a * (yy > Y0); a[a < .02] = 0; ga = a > .02
+    th = np.degrees(np.arctan2(Dy.CY - z['cy'].astype(np.float32), z['cx'].astype(np.float32) - Dy.CX)); th = np.where(th < -90, th + 360, th); hw = 7.6; A = Dy.ANG; e = [-90, -45, A[0] + hw]
+    for i in range(5): p, q = A[i] + hw, A[i + 1] - hw; e += [(p + q) / 2, q, A[i + 1] + hw]
+    e += [225, 271]; N = len(e) - 1; idx = np.clip(np.searchsorted(e, th, side='right') - 1, 0, N - 1); out = []
+    for i in range(N):
+        m = cv2.GaussianBlur((idx == i).astype(np.float32), (0, 0), .8); ai = np.where(ga, a * np.clip(m * 1.6 - .3, 0, 1), 0); ys, xs = np.where(ai > .03); x0, x1, y0, y1 = xs.min() // 6 * 6, min(W, (xs.max() // 6 + 1) * 6), ys.min() // 6 * 6, min(H, (ys.max() // 6 + 1) * 6)
+        save(f'day-gold-{i}', c[y0:y1, x0:x1], ai[y0:y1, x0:x1], (x1 - x0) / k, (y1 - y0) / k, 2.5); out.append([x0 / k, y0 / k - Y0, (x1 - x0) / k, (y1 - y0) / k])
+    f = lambda v: f'{v:g}'
+    open('/home/claude/quraani/src/components/gilding/day-slices.ts', 'w').write("import type { ImageProps } from 'expo-image';\n\n/**\n * The gold of the day's arch, piece by piece from its foot, up on the right, over and down (see `DAY`): two for\n * Fajr, three for each stretch to the next time (the last with that time's rosette), and two for the end.\n * Written by `gilding/source/export.py` in the `design-library` branch.\n */\nexport const daySlices: readonly { source: ImageProps['source']; x: number; y: number; w: number; h: number }[] = [\n" + ''.join(f"  {{ source: require('@/assets/gilding/day-gold-{i}.webp'), x: {f(x)}, y: {f(y)}, w: {f(w)}, h: {f(h_)} }},\n" for i, (x, y, w, h_) in enumerate(out)) + '];\n')
 def chest():
     """the chest of thirty volumes: its frame, their skins, and the gold of all of them in five steps"""
     g = load('chest_g'); b = load('chest_b'); mp = np.load('/tmp/craft/out/p_chest_g.map.npz')['cx'].astype(np.float32); k = 3.; X0, Y0, V, P = 22, 78, 66, 70; q = (X0 - 19, Y0 - 19, X0 + 346 + 19, Y0 + 416 + 23); w, h = q[2] - q[0], q[3] - q[1]
