@@ -42,17 +42,12 @@ export default {
   },
   /** Browsing the times of other days, a week at a time. */
   week: {
-    /** «5 – 11 أكتوبر». */
-    range: '{{from}} – {{to}}',
-    label: 'أسبوع {{range}}',
     previous: 'الأسبوع السابق',
     next: 'الأسبوع التالي',
     /** Short weekday names over the day numbers, from Sunday (d0) to Saturday (d6). */
     days: { d0: 'أحد', d1: 'اثنين', d2: 'ثلاثاء', d3: 'أربعاء', d4: 'خميس', d5: 'جمعة', d6: 'سبت' },
     /** Spoken label of today's day: «اليوم، الأحد 11 أكتوبر». */
     todayLabel: 'اليوم، {{date}}',
-    /** Above the times of the chosen day; other days show their date. */
-    titles: { today: 'مواقيت اليوم', tomorrow: 'مواقيت الغد', yesterday: 'مواقيت الأمس' },
     today: 'اليوم',
     backToToday: 'العودة إلى اليوم',
   },
@@ -61,6 +56,8 @@ export default {
   /** The qibla from the place of the prayer times: a compass whose rose turns under a mihrab. */
   qibla: {
     title: 'القبلة',
+    /** Under «القبلة», on the row that opens its page. */
+    link: 'نحو {{wind}}',
     /** At rest: where the qibla lies, by the eight winds. */
     towards: 'القبلة نحو {{wind}}',
     winds: {
@@ -350,10 +347,6 @@ export default {
     tomorrow: 'غدًا',
     /** The live countdown to the next prayer; %s is the time left, «1:23:45». */
     countdown: 'بعد %s',
-  },
-  home: {
-    /** After Isha the next day is shown: «غدًا، 29 ربيع الآخر 1448 هـ». */
-    tomorrow: 'غدًا، {{date}}',
   },
   countries: {
     MA: 'المغرب', SA: 'السعودية', EG: 'مصر', DZ: 'الجزائر', TN: 'تونس', LY: 'ليبيا', MR: 'موريتانيا', SN: 'السنغال',

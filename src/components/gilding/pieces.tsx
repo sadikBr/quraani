@@ -5,6 +5,7 @@ import { gild, type Material } from '@/features/quran-reader/gilding';
 import { isDarkColor, mixColor } from '@/features/quran-reader/colors';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { coverSlices } from './cover-slices';
+import { daySlices } from './day-slices';
 import { useSize } from './metal';
 import { pictures } from './pictures';
 
@@ -127,6 +128,27 @@ export function Cover({ width, value, palette: p, children }: { width: number; v
       {coverSlices.map(({ source, x, y, w, h }, i) => i < laid && <Leaf key={i} order={i} style={{ position: 'absolute', left: x * k, top: y * k, width: w * k, height: h * k }}><Picture source={source} /></Leaf>)}
     </View>
     <View style={{ position: 'absolute', left: COVER.window.x * k - r, top: COVER.window.y * k - r, width: r * 2, height: r * 2, alignItems: 'center', justifyContent: 'center', direction: 'rtl' }}>{children}</View>
+  </View>;
+}
+/** The day's arch, as it was made: its size, and the opening in it. */
+export const DAY = { width: 390, height: 306, window: { x: 90, y: 72, width: 210, height: 190 } } as const;
+/**
+ * The day as an arch in tooled leather, hanging from the head of the page: six rosettes round it,
+ * from Fajr's at the foot on the right to Isha's on the left. Gilded along the arch as the day
+ * goes: `passed` is how many of its times have come, `share` how much of the way to the next.
+ * `children` lie in its opening.
+ */
+export function DayArch({ width, passed, share, palette: p, children }: { width: number; passed: number; share: number; palette: ReaderPalette; children: ReactNode }) {
+  const k = width / DAY.width, { leather } = gild(p), { window } = DAY;
+  // Two pieces come with Fajr, then three for each stretch: the last, with the next rosette, waits for its time.
+  const laid = passed <= 0 ? 0 : passed >= 6 ? daySlices.length : 2 + (passed - 1) * 3 + Math.min(2, Math.floor(Math.max(0, share) * 3));
+  return <View style={[ltr, { width, height: DAY.height * k }]}>
+    <View {...hidden} style={StyleSheet.absoluteFill}>
+      <Picture source={pictures.day.skin} tint={leather.base} />
+      <Relief pair={pictures.day} material={leather} />
+      {daySlices.map(({ source, x, y, w, h }, i) => i < laid && <Leaf key={i} order={i} style={{ position: 'absolute', left: x * k, top: y * k, width: w * k, height: h * k }}><Picture source={source} /></Leaf>)}
+    </View>
+    <View style={{ position: 'absolute', left: window.x * k, top: window.y * k, width: window.width * k, height: window.height * k, alignItems: 'center', justifyContent: 'center', direction: 'rtl' }}>{children}</View>
   </View>;
 }
 /** A piece of gold settling into its place, one after another from the right. */

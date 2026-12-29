@@ -13,8 +13,6 @@ import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatList, t } from '@/i18n';
 import { readerLayout } from '../../design';
 import { GoalToday, GoalName, goalWords } from './goal-today';
-import { StreakLink } from '@/features/activity/streak-link';
-import type { Streak } from '@/features/activity/log';
 import type { CoverGoal } from './use-cover-place';
 import type { ReadingPlace } from '../../hooks/use-reading-place';
 import { ReaderIcon } from '../ui/reader-chrome';
@@ -23,17 +21,17 @@ import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography'
 /** The parts of the home screen in the gilding design: a leather head, the mushaf's cover hanging from it, and the sections along the foot. */
 
 /** The head: what the page is, a line under it in gold, and the way to the account and the settings. */
-export function GildedHead({ title, streak, over = false, actions, palette }: { title: string; /** Today's: the run of days under the date, the way to all the days. */ streak?: Streak; /** What hangs from it has been drawn up under it. */ over?: boolean; actions: ReactNode; palette: ReaderPalette }) {
-  return <OnLeather><Head title={title} streak={streak} over={over} actions={actions} palette={palette} /></OnLeather>;
+export function GildedHead({ title, under, over = false, actions, palette }: { title: string; /** A line under it in gold, which opens something. */ under?: ReactNode; /** What hangs from it has been drawn up under it. */ over?: boolean; actions: ReactNode; palette: ReaderPalette }) {
+  return <OnLeather><Head title={title} under={under} over={over} actions={actions} palette={palette} /></OnLeather>;
 }
-function Head({ title, streak, over, actions, palette }: { title: string; streak?: Streak; over: boolean; actions: ReactNode; palette: ReaderPalette }) {
+function Head({ title, under, over, actions, palette }: { title: string; under?: ReactNode; over: boolean; actions: ReactNode; palette: ReaderPalette }) {
   const p = useGroundPalette(palette);
   return <View style={s.head}>
     {over && <HeadShadow />}
     <LeatherHead palette={palette} />
     <View style={{ flex: 1, minWidth: 0 }}>
-      <Text accessibilityRole="header" numberOfLines={1} style={{ color: p.foreground, fontSize: streak ? 21 : 26, lineHeight: streak ? 32 : 44, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
-      {streak && <StreakLink streak={streak} size={15} palette={p} />}
+      <Text accessibilityRole="header" numberOfLines={1} style={{ color: p.foreground, fontSize: under ? 21 : 26, lineHeight: under ? 32 : 44, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
+      {under}
     </View>
     {actions}
   </View>;
