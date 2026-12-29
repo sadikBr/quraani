@@ -15,7 +15,7 @@ import { weekdayDateLabel } from '@/features/plans/presentation';
 import { formatDate, formatNumber, t } from '@/i18n';
 import { monthWeeks, shiftMonth } from './log';
 import { useActivity } from './provider';
-import { streakMessage } from './streak-card';
+import { streakMessage } from './streak-link';
 
 /** Monday first, as the calendars of Morocco; indexed like `Date.getUTCDay()`. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0] as const;
