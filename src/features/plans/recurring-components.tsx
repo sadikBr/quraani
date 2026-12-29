@@ -18,11 +18,14 @@ export function WeekdayPicker({ days, onChange, quickOptions = [{ label: t('comm
   emptyLabel?: string;
 }) {
   const { palette: p } = useReadingPreferences();
+  const isChosen = (option: { value: number[] }) => option.value.length === days.length && option.value.every(value => days.includes(value));
+  // What is chosen is said by the quick choice itself, when it is one of them.
+  const said = p.gilding && quickOptions.some(isChosen);
   return <View style={{ gap: 12 }}>
     <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>{quickOptions.map(option =>
-      <Chip key={option.label} palette={p} label={option.label} selected={option.value.length === days.length && option.value.every(value => days.includes(value))} onPress={() => onChange(option.value)} />)}</View>
+      <Chip key={option.label} palette={p} label={option.label} selected={isChosen(option)} onPress={() => onChange(option.value)} />)}</View>
     <DayArcade days={days} onChange={onChange} palette={p} />
-    <Text accessibilityLiveRegion="polite" style={{ color: days.length || emptyLabel ? p.mutedForeground : p.destructive, fontSize: 13 }}>{days.length ? weekdaysLabel(days) : emptyLabel ?? t('recurring.weekdayPicker.chooseDay')}</Text>
+    {!said && <Text accessibilityLiveRegion="polite" style={{ color: days.length || emptyLabel ? p.mutedForeground : p.destructive, fontSize: 13 }}>{days.length ? weekdaysLabel(days) : emptyLabel ?? t('recurring.weekdayPicker.chooseDay')}</Text>}
   </View>;
 }
 
@@ -50,7 +53,7 @@ export function RecurringGoalCard({ plan, today }: { plan: RecurringPlan; today:
   const progress = occurrenceProgress(plan, day);
   const status = plan.status === 'paused' ? t('goals.status.paused') : progress.done ? t('recurring.card.status.done') : next?.due ? window ? t('recurring.card.status.openUntil', { to: minuteText(window.to) }) : t('recurring.card.status.dueToday') : next && window && next.date === today ? t('recurring.card.status.laterToday', { window: windowLabel(window) }) : next ? t('recurring.card.status.upcoming', { date: shortDate(next.date) }) : t('goals.status.archived');
   const recent = recentAppointments(plan, day, 7, phase !== 'after');
-  return <GoalCardFrame id={plan.id} name={plan.name} kind="recurring" summary={[t('recurring.summary', { days: weekdaysLabel(plan.weekdays) }), ...(window ? [windowLabel(window)] : [])].join(' · ')}
+  return <GoalCardFrame id={plan.id} name={plan.name} kind="recurring" surahs={{ numbers: plan.ranges.map(range => range.surah), name: index?.surahNames[plan.ranges[0].surah] }} summary={[t('recurring.summary', { days: weekdaysLabel(plan.weekdays) }), ...(window ? [windowLabel(window)] : [])].join(' · ')}
     status={status} due={!!next?.due} done={progress.done} muted={plan.status !== 'active'} start={start}
     portion={next?.due && index ? index.surahNames[plan.ranges[next.slot].surah] : undefined}
     progress={{ trail: recent.map(x => x.state), label: t('recurring.card.completedOccurrences', { count: completedOccurrences(plan) }), quiet: true,

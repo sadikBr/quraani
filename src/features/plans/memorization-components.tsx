@@ -9,6 +9,16 @@ import type { AyahSpan, MemorizationPlan } from './types';
 import { ayahRangeLabel, type PlanIndex } from './engine';
 import { HeroPanel, JuzRing, juzShares } from './plan-detail-components';
 
+/** How much of the mushaf is memorized: its share, each juz' of it, and the one being memorized. */
+export function memorizedFigures(index: PlanIndex, ranges: AyahSpan[]) {
+  const quarters = quarterAmount(index, ranges), total = index.quarters.length - 1, done = spanCount(ranges) === index.ayahs.length;
+  const percent = done ? 100 : Math.min(99, Math.floor(quarters / total * 100));
+  const shares = juzShares(index, ranges), complete = shares.filter(x => x >= 1).length, current = shares.findIndex(x => x < 1);
+  const summary = complete === 30 ? t('memorization.juzChart.all') : t('memorization.juzChart.complete', { count: complete });
+  return { quarters, done, percent, shares, complete, current, summary,
+    label: formatList([t('memorization.hero.progressLabel'), t('memorization.percent', { percent }), t('memorization.hero.label'), current >= 0 ? t('memorization.juzChart.labelWithCurrent', { summary, juz: current + 1 }) : summary]) };
+}
+
 /**
  * What is memorized, as the mushaf's thirty ajza' round a ring: a juz' fills with gold as it is
  * memorized, the juz' being memorized now is ringed, and the share of the whole Quran is written
@@ -16,17 +26,10 @@ import { HeroPanel, JuzRing, juzShares } from './plan-detail-components';
  */
 export function MemorizationHero({ index, ranges, compact = false }: { index: PlanIndex; ranges: AyahSpan[]; compact?: boolean }) {
   const { palette: p } = useReadingPreferences();
-  const quarters = quarterAmount(index, ranges), total = index.quarters.length - 1;
-  const done = spanCount(ranges) === index.ayahs.length;
-  const percent = done ? 100 : Math.min(99, Math.floor(quarters / total * 100));
-  const shares = juzShares(index, ranges);
-  const complete = shares.filter(x => x >= 1).length;
-  const current = shares.findIndex(x => x < 1);
-  const summary = complete === 30 ? t('memorization.juzChart.all') : t('memorization.juzChart.complete', { count: complete });
+  const { quarters, done, percent, shares, complete, current, summary, label } = memorizedFigures(index, ranges);
   return <HeroPanel title={done ? t('memorization.hero.complete') : quarters ? t('memorization.hero.growing') : t('memorization.hero.start')}
     detail={t('memorization.hero.summary', { count: spanCount(ranges), amount: Math.round(quarters) ? t('memorization.hero.approximately', { amount: quarterLabel(Math.round(quarters)) }) : quarterLabel(0) })}
-    figure={<JuzRing done={shares} current={current} size={compact ? 212 : 244} percent={percent}
-      label={formatList([t('memorization.hero.progressLabel'), t('memorization.percent', { percent }), t('memorization.hero.label'), current >= 0 ? t('memorization.juzChart.labelWithCurrent', { summary, juz: current + 1 }) : summary])}>
+    figure={<JuzRing done={shares} current={current} size={compact ? 212 : 244} percent={percent} label={label}>
       <Text style={{ color: p.foreground, fontSize: compact ? 36 : 42, lineHeight: compact ? 56 : 64, fontFamily: 'ReaderNaskhBold' }}>{t('memorization.percent', { percent })}</Text>
       <Text style={{ color: p.mutedForeground, fontSize: 12, textAlign: 'center' }}>{t('memorization.hero.label')}</Text>
     </JuzRing>}>

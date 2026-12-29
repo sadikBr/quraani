@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { router } from 'expo-router';
 import { ON_GOLD } from '@/components/gilding/metal';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { ArchPanel } from '@/components/craft/panels';
 import { Medallion } from '@/components/craft/marks';
-import { page } from '@/components/craft/page';
+import { page, Row } from '@/components/craft/page';
+import { GoalBoard } from '@/components/gilding/pieces';
+import { gild } from '../quran-reader/gilding';
+import { GoalHero } from './gilded-page';
 import { Empty, Tabs } from '@/components/ui';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { ReaderButton } from '../quran-reader/components/reading/reader-button';
@@ -23,7 +26,7 @@ import { isMemorizationPlan, isRecurringPlan, isRevisionPlan, type ReadingPlan, 
 import { RevisionGoalCard } from './revision-components';
 import { RecurringGoalCard } from './recurring-components';
 import { GoalCardFrame, useGoalStart } from './goal-card';
-import { PlanLoading, PlanNotice } from './components';
+import { PlanLoading, PlanNotice, PlanScreen } from './components';
 import { ArchivedGoals } from './archive-components';
 
 /**
@@ -31,13 +34,24 @@ import { ArchivedGoals } from './archive-components';
  * a bead on a hanging thread), then the goals themselves, today's or all of them, or the archive.
  * The home screen's «الأهداف» tab, whose head has the way to a new goal; the empty list offers it too.
  */
-export function PlansScreen() {
+export function PlansScreen({ onScrolled }: { /** On the home screen: whether the first goal has gone under the head. */ onScrolled?: (scrolled: boolean) => void }) {
   const { palette: p } = useReadingPreferences();
   const { plans, ready, today, minute, error, reminderError, retry } = usePlans();
   const [view, setView] = useState<GoalsView>('today');
   const overview = goalsOverview(plans, today, minute);
   const shown = view === 'today' ? [...overview.due, ...overview.later] : overview[view];
   const create = () => router.push('/plans/new');
+  if (p.gilding) {
+    // What waits today first, then what is under way, then what is set aside or finished.
+    const rest = overview.all.filter(plan => !overview.due.includes(plan) && !overview.later.includes(plan));
+    const goals = [...overview.due, ...overview.later, ...rest.filter(plan => plan.status === 'active'), ...rest.filter(plan => plan.status !== 'active')];
+    const archive = overview.archived.length > 0 && <Row icon="archive" title={t('plans.list.tabs.archive')} detail={t('plans.list.archivedCount', { count: overview.archived.length })} role="link" palette={p} onPress={() => router.push('/plans/archive')} />;
+    return <ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={(event) => onScrolled?.(event.nativeEvent.contentOffset.y > 3)} style={{ flex: 1, backgroundColor: p.background }} contentContainerStyle={{ width: '100%', maxWidth: 560, alignSelf: 'center', paddingBottom: 28 }}>
+      {(!!error || !!reminderError) && <View style={{ padding: 16, gap: 12 }}><PlanNotice message={error} retry={retry} /><PlanNotice message={reminderError} /></View>}
+      {!ready ? !error && <PlanLoading /> : goals.length ? <View style={{ paddingTop: 6 }}>{goals.map(plan => <GoalCard key={plan.id} plan={plan} today={today} />)}</View> : <FirstGoal onCreate={create} />}
+      {archive && <View style={{ paddingHorizontal: 16, paddingTop: 22 }}>{archive}</View>}
+    </ScrollView>;
+  }
   return <View style={{ flex: 1, backgroundColor: p.background }}>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 22, paddingTop: 18 }]}>
       <PlanNotice message={error} retry={retry} /><PlanNotice message={reminderError} />
@@ -58,6 +72,30 @@ export function PlansScreen() {
       </>}
     </ScrollView>
   </View>;
+}
+
+/** Before the first goal: a khatma's board, bare, and the way to begin. */
+function FirstGoal({ onCreate }: { onCreate: () => void }) {
+  const { palette: p } = useReadingPreferences();
+  const width = Math.min(useWindowDimensions().width, 460);
+  return <>
+    <GoalHero action={{ title: t('plans.list.empty.createFirst'), onPress: onCreate }} board={<GoalBoard kind="khatma" width={width} value={0} juzs={[]} palette={p}>
+      <Text accessibilityRole="header" style={{ maxWidth: 140, color: gild(p).hide, fontSize: 21, lineHeight: 34, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{t('plans.list.empty.startTitle')}</Text>
+    </GoalBoard>}>
+      <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 24, textAlign: 'center', maxWidth: 330 }}>{t('plans.list.empty.startDetail')}</Text>
+    </GoalHero>
+  </>;
+}
+
+/** The archive, on a page of its own in the gilding design. */
+export function ArchiveScreen() {
+  const { plans, today, minute } = usePlans();
+  const { palette: p } = useReadingPreferences();
+  const { archived } = goalsOverview(plans, today, minute);
+  return <PlanScreen title={t('plans.list.tabs.archive')} onBack={() => router.canGoBack() ? router.back() : router.replace({ pathname: '/home', params: { tab: 'goals' } })}>
+    {archived.length ? <ArchivedGoals plans={archived} onOpen={id => router.push({ pathname: '/plans/[id]', params: { id } })} />
+      : <Empty icon="archive" motif="arches" title={t('plans.list.empty.archiveTitle')} description={t('plans.list.empty.archiveDetail')} palette={p} />}
+  </PlanScreen>;
 }
 
 /**

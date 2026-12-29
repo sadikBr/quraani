@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { ON_GOLD } from '@/components/gilding/metal';
+import { Picture } from '@/components/gilding/pieces';
+import { pictures } from '@/components/gilding/pictures';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { nichePath, artColors, khatam } from '@/components/craft/art';
 import { ArchPanel } from '@/components/craft/panels';
@@ -42,11 +44,22 @@ export function NamePlate({ value, onChange, facts, palette: p }: { value: strin
  */
 export function DayArcade({ days, onChange, palette: p }: { days: number[]; onChange: (days: number[]) => void; palette: ReaderPalette }) {
   const [width, setWidth] = useState(0);
+  if (p.gilding) return <View style={s.stars}>{WEEKDAYS.map((day) => {
+    const on = days.includes(day.value);
+    return <Pressable key={day.value} accessibilityRole="checkbox" accessibilityLabel={day.label} accessibilityState={{ checked: on }} aria-checked={on} hitSlop={{ top: 4, bottom: 4 }}
+      onPress={() => onChange(on ? days.filter((d) => d !== day.value) : [...days, day.value].sort((a, b) => a - b))} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 4, opacity: pressed ? 0.6 : 1 })}>
+      <View style={s.star}>
+        <View style={StyleSheet.absoluteFill}><Picture source={on ? pictures.goldStar : pictures.khatam.gold} /></View>
+        <Text style={{ color: on ? ON_GOLD : p.mutedForeground, fontSize: 19, lineHeight: 28, fontFamily: 'ReaderNaskhBold' }}>{day.short}</Text>
+      </View>
+      <Text numberOfLines={1} style={{ color: on ? p.foreground : p.mutedForeground, fontSize: 12.5, lineHeight: 18 }}>{t(`halaqat.form.dayNames.${day.value}`)}</Text>
+    </Pressable>;
+  })}</View>;
   const colors = artColors(p);
   // A chosen day: the dark tile on a light page; on a dark page (where the tiles are the card
   // warmed by gold) the gold stronger still, so it stands apart from the days left out.
   const dark = isDarkColor(p.background);
-  const chosen = p.gilding ? { fill: '#E8BE5E', letter: ON_GOLD, name: ON_GOLD, edge: '#FFF0C4' } : dark ? { fill: mixColor(p.card, p.ornament, 0.32), letter: p.foreground, name: withAlpha(p.foreground, 0.8), edge: p.ornament }
+  const chosen = dark ? { fill: mixColor(p.card, p.ornament, 0.32), letter: p.foreground, name: withAlpha(p.foreground, 0.8), edge: p.ornament }
     : { fill: colors.surface, letter: colors.gold, name: colors.soft, edge: colors.edge };
   const gap = 6, w = width ? (width - gap * 6) / 7 : 0, h = Math.round(w * 1.42), rise = Math.round(w * 0.5);
   return <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[s.arcade, { gap, minHeight: h || 64 }]}>
@@ -59,7 +72,7 @@ export function DayArcade({ days, onChange, palette: p }: { days: number[]; onCh
             <Path d={nichePath(p, w - 2, h - 2, rise, 1, 1, 8)} fill={on ? chosen.fill : pressed ? p.accent : 'transparent'}
               stroke={on ? chosen.edge : withAlpha(p.ornament, 0.45)} strokeWidth={1.2} />
           </Svg>
-          <View style={[StyleSheet.absoluteFill, s.day, { paddingTop: p.gilding ? 0 : Math.round(rise * 0.45) }]}>
+          <View style={[StyleSheet.absoluteFill, s.day, { paddingTop: Math.round(rise * 0.45) }]}>
             <Text style={{ color: on ? chosen.letter : p.foreground, fontSize: 19, lineHeight: 28, fontFamily: 'ReaderNaskhBold' }}>{day.short}</Text>
             <Text numberOfLines={1} style={{ color: on ? chosen.name : p.mutedForeground, fontSize: 10, lineHeight: 14 }}>{t(`halaqat.form.dayNames.${day.value}`)}</Text>
           </View>
@@ -99,6 +112,8 @@ export function LeadTrack({ value, onChange, palette: p }: { value: ReminderLead
 const s = StyleSheet.create({
   plate: { alignItems: 'center', paddingTop: 30, paddingHorizontal: 18, paddingBottom: 20 },
   name: { alignSelf: 'stretch', minHeight: 56, paddingVertical: 4, paddingHorizontal: 8, fontSize: 24, fontFamily: 'ReaderNaskhBold', textAlign: 'center', writingDirection: 'rtl' },
+  stars: { flexDirection: 'row', marginHorizontal: -4 },
+  star: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   arcade: { flexDirection: 'row' },
   day: { alignItems: 'center', justifyContent: 'center' },
   track: { flexDirection: 'row' },

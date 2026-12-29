@@ -90,7 +90,7 @@ export function MemorizationCreationScreen() {
             </CreationSection>
             <CreationBoard>
               <BoardLabel center>{t('memorization.creation.amount.title')}</BoardLabel>
-              <AmountPicker label={t('memorization.weeklyAmountLabel')} value={amount} onChange={setAmount} unit={t('memorization.creation.amount.unit')} presets={['1', '2', '4', '8']} presetLabel={quarterLabel} minimum={1} maximum={240} parse={value => Number(normalizeArabicSearch(value))} />
+              <AmountPicker label={t('memorization.weeklyAmountLabel')} value={amount} onChange={setAmount} unit={t('memorization.creation.amount.unit')} presets={['1', '2', '4', '8']} presetLabel={quarterLabel} words minimum={1} maximum={240} parse={value => Number(normalizeArabicSearch(value))} />
               {Number.isInteger(weeklyQuarters) && weeklyQuarters > 0 && <Text style={{ color: p.foreground, fontSize: 15, fontWeight: '700', textAlign: 'center' }}>{t('memorization.creation.amount.summary', { amount: quarterLabel(weeklyQuarters) })}</Text>}
               <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>{t('memorization.creation.amount.description')}</Text>
             </CreationBoard>

@@ -4,12 +4,6 @@ export const pictures = {
   cover: { skin: require('@/assets/gilding/cover-skin.webp'), shade: require('@/assets/gilding/cover-shade.webp'), light: require('@/assets/gilding/cover-light.webp') },
   day: { skin: require('@/assets/gilding/day-skin.webp'), shade: require('@/assets/gilding/day-shade.webp'), light: require('@/assets/gilding/day-light.webp') },
   month: { skin: require('@/assets/gilding/month-skin.webp'), shade: require('@/assets/gilding/month-shade.webp'), light: require('@/assets/gilding/month-light.webp') },
-  bands: {
-    khatma: { gold: require('@/assets/gilding/band-khatma.webp'), shade: require('@/assets/gilding/band-khatma-shade.webp'), light: require('@/assets/gilding/band-khatma-light.webp') },
-    revision: { gold: require('@/assets/gilding/band-revision.webp'), shade: require('@/assets/gilding/band-revision-shade.webp'), light: require('@/assets/gilding/band-revision-light.webp') },
-    memorization: { gold: require('@/assets/gilding/band-memorization.webp'), shade: require('@/assets/gilding/band-memorization-shade.webp'), light: require('@/assets/gilding/band-memorization-light.webp') },
-    wird: { gold: require('@/assets/gilding/band-wird.webp'), shade: require('@/assets/gilding/band-wird-shade.webp'), light: require('@/assets/gilding/band-wird-light.webp') },
-  },
   rope: { gold: require('@/assets/gilding/rope.webp'), shade: require('@/assets/gilding/rope-shade.webp'), light: require('@/assets/gilding/rope-light.webp') },
   star: { gold: require('@/assets/gilding/star.webp'), shade: require('@/assets/gilding/star-shade.webp'), light: require('@/assets/gilding/star-light.webp') },
   khatam: { gold: require('@/assets/gilding/khatam.webp'), shade: require('@/assets/gilding/khatam-shade.webp'), light: require('@/assets/gilding/khatam-light.webp') },

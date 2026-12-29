@@ -161,8 +161,8 @@ export function SheetTitle({ title, subtitle, palette: p, onClose, closeLabel, c
     </View>
     {actions}
     {onClose && <Pressable ref={closeRef} accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} hitSlop={4}
-      style={({ pressed }) => [s.close, { borderColor: p.border, backgroundColor: pressed ? p.accent : p.background }]}>
-      <ReaderIcon name="close" color={p.foreground} size={18} />
+      style={({ pressed }) => [s.close, p.gilding ? { borderWidth: 0, opacity: pressed ? 0.6 : 1 } : { borderColor: p.border, backgroundColor: pressed ? p.accent : p.background }]}>
+      <ReaderIcon name="close" color={p.foreground} size={p.gilding ? 21 : 18} />
     </Pressable>}
   </View>;
 }

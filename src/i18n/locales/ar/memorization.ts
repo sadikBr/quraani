@@ -172,6 +172,8 @@ export default {
     review: 'متابعة',
   },
   detail: {
+    /** The weekly amount, as a goal's setting: «نصف حزب أسبوعيًا». */
+    facts: { weekly: '{{amount}} أسبوعيًا' },
     next: {
       todayTitle: 'وردك اليوم',
       upcomingTitle: 'وردك القادم',

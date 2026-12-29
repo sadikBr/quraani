@@ -6,6 +6,8 @@ import { isDarkColor, mixColor } from '@/features/quran-reader/colors';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { coverSlices } from './cover-slices';
 import { daySlices } from './day-slices';
+import { goalBoards } from './goal-slices';
+import { volumes } from './volume-slices';
 import { monthDay, monthMoon, monthSlices } from './month-slices';
 import { useSize } from './metal';
 import { pictures } from './pictures';
@@ -70,11 +72,11 @@ const STRIP = 430;
  * A length of tooled leather, gilded from the right as far as `value`. It runs the width of its
  * place, repeating on a wide one. Gold is laid on in a moment when it first shows, and as it grows.
  */
-function Strip({ pictures: set, value, height, palette: p, style }: { pictures: Pair & { gold: ImageSource }; value: number; height: number; palette: ReaderPalette; style?: StyleProp<ViewStyle> }) {
+function Strip({ pictures: set, value, height, length = STRIP, palette: p, style }: { pictures: Pair & { gold: ImageSource }; value: number; height: number; /** How long a length is laid: longer, and as much higher, for a larger pattern. */ length?: number; palette: ReaderPalette; style?: StyleProp<ViewStyle> }) {
   const { leather } = gild(p);
   const { size, onLayout } = useSize();
-  const width = size?.width ?? 0, count = Math.ceil(width / STRIP);
-  const lengths = (gold: boolean) => Array.from({ length: count }, (_, i) => <View key={i} style={{ position: 'absolute', right: i * STRIP, top: 0, width: STRIP, height }}>
+  const width = size?.width ?? 0, count = Math.ceil(width / length);
+  const lengths = (gold: boolean) => Array.from({ length: count }, (_, i) => <View key={i} style={{ position: 'absolute', right: i * length, top: 0, width: length, height }}>
     {gold ? <Picture source={set.gold} /> : <Relief pair={set} material={leather} />}
   </View>);
   const [laid] = useState(() => new Animated.Value(0));
@@ -91,9 +93,6 @@ function Strip({ pictures: set, value, height, palette: p, style }: { pictures: 
     </>}
   </View>;
 }
-export type BandKind = keyof typeof pictures.bands;
-/** A band of a goal, with the pattern of its kind. */
-export const Band = ({ kind, ...rest }: { kind: BandKind; value: number; palette: ReaderPalette; style?: StyleProp<ViewStyle> }) => <Strip pictures={pictures.bands[kind]} height={60} {...rest} />;
 /** A twisted cord: a small progress. */
 export const Cord = (props: { value: number; palette: ReaderPalette; style?: StyleProp<ViewStyle> }) => <Strip pictures={pictures.rope} height={20} {...props} style={[{ borderRadius: 4 }, props.style]} />;
 
@@ -175,6 +174,65 @@ export function MonthRing({ width, toward, days, palette: p, children }: { width
       })}
     </View>
     <View style={{ position: 'absolute', left: words.x * k, top: words.y * k, width: words.width * k, height: words.height * k, alignItems: 'center', justifyContent: 'center', direction: 'rtl' }}>{children}</View>
+  </View>;
+}
+/**
+ * A goal's board, as it was made: its size and its foot; the middle of its ring, how far out the
+ * thirty rosettes stand and how wide its opening is; and, on a surah's, its title frame and the
+ * panel under it.
+ */
+export const GOAL = { width: 390, height: 322, foot: 296, x: 195, y: 155, juzs: 109.2, opening: 164, frame: { x: 77, y: 61, width: 236, height: 72 }, panel: { x: 18, y: 176, width: 354, height: 100 } } as const;
+export type GoalBoardKind = keyof typeof goalBoards;
+/**
+ * The board a goal's page opens with, hanging from its head: tooled with the pattern of its kind and
+ * gilded from the right as far as `value`. A goal that goes through the mushaf has its thirty ajza'
+ * as a ring of rosettes, from the top on the right (`juzs`: how much of each is done; `held`: those
+ * it goes through, when not all, ringed in gold; `current`: the one it is in), round `children`; a
+ * surah one returns to has its name (`children`) in a title frame, over `panel`.
+ */
+export function GoalBoard({ kind, width, value, juzs, held, current, panel, palette: p, children }: { kind: GoalBoardKind; width: number; value: number; juzs?: readonly number[]; held?: readonly number[]; current?: number; panel?: ReactNode; palette: ReaderPalette; children: ReactNode }) {
+  const k = width / GOAL.width, { leather, foil } = gild(p), { pictures: set, slices } = goalBoards[kind], size = 20.9 * k;
+  const laid = value >= 1 ? slices.length : value > 0 ? Math.max(1, Math.min(slices.length - 1, Math.round(value * slices.length))) : 0;
+  const box = ({ x, y, width: w, height: h }: { x: number; y: number; width: number; height: number }): ViewStyle => ({ position: 'absolute', left: x * k, top: y * k, width: w * k, height: h * k, alignItems: 'center', justifyContent: 'center', direction: 'rtl' });
+  return <View style={[ltr, { width, height: GOAL.height * k }]}>
+    <View {...hidden} style={StyleSheet.absoluteFill}>
+      <Picture source={set.skin} tint={leather.base} />
+      <Relief pair={set} material={leather} />
+      {slices.map(({ source, x, y, w, h }, i) => i < laid && <Leaf key={i} order={i} style={{ position: 'absolute', left: x * k, top: y * k, width: w * k, height: h * k }}><Picture source={source} /></Leaf>)}
+      {juzs && Array.from({ length: 30 }, (_, i) => {
+        const a = (12 * (i + 0.5) * Math.PI) / 180, share = juzs[i] ?? 0, petals = share >= 0.999 ? 10 : share > 0 ? Math.max(1, Math.min(9, Math.floor(share * 10))) : 0;
+        const at = { position: 'absolute' as const, left: (GOAL.x + GOAL.juzs * Math.sin(a)) * k - size / 2, top: (GOAL.y - GOAL.juzs * Math.cos(a)) * k - size / 2, width: size, height: size };
+        const ringed = i === current || (petals < 10 && (held?.[i] ?? 0) > 0);
+        return <View key={i} style={at}>
+          {petals > 0 && <Leaf order={i} style={StyleSheet.absoluteFill}><Picture source={pictures.rosette.gold[petals - 1]} /></Leaf>}
+          {ringed && <View style={{ position: 'absolute', left: -1, top: -1, right: -1, bottom: -1, borderRadius: size, borderWidth: i === current ? 2 : 1.2, borderColor: foil }} />}
+        </View>;
+      })}
+    </View>
+    <View style={box(juzs ? { x: GOAL.x - GOAL.opening / 2, y: GOAL.y - GOAL.opening / 2, width: GOAL.opening, height: GOAL.opening } : GOAL.frame)}>{children}</View>
+    {panel && <View style={box(GOAL.panel)}>{panel}</View>}
+  </View>;
+}
+/** A goal's volume, as it was made (twice the size it is shown): its size, the book in it, and the medallion or the title frame in the middle of its board. */
+export const VOLUME = { width: 260, height: 328, medallion: { x: 73.5, y: 109, width: 90, height: 90 }, title: { x: 60.5, y: 128, width: 116, height: 52 } } as const;
+export type VolumeKind = keyof typeof volumes;
+/**
+ * A goal as a bound volume: a small mushaf with gilt edges, tooled in the pattern of its kind, and
+ * gilded from its spine, on the right, as far as `value`. `children` lie in its medallion, or in the
+ * title frame of a surah's.
+ */
+export function Volume({ kind, width, value, palette: p, children }: { kind: VolumeKind; width: number; value: number; palette: ReaderPalette; children?: ReactNode }) {
+  const k = width / VOLUME.width, { leather } = gild(p), { pictures: set, edges, slices } = volumes[kind], box = kind === 'recurring' ? VOLUME.title : VOLUME.medallion;
+  const laid = value >= 1 ? slices.length : value > 0 ? Math.max(1, Math.min(slices.length - 1, Math.round(value * slices.length))) : 0;
+  const at = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }): ViewStyle => ({ position: 'absolute', left: x * k, top: y * k, width: w * k, height: h * k });
+  return <View style={[ltr, { width, height: VOLUME.height * k }]}>
+    <View {...hidden} style={StyleSheet.absoluteFill}>
+      <Picture source={set.skin} tint={leather.base} />
+      <Relief pair={set} material={leather} />
+      <View style={at(edges)}><Picture source={edges.source} /></View>
+      {slices.map((piece, i) => i < laid && <Leaf key={i} order={i} style={at(piece)}><Picture source={piece.source} /></Leaf>)}
+    </View>
+    <View style={{ position: 'absolute', left: box.x * k, top: box.y * k, width: box.width * k, height: box.height * k, alignItems: 'center', justifyContent: 'center', direction: 'rtl' }}>{children}</View>
   </View>;
 }
 /** A piece of gold settling into its place, one after another from the right. */

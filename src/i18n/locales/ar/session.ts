@@ -27,6 +27,10 @@ export default {
   /** Weekly schedule shared by memorization and revision goals. */
   weekly: {
     week: 'الأسبوع {{week, number}} من {{total, number}}',
+    /** The week shown, in the gilding design: this one, the next, or its first and last day («5 – 11 يناير»). */
+    thisWeek: 'هذا الأسبوع', nextWeek: 'الأسبوع القادم', range: '{{from}} – {{to}}',
+    /** A day's portion in one surah: «سورة البقرة، الآيات 3 – 11». */
+    within: '{{surah}}، {{ayahs}}',
     memorization: { today: 'ورد اليوم', next: 'الورد القادم', following: 'الورد التالي', later: 'ورد لاحق' },
     revision: { today: 'مراجعة اليوم', next: 'المراجعة القادمة', following: 'المراجعة التالية', later: 'مراجعة لاحقة' },
     ayahCount_zero: '{{count, number}} آية',
