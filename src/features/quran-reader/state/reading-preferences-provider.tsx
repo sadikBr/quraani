@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type PropsWithChildren } from 'react';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { DesignContext, groundPalette, useGround } from '@/components/gilding/context';
+import { DesignContext, groundPalette, MetalContext, useGround } from '@/components/gilding/context';
 import { contentStorage } from '../storage/content-storage';
+import { gild } from '../gilding';
 import { resolveReaderTheme } from '../theme';
 import { createReadingPreferencesStore, decodeReadingPreferences, defaultReadingPreferences, READING_PREFERENCES_KEY, type ReadingPreferences } from './reading-preferences';
 import { registerDocument } from '@/features/account/registry';
@@ -20,8 +21,10 @@ export function ReadingPreferencesProvider({ children }: PropsWithChildren) {
   // The phone's own settings: they come from the account only to a new phone.
   useEffect(() => registerDocument(storeDocument(store, READING_PREFERENCES_KEY, { decode: decodeReadingPreferences, fallback: defaultReadingPreferences, policy: 'restore' })), [store]);
   const { value: preferences, ready } = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+  // What the theme's patterns are laid in, for what draws them without a palette.
+  const scheme = useColorScheme(), metal = preferences.design === 'gilding' ? gild(resolveReaderTheme(preferences.appearance, scheme, 'gilding').palette).metal : 'gold';
   return <PreferencesContext.Provider value={{ preferences, update: store.update }}>
-    {ready ? <DesignContext.Provider value={preferences.design}>{children}</DesignContext.Provider> : null}
+    {ready ? <DesignContext.Provider value={preferences.design}><MetalContext.Provider value={metal}>{children}</MetalContext.Provider></DesignContext.Provider> : null}
   </PreferencesContext.Provider>;
 }
 

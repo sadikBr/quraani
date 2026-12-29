@@ -17,7 +17,7 @@ export default {
   midnight: 'سماء الليل',
   /** Pale green with olive green. */
   olive: 'غصن الزيتون',
-  /** Deep violet with mint green. */
+  /** Violet and silver on night violet, with a green jewel. */
   aurora: 'الشفق القطبي',
   /** Pale aqua with teal. */
   sea: 'نسيم البحر',
@@ -39,7 +39,7 @@ export default {
   manuscript: 'مداد نيلي',
   /** Pale grey with coral red. */
   marble: 'رخام ومرجان',
-  /** Dark olive with amber. */
+  /** Amber leather on dark olive. */
   amber: 'زيتون وعنبر',
   /** Night blue with terracotta and gold, like Andalusian tilework. */
   andalus: 'زليج أندلسي',
@@ -51,4 +51,28 @@ export default {
   coralMint: 'الشروق',
   /** Plum with orange glow; the dark companion of coralMint, like dusk. */
   coralMintNight: 'الغسق',
+  /** Fresh green on pale mint with gold and amber, like a glass of Moroccan tea. */
+  mint: 'نعناع مغربي',
+  /** Milk white with the dark brown of dates and rose gold. */
+  dates: 'تمر ولبن',
+  /** Blush pink with sage green and rose gold. */
+  almond: 'زهر اللوز',
+  /** Pale grey blue with slate and silver. */
+  cloud: 'غيم الشتاء',
+  /** Pale orchid with royal purple and gold. */
+  purple: 'أرجوان',
+  /** Warm cream with deep cedar green, gold and garnet. */
+  cedar: 'أرز الأطلس',
+  /** Lapis blue on near-black blue with gold and turquoise, like an illuminated page. */
+  lapis: 'لازورد',
+  /** Turquoise and gold on dark brown. */
+  turquoise: 'فيروز',
+  /** Black with rose gold and a ruby. */
+  ruby: 'ياقوت أسود',
+  /** Soft mauve on dark violet grey with silver. */
+  mauve: 'خزامى الليل',
+  /** Moss green on black green with rose gold and honey. */
+  forest: 'غابة الليل',
+  /** Rose sand on indigo night with silver, like dunes under the moon. */
+  dunes: 'ليل الصحراء',
 } as const;

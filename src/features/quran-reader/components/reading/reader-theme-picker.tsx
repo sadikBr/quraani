@@ -7,7 +7,7 @@ import { archPath, khatam, nichePath } from '@/components/craft/art';
 import { Row, RowGroup, Section } from '@/components/craft/page';
 import { readerThemeOptions, readerThemes, type ReaderAppearance, type ReaderPalette, type ReaderThemeId } from '../../theme';
 import { readerLayout, withAlpha } from '../../design';
-import { gild, gildedPalette } from '../../gilding';
+import { gild, gildedPalette, METALS } from '../../gilding';
 import { claspPath } from '@/components/gilding/metal';
 import { t } from '@/i18n';
 import { tRich } from '@/i18n/rich';
@@ -86,18 +86,18 @@ function ThemeSwatch({ theme: c, w, h, ring }: { theme: ReaderPalette; w: number
 
 /** The drawing of a theme in the gilding design: its page, the leather cover hanging on it in its colour, and the clasp in its enamel. */
 function BindingSwatch({ theme: c, w, h, ring }: { theme: ReaderPalette; w: number; h: number; ring: string | null }) {
-  const { leather, enamel } = gild(c), m = 4, aw = w - m * 2, ah = h - m * 2, foot = ah * 0.56, tip = ah * 0.68, star = m + foot * 0.52;
+  const { leather, enamel, metal } = gild(c), { flat, foil } = METALS[metal], m = 4, aw = w - m * 2, ah = h - m * 2, foot = ah * 0.56, tip = ah * 0.68, star = m + foot * 0.52;
   const cover = (i: number) => `M ${m + i} ${m + i} H ${m + aw - i} V ${m + foot - i * 0.7} L ${w / 2} ${m + tip - i} L ${m + i} ${m + foot - i * 0.7} Z`;
   const cw = aw * 0.46, ch = 13;
   return <Svg width={w} height={h} aria-hidden>
     {ring && <Rect x={1} y={1} width={w - 2} height={h - 2} rx={9} fill="none" stroke={ring} strokeWidth={2} />}
     <Rect x={m} y={m} width={aw} height={ah} rx={6} fill={c.background} stroke={c.border} strokeWidth={1} />
     <Path d={cover(0)} fill={leather.base} />
-    <Path d={cover(5)} fill="none" stroke="#E2B75A" strokeWidth={1.2} />
-    <Path d={cover(8)} fill="none" stroke="#E2B75A" strokeOpacity={0.55} strokeWidth={0.6} />
-    <Path d={khatam(w / 2, star, aw * 0.13)} fill="none" stroke="#F2CD70" strokeWidth={1.3} strokeLinejoin="round" />
-    <Path d={khatam(w / 2, star, aw * 0.05)} fill="#F2CD70" />
-    <Path d={claspPath(cw, ch)} transform={`translate(${(w - cw) / 2} ${m + tip - ch / 2 - 1})`} fill={enamel.base} stroke="#E2B75A" strokeWidth={1} />
+    <Path d={cover(5)} fill="none" stroke={flat} strokeWidth={1.2} />
+    <Path d={cover(8)} fill="none" stroke={flat} strokeOpacity={0.55} strokeWidth={0.6} />
+    <Path d={khatam(w / 2, star, aw * 0.13)} fill="none" stroke={foil} strokeWidth={1.3} strokeLinejoin="round" />
+    <Path d={khatam(w / 2, star, aw * 0.05)} fill={foil} />
+    <Path d={claspPath(cw, ch)} transform={`translate(${(w - cw) / 2} ${m + tip - ch / 2 - 1})`} fill={enamel.base} stroke={flat} strokeWidth={1} />
     {[0.5, 0.34].map((share, i) => <Path key={i} d={`M ${w / 2 + (aw * share) / 2} ${m + ah * 0.84 + i * 7} H ${w / 2 - (aw * share) / 2}`} stroke={withAlpha(c.foreground, 0.55)} strokeWidth={1.8} strokeLinecap="round" />)}
   </Svg>;
 }
