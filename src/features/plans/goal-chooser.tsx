@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, View, Text as Glyph, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, Text as Glyph, useWindowDimensions, ScrollView } from 'react-native';
 import { router } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { ArchTile, artColors, Emblem, type EmblemName, type Motif } from '@/components/craft/art';
-import { Section } from '@/components/craft/page';
+import { Section, PageBar } from '@/components/craft/page';
 import { readerLayout } from '../quran-reader/design';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { calligraphyStyle, surahNameGlyph } from '../quran-reader/utils/reader-typography';
@@ -13,9 +13,12 @@ import { usePlans } from './provider';
 import { useGoalBack } from './use-goal-back';
 import { currentGoal, currentMemorizationGoal, currentRevisionGoal } from './goal-limit';
 import { RECURRING_PRESETS } from './recurring';
-import { goalEmblems, goalMotifs } from './goal-card';
+import { goalEmblems, goalMotifs, type GoalKind } from './goal-card';
 import { SURAH_NAME_FONT_FAMILY } from '../quran-reader/config';
 import { t } from '@/i18n';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { GildedGoal } from './gilded-goal';
+import { Chip } from '@/components/ui';
 
 /** What an arch of the chooser holds: a goal's mark on a medallion, a surah's name in calligraphy in its frame, or the frame left for one to choose. */
 type Figure = { emblem: EmblemName } | { surah: number; name: string } | 'other';
@@ -39,6 +42,23 @@ export function GoalChooser() {
   // The surahs to return to stand three in a row, all the one size.
   const third = Math.min(150, Math.floor((Math.min(width, readerLayout.maxWidth) - 32 - 16) / 3));
   const presets = Object.entries(RECURRING_PRESETS) as [keyof typeof RECURRING_PRESETS, typeof RECURRING_PRESETS[keyof typeof RECURRING_PRESETS]][];
+  if (p.gilding) {
+    const open = (id: string) => router.push({ pathname: '/plans/[id]', params: { id } }), create = (type: string, preset?: string) => router.push({ pathname: '/plans/new', params: { type, ...(preset ? { preset } : {}) } });
+    const book = (kind: GoalKind, name: string, detail: string, label: string, onPress: () => void, disabled = false) => <GildedGoal key={kind} name={name} kind={kind} detail={detail} label={label} hint={detail} done={false} muted={disabled} disabled={disabled} onPress={onPress} palette={p}
+      progress={{ share: 1, label: '' }} />;
+    return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
+      <PageBar title={t('goals.newGoal')} palette={p} back={{ label: t('plans.back'), onPress: back }} />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 4, paddingBottom: 28 }}>
+        {/* One of the two at a time: the one under way leads into it, the other waits for it to end. */}
+        {(['khatma', 'wird'] as const).map((type) => existing?.goal.type === type ? book(type, t(`goals.types.${type}`), t('plans.chooser.continueGoal', { name: existing.name }), t('plans.chooser.reading.viewExisting', { name: existing.name }), () => open(existing.id))
+          : book(type, t(`goals.types.${type}`), existing ? t('plans.creation.goalType.later') : type === 'khatma' ? t('plans.chooser.reading.khatmaDetail') : t('plans.chooser.reading.wirdDetail'), t('plans.chooser.reading.create', { goal: t(`goals.types.${type}`) }), () => create(type), !!existing))}
+        {book('memorization', t('memorization.kind'), memorization ? t('plans.chooser.continueGoal', { name: memorization.name }) : t('plans.chooser.memorization.detail'), memorization ? t('plans.chooser.memorization.continueLabel') : t('plans.chooser.memorization.createLabel'), () => memorization ? open(memorization.id) : create('memorization'))}
+        {book('revision', t('revision.title'), revision ? t('plans.chooser.continueGoal', { name: revision.name }) : t('plans.chooser.revision.detail'), revision ? t('plans.chooser.revision.continueLabel') : t('plans.chooser.revision.createLabel'), () => revision ? open(revision.id) : create('revision'))}
+        {book('recurring', t('goals.types.recurring'), t('plans.chooser.recurring.booksDetail'), t('plans.chooser.recurring.customLabel'), () => create('recurring'))}
+        <View style={s.presets}>{presets.map(([key, preset]) => <Chip key={key} palette={p} selected={false} label={preset.name} onPress={() => create('recurring', key)} />)}</View>
+      </ScrollView>
+    </SafeAreaView>;
+  }
   return <PlanScreen title={t('goals.newGoal')} subtitle={t('plans.chooser.subtitle')} onBack={back}>
     <Section title={t('plans.chooser.recurring.title')} palette={p}>
       <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, marginTop: -6 }}>{t('plans.chooser.recurring.description')}</Text>
@@ -104,6 +124,7 @@ function ChoiceArch({ width, motif, figure, title, detail, label, disabled = fal
 }
 
 const s = StyleSheet.create({
+  presets: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, paddingHorizontal: 16 },
   pair: { flexDirection: 'row', gap: 12 },
   figure: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
   body: { paddingHorizontal: 14, paddingBottom: 16 },

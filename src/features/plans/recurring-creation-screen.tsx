@@ -20,11 +20,15 @@ import { BoardLabel, CreationBar, CreationBoard, CreationFooter, CreationSection
 import { HeroPanel, SurahFrames } from './plan-detail-components';
 import { PlanDateField } from './plan-date-field';
 import { SurahSelectionSheet } from './surah-selection-sheet';
-import { WeekdayPicker } from './recurring-components';
+import { WeekdayPicker, WeekdayChips } from './recurring-components';
 import type { ReadingWindow } from './types';
 import { timeInWindow, WindowFields } from './window-fields';
 import { saveWithReminder } from './save-with-reminder';
 import { remindersSupported, requestPlanReminders } from './notifications';
+import { OnSurface, Setting } from '@/components/craft/surface';
+import { CreationHero, SurahsBoard } from './gilded-creation';
+import { GoalHero, SurahBoard } from './gilded-page';
+import { shortDate } from './presentation';
 
 export function RecurringCreationScreen({ preset }: { preset?: RecurringPreset }) {
   const initial = preset ? RECURRING_PRESETS[preset] : undefined;
@@ -69,17 +73,38 @@ export function RecurringCreationScreen({ preset }: { preset?: RecurringPreset }
   };
   const upcoming: string[] = [];
   if (preview.plan) for (let i = 0; i < 3; i++) upcoming.push(nextScheduledDate(preview.plan, i ? addDays(upcoming[i - 1], 1) : startDate));
+  const when = window ? `${weekdaysLabel(days)} · ${windowLabel(window)}` : weekdaysLabel(days), manner = surahs.length > 1 ? t('recurring.creation.sessions.several') : t('recurring.creation.sessions.single');
+  const yours = <>
+    <PlanField label={t('goals.name')} value={name} onChange={setName} placeholder={fallbackName} />
+    <RowGroup palette={p}>
+      <SwitchRow icon="bell" label={t('recurring.creation.reminder')} checked={reminder} onChange={setReminder} disabled={!remindersSupported} detail={remindersSupported ? t('recurring.creation.reminderDetail') : t('goals.reminder.enableOnPhone')} />
+    </RowGroup>
+    {reminder && <PlanDateField label={t('goals.reminder.time')} mode="time" value={time} onChange={setTime} />}
+  </>;
+  // In the gilding design the goal's own board opens each step, as it will on the goal's page.
+  const gilded = p.gilding && <OnSurface>{step === 0 ? <>
+    <SurahsBoard index={index} surahs={surahs} days={days} onDays={setDays} onChoose={() => { Keyboard.dismiss(); setChoosing(true); }} />
+    <WeekdayChips days={days} onChange={setDays} />
+    <WindowFields window={window} usualHour={initial?.hour ?? 20} onChange={changeWindow} />
+    <Setting title={t('recurring.creation.what.riwayah')} under palette={p}><Segments palette={p} value={riwayah} onChange={setRiwayah} options={[{ value: 'warsh', label: t('common.riwayah.warsh.name') }, { value: 'hafs', label: t('common.riwayah.hafs.name') }]} /></Setting>
+    <PlanDateField label={t('goals.startingFrom')} mode="date" value={startDate} onChange={setStartDate} minimum={today} />
+  </> : <>
+    <CreationHero><GoalHero board={<SurahBoard index={index} surahs={surahs} name={name || fallbackName} detail={when} days={upcoming.map((date) => ({ state: date === today ? 'today' : 'missed', label: date === today ? t('common.today') : shortDate(date) }))} label={formatList([name || fallbackName, when, ...upcoming.map(dateLabel)])} />}>
+      <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 23, textAlign: 'center' }}>{manner}</Text>
+    </GoalHero></CreationHero>
+    <View style={{ gap: 16 }}>{yours}</View>
+  </>}</OnSurface>;
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <CreationBar kind="recurring" label={t('goals.types.recurring')} back={{ label: step ? t('recurring.creation.backToSetup') : t('goals.backToGoalTypes'), onPress: () => { if (step) changeStep(0); else router.back(); } }} disabled={busy} />
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={c.content}>
-        <PageTitle title={step ? t('recurring.creation.review.title') : preset ? initial!.name : t('recurring.creation.setup.title')} subtitle={step ? t('recurring.creation.review.subtitle') : t('recurring.creation.setup.subtitle')} palette={p} />
-        <CreationSteps step={step} canReview={!!preview.plan && !busy} onChange={changeStep} />
+        {!p.gilding && <><PageTitle title={step ? t('recurring.creation.review.title') : preset ? initial!.name : t('recurring.creation.setup.title')} subtitle={step ? t('recurring.creation.review.subtitle') : t('recurring.creation.setup.subtitle')} palette={p} />
+        <CreationSteps step={step} canReview={!!preview.plan && !busy} onChange={changeStep} /></>}
         {/* Always a native view: blocking touches while saving makes it one, and unblocking
             would flatten it away again, which, with the content changing at the same time,
             crashed Android's renderer (a view inserted while it still had a parent). */}
         <View collapsable={false} pointerEvents={busy ? 'none' : 'auto'} style={{ gap: 24 }}>
-          {step === 0 ? <>
+          {gilded ? gilded : step === 0 ? <>
             <CreationBoard>
               <BoardLabel center>{t('recurring.creation.what.title')}</BoardLabel>
               <Pressable accessibilityRole="button" accessibilityLabel={t('recurring.creation.what.chooseSurahs')} accessibilityHint={surahs.length && index ? formatList(surahs.map(n => index.surahNames[n])) : undefined} disabled={!index}
@@ -97,19 +122,14 @@ export function RecurringCreationScreen({ preset }: { preset?: RecurringPreset }
               <WeekdayPicker days={days} onChange={setDays} /><WindowFields window={window} usualHour={initial?.hour ?? 20} onChange={changeWindow} /><PlanDateField label={t('goals.startingFrom')} mode="date" value={startDate} onChange={setStartDate} minimum={today} />
             </CreationSection>
           </> : <>
-            {preview.plan && index && <HeroPanel figure={<SurahFrames index={index} surahs={surahs} />} title={window ? `${weekdaysLabel(days)} · ${windowLabel(window)}` : weekdaysLabel(days)}
-              detail={surahs.length > 1 ? t('recurring.creation.sessions.several') : t('recurring.creation.sessions.single')}>
+            {preview.plan && index && <HeroPanel figure={<SurahFrames index={index} surahs={surahs} />} title={when} detail={manner}>
               <Text style={{ color: p.mutedForeground, fontSize: 12, marginTop: 6 }}>{t('common.riwayahOf', { riwayah: RIWAYAT[riwayah].label })}</Text>
             </HeroPanel>}
             <Section title={t('recurring.creation.firstDates')} palette={p}>
               <RowGroup palette={p}>{upcoming.map(date => <Row key={date} palette={p} leading={<Medallion value={Number(date.slice(8))} size={38} palette={p} />} title={dateLabel(date)} />)}</RowGroup>
             </Section>
             <Section title={t('goals.makeItYours')} palette={p}>
-              <PlanField label={t('goals.name')} value={name} onChange={setName} placeholder={fallbackName} />
-              <RowGroup palette={p}>
-                <SwitchRow icon="bell" label={t('recurring.creation.reminder')} checked={reminder} onChange={setReminder} disabled={!remindersSupported} detail={remindersSupported ? t('recurring.creation.reminderDetail') : t('goals.reminder.enableOnPhone')} />
-              </RowGroup>
-              {reminder && <PlanDateField label={t('goals.reminder.time')} mode="time" value={time} onChange={setTime} />}
+              {yours}
             </Section>
             <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, paddingHorizontal: 2 }}>{t('recurring.creation.alongside')}</Text>
           </>}

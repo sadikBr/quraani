@@ -12,7 +12,7 @@ import { gild } from '@/features/quran-reader/gilding';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatList, t } from '@/i18n';
 import { readerLayout } from '../../design';
-import { GoalToday, GoalName, goalWords } from './goal-today';
+import { GoalToday, GoalName } from './goal-today';
 import type { CoverGoal } from './use-cover-place';
 import type { ReadingPlace } from '../../hooks/use-reading-place';
 import { ReaderIcon } from '../ui/reader-chrome';
@@ -81,19 +81,20 @@ export function MushafCover({ place, known, name, calligraphy, gilded, goal, act
   const width = Math.min(window, 460), k = width / COVER.width;
   const { foil, hide, hideMuted, enamel } = gild(p);
   const where = place ? formatList([t('home.reading.page', { page: place.page }), t('home.reading.ayah', { ayah: place.ayah })]) : known ? t('home.reading.start') : '';
-  return <Pressable accessibilityRole="button" accessibilityLabel={formatList([action, ...(name ? [name] : []), ...(where ? [where] : []), ...goalWords(goal)])} onPress={onOpen} style={({ pressed }) => ({ alignSelf: 'center', alignItems: 'center', opacity: pressed ? 0.94 : 1 })}>
+  return <View style={{ alignSelf: 'center', alignItems: 'center' }}>
     <Cover width={width} value={gilded} palette={p}>
       {goal && <GoalName goal={goal} color={hide} gold={foil} width={138 * k} size={16} />}
-      {place && calligraphy ? <Text style={[calligraphyStyle(44 * k), s.gilded, { color: foil, textAlign: 'center' }]}>{surahNameGlyph(place.surah)}</Text>
+      {place && calligraphy ? <Text accessibilityLabel={name} style={[calligraphyStyle(44 * k), s.gilded, { color: foil, textAlign: 'center' }]}>{surahNameGlyph(place.surah)}</Text>
         : <Text style={{ color: foil, fontSize: 27, lineHeight: 46, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{name || t('common.mushaf')}</Text>}
       <Text style={{ maxWidth: 172 * k, color: place ? hide : hideMuted, fontSize: place ? 15.5 : 14, lineHeight: 23, fontWeight: '500', textAlign: 'center' }}>{where}</Text>
     </Cover>
-    <View style={[s.clasp, { marginTop: -(COVER.height - COVER.tip) * k - 30 }]}>
+    {/* Only the clasp opens it: a touch on the cover while scrolling leaves the page where it is. */}
+    <Pressable accessibilityRole="button" accessibilityLabel={formatList([action, ...(name ? [name] : [])])} onPress={onOpen} style={({ pressed }) => [s.clasp, { marginTop: -(COVER.height - COVER.tip) * k - 30, opacity: pressed ? 0.85 : 1 }]}>
       <Clasp enamel={enamel} />
       <Text style={{ color: '#FFFFFF', fontSize: 19, lineHeight: 30, fontWeight: '600' }}>{action}</Text>
-    </View>
+    </Pressable>
     {goal && <GoalToday goal={goal} palette={p} style={{ marginTop: 14, paddingHorizontal: 14 }} />}
-  </Pressable>;
+  </View>;
 }
 
 /**

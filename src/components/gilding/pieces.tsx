@@ -8,6 +8,7 @@ import { coverSlices } from './cover-slices';
 import { daySlices } from './day-slices';
 import { goalBoards } from './goal-slices';
 import { volumes } from './volume-slices';
+import { bindings } from './binding-slices';
 import { monthDay, monthMoon, monthSlices } from './month-slices';
 import { useSize } from './metal';
 import { pictures } from './pictures';
@@ -213,28 +214,40 @@ export function GoalBoard({ kind, width, value, juzs, held, current, panel, pale
     {panel && <View style={box(GOAL.panel)}>{panel}</View>}
   </View>;
 }
-/** A goal's volume, as it was made (twice the size it is shown): its size, the book in it, and the medallion or the title frame in the middle of its board. */
-export const VOLUME = { width: 260, height: 328, medallion: { x: 73.5, y: 109, width: 90, height: 90 }, title: { x: 60.5, y: 128, width: 116, height: 52 } } as const;
-export type VolumeKind = keyof typeof volumes;
+/** A goal's binding opened out, as it was made: its size, the medallion or the title frame in the middle of its front board, and the room within its back board's frame. */
+export const BINDING = { width: 430, height: 236, medallion: { x: 66, y: 77, width: 70, height: 70 }, title: { x: 47, y: 86, width: 108, height: 52 }, board: { x: 233, y: 30, width: 167, height: 164 } } as const;
+export type BindingKind = keyof typeof bindings;
+const laidOf = (value: number, pieces: number) => value >= 1 ? pieces : value > 0 ? Math.max(1, Math.min(pieces - 1, Math.round(value * pieces))) : 0;
 /**
- * A goal as a bound volume: a small mushaf with gilt edges, tooled in the pattern of its kind, and
- * gilded from its spine, on the right, as far as `value`. `children` lie in its medallion, or in the
- * title frame of a surah's.
+ * A goal as a binding opened out flat: on the left its front board, tooled in the pattern of its
+ * kind and gilded from the spine as far as `value`; on the right its back board, plain within a gold
+ * frame. `children` lie in the front board's medallion, or in the title frame of a surah's.
  */
-export function Volume({ kind, width, value, palette: p, children }: { kind: VolumeKind; width: number; value: number; palette: ReaderPalette; children?: ReactNode }) {
-  const k = width / VOLUME.width, { leather } = gild(p), { pictures: set, edges, slices } = volumes[kind], box = kind === 'recurring' ? VOLUME.title : VOLUME.medallion;
-  const laid = value >= 1 ? slices.length : value > 0 ? Math.max(1, Math.min(slices.length - 1, Math.round(value * slices.length))) : 0;
+export function Binding({ kind, width, value, palette: p, children }: { kind: BindingKind; width: number; value: number; palette: ReaderPalette; children?: ReactNode }) {
+  const k = width / BINDING.width, { leather } = gild(p), { pictures: set, fixed, slices } = bindings[kind], box = kind === 'recurring' ? BINDING.title : BINDING.medallion;
+  const laid = laidOf(value, slices.length);
   const at = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }): ViewStyle => ({ position: 'absolute', left: x * k, top: y * k, width: w * k, height: h * k });
-  return <View style={[ltr, { width, height: VOLUME.height * k }]}>
+  return <View style={[ltr, { width, height: BINDING.height * k }]}>
     <View {...hidden} style={StyleSheet.absoluteFill}>
       <Picture source={set.skin} tint={leather.base} />
       <Relief pair={set} material={leather} />
-      <View style={at(edges)}><Picture source={edges.source} /></View>
+      <View style={at(fixed)}><Picture source={fixed.source} /></View>
       {slices.map((piece, i) => i < laid && <Leaf key={i} order={i} style={at(piece)}><Picture source={piece.source} /></Leaf>)}
     </View>
     <View style={{ position: 'absolute', left: box.x * k, top: box.y * k, width: box.width * k, height: box.height * k, alignItems: 'center', justifyContent: 'center', direction: 'rtl' }}>{children}</View>
   </View>;
 }
+/** A goal's kind as a small closed mushaf, gilded all over: its mark beside its name. */
+export function Volume({ kind, width, palette: p }: { kind: VolumeKind; width: number; palette: ReaderPalette }) {
+  const k = width / VOLUME.width, { leather } = gild(p), { pictures: set, edges, slices } = volumes[kind];
+  return <View {...hidden} style={[ltr, { width, height: VOLUME.height * k }]}>
+    <Picture source={set.skin} tint={leather.base} />
+    <Relief pair={set} material={leather} />
+    {[edges, ...slices].map(({ source, x, y, w, h }, i) => <View key={i} style={{ position: 'absolute', left: x * k, top: y * k, width: w * k, height: h * k }}><Picture source={source} /></View>)}
+  </View>;
+}
+const VOLUME = { width: 260, height: 328 };
+export type VolumeKind = keyof typeof volumes;
 /** A piece of gold settling into its place, one after another from the right. */
 function Leaf({ order, style, children }: { order: number; style: ViewStyle; children: ReactNode }) {
   const [settled] = useState(() => new Animated.Value(0));

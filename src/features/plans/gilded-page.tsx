@@ -53,16 +53,25 @@ export function GoalHero({ board, action, today, children }: { board: ReactNode;
 }
 
 /** The board of a goal that goes through the mushaf: how far along it is in its middle, between a line over it and one under. */
-export function MushafBoard({ kind, percent, above, below, juzs, held, current, label }: { kind: Exclude<GoalBoardKind, 'surah'>; percent: number; above: string; below?: string; juzs: number[]; held?: number[]; current?: number; label: string }) {
+export function MushafBoard({ kind, percent, figure, above, below, juzs, held, current, label }: { kind: Exclude<GoalBoardKind, 'surah'>; percent: number; /** In place of the percent, on a goal not made yet. */ figure?: string; above: string; below?: string; juzs: number[]; held?: number[]; current?: number; label: string }) {
   const { palette: p } = useReadingPreferences();
   const width = useBoardWidth(), k = width / GOAL.width, { foil, hide, hideMuted } = gild(p);
   return <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: percent }}>
     <GoalBoard kind={kind} width={width} value={percent / 100} juzs={juzs} held={held} current={current} palette={p}>
       <Text numberOfLines={2} style={{ maxWidth: 140 * k, color: hide, fontSize: 16, lineHeight: 23, textAlign: 'center' }}>{above}</Text>
-      <NativeText accessible={false} style={[s.gilded, { color: foil, fontSize: 54 * k, lineHeight: 62 * k, fontFamily: 'MarkaziSemiBold' }]}>{t('plans.percent', { percent })}</NativeText>
+      <NativeText accessible={false} style={[s.gilded, { color: foil, fontSize: 54 * k, lineHeight: 62 * k, fontFamily: 'MarkaziSemiBold' }]}>{figure ?? t('plans.percent', { percent })}</NativeText>
       {!!below && <Text numberOfLines={2} style={{ maxWidth: 136 * k, color: hideMuted, fontSize: 15, lineHeight: 21, textAlign: 'center' }}>{below}</Text>}
     </GoalBoard>
   </View>;
+}
+
+/** The surahs in the title frame of their board, `width` wide: one or two in calligraphy, as large as the frame lets them be; more by their names. */
+export function SurahTitle({ index, surahs, name = '', width }: { index?: PlanIndex; surahs: number[]; /** Said until the index is there. */ name?: string; width: number }) {
+  const { palette: p } = useReadingPreferences(), { foil } = gild(p), k = width / GOAL.width;
+  const drawn = index && surahs.length < 3 ? surahs : [], room = (GOAL.frame.width * k - (drawn.length - 1) * 14) / Math.max(1, drawn.length);
+  const size = Math.min(drawn.length > 1 ? 36 : 50, ...drawn.map((n) => Math.floor(40 * room / Math.max(1, surahNameWidth(n, 40)))));
+  if (drawn.length) return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>{drawn.map((n) => <SurahName key={n} number={n} name={index!.surahNames[n]} size={size} color={foil} align="center" />)}</View>;
+  return <Text numberOfLines={2} style={{ flexShrink: 1, color: foil, fontSize: 20, lineHeight: 30, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{index ? formatList(surahs.map((n) => index.surahNames[n])) : name}</Text>;
 }
 
 /** The board of the surahs one returns to: their name in the title frame, and the last appointments as rosettes, gilded when read. */
@@ -70,9 +79,6 @@ export function SurahBoard({ index, surahs, name, days, detail, label }: { index
   const { palette: p } = useReadingPreferences();
   const width = useBoardWidth(), k = width / GOAL.width, { foil, hide, hideMuted, leather } = gild(p);
   const read = days.filter((x) => x.state === 'done').length;
-  // One surah or two in calligraphy, as large as the frame lets them be; more by their names.
-  const drawn = index && surahs.length < 3 ? surahs : [], room = (GOAL.frame.width * k - (drawn.length - 1) * 14) / Math.max(1, drawn.length);
-  const size = Math.min(drawn.length > 1 ? 36 : 50, ...drawn.map((n) => Math.floor(40 * room / Math.max(1, surahNameWidth(n, 40)))));
   return <View accessible accessibilityLabel={label}>
     <GoalBoard kind="surah" width={width} value={days.length ? read / days.length : 0} palette={p}
       panel={<View style={{ alignItems: 'center', gap: 5 }}>
@@ -84,8 +90,7 @@ export function SurahBoard({ index, surahs, name, days, detail, label }: { index
         </View>
         <Text numberOfLines={1} style={{ color: hide, fontSize: 15, lineHeight: 22, textAlign: 'center' }}>{detail}</Text>
       </View>}>
-      {drawn.length ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>{drawn.map((n) => <SurahName key={n} number={n} name={index!.surahNames[n]} size={size} color={foil} align="center" />)}</View>
-        : <Text numberOfLines={2} style={{ color: foil, fontSize: 20, lineHeight: 30, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{index ? formatList(surahs.map((n) => index.surahNames[n])) : name}</Text>}
+      <SurahTitle index={index} surahs={surahs} name={name} width={width} />
     </GoalBoard>
   </View>;
 }

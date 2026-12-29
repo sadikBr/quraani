@@ -129,6 +129,8 @@ export default {
     },
     amount: {
       title: 'مقدار الحفظ',
+      /** On the goal's board, over the amount being chosen. */
+      question: 'كم تحفظ في الأسبوع؟',
       description: 'حدّد مقدار الحفظ الأسبوعي بعدد أرباع الحزب. كل أربعة أرباع تساوي حزبًا.',
       /** Caption under the number in the amount field, also read after each quick-choice number (plans.creation.amount.preset): must fit any number. */
       unit: 'بأرباع الأحزاب في الأسبوع',
