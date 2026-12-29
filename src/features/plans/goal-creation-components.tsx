@@ -118,7 +118,7 @@ export function AmountPicker({ label, value, onChange, unit, presets, minimum, m
   const amount = parse(value);
   const change = (direction: number) => onChange(String(Math.max(minimum, Math.min(maximum, Math.round(((Number.isFinite(amount) ? amount : minimum) + direction * increment) * 1000) / 1000))));
   return <View style={{ gap: 16 }}>
-    <View style={[c.row, { justifyContent: 'center', gap: 14 }]}>
+    <View style={[c.row, { alignItems: 'flex-start', justifyContent: 'center', gap: 14 }]}>
       <AmountButton label={t('plans.creation.amount.increase', { label })} plus disabled={amount >= maximum} onPress={() => change(1)} />
       <View style={{ alignItems: 'center', width: 128 }}>
         <View style={c.star}>
@@ -219,7 +219,8 @@ export const c = StyleSheet.create({
   step: { alignItems: 'center', minHeight: 44, justifyContent: 'center' },
   thread: { flex: 1 },
   star: { width: 112, height: 112, alignItems: 'center', justifyContent: 'center' },
-  amountButton: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  // Level with the middle of the star, whatever is said under it.
+  amountButton: { marginTop: 32, width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   preset: { flex: 1, minWidth: 0, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   memory: { gap: 8 },
   existingLink: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingTop: 10 },
