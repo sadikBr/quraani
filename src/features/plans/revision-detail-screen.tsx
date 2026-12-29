@@ -31,7 +31,9 @@ import { WeekdayPicker } from './recurring-components';
 import { type ReminderIssue, savedReminderNotice } from './reminder-errors';
 import { finishRevisionDay, nextRevisionPortion, remainingPassDays, REVISION_MAX_QUARTERS, revisionDay, reviseRevisionSettings, undoRevisionProgress } from './revision';
 import { weekdaysLabel } from './recurring';
-import { RevisionHero } from './revision-components';
+import { passFigures, RevisionHero } from './revision-components';
+import { Facts, GoalHero, MushafBoard, PastLine, wayOf } from './gilded-page';
+import { RIWAYAT } from '../quran-reader/riwayat';
 import { ayahCountLabel, REVISION_LABELS, WeeklySchedule } from './session-schedule';
 import { saveWithReminder } from './save-with-reminder';
 import { type AyahSpan, isMemorizationPlan, isRevisionPlan, type RevisionPlan } from './types';
@@ -116,11 +118,34 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
   const first = ayahs[0], last = ayahs.at(-1);
   const resumed = !!day && day.remaining[0].start > day.spans[0].start;
   const schedule = useMemo(() => index && plan.status === 'active' ? remainingPassDays(plan, today).map(item => ({ date: item.date, ranges: item.spans })) : [], [index, plan, today]);
-  return <DetailScreen plan={plan} onBack={back} onSettings={openSettings}>
+  const g = p.gilding, known = index && !mismatch ? index : undefined;
+  const spans = known && day && day.spans.length > 1 && <View style={{ gap: 6 }}>
+        <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('revision.detail.portion.spans', { count: day.spans.length })}</Text>
+        {day.spans.map(range => { const done = !day.remaining.some(r => r.end === range.end); return <View key={range.start} style={[d.row, { gap: 8 }]}>
+          <ReaderIcon name={done ? 'check' : 'bookmark'} color={done ? p.ornament : p.mutedForeground} size={15} />
+          <Text style={{ color: done ? p.mutedForeground : p.foreground, fontSize: 13, flex: 1, textDecorationLine: done ? 'line-through' : 'none' }}>{ayahRangeLabel(known, range.start, range.end)}</Text>
+        </View>; })}
+      </View>;
+  const finish = <DetailAction icon="check" label={t('revision.detail.actions.finishToday')} disabled={busy} onPress={() => void mutate(current => {
+          if (current.revision !== plan.revision) throw new Error(t('revision.detail.errors.portionChanged'));
+          return finishRevisionDay(current, localDate());
+        })} />;
+  const undo = plan.undo?.date === today && plan.status === 'active' && <DetailAction icon="undo" label={t('revision.detail.actions.undo')} disabled={busy} onPress={() => void mutate(current => undoRevisionProgress(current, localDate()))} />;
+  const figures = g && known ? passFigures(plan, known) : undefined;
+  const hero = g && <GoalHero board={<MushafBoard kind="revision" percent={figures?.percent ?? 0} juzs={figures?.revised ?? []} held={figures?.held} current={figures && figures.current >= 0 ? figures.current : undefined} label={figures?.label ?? plan.name}
+      above={figures?.pass ?? t('revision.title')} below={plan.memorized.length ? t('revision.ayahCount', { count: spanCount(plan.memorized) }) : undefined} />}
+    action={known && day?.due ? { title: resumed ? t('revision.detail.actions.continue') : t('revision.detail.actions.start'), onPress: openReading, disabled: busy } : undefined}
+    today={known && day && portion && plan.status === 'active' ? doneToday && !day.due ? { title: t('revision.detail.actions.finishToday'), detail: `${t('revision.detail.portion.next')} · ${shortDate(day.date)}`, done: true }
+      : { title: day.due ? t('revision.detail.portion.due') : t('revision.detail.portion.next'), detail: day.due ? t('revision.ayahCount', { count: ayahs.length }) : shortDate(day.date), way: wayOf(known, portion.start, portion.end, (ayahs.length - spanCount(day.remaining)) / Math.max(1, ayahs.length)) } : undefined}>
+    {known && day?.due && finish}
+    {undo}
+    {day?.due && spans}
+  </GoalHero>;
+  return <DetailScreen plan={plan} onBack={back} onSettings={openSettings} hero={hero}>
     <PlanNotice message={message || mismatch || error} retry={error ? retry : undefined} /><PlanNotice message={reminderError} />
     {!index && !error && <PlanLoading />}
-    {index && !mismatch && <RevisionHero plan={plan} index={index} />}
-    {index && !mismatch && day && first && last && <PlanCard>
+    {!g && index && !mismatch && <RevisionHero plan={plan} index={index} />}
+    {!g && index && !mismatch && day && first && last && <PlanCard>
       <View style={[d.row, { alignItems: 'flex-start', gap: 14 }]}>
         <View style={[d.grow, { gap: 2 }]}>
           <PortionHeading due={day.due} title={day.due ? t('revision.detail.portion.due') : doneToday ? t('revision.detail.portion.doneNext') : t('revision.detail.portion.next')} />
@@ -132,19 +157,10 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
       </View>
       <PortionStats items={[{ id: 'ayahs', label: t('revision.detail.stats.ayahs'), value: formatNumber(ayahs.length) }, { id: 'words', label: t('revision.detail.stats.words'), value: formatNumber(ayahs.reduce((n, a) => n + a.text.split(/\s+/).filter(Boolean).length, 0)) },
         { id: 'pages', label: first.pageNumber === last.pageNumber ? t('revision.detail.stats.page') : t('revision.detail.stats.pages'), value: first.pageNumber === last.pageNumber ? formatNumber(first.pageNumber) : t('revision.detail.stats.pageRange', { from: first.pageNumber, to: last.pageNumber }) }]} />
-      {day.spans.length > 1 && <View style={{ gap: 6 }}>
-        <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('revision.detail.portion.spans', { count: day.spans.length })}</Text>
-        {day.spans.map(range => { const done = !day.remaining.some(r => r.end === range.end); return <View key={range.start} style={[d.row, { gap: 8 }]}>
-          <ReaderIcon name={done ? 'check' : 'bookmark'} color={done ? p.ornament : p.mutedForeground} size={15} />
-          <Text style={{ color: done ? p.mutedForeground : p.foreground, fontSize: 13, flex: 1, textDecorationLine: done ? 'line-through' : 'none' }}>{ayahRangeLabel(index, range.start, range.end)}</Text>
-        </View>; })}
-      </View>}
+      {spans}
       {day.due ? <View style={{ gap: 4 }}>
         <DetailAction primary icon="book" label={resumed ? t('revision.detail.actions.continue') : t('revision.detail.actions.start')} disabled={busy} onPress={openReading} />
-        <DetailAction icon="check" label={t('revision.detail.actions.finishToday')} disabled={busy} onPress={() => void mutate(current => {
-          if (current.revision !== plan.revision) throw new Error(t('revision.detail.errors.portionChanged'));
-          return finishRevisionDay(current, localDate());
-        })} />
+        {finish}
         {resumed && <Text style={{ color: p.mutedForeground, fontSize: 12, textAlign: 'center' }}>{t('revision.detail.portion.resumeNote')}</Text>}
       </View> : <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{doneToday ? `${t('revision.detail.portion.accepted')} ` : ''}{t('revision.detail.portion.opensOn', { date: weekdayDateLabel(day.date) })}</Text>}
     </PlanCard>}
@@ -163,7 +179,7 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
         {!!other && <Copy muted>{t('revision.detail.archived.otherGoal')}</Copy>}
         <DetailAction destructive icon="trash" label={t('goals.actions.delete')} disabled={busy} onPress={() => setDeleting(true)} /></>}
     </PlanCard>}
-    {plan.undo?.date === today && plan.status === 'active' && <DetailAction icon="undo" label={t('revision.detail.actions.undo')} disabled={busy} onPress={() => void mutate(current => undoRevisionProgress(current, localDate()))} />}
+    {!g && undo}
     {index && !mismatch && !!schedule.length && <WeeklySchedule index={index} sessions={schedule} today={today} labels={REVISION_LABELS}
       summary={`${t('revision.perSession', { amount: quarterLabel(plan.goal.dailyQuarters) })} · ${weekdaysLabel(plan.weekdays)}`} footer={t('revision.detail.scheduleFooter', { date: dateLabel(schedule.at(-1)!.date) })} />}
     {index && !mismatch && plan.status !== 'archived' && !!plan.memorized.length && <RowGroup palette={p}>
@@ -174,10 +190,16 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
     </RowGroup>}
     {index && !mismatch && plan.status !== 'archived' && !!plan.memorized.length && <PracticeGoalCard riwayah={plan.riwayah} />}
     {index && !mismatch && !!plan.log.length && <Section title={t('revision.detail.logTitle')} palette={p}>
-      <RowGroup palette={p}>{plan.log.slice(-5).reverse().map((log, i) => <Row key={`${log.date}-${i}`} palette={p} leading={<Medallion value={log.pass} size={34} palette={p} label={t('revision.passNumber', { pass: log.pass })} />}
+      {g ? <View>{plan.log.slice(-5).reverse().map((log, i) => <PastLine key={`${log.date}-${i}`} title={ayahRangeLabel(index, log.from, log.to)} detail={shortDate(log.date)} />)}</View> : <RowGroup palette={p}>{plan.log.slice(-5).reverse().map((log, i) => <Row key={`${log.date}-${i}`} palette={p} leading={<Medallion value={log.pass} size={34} palette={p} label={t('revision.passNumber', { pass: log.pass })} />}
         title={ayahRangeLabel(index, log.from, log.to)}
-        detail={`${shortDate(log.date)} · ${t('revision.passNumber', { pass: log.pass })} · ${ayahCountLabel(spanCount(plan.memorized.flatMap(r => r.end <= log.from || r.start >= log.to ? [] : [{ start: Math.max(r.start, log.from), end: Math.min(r.end, log.to) }])))}`} />)}</RowGroup>
+        detail={`${shortDate(log.date)} · ${t('revision.passNumber', { pass: log.pass })} · ${ayahCountLabel(spanCount(plan.memorized.flatMap(r => r.end <= log.from || r.start >= log.to ? [] : [{ start: Math.max(r.start, log.from), end: Math.min(r.end, log.to) }])))}`} />)}</RowGroup>}
     </Section>}
+    {g && <Section title={t('plans.detail.settings')} palette={p}><Facts onEdit={openSettings} items={[
+      { title: t('plans.detail.facts.amount'), value: t('revision.perSession', { amount: quarterLabel(plan.goal.dailyQuarters) }) },
+      { title: t('plans.detail.facts.days'), value: weekdaysLabel(plan.weekdays) },
+      { title: t('plans.detail.facts.reminder'), value: plan.reminder.enabled ? clock(plan) : t('plans.detail.facts.noReminder') },
+      { title: t('plans.detail.facts.riwayah'), value: RIWAYAT[plan.riwayah].label, fixed: true },
+    ]} /></Section>}
     {editing && <PlanSettingsSheet onClose={() => { if (!busy) setEditing(false); }}><PlanNotice message={message} /><PlanField label={t('goals.name')} value={name} onChange={setName} />
       <View style={{ gap: 10 }}><Text style={{ color: p.foreground, fontSize: 14, fontWeight: '600' }}>{t('revision.amount.label')}</Text>
         <AmountPicker label={t('revision.amount.label')} value={amount} onChange={setAmount} unit={t('revision.amount.unit')} presets={['1', '2', '4', '8']} presetLabel={quarterLabel} minimum={1} maximum={REVISION_MAX_QUARTERS} parse={value => Number(normalizeArabicSearch(value))} /></View>

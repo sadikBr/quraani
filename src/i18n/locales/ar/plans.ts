@@ -83,6 +83,20 @@ export default {
   },
   list: {
     createLabel: 'إنشاء هدف جديد',
+    /** In gold under the page's title: how many goals wait today. */
+    waiting_zero: 'لا ورد ينتظرك اليوم',
+    waiting_one: 'ورد ينتظرك اليوم',
+    waiting_two: 'وردان ينتظرانك اليوم',
+    waiting_few: '{{count, number}} أوراد تنتظرك اليوم',
+    waiting_many: '{{count, number}} وردًا ينتظرك اليوم',
+    waiting_other: '{{count, number}} ورد ينتظرك اليوم',
+    /** Under «الأرشيف», on the row that opens it. */
+    archivedCount_zero: 'لا أهداف',
+    archivedCount_one: 'هدف واحد',
+    archivedCount_two: 'هدفان',
+    archivedCount_few: '{{count, number}} أهداف',
+    archivedCount_many: '{{count, number}} هدفًا',
+    archivedCount_other: '{{count, number}} هدف',
     /** Spoken label of the tabs: today, my goals, archive. */
     tabs: { label: 'أقسام الأهداف', mine: 'أهدافي', archive: 'الأرشيف' },
     /** The card at the top of the goals list, summarizing today. */
@@ -228,6 +242,11 @@ export default {
   detail: {
     settings: 'إعدادات الهدف',
     closeSettings: 'إغلاق إعدادات الهدف',
+    /** What a goal is set to, a line each: the name here, its value beside it in gold. */
+    facts: {
+      riwayah: 'الرواية', amount: 'المقدار', days: 'الأيام', time: 'الوقت', reminder: 'التذكير', noReminder: 'بلا تذكير',
+      repeat: 'بعد الإتمام', repeats: 'تبدأ ختمة جديدة', once: 'ختمة واحدة', expected: 'الإتمام المتوقع',
+    },
     status: { reading: 'قيد القراءة', memorizing: 'قيد الحفظ', reviewing: 'قيد المراجعة' },
     /** Progress card of a khatma or a daily wird. */
     hero: {

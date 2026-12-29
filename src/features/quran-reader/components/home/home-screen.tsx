@@ -27,7 +27,7 @@ import { goalShare, goalsOverview } from '@/features/plans/overview';
 import { windowLabel } from '@/features/plans/recurring';
 import { isMemorizationPlan, isRecurringPlan, isRevisionPlan, isSequentialPlan, type ReadingPlan } from '@/features/plans/types';
 import { shortDate, weekdayDateLabel } from '@/features/plans/presentation';
-import { PlansScreen } from '@/features/plans/plans-screen';
+import { GoalsWaiting, PlansScreen } from '@/features/plans/plans-screen';
 import { AdhkarScreen, adhkarNow, collectionMotifs } from '@/features/adhkar/adhkar-screen';
 import { collectionIcons, collections, type CollectionId } from '@/features/adhkar/content';
 import { collectionProgress } from '@/features/adhkar/progress';
@@ -72,7 +72,7 @@ export function HomeScreen() {
   const [scrolled, setScrolled] = useState<Partial<Record<Tab, boolean>>>({});
   const onScrolled = (id: Tab) => (now: boolean) => setScrolled((was) => !!was[id] === now ? was : { ...was, [id]: now });
   const sections = <SwipePages pages={pages} render={(id) => id === 'today' ? <TodayTab onTab={open} onScrolled={onScrolled('today')} /> : <Embedded>
-    {id === 'prayers' ? <PrayersScreen onScrolled={onScrolled('prayers')} /> : id === 'goals' ? <PlansScreen /> : id === 'adhkar' ? <AdhkarScreen /> : id === 'halaqat' ? <HalaqatScreen /> : <PracticeScreen />}
+    {id === 'prayers' ? <PrayersScreen onScrolled={onScrolled('prayers')} /> : id === 'goals' ? <PlansScreen onScrolled={onScrolled('goals')} /> : id === 'adhkar' ? <AdhkarScreen /> : id === 'halaqat' ? <HalaqatScreen /> : <PracticeScreen />}
   </Embedded>} />;
   const actions = <>
     {/* Without goals, the page itself offers the first. */}
@@ -81,7 +81,7 @@ export function HomeScreen() {
     <IconButton name="settings" label={t('common.settings')} palette={p} onPress={() => router.push('/settings')} />
   </>;
   if (p.gilding) return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
-    <GildedHead title={tab === 'today' ? weekdayDateLabel(today) : t(`home.tabs.${tab}`)} under={tab === 'today' ? <StreakLink streak={streak} size={15} palette={p} /> : tab === 'prayers' && prayers.location ? <PlaceLink location={prayers.location} onPress={() => setPlacing(true)} palette={p} /> : undefined}
+    <GildedHead title={tab === 'today' ? weekdayDateLabel(today) : t(`home.tabs.${tab}`)} under={tab === 'today' ? <StreakLink streak={streak} size={15} palette={p} /> : tab === 'prayers' && prayers.location ? <PlaceLink location={prayers.location} onPress={() => setPlacing(true)} palette={p} /> : tab === 'goals' ? <GoalsWaiting /> : undefined}
       over={!!scrolled[tab]} actions={actions} palette={p} />
     {sections}
     <GildedNav tabs={TABS} tab={tab} onOpen={open} palette={p} />

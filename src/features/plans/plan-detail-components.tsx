@@ -8,6 +8,7 @@ import { khatam } from '@/components/craft/art';
 import { Cartouche, Medallion } from '@/components/craft/marks';
 import { PageBar, PageTitle, SheetGrabber, SheetTitle, page } from '@/components/craft/page';
 import { ArchPanel } from '@/components/craft/panels';
+import { OnSurface } from '@/components/craft/surface';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { IconButton, type ReaderIconName } from '../quran-reader/components/ui/reader-chrome';
 import { SurahName } from '../quran-reader/components/ui/surah-name';
@@ -28,11 +29,19 @@ function statusLabel(plan: ReadingPlan) {
  * A goal's page: the way back to the goals and its settings, its name in Naskh with what it is
  * doing (reading, memorizing, paused…) and its riwayah, then the goal itself.
  */
-export function DetailScreen({ plan, onBack, onSettings, children }: PropsWithChildren<{ plan: ReadingPlan; onBack: () => void; onSettings: () => void }>) {
+export function DetailScreen({ plan, onBack, onSettings, hero, children }: PropsWithChildren<{ plan: ReadingPlan; onBack: () => void; onSettings: () => void; /** What hangs from the head of the page, in the gilding design. */ hero?: ReactNode }>) {
   const { palette: p } = useReadingPreferences();
+  const settings = <IconButton name="settings" label={t('plans.detail.settings')} palette={p} onPress={onSettings} />;
+  if (p.gilding) return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
+    <PageBar flush title={plan.name} palette={p} back={{ label: t('plans.back'), onPress: onBack }} actions={settings} />
+    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      {hero}
+      <View style={[page.content, { gap: 26, paddingTop: hero ? 24 : 18 }]}><OnSurface>{children}</OnSurface></View>
+    </ScrollView>
+  </SafeAreaView>;
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <PageBar title={plan.name} palette={p} back={{ label: t('plans.back'), onPress: onBack }}
-      actions={<IconButton name="settings" label={t('plans.detail.settings')} palette={p} onPress={onSettings} />} />
+      actions={settings} />
     <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={[page.content, { gap: 22 }]}>
       <PageTitle palette={p}>
         <View style={[d.row, { gap: 8, marginTop: 2 }]}>
@@ -121,9 +130,8 @@ export function HeroStat({ label, value }: { label: string; value: string }) {
   </View>;
 }
 
-/** A khatma's or a daily wird's progress: the round's ajza' on the ring, read so far filled. */
-export function ProgressHero({ plan, index }: { plan: SequentialPlan; index?: PlanIndex }) {
-  const { palette: p } = useReadingPreferences();
+/** How far a khatma or a daily wird has gone in its round: its portions, its share, and each juz' of it. */
+export function roundFigures(plan: SequentialPlan, index?: PlanIndex) {
   const finished = plan.cycle.sessions.filter(s => s.end <= plan.cycle.cursor).length;
   const total = plan.cycle.sessions.length;
   const fraction = Math.max(0, Math.min(1, (plan.cycle.cursor - plan.cycle.start) / Math.max(1, plan.totalAyahs - plan.cycle.start)));
@@ -132,10 +140,17 @@ export function ProgressHero({ plan, index }: { plan: SequentialPlan; index?: Pl
   const read = index ? juzShares(index, [{ start: plan.cycle.start, end: plan.cycle.cursor }]) : [];
   const round = index ? juzShares(index, [{ start: plan.cycle.start, end: plan.totalAyahs }]) : undefined;
   const current = index && plan.cycle.cursor < plan.totalAyahs ? index.juzs.findIndex((start, i) => start <= plan.cycle.cursor && plan.cycle.cursor < index.juzs[i + 1]) : undefined;
+  return { finished, total, fraction, percent, read, held: round?.some(x => x < 1) ? round : undefined, current,
+    label: formatList([t('plans.detail.hero.progressLabel'), t('plans.percent', { percent }), t('plans.detail.hero.cycle', { cycle: plan.cycle.number })]) };
+}
+
+/** A khatma's or a daily wird's progress: the round's ajza' on the ring, read so far filled. */
+export function ProgressHero({ plan, index }: { plan: SequentialPlan; index?: PlanIndex }) {
+  const { palette: p } = useReadingPreferences();
+  const { finished, total, fraction, percent, read, held, current, label } = roundFigures(plan, index);
   return <HeroPanel title={fraction === 1 ? t('plans.detail.hero.finished') : fraction > 0 ? t('plans.detail.hero.started') : t('plans.detail.hero.notStarted')}
     detail={t('plans.progress.completedOfTotal', { completed: finished, count: total })}
-    figure={<JuzRing done={read} held={round?.some(x => x < 1) ? round : undefined} current={current} percent={percent}
-      label={formatList([t('plans.detail.hero.progressLabel'), t('plans.percent', { percent }), t('plans.detail.hero.cycle', { cycle: plan.cycle.number })])}>
+    figure={<JuzRing done={read} held={held} current={current} percent={percent} label={label}>
       <Text style={{ color: p.foreground, fontSize: 42, lineHeight: 64, fontFamily: 'ReaderNaskhBold' }}>{t('plans.percent', { percent })}</Text>
       <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('plans.detail.hero.cycle', { cycle: plan.cycle.number })}</Text>
     </JuzRing>}

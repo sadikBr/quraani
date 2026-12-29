@@ -277,3 +277,8 @@ value.
 
 A repeating khatma that is reopened days after completion starts its next cycle
 today rather than on the day after completion, so it never starts overdue.
+
+## The gilding design's pages (`gilded-goal.tsx`, `gilded-page.tsx`)
+
+- The list is every goal at once: those that wait today first, each a band of leather in the pattern of its kind (`Band`; a recurring reading's last days as rosettes), gilded as far along as it is, with «ابدأ» at its end. How many wait is in the page's head (`GoalsWaiting`), and the archive has a page of its own (`/plans/archive`).
+- A goal's page is laid out as «اليوم»: its board (`GoalBoard`) hangs from the head, with the thirty ajza' as a ring of rosettes round its share of the way, or a surah's name in a title frame over its last appointments; the way into today's reading is its clasp; then today's portion as a road, and the schedule and settings as open lines.

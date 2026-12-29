@@ -8,6 +8,7 @@ import { useReadingPreferences } from '../quran-reader/state/reading-preferences
 import { Medallion } from '@/components/craft/marks';
 import { ayahRangeLabel, type PlanIndex } from './engine';
 import { spanCount } from './memorization';
+import { ScheduleWeeks, type ScheduleLine } from './gilded-page';
 import { d } from './plan-detail-components';
 import { weekdayDateLabel } from './presentation';
 import { t } from '@/i18n';
@@ -32,6 +33,11 @@ export function WeeklySchedule({ index, sessions, today, labels, summary, footer
   const { palette: p } = useReadingPreferences();
   const [week, setWeek] = useState(0);
   const weeks = groupSessionsByWeek(sessions);
+  if (p.gilding) return <View style={{ gap: 6 }}>
+    <ScheduleWeeks detail={summary} weeks={weeks.map((week, w) => week.map((session, i): ScheduleLine => ({ key: session.date, title: session.ranges.map(range => ayahRangeLabel(index, range.start, range.end)).join('\n'),
+      date: weekdayDateLabel(session.date), detail: ayahCountLabel(spanCount(session.ranges)), status: w === 0 && i === 0 ? session.date === today ? labels.today : labels.next : undefined })))} />
+    <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{footer}</Text>
+  </View>;
   const currentWeek = weeks[Math.min(week, weeks.length - 1)] ?? [];
   return <Surface palette={p} style={{ gap: 4 }}>
     <View style={scheduleStyles.heading}>

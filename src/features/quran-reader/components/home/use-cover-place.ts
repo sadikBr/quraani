@@ -11,7 +11,7 @@ import { useReaderContent } from '../../hooks/use-reader-content';
 import { placeOf, useReadingPlace, type ReadingPlace } from '../../hooks/use-reading-place';
 import { useReadingPreferences } from '../../state/reading-preferences-provider';
 
-interface WayEnd { surah: number; name: string; ayah: number }
+export interface WayEnd { surah: number; name: string; ayah: number }
 /** Today's part, from its first ayah to its last, and how much of it is read, 0 to 1. */
 export interface Way { from: WayEnd; to: WayEnd; read: number }
 /** The khatma or the daily wird the place is in, and what today asks of it: the home screen says it here, and nowhere else. */
@@ -29,7 +29,7 @@ export interface CoverPlace {
 }
 
 /** What today asks of the goal: its part and where it ends, that it is done, or when the next one comes. */
-function todayOf(goal: SequentialPlan, index: PlanIndex, today: string, minute: number): CoverGoal['today'] {
+export function todayOf(goal: SequentialPlan, index: PlanIndex, today: string, minute: number): CoverGoal['today'] {
   if (goal.status === 'paused') return { title: t('home.reading.today.paused'), detail: t('home.reading.today.pausedDetail') };
   const next = nextPortion(goal, today, minute);
   if (next?.due) {

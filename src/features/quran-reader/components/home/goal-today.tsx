@@ -25,7 +25,7 @@ export function GoalName({ goal, color, gold, width, size }: { goal: CoverGoal; 
 export const goalWords = (goal: CoverGoal | undefined) => goal ? [goal.plan.name, ...(percentOf(goal) ? [percentOf(goal)!] : []), ...(goal.today ? [goal.today.title, goal.today.detail, ...(goal.today.way ? [t('home.reading.today.until', { ayah: goal.today.way.to.ayah, surah: goal.today.way.to.name })] : [])] : [])] : [];
 
 /** Under the way back to the mushaf: what today asks of the goal; once it is done, between two flowers of gold. */
-export function GoalToday({ goal, palette: p, style }: { goal: CoverGoal; palette: ReaderPalette; style?: StyleProp<ViewStyle> }) {
+export function GoalToday({ goal, palette: p, style }: { goal: Pick<CoverGoal, 'today'>; palette: ReaderPalette; style?: StyleProp<ViewStyle> }) {
   const { today } = goal, done = today?.done;
   const mark = done && (p.gilding ? <View style={{ width: 22, height: 22 }}><Picture source={pictures.flower} /></View> : <ReaderIcon name="sparkle" color={p.ornament} size={17} />);
   // It keeps its height while the goal is being read, so that nothing under it moves.
