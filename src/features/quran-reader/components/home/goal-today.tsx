@@ -21,8 +21,6 @@ export function GoalName({ goal, color, gold, width, size }: { goal: CoverGoal; 
     {percent && <Text style={[text, { color: gold }]}>{percent}</Text>}
   </View>;
 }
-/** The goal, how far along it is and what today asks of it, for a screen reader. */
-export const goalWords = (goal: CoverGoal | undefined) => goal ? [goal.plan.name, ...(percentOf(goal) ? [percentOf(goal)!] : []), ...(goal.today ? [goal.today.title, goal.today.detail, ...(goal.today.way ? [t('home.reading.today.until', { ayah: goal.today.way.to.ayah, surah: goal.today.way.to.name })] : [])] : [])] : [];
 
 /** Under the way back to the mushaf: what today asks of the goal; once it is done, between two flowers of gold. */
 export function GoalToday({ goal, palette: p, style }: { goal: Pick<CoverGoal, 'today'>; palette: ReaderPalette; style?: StyleProp<ViewStyle> }) {

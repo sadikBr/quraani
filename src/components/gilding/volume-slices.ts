@@ -3,7 +3,7 @@ import type { ImageProps } from 'expo-image';
 type Source = ImageProps['source'];
 interface Piece { source: Source; x: number; y: number; w: number; h: number }
 interface Book { pictures: { skin: Source; shade: Source; light: Source }; edges: Piece; slices: readonly Piece[] }
-/** The goals' volumes, one for each kind of goal: its gilt edges, and its gold piece by piece from the right (see `VOLUME`). Written by `gilding/source/export.py` in the `design-library` branch. */
+/** The goals' volumes, small, one for each kind of goal: its gilt edges, and its gold piece by piece from the right (see `VOLUME`). Written by `gilding/source/export.py` in the `design-library` branch. */
 export const volumes = {
   khatma: {
     pictures: { skin: require('@/assets/gilding/volume-khatma-skin.webp'), shade: require('@/assets/gilding/volume-khatma-shade.webp'), light: require('@/assets/gilding/volume-khatma-light.webp') },

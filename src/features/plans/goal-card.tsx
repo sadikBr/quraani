@@ -35,7 +35,7 @@ export const goalEmblems: Record<GoalKind, EmblemName> = { khatma: 'star', wird:
 /** A goal's mark on a small arch drawn with its kind's pattern. `muted` for a goal set aside (archived). */
 export function GoalMark({ kind, width = 46, muted = false }: { kind: GoalKind; width?: number; muted?: boolean }) {
   const { palette: p } = useReadingPreferences();
-  if (p.gilding) return <View style={{ opacity: muted ? 0.55 : 1 }} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Volume kind={kind} width={Math.round(width * 1.5)} value={1} palette={p} /></View>;
+  if (p.gilding) return <View style={{ opacity: muted ? 0.55 : 1 }} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Volume kind={kind} width={Math.round(width * 1.5)} palette={p} /></View>;
   const height = Math.round(width * 1.22), rise = Math.round(width * 0.48);
   return <View style={{ width, height, opacity: muted ? 0.55 : 1 }} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
     <ArchTile w={width} h={height} rise={rise} motif={goalMotifs[kind]} palette={p} faded={0.9} />
