@@ -95,12 +95,14 @@ function ThemeSwatch({ theme: c, w, h, ring }: { theme: ReaderPalette; w: number
 function BindingSwatch({ theme: c, w, h, ring }: { theme: ReaderPalette; w: number; h: number; ring: string | null }) {
   const { leather, enamel, metal, foil } = gild(c), { flat } = METALS[metal], m = 4, aw = w - m * 2, ah = h - m * 2, foot = ah * 0.56, tip = ah * 0.68, star = m + foot * 0.52;
   const cover = (i: number) => `M ${m + i} ${m + i} H ${m + aw - i} V ${m + foot - i * 0.7} L ${w / 2} ${m + tip - i} L ${m + i} ${m + foot - i * 0.7} Z`;
+  // The leather to the page's outer edge, its head rounded with it.
+  const e = 0.5, r = 6 + e, hide = `M ${m - e} ${m - e + r} a ${r} ${r} 0 0 1 ${r} ${-r} H ${m + aw + e - r} a ${r} ${r} 0 0 1 ${r} ${r} V ${m + foot} L ${w / 2} ${m + tip} L ${m - e} ${m + foot} Z`;
   const cw = aw * 0.46, ch = 13;
   return <Svg width={w} height={h} aria-hidden>
     {ring && <Rect x={1} y={1} width={w - 2} height={h - 2} rx={9} fill="none" stroke={ring} strokeWidth={2} />}
     <Rect x={m} y={m} width={aw} height={ah} rx={6} fill={c.background} stroke={c.border} strokeWidth={1} />
-    <Path d={cover(0)} fill={leather.base} />
-    <Path d={cover(5)} fill="none" stroke={flat} strokeWidth={1.2} />
+    <Path d={hide} fill={leather.base} />
+    <Path d={cover(5)} fill="none" stroke={flat} strokeWidth={1.2} strokeLinejoin="round" />
     <Path d={cover(8)} fill="none" stroke={flat} strokeOpacity={0.55} strokeWidth={0.6} />
     <Path d={khatam(w / 2, star, aw * 0.13)} fill="none" stroke={foil} strokeWidth={1.3} strokeLinejoin="round" />
     <Path d={khatam(w / 2, star, aw * 0.05)} fill={foil} />
