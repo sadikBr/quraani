@@ -29,8 +29,8 @@ export default {
     week: 'الأسبوع {{week, number}} من {{total, number}}',
     /** The week shown, in the gilding design: this one, the next, or its first and last day («5 – 11 يناير»). */
     thisWeek: 'هذا الأسبوع', nextWeek: 'الأسبوع القادم', range: '{{from}} – {{to}}',
-    /** Under the first surah of a day whose portion is in several parts. */
-    parts_zero: 'لا مقاطع', parts_one: 'مقطع واحد', parts_two: 'مقطعان من محفوظك', parts_few: '{{count, number}} مقاطع من محفوظك', parts_many: '{{count, number}} مقطعًا من محفوظك', parts_other: '{{count, number}} مقطع من محفوظك',
+    /** A day's portion in one surah: «سورة البقرة، الآيات 3 – 11». */
+    within: '{{surah}}، {{ayahs}}',
     memorization: { today: 'ورد اليوم', next: 'الورد القادم', following: 'الورد التالي', later: 'ورد لاحق' },
     revision: { today: 'مراجعة اليوم', next: 'المراجعة القادمة', following: 'المراجعة التالية', later: 'مراجعة لاحقة' },
     ayahCount_zero: '{{count, number}} آية',

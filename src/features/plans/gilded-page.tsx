@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text as NativeText, View, useWindowDimensions } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Clasp } from '@/components/gilding/metal';
-import { GOAL, GoalBoard, Picture, Rosette, type GoalBoardKind } from '@/components/gilding/pieces';
+import { Cord, GOAL, GoalBoard, Leather, Rosette, type GoalBoardKind } from '@/components/gilding/pieces';
 import { gild } from '@/features/quran-reader/gilding';
 import { GoalToday } from '@/features/quran-reader/components/home/goal-today';
 import type { CoverGoal, Way } from '@/features/quran-reader/components/home/use-cover-place';
@@ -10,10 +10,12 @@ import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome'
 import { SurahName } from '@/features/quran-reader/components/ui/surah-name';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { surahNameWidth } from '@/features/quran-reader/utils/reader-typography';
-import { formatDate, formatList, formatNumber, t } from '@/i18n';
+import { formatDate, formatList, t } from '@/i18n';
 import { addDays } from './dates';
 import { shortDate } from './presentation';
-import { pictures } from '@/components/gilding/pictures';
+import { Medallion } from '@/components/craft/marks';
+import { OnLeather } from '@/components/gilding/boards';
+import { useGroundPalette } from '@/components/gilding/context';
 import { withAlpha } from '@/features/quran-reader/design';
 import type { PlanIndex } from './engine';
 import type { TrailState } from './goal-card';
@@ -107,61 +109,57 @@ export interface ScheduleDay {
   /** The portion one is at. */ current: boolean; /** Read already. */ done?: boolean; label: string;
 }
 /** A portion in words: its surah and its ayahs, or from one surah to another. */
-function portionWords({ from, to }: Way): { title: string; detail: string } {
-  if (from.surah === to.surah) return { title: from.name, detail: from.ayah === to.ayah ? t('memorization.detail.next.ayah', { ayah: from.ayah }) : t('memorization.detail.next.ayahs', { from: from.ayah, to: to.ayah }) };
-  return { title: from.name, detail: `${t('plans.portion.ayah', { ayah: from.ayah })} ← ${to.name} ${formatNumber(to.ayah)}` };
-}
+const portionWords = ({ from, to }: Way) => from.surah !== to.surah ? t('plans.range.ayahs', { fromSurah: from.name, fromAyah: from.ayah, toSurah: to.name, toAyah: to.ayah })
+  : t('session.weekly.within', { surah: from.name, ayahs: from.ayah === to.ayah ? t('memorization.detail.next.ayah', { ayah: from.ayah }) : t('memorization.detail.next.ayahs', { from: from.ayah, to: to.ayah }) });
 const weekdayName = (date: string) => formatDate(date, { weekday: 'long' });
 
-/** A schedule, a week at a time: the week between its arrows, then its days. */
-export function ScheduleWeeks({ weeks, start = 0, today }: { weeks: ScheduleDay[][]; start?: number; today: string }) {
+/** How wide a day's star is. */
+const STAR = 50;
+/**
+ * A schedule, a week at a time, on a strip of leather between two gilded cords, the width of the
+ * page: the week between its arrows, then each day as a star with its number, on one thread, gold
+ * once read and for the day one is at, and its portion beside it.
+ */
+export function ScheduleWeeks(props: { weeks: ScheduleDay[][]; start?: number; today: string }) {
   const { palette: p } = useReadingPreferences();
-  const [week, setWeek] = useState(start);
-  const at = Math.min(week, weeks.length - 1), days = weeks[at] ?? [];
-  const holds = (from: number, to: number) => days.some(({ date }) => date >= addDays(today, from) && date <= addDays(today, to));
-  const monday = -((new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7);
-  const first = days[0]?.date, last = days.at(-1)?.date;
-  const title = !first || !last ? '' : holds(monday, monday + 6) && last >= today ? t('session.weekly.thisWeek') : holds(monday + 7, monday + 13) && first > today ? t('session.weekly.nextWeek')
-    : first === last ? shortDate(first) : t('session.weekly.range', { from: first.slice(0, 7) === last.slice(0, 7) ? formatDate(first, { day: 'numeric' }) : shortDate(first), to: shortDate(last) });
-  const arrow = (icon: 'chevron' | 'chevron-right', label: string, to: number) => { const off = to < 0 || to >= weeks.length; return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off }} disabled={off} hitSlop={6} onPress={() => setWeek(to)}
-    style={({ pressed }) => [s.arrow, { opacity: off ? 0.3 : pressed ? 0.6 : 1 }]}><ReaderIcon name={icon} color={p.mutedForeground} size={20} /></Pressable>; };
-  return <View>
-    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
-      {arrow('chevron-right', t('goals.previousWeek'), at - 1)}
-      <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={{ flex: 1, color: p.foreground, fontSize: 19, lineHeight: 32, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{title}</Text>
-      {arrow('chevron', t('goals.nextWeek'), at + 1)}
-    </View>
-    <DayRoad days={days} today={today} />
+  return <View style={{ marginHorizontal: -16 }}>
+    <Leather palette={p} />
+    <Cord value={1} palette={p} style={{ borderRadius: 0 }} />
+    <OnLeather><Weeks {...props} /></OnLeather>
+    <Cord value={1} palette={p} style={{ borderRadius: 0 }} />
   </View>;
 }
-
-/** How far down a day's row its mark on the road stands. */
-const MARK = 31;
-/** The week as a road that goes down the page: a flower at the day one is at, a line of gold behind it, points ahead; each day with its portion across from it. */
-function DayRoad({ days, today }: { days: ScheduleDay[]; today: string }) {
-  const { palette: p } = useReadingPreferences();
-  const narrow = useWindowDimensions().width < 350;
-  return <View>{days.map((day, i) => {
-    const words = portionWords(day.ways[0]), ink = day.current ? p.ornament : day.done ? p.mutedForeground : p.foreground;
-    return <View key={day.key} accessible accessibilityLabel={day.label} style={[s.roadDay, narrow && { gap: 8 }]}>
-      <View style={{ width: 26, alignSelf: 'stretch' }}>
-        {/* From this day's mark to the next one's. */}
-        {i < days.length - 1 && <View style={s.stretch}>{day.done ? <View style={{ width: 2.6, flex: 1, backgroundColor: p.ornament }} />
-          : Array.from({ length: 5 }, (_, n) => <View key={n} style={{ width: 2.8, height: 2.8, borderRadius: 2, backgroundColor: withAlpha(p.ornament, 0.6) }} />)}</View>}
-        <View style={{ position: 'absolute', top: MARK - 13, left: 0, right: 0, height: 26, alignItems: 'center', justifyContent: 'center' }}>
-          {day.current ? <View style={{ width: 26, height: 26 }}><Picture source={pictures.flower} /></View> : <View style={{ width: 9, height: 9, transform: [{ rotate: '45deg' }], borderWidth: 1.4, borderColor: p.ornament, backgroundColor: day.done ? p.ornament : 'transparent' }} />}
-        </View>
+function Weeks({ weeks, start = 0, today }: { weeks: ScheduleDay[][]; start?: number; today: string }) {
+  const { palette } = useReadingPreferences(), p = useGroundPalette(palette), narrow = useWindowDimensions().width < 350;
+  const [week, setWeek] = useState(start);
+  const at = Math.min(week, weeks.length - 1), days = weeks[at] ?? [];
+  const monday = -((new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7);
+  const holds = (from: number) => days.some(({ date }) => date >= addDays(today, from) && date <= addDays(today, from + 6));
+  const first = days[0]?.date, last = days.at(-1)?.date;
+  const range = !first || !last ? '' : first === last ? shortDate(first) : t('session.weekly.range', { from: first.slice(0, 7) === last.slice(0, 7) ? formatDate(first, { day: 'numeric' }) : shortDate(first), to: shortDate(last) });
+  const name = first && last && last >= today && holds(monday) ? t('session.weekly.thisWeek') : first && first > today && holds(monday + 7) ? t('session.weekly.nextWeek') : undefined;
+  const arrow = (icon: 'chevron' | 'chevron-right', label: string, to: number) => { const off = to < 0 || to >= weeks.length; return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off }} disabled={off} hitSlop={6} onPress={() => setWeek(to)}
+    style={({ pressed }) => [s.arrow, { opacity: off ? 0.3 : pressed ? 0.6 : 1 }]}><ReaderIcon name={icon} color={p.ornament} size={20} /></Pressable>; };
+  return <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+      {arrow('chevron-right', t('goals.previousWeek'), at - 1)}
+      <View style={{ flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center' }}>
+        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={{ color: p.foreground, fontSize: 20, lineHeight: 32, fontFamily: 'ReaderNaskhBold' }}>{name ?? range}</Text>
+        {name && <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 20 }}>{range}</Text>}
       </View>
-      <View style={{ width: narrow ? 70 : 92 }}>
-        <Text numberOfLines={1} style={{ color: ink, fontSize: 18, lineHeight: 29, fontFamily: 'ReaderNaskhBold' }}>{day.date === today ? t('common.today') : weekdayName(day.date)}</Text>
-        <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 20 }}>{shortDate(day.date)}</Text>
+      {arrow('chevron', t('goals.nextWeek'), at + 1)}
+    </View>
+    {days.map((day, i) => <View key={day.key} accessible accessibilityLabel={day.label} style={s.day}>
+      {i < days.length - 1 && <View style={[s.thread, { backgroundColor: withAlpha(p.ornament, day.done ? 1 : 0.4) }]} />}
+      <Medallion value={Number(day.date.slice(8))} size={STAR} palette={p} current={day.current || day.done} />
+      <View style={{ flex: 1, minWidth: 0, minHeight: STAR, justifyContent: 'center' }}>
+        <Text numberOfLines={1} style={{ color: day.current ? p.ornament : p.foreground, fontSize: 19, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{day.date === today ? t('common.today') : weekdayName(day.date)}</Text>
+        {day.ways.map((way) => <Text key={way.from.ayah + way.from.surah * 1000} numberOfLines={2} style={{ color: day.current ? p.foreground : p.mutedForeground, fontSize: 15, lineHeight: 22 }}>{portionWords(way)}</Text>)}
       </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} style={{ color: ink, fontSize: 18, lineHeight: 29, fontFamily: 'ReaderNaskhBold' }}>{words.title}</Text>
-        <Text numberOfLines={2} style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 20 }}>{day.ways.length > 1 ? t('session.weekly.parts', { count: day.ways.length }) : words.detail}</Text>
-      </View>
-    </View>;
-  })}</View>;
+      {/* A narrow phone keeps the room for the portion, on one line. */}
+      {!narrow && <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: STAR }}>{day.amount}</Text>}
+    </View>)}
+  </View>;
 }
 
 /** A line of what was read before: what, and when. */
@@ -181,6 +179,7 @@ const s = StyleSheet.create({
   gilded: { textShadowColor: '#00000088', textShadowOffset: { width: 0, height: 1.5 }, textShadowRadius: 2 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  roadDay: { flexDirection: 'row', gap: 12, minHeight: 66, paddingTop: 8 },
-  stretch: { position: 'absolute', top: MARK + 11, bottom: 11 - MARK, left: 0, right: 0, alignItems: 'center', justifyContent: 'space-evenly' },
+  day: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingVertical: 9 },
+  // From under this day's star to the next one's.
+  thread: { position: 'absolute', start: STAR / 2 - 0.75, width: 1.5, top: 9 + STAR, bottom: -9 },
 });
