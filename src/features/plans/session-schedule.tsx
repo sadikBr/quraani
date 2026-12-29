@@ -8,10 +8,10 @@ import { useReadingPreferences } from '../quran-reader/state/reading-preferences
 import { Medallion } from '@/components/craft/marks';
 import { ayahRangeLabel, type PlanIndex } from './engine';
 import { spanCount } from './memorization';
-import { ScheduleWeeks, type ScheduleLine } from './gilded-page';
+import { ScheduleWeeks, wayOf, type ScheduleDay } from './gilded-page';
 import { d } from './plan-detail-components';
 import { weekdayDateLabel } from './presentation';
-import { t } from '@/i18n';
+import { formatList, t } from '@/i18n';
 import type { AyahSpan } from './types';
 
 export interface ScheduleSession { date: string; ranges: AyahSpan[]; note?: string }
@@ -34,8 +34,8 @@ export function WeeklySchedule({ index, sessions, today, labels, summary, footer
   const [week, setWeek] = useState(0);
   const weeks = groupSessionsByWeek(sessions);
   if (p.gilding) return <View style={{ gap: 6 }}>
-    <ScheduleWeeks detail={summary} weeks={weeks.map((week, w) => week.map((session, i): ScheduleLine => ({ key: session.date, title: session.ranges.map(range => ayahRangeLabel(index, range.start, range.end)).join('\n'),
-      date: weekdayDateLabel(session.date), detail: ayahCountLabel(spanCount(session.ranges)), status: w === 0 && i === 0 ? session.date === today ? labels.today : labels.next : undefined })))} />
+    <ScheduleWeeks today={today} weeks={weeks.map((week, w) => week.map((session, i): ScheduleDay => ({ key: session.date, date: session.date, ways: session.ranges.map(range => wayOf(index, range.start, range.end)),
+      amount: ayahCountLabel(spanCount(session.ranges)), current: w === 0 && i === 0, label: formatList([weekdayDateLabel(session.date), ...session.ranges.map(range => ayahRangeLabel(index, range.start, range.end))]) })))} />
     <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{footer}</Text>
   </View>;
   const currentWeek = weeks[Math.min(week, weeks.length - 1)] ?? [];

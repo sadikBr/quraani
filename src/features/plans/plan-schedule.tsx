@@ -8,9 +8,9 @@ import { ReaderIcon } from '../quran-reader/components/ui/reader-chrome';
 import { readerShape, withAlpha } from '../quran-reader/design';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { addDays, dateLabel } from './dates';
-import { ayahRangeLabel, nextPortion, rangeLabel, type PlanIndex } from './engine';
+import { ayahRangeLabel, nextPortion, rangeLabel, unitAmount, type PlanIndex } from './engine';
 import { d } from './plan-detail-components';
-import { ScheduleWeeks, type ScheduleLine } from './gilded-page';
+import { ScheduleWeeks, wayOf, type ScheduleDay } from './gilded-page';
 import { shortDate } from './presentation';
 import { formatList, t } from '@/i18n';
 import { tRich } from '@/i18n/rich';
@@ -35,14 +35,13 @@ function WeeklySchedule({ plan, index, today, current }: { plan: SequentialPlan;
   if (p.gilding) {
     // Where a wird's own dates are not kept, they are counted from the next one.
     const dated = (slot: number) => plan.cycle.progress.find(log => log.to === plan.cycle.sessions[slot].end)?.date ?? (plan.goal.type === 'wird' && next && slot >= next.slot ? addDays(next.date, slot - next.slot) : plan.cycle.sessions[slot].date);
-    const lines = plan.cycle.sessions.map((session, slot): ScheduleLine => {
-      const date = dated(slot), active = slot === current && plan.status === 'active', begun = Math.max(0, plan.cycle.cursor - session.start) / (session.end - session.start);
-      return { key: `${slot}`, title: rangeLabel(index, session.start, session.end), date: date === today ? t('common.today') : shortDate(date), detail: ayahRangeLabel(index, session.start, session.end),
-        done: Math.min(1, begun), status: active ? date <= today ? t('session.plan.status.current') : t('session.plan.status.upcoming') : undefined,
-        label: formatList([t('session.plan.sessionNumber', { number: slot + 1 }), rangeLabel(index, session.start, session.end), dateLabel(date), ...(begun >= 1 ? [t('session.plan.status.done')] : [])]) };
+    const days = plan.cycle.sessions.map((session, slot): ScheduleDay => {
+      const date = dated(slot), done = session.end <= plan.cycle.cursor, pages = index.ayahs[session.end - 1].pageNumber - index.ayahs[session.start].pageNumber + 1;
+      return { key: `${slot}`, date, ways: [wayOf(index, session.start, session.end)], amount: unitAmount('pages', pages), current: slot === current && plan.status === 'active', done,
+        label: formatList([t('session.plan.sessionNumber', { number: slot + 1 }), rangeLabel(index, session.start, session.end), dateLabel(date), ...(done ? [t('session.plan.status.done')] : [])]) };
     });
     return <Section title={plan.goal.type === 'khatma' ? t('session.plan.khatmaTitle') : t('session.plan.wirdTitle')} palette={p}>
-      <ScheduleWeeks weeks={Array.from({ length: weeks }, (_, i) => lines.slice(i * 7, i * 7 + 7))} start={week} />
+      <ScheduleWeeks weeks={Array.from({ length: weeks }, (_, i) => days.slice(i * 7, i * 7 + 7))} start={week} today={today} />
     </Section>;
   }
   const navigate = (offset: number) => { setWeek(w => w + offset); setExpanded(null); };
