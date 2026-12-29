@@ -47,7 +47,7 @@ const isTab = (value: unknown): value is SettingsTab => tabs.some(tab => tab.val
  */
 export function SettingsScreen() {
   const { palette: p, dark } = useReadingPreferences();
-  // `/settings?tab=prayers` opens a tab (the prayer times page links to its settings).
+  // `/settings?tab=prayers` opens a tab.
   const params = useLocalSearchParams<{ tab?: string }>();
   const [initial] = useState<SettingsTab>(() => isTab(params.tab) ? params.tab : 'reading');
   const { tab, open, pages } = useSwipeTabs(TAB_IDS, initial);

@@ -11,10 +11,12 @@ Then any day's times: its two dates, a strip of its week (Monday to Sunday, as M
 chosen day underlined) with arrows to the previous and next week, up to 52 weeks either way, and its six
 times in rows, each with its alert's bell and opening it; the next one is in gold, and on today those
 past are dimmed. «اليوم» comes back to today. At the foot, the ways to the qibla (`/qibla`,
-`qibla-screen.tsx`), to Ramadan when it is near, and to `/settings?tab=prayers`.
+`qibla-screen.tsx`), to Ramadan when it is near, and to the prayer settings.
 
-Everything else is in the settings' «الصلاة» tab (`prayer-settings.tsx`): the alerts and the athan
-(with its test and Android's conditions), the prayer times notification, and the calculation.
+Everything else is in the prayer settings (`prayer-settings.tsx`), on a page of their own
+(`/prayer-settings`) and in the settings' «الصلاة» tab: the alerts and the athan (with its test, and
+Android's conditions while one is not met), the calculation, the prayer times notification and the
+widgets. In the gilding design each prayer's rosette is gilded as far as its alert is full.
 
 The home screen shows this screen in place, without its own header, as its «الصلاة» tab.
 

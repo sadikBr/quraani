@@ -6,6 +6,7 @@ import { isDarkColor, mixColor } from '@/features/quran-reader/colors';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { coverSlices } from './cover-slices';
 import { daySlices } from './day-slices';
+import { monthDay, monthMoon, monthSlices } from './month-slices';
 import { useSize } from './metal';
 import { pictures } from './pictures';
 
@@ -149,6 +150,31 @@ export function DayArch({ width, passed, share, palette: p, children }: { width:
       {daySlices.map(({ source, x, y, w, h }, i) => i < laid && <Leaf key={i} order={i} style={{ position: 'absolute', left: x * k, top: y * k, width: w * k, height: h * k }}><Picture source={source} /></Leaf>)}
     </View>
     <View style={{ position: 'absolute', left: window.x * k, top: window.y * k, width: window.width * k, height: window.height * k, alignItems: 'center', justifyContent: 'center', direction: 'rtl' }}>{children}</View>
+  </View>;
+}
+/** Ramadan's ring, as it was made: its size, its foot, its middle, how far out its thirty rosettes stand, and the place for words under its crescent. */
+export const MONTH = { width: 390, height: 322, foot: 296, x: 195, y: 155, days: 109.2, words: { x: 113, y: 114, width: 164, height: 124 } } as const;
+/**
+ * Ramadan as a ring of thirty rosettes round a crescent, in tooled leather hanging from the head
+ * of the page: the leather is gilded from the right as the month draws near (`toward`), then the
+ * rosettes one by one, from the top, as its days come (`days`). `children` lie under the crescent.
+ */
+export function MonthRing({ width, toward, days, palette: p, children }: { width: number; toward: number; days: number; palette: ReaderPalette; children: ReactNode }) {
+  const k = width / MONTH.width, { leather } = gild(p), { words } = MONTH, size = 22;
+  const laid = Math.round(Math.max(0, Math.min(1, toward)) * monthSlices.length);
+  const at = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }): ViewStyle => ({ position: 'absolute', left: x * k, top: y * k, width: w * k, height: h * k });
+  return <View style={[ltr, { width, height: MONTH.height * k }]}>
+    <View {...hidden} style={StyleSheet.absoluteFill}>
+      <Picture source={pictures.month.skin} tint={leather.base} />
+      <Relief pair={pictures.month} material={leather} />
+      {monthSlices.map((piece, i) => i < laid && <Leaf key={i} order={i} style={at(piece)}><Picture source={piece.source} /></Leaf>)}
+      <View style={at(monthMoon)}><Picture source={monthMoon.source} /></View>
+      {Array.from({ length: Math.min(30, days) }, (_, i) => {
+        const a = (12 * (i + 0.5) * Math.PI) / 180;
+        return <Leaf key={i} order={i} style={at({ x: MONTH.x + MONTH.days * Math.sin(a) - size / 2, y: MONTH.y - MONTH.days * Math.cos(a) - size / 2, w: size, h: size })}><Picture source={monthDay} /></Leaf>;
+      })}
+    </View>
+    <View style={{ position: 'absolute', left: words.x * k, top: words.y * k, width: words.width * k, height: words.height * k, alignItems: 'center', justifyContent: 'center', direction: 'rtl' }}>{children}</View>
   </View>;
 }
 /** A piece of gold settling into its place, one after another from the right. */

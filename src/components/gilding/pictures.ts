@@ -3,6 +3,7 @@ export const pictures = {
   leather: { shade: require('@/assets/gilding/leather-shade.webp'), light: require('@/assets/gilding/leather-light.webp') },
   cover: { skin: require('@/assets/gilding/cover-skin.webp'), shade: require('@/assets/gilding/cover-shade.webp'), light: require('@/assets/gilding/cover-light.webp') },
   day: { skin: require('@/assets/gilding/day-skin.webp'), shade: require('@/assets/gilding/day-shade.webp'), light: require('@/assets/gilding/day-light.webp') },
+  month: { skin: require('@/assets/gilding/month-skin.webp'), shade: require('@/assets/gilding/month-shade.webp'), light: require('@/assets/gilding/month-light.webp') },
   bands: {
     khatma: { gold: require('@/assets/gilding/band-khatma.webp'), shade: require('@/assets/gilding/band-khatma-shade.webp'), light: require('@/assets/gilding/band-khatma-light.webp') },
     revision: { gold: require('@/assets/gilding/band-revision.webp'), shade: require('@/assets/gilding/band-revision-shade.webp'), light: require('@/assets/gilding/band-revision-light.webp') },

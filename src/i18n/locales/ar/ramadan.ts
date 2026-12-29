@@ -32,6 +32,14 @@ export default {
     left_few: 'بقيت على رمضان {{count, number}} أيام',
     left_many: 'بقي على رمضان {{count, number}} يومًا',
     left_other: 'بقي على رمضان {{count, number}} يوم',
+    /** The same in the month's ring, on three lines: «رمضان بعد», the number, then its unit. */
+    after: 'رمضان بعد',
+    unit_zero: 'يوم',
+    unit_one: 'يوم',
+    unit_two: 'يومين',
+    unit_few: 'أيام',
+    unit_many: 'يومًا',
+    unit_other: 'يوم',
     starts: 'يبدأ حسابيًا في {{date}}، وقد يختلف بيوم بحسب رؤية الهلال.',
     prepare: 'استعد لرمضان',
     khatmaDetail: 'أنشئ ختمتك الآن لتبدأ مع أول أيام الشهر.',
@@ -54,6 +62,10 @@ export default {
     nothing: 'لم يُسجَّل شيء',
     future: 'لم يأتِ بعد',
     key: 'لون اليوم للصيام، والنقطتان للورد والتراويح.',
+    /** Under the days as rosettes, in the gilding design. */
+    rosetteKey: 'يُذهَّب ثلث النجمة لكل من الصيام والورد والتراويح.',
+    /** Under a day to be made up. */
+    owed: 'قضاء',
     storageError: 'تعذّر حفظ يومياتك على جهازك. ستُعاد المحاولة تلقائيًا.',
   },
   makeUp: {

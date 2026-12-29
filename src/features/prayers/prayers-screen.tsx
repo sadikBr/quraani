@@ -75,7 +75,7 @@ function Links() {
     {state.location && <Row palette={p} icon="compass" role="link" title={t('prayers.qibla.title')} detail={t('prayers.qibla.link', { wind: t(`prayers.qibla.winds.${windOf(qiblaBearing(state.location))}`) })} onPress={() => router.push('/qibla')} />}
     <RamadanRow />
     <Row palette={p} icon="settings" role="link" title={t('prayers.settingsLink.title')} detail={t('prayers.settingsLink.detail')}
-      onPress={() => router.push({ pathname: '/settings', params: { tab: 'prayers' } })} />
+      onPress={() => router.push('/prayer-settings')} />
   </>;
   return p.gilding ? <OnSurface><View>{rows}</View></OnSurface> : <RowGroup palette={p}>{rows}</RowGroup>;
 }
