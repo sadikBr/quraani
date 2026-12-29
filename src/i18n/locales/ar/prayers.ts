@@ -112,6 +112,8 @@ export default {
     syncFailed: 'تعذّر جدولة بعض التنبيهات. افتح هذه الصفحة لاحقًا لإعادة المحاولة.',
     noLocation: 'حدّد موقعك أولًا لتصلك التنبيهات.',
     kinds: { off: 'بلا تنبيه', notify: 'إشعار', takbir: 'تكبير', full: 'الأذان كاملًا' },
+    /** The same over their columns, where every prayer's alert is set. */
+    short: { off: 'بلا', notify: 'إشعار', takbir: 'تكبير', full: 'أذان' },
     details: {
       off: 'لن يصلك تنبيه عند دخول هذا الوقت.',
       notify: 'إشعار بنغمة الهاتف المعتادة.',

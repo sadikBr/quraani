@@ -16,7 +16,8 @@ past are dimmed. «اليوم» comes back to today. At the foot, the ways to th
 Everything else is in the prayer settings (`prayer-settings.tsx`), on a page of their own
 (`/prayer-settings`) and in the settings' «الصلاة» tab: the alerts and the athan (with its test, and
 Android's conditions while one is not met), the calculation, the prayer times notification and the
-widgets. In the gilding design each prayer's rosette is gilded as far as its alert is full.
+widgets. The six alerts are set
+on one board: a row for each prayer, a column for each kind, a tap to choose.
 
 The home screen shows this screen in place, without its own header, as its «الصلاة» tab.
 

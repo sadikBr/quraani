@@ -5,7 +5,8 @@ import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { page, PageBar, Row, RowGroup, Section, ValueRow } from '@/components/craft/page';
 import { OnSurface, Setting } from '@/components/craft/surface';
-import { Rosette } from '@/components/gilding/pieces';
+import { Knob } from '@/components/gilding/metal';
+import { withAlpha } from '@/features/quran-reader/design';
 import { Alert, Button, SwitchMark, Tabs } from '@/components/ui';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
@@ -14,13 +15,13 @@ import { pinWidget, type WidgetKind, athanModule, athanPlaying, canScheduleExact
 import { upcomingAthan } from './athan-screen';
 import { alertIcons, effectiveAlert, hijriLabel, signedMinutes } from './format';
 import { alertsSupported, athanSoundsSupported, fullAthanSupported, TEST_SECONDS, testPrayerAlert } from './notifications';
-import { AdjustmentsSheet, AlertSheet, MethodSheet, TakbirSheet, VoiceSheet } from './prayer-sheets';
+import { AdjustmentsSheet, MethodSheet, TakbirSheet, VoiceSheet } from './prayer-sheets';
 import { usePrayers } from './provider';
-import { BEFORE_MINUTES, HIJRI_OFFSET_LIMIT, type AlertKind } from './settings';
-import { dayOf, PRAYERS, type PrayerId } from './times';
+import { BEFORE_MINUTES, HIJRI_OFFSET_LIMIT } from './settings';
+import { dayOf, PRAYERS } from './times';
 import { timesNotificationSupported } from './times-notification';
 
-type Sheet = 'method' | 'adjust' | 'voice' | 'takbir' | { alert: PrayerId };
+type Sheet = 'method' | 'adjust' | 'voice' | 'takbir';
 
 /**
  * The prayer settings, on their own page and in the settings' «الصلاة» tab: the alerts (each
@@ -35,7 +36,7 @@ export function PrayerSettings() {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   if (!ready) return null;
   const parts = <>
-    <Alerts onVoice={() => setSheet('voice')} onTakbir={() => setSheet('takbir')} onAlert={(prayer) => setSheet({ alert: prayer })} />
+    <Alerts onVoice={() => setSheet('voice')} onTakbir={() => setSheet('takbir')} />
     <Calculation onMethod={() => setSheet('method')} onAdjust={() => setSheet('adjust')} />
     {timesNotificationSupported && <OnPhone />}
   </>;
@@ -46,7 +47,6 @@ export function PrayerSettings() {
     {sheet === 'adjust' && <AdjustmentsSheet onClose={() => setSheet(null)} />}
     {sheet === 'voice' && <VoiceSheet onClose={() => setSheet(null)} />}
     {sheet === 'takbir' && <TakbirSheet onClose={() => setSheet(null)} />}
-    {typeof sheet === 'object' && sheet && <AlertSheet prayer={sheet.alert} onClose={() => setSheet(null)} />}
   </View>;
 }
 
@@ -111,10 +111,7 @@ function TimesNotification() {
   </>;
 }
 
-/** How much of a prayer's rosette is gilded: the fuller its alert, the more of it. */
-const FULLNESS = { off: 0, notify: 0.3, takbir: 0.6, full: 1 } as const;
-
-function Alerts({ onVoice, onTakbir, onAlert }: { onVoice: () => void; onTakbir: () => void; onAlert: (prayer: PrayerId) => void }) {
+function Alerts({ onVoice, onTakbir }: { onVoice: () => void; onTakbir: () => void }) {
   const { palette: p } = useReadingPreferences();
   const { state, alertIssue, setEnabled, update } = usePrayers();
   const kinds = PRAYERS.map((prayer) => effectiveAlert(state.alerts[prayer]));
@@ -135,7 +132,7 @@ function Alerts({ onVoice, onTakbir, onAlert }: { onVoice: () => void; onTakbir:
       {enabled && !state.location && <Alert palette={p}>{t('prayers.alerts.noLocation')}</Alert>}
       {alertIssue && <Alert variant="destructive" palette={p}>{alertIssue === 'permission' ? t('prayers.alerts.permissionDenied') : alertIssue === 'sync' ? t('prayers.alerts.syncFailed') : t('prayers.alerts.unavailable')}</Alert>}
       {enabled && athanModule && <Reliability usesFull={kinds.includes('full')} />}
-      {enabled && <RowGroup palette={p}>{PRAYERS.map((prayer, i) => <AlertRow key={prayer} prayer={prayer} kind={kinds[i]} onPress={() => onAlert(prayer)} />)}</RowGroup>}
+      {enabled && <RowGroup palette={p}><AlertBoard /></RowGroup>}
     </View>
     {enabled && <Section title={t('prayers.alerts.sounds')} palette={p}>
       <RowGroup palette={p}>
@@ -153,16 +150,40 @@ function Alerts({ onVoice, onTakbir, onAlert }: { onVoice: () => void; onTakbir:
   </>;
 }
 
-/** A prayer and its alert, which it opens: its rosette is gilded as far as the alert is full, none for no alert, the whole of it for the whole athan. */
-function AlertRow({ prayer, kind, onPress }: { prayer: PrayerId; kind: AlertKind; onPress: () => void }) {
+/** The kinds of alert this phone can give, from none to the whole athan. */
+const KINDS = (['off', 'notify', 'takbir', 'full'] as const).filter((kind) => kind === 'takbir' ? athanSoundsSupported : kind === 'full' ? fullAthanSupported : true);
+
+/**
+ * Every prayer's alert at once: a column for each kind, and in each prayer's row the one it has as
+ * a gilded knob. A tap in a row changes it there. Sunrise only ends the time of Fajr: no takbir nor athan.
+ */
+function AlertBoard() {
   const { palette: p } = useReadingPreferences();
-  const name = t(`prayers.names.${prayer}`), alert = t(`prayers.alerts.kinds.${kind}`), off = kind === 'off';
-  return <Pressable accessibilityRole="button" accessibilityLabel={t('prayers.today.alertLabel', { prayer: name, alert })} onPress={onPress} style={({ pressed }) => [s.alert, { opacity: pressed ? 0.6 : 1 }]}>
-    {p.gilding ? <Rosette value={FULLNESS[kind]} size={40} palette={p} /> : <ReaderIcon name={alertIcons[kind]} color={off ? p.mutedForeground : p.ornament} size={22} />}
-    <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, color: p.foreground, fontSize: 20, lineHeight: 32, fontFamily: 'ReaderNaskhBold' }}>{name}</Text>
-    <Text numberOfLines={1} style={{ color: off ? p.mutedForeground : p.ornament, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{alert}</Text>
-    <ReaderIcon name="chevron" color={p.mutedForeground} size={16} />
-  </Pressable>;
+  const { state, setAlert } = usePrayers();
+  return <View>
+    <View aria-hidden style={s.boardRow}>
+      <View style={s.boardName} />
+      {KINDS.map((kind) => <View key={kind} style={s.boardCell}>
+        <ReaderIcon name={alertIcons[kind]} color={p.mutedForeground} size={18} />
+        <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 20 }}>{t(`prayers.alerts.short.${kind}`)}</Text>
+      </View>)}
+    </View>
+    {PRAYERS.map((prayer) => {
+      const name = t(`prayers.names.${prayer}`), current = effectiveAlert(state.alerts[prayer]);
+      return <View key={prayer} accessibilityRole="radiogroup" accessibilityLabel={t('prayers.alerts.sheetTitle', { prayer: t(`prayers.prayerOf.${prayer}`) })} style={s.boardRow}>
+        <Text numberOfLines={1} style={[s.boardName, { color: current === 'off' ? p.mutedForeground : p.foreground, fontSize: 20, lineHeight: 32, fontFamily: 'ReaderNaskhBold' }]}>{name}</Text>
+        {KINDS.map((kind) => {
+          if (prayer === 'sunrise' && (kind === 'takbir' || kind === 'full')) return <View key={kind} style={s.boardCell} />;
+          const on = kind === current;
+          return <Pressable key={kind} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={formatList([name, t(`prayers.alerts.kinds.${kind}`)])} onPress={() => void setAlert(prayer, kind)}
+            style={({ pressed }) => [s.boardCell, { opacity: pressed ? 0.6 : 1 }]}>
+            {on ? p.gilding ? <Knob size={26} /> : <View style={[s.chosen, { borderColor: p.primary }]}><View style={[s.chosenDot, { backgroundColor: p.primary }]} /></View>
+              : <View style={[s.other, { backgroundColor: withAlpha(p.mutedForeground, 0.45) }]} />}
+          </Pressable>;
+        })}
+      </View>;
+    })}
+  </View>;
 }
 
 /**
@@ -260,7 +281,12 @@ function Calculation({ onMethod, onAdjust }: { onMethod: () => void; onAdjust: (
 const s = StyleSheet.create({
   page: { gap: 26, paddingTop: 4 },
   master: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 56 },
-  alert: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58 },
+  boardRow: { flexDirection: 'row', alignItems: 'center', minHeight: 52 },
+  boardName: { width: 82 },
+  boardCell: { flex: 1, minWidth: 0, minHeight: 50, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  other: { width: 7, height: 7, borderRadius: 4 },
+  chosen: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  chosenDot: { width: 12, height: 12, borderRadius: 6 },
   steps: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   testButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   ok: { flexDirection: 'row', alignItems: 'center', gap: 8 },
