@@ -172,9 +172,6 @@ export function PastLine({ title, detail }: { title: string; detail: string }) {
   </View>;
 }
 
-/** A share as whole percents: 100 only once all of it is done. */
-export const wholePercent = (share: number) => share >= 1 ? 100 : Math.min(99, Math.floor(Math.max(0, share) * 100));
-
 const s = StyleSheet.create({
   clasp: { height: 56, minWidth: 214, paddingHorizontal: 44, alignItems: 'center', justifyContent: 'center' },
   gilded: { textShadowColor: '#00000088', textShadowOffset: { width: 0, height: 1.5 }, textShadowRadius: 2 },

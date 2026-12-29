@@ -174,7 +174,7 @@ export function MemorizationDetail({ plan, initialReminderIssue }: { plan: Memor
     ]} /></Section>}
     {editing && <PlanSettingsSheet onClose={() => { if (!busy) setEditing(false); }}><PlanNotice message={message} /><PlanField label={t('goals.name')} value={name} onChange={setName} />
       <View style={{ gap: 10 }}><Text style={{ color: p.foreground, fontSize: 14, fontWeight: '600' }}>{t('memorization.weeklyAmountLabel')}</Text>
-        <AmountPicker label={t('memorization.weeklyAmountLabel')} value={amount} onChange={setAmount} unit={t('memorization.detail.settings.amountUnit')} presets={['1', '2', '4', '8']} presetLabel={quarterLabel} minimum={1} maximum={240} parse={value => Number(normalizeArabicSearch(value))} /></View>
+        <AmountPicker label={t('memorization.weeklyAmountLabel')} value={amount} onChange={setAmount} unit={t('memorization.detail.settings.amountUnit')} presets={['1', '2', '4', '8']} presetLabel={quarterLabel} words minimum={1} maximum={240} parse={value => Number(normalizeArabicSearch(value))} /></View>
       <WeekdayPicker days={days} onChange={setDays} quickOptions={[{ label: t('memorization.mondayAndWednesday'), value: [1, 3] }, { label: t('common.weekdays.everyDay'), value: [0, 1, 2, 3, 4, 5, 6] }]} />
       <Copy muted>{t('memorization.detail.settings.note')}</Copy>
       <RowGroup palette={p}><SwitchRow icon="bell" label={t('memorization.remindMe')} checked={reminder} onChange={setReminder} disabled={!remindersSupported} detail={remindersSupported ? t('memorization.detail.settings.reminderDetail') : t('goals.reminder.enableOnPhone')} /></RowGroup>

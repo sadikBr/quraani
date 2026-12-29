@@ -1,66 +1,67 @@
-import { ActivityIndicator, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import type { ReactNode } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text as NativeText, View, useWindowDimensions } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { Band, Leather, Rosette } from '@/components/gilding/pieces';
+import { Clasp } from '@/components/gilding/metal';
+import { Rosette, Volume, VOLUME } from '@/components/gilding/pieces';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
-import { withAlpha } from '@/features/quran-reader/design';
+import { SurahName } from '@/features/quran-reader/components/ui/surah-name';
 import { gild } from '@/features/quran-reader/gilding';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
+import { surahNameWidth } from '@/features/quran-reader/utils/reader-typography';
 import { t } from '@/i18n';
-import type { GoalKind, GoalProgressProps, TrailState } from './goal-card';
+import type { GoalKind, GoalProgressProps } from './goal-card';
 
-/** The bands' size on the list: 60 high as they were made. */
-const SCALE = 1.2;
+/** The surahs a recurring reading returns to, for its volume's title frame. */
+export interface VolumeSurahs { numbers: number[]; /** The first one's name. */ name?: string }
 
-/**
- * A goal in the gilding design: a band of leather the width of the page with the pattern of its
- * kind, gilded as far along as it is (a recurring reading has a rosette for each of its last days),
- * then its name and today's portion under it, and at the end, in gold, the way into today's reading
- * over how far along it is.
- */
-export function GildedGoal({ name, kind, detail, done, progress, start, muted, label, hint, onPress, palette: p }: {
-  name: string; kind: GoalKind; detail: string; done: boolean; progress?: GoalProgressProps; start?: { label: string; ready: boolean; onPress: () => void };
-  muted: boolean; label: string; hint?: string; onPress: () => void; palette: ReaderPalette;
-}) {
-  const trail = progress?.trail, read = trail?.filter((x) => x === 'done').length ?? 0;
-  const value = trail ? trail.length > 1 ? t('plans.card.doneOf', { done: read, total: trail.length }) : undefined : progress?.value;
-  return <View style={{ opacity: muted ? 0.6 : 1 }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
-      {trail || kind === 'recurring' ? <DaysBand trail={trail ?? []} palette={p} />
-        : <Band kind={kind} scale={SCALE} value={progress?.share ?? (progress?.done ?? 0) / Math.max(1, progress?.count ?? 1)} palette={p} />}
-      <View style={s.words}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={2} style={{ color: p.foreground, fontSize: 21, lineHeight: 34, fontFamily: 'ReaderNaskhBold' }}>{name}</Text>
-          <Text numberOfLines={2} style={{ color: p.mutedForeground, fontSize: 14.5, lineHeight: 21 }}>{detail}</Text>
-        </View>
-        <View style={s.end}>
-          {/* Room for the way in, which is laid over it. */}
-          {start ? <View style={{ height: 30 }} /> : done ? <ReaderIcon name="check" color={p.ornament} size={22} /> : null}
-          {!!value && <Text style={{ color: start || done ? p.mutedForeground : p.ornament, fontSize: start || done ? 14 : 18, lineHeight: start || done ? 21 : 30, fontWeight: start || done ? '400' : '600' }}>{value}</Text>}
-        </View>
-      </View>
-    </Pressable>
-    {start && <Pressable accessibilityRole="button" accessibilityLabel={start.label} disabled={!start.ready} onPress={start.onPress} hitSlop={{ top: 8, bottom: 22, left: 16, right: 16 }} style={({ pressed }) => [s.start, { opacity: pressed ? 0.6 : 1 }]}>
-      {start.ready ? <Text style={{ color: p.ornament, fontSize: 18, lineHeight: 30, fontWeight: '600' }}>{t('home.now.begin')}</Text> : <ActivityIndicator size="small" color={p.ornament} />}
-    </Pressable>}
-  </View>;
+/** What a volume has in its middle: how far along the goal is, or the surah it returns to. */
+function Title({ width, percent, surahs, palette: p }: { width: number; percent?: string; surahs?: VolumeSurahs; palette: ReaderPalette }) {
+  const k = width / VOLUME.width, { foil } = gild(p);
+  if (surahs?.numbers.length === 1 && surahs.name) {
+    const [number] = surahs.numbers, room = VOLUME.title.width * k;
+    return <SurahName number={number} name={surahs.name} size={Math.min(30, Math.floor(40 * room / Math.max(1, surahNameWidth(number, 40))))} color={foil} align="center" />;
+  }
+  if (surahs) return <Text numberOfLines={1} style={{ color: foil, fontSize: 14, lineHeight: 20, fontWeight: '600' }}>{t('reader.jump.surahCount', { count: surahs.numbers.length })}</Text>;
+  return percent ? <NativeText accessible={false} style={{ color: foil, fontSize: 38 * k, lineHeight: 46 * k, fontFamily: 'MarkaziSemiBold' }}>{percent}</NativeText> : null;
 }
 
-/** A band with the last days as rosettes, from the reading start: gilded when read, half when begun, ringed while today waits. */
-function DaysBand({ trail, palette: p }: { trail: TrailState[]; palette: ReaderPalette }) {
-  const size = useWindowDimensions().width < 350 ? 34 : 40, { leather, foil } = gild(p), line = (at: 'top' | 'bottom') => <View style={{ position: 'absolute', left: 0, right: 0, [at]: 5, height: 1.2, backgroundColor: withAlpha(foil, 0.75) }} />;
-  return <View style={s.days}>
-    <Leather palette={p} />{line('top')}{line('bottom')}
-    {(trail.length ? trail : ['today' as const]).map((state, i) => <View key={i} style={s.day}>
-      <Rosette value={state === 'done' ? 1 : state === 'partial' ? 0.5 : 0} size={size} palette={p} base={leather.base} />
-      {state === 'today' && <View style={{ position: 'absolute', width: size + 4, height: size + 4, borderRadius: size, borderWidth: 1.6, borderColor: foil }} />}
-    </View>)}
+/**
+ * A goal in the gilding design: its volume, gilded as far along as it is, and beside it its name,
+ * today's portion, and how it goes (a recurring reading's last days as rosettes); at the end, in
+ * gold, the way into today's reading.
+ */
+export function GildedGoal({ name, kind, detail, done, progress, start, muted, label, hint, surahs, onPress, palette: p }: {
+  name: string; kind: GoalKind; detail: string; done: boolean; progress?: GoalProgressProps; start?: { label: string; ready: boolean; onPress: () => void };
+  muted: boolean; label: string; hint?: string; surahs?: VolumeSurahs; onPress: () => void; palette: ReaderPalette;
+}) {
+  const width = useWindowDimensions().width < 350 ? 124 : 146;
+  const trail = progress?.trail, read = trail?.filter((x) => x === 'done').length ?? 0;
+  const value = trail ? read / Math.max(1, trail.length) : progress?.share ?? (progress?.done ?? 0) / Math.max(1, progress?.count ?? 1);
+  let way: ReactNode = null;
+  if (trail && trail.length > 1) way = <View style={{ flexDirection: 'row', gap: 3, marginTop: 5 }}>{trail.map((state, i) => <Rosette key={i} value={state === 'done' ? 1 : state === 'partial' ? 0.5 : 0} size={21} palette={p} />)}</View>;
+  else if (progress?.label) way = <Text numberOfLines={2} style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{progress.label}</Text>;
+  return <View style={[s.row, { opacity: muted ? 0.55 : 1 }]}>
+    <Pressable onPress={onPress} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden aria-hidden tabIndex={-1} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+      <Volume kind={kind} width={width} value={value} palette={p}><Title width={width} percent={progress?.value} surahs={surahs} palette={p} /></Volume>
+    </Pressable>
+    <View style={{ flex: 1, minWidth: 0, gap: 8, paddingVertical: 10 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+        <Text numberOfLines={2} style={{ color: p.foreground, fontSize: 22, lineHeight: 35, fontFamily: 'ReaderNaskhBold' }}>{name}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {done && <ReaderIcon name="check" color={p.ornament} size={16} />}
+          <Text numberOfLines={2} style={{ flexShrink: 1, color: done ? p.ornament : p.foreground, fontSize: 15.5, lineHeight: 23 }}>{detail}</Text>
+        </View>
+        {way}
+      </Pressable>
+      {start && <Pressable accessibilityRole="button" accessibilityLabel={start.label} disabled={!start.ready} onPress={start.onPress} hitSlop={6} style={({ pressed }) => [s.start, { opacity: pressed ? 0.85 : 1 }]}>
+        <Clasp enamel={gild(p).enamel} />
+        {start.ready ? <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{t('home.now.begin')}</Text> : <ActivityIndicator size="small" color="#FFFFFF" />}
+      </Pressable>}
+    </View>
   </View>;
 }
 
 const s = StyleSheet.create({
-  words: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8 },
-  end: { minWidth: 48, alignItems: 'center' },
-  start: { position: 'absolute', top: 60 * SCALE + 10, end: 16, minWidth: 48, height: 30, alignItems: 'center', justifyContent: 'center' },
-  days: { height: 60 * SCALE, flexDirection: 'row', justifyContent: 'center', paddingHorizontal: 16 },
-  day: { flex: 1, maxWidth: 58, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingEnd: 16 },
+  start: { alignSelf: 'flex-start', height: 38, minWidth: 104, paddingHorizontal: 26, alignItems: 'center', justifyContent: 'center' },
 });

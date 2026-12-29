@@ -13,7 +13,9 @@ import { HorizontalControl, SwipePages, useSwipeTabs } from '@/components/swipe-
 import { ArchTile, artColors, type Motif } from '@/components/craft/art';
 import { Beads, BrushStroke } from '@/components/craft/marks';
 import { page } from '@/components/craft/page';
+import { useGroundPalette } from '@/components/gilding/context';
 import { readerLayout, readerShape } from '../../design';
+import type { ReaderPalette } from '../../theme';
 import { useReadingPreferences } from '../../state/reading-preferences-provider';
 import { useQuranFont } from '../../hooks/use-quran-font';
 import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography';
@@ -27,7 +29,7 @@ import { goalShare, goalsOverview } from '@/features/plans/overview';
 import { windowLabel } from '@/features/plans/recurring';
 import { isMemorizationPlan, isRecurringPlan, isRevisionPlan, isSequentialPlan, type ReadingPlan } from '@/features/plans/types';
 import { shortDate, weekdayDateLabel } from '@/features/plans/presentation';
-import { GoalsWaiting, PlansScreen } from '@/features/plans/plans-screen';
+import { PlansScreen } from '@/features/plans/plans-screen';
 import { AdhkarScreen, adhkarNow, collectionMotifs } from '@/features/adhkar/adhkar-screen';
 import { collectionIcons, collections, type CollectionId } from '@/features/adhkar/content';
 import { collectionProgress } from '@/features/adhkar/progress';
@@ -74,14 +76,15 @@ export function HomeScreen() {
   const sections = <SwipePages pages={pages} render={(id) => id === 'today' ? <TodayTab onTab={open} onScrolled={onScrolled('today')} /> : <Embedded>
     {id === 'prayers' ? <PrayersScreen onScrolled={onScrolled('prayers')} /> : id === 'goals' ? <PlansScreen onScrolled={onScrolled('goals')} /> : id === 'adhkar' ? <AdhkarScreen /> : id === 'halaqat' ? <HalaqatScreen /> : <PracticeScreen />}
   </Embedded>} />;
+  const hasGoals = plans.some((plan) => plan.status !== 'archived');
   const actions = <>
     {/* Without goals, the page itself offers the first. */}
-    {tab === 'goals' && plans.some((plan) => plan.status !== 'archived') && <NewGoalButton />}
+    {!p.gilding && tab === 'goals' && hasGoals && <IconButton name="plus" label={t('plans.list.createLabel')} palette={p} onPress={newGoal} />}
     <AccountButton />
     <IconButton name="settings" label={t('common.settings')} palette={p} onPress={() => router.push('/settings')} />
   </>;
   if (p.gilding) return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
-    <GildedHead title={tab === 'today' ? weekdayDateLabel(today) : t(`home.tabs.${tab}`)} under={tab === 'today' ? <StreakLink streak={streak} size={15} palette={p} /> : tab === 'prayers' && prayers.location ? <PlaceLink location={prayers.location} onPress={() => setPlacing(true)} palette={p} /> : tab === 'goals' ? <GoalsWaiting /> : undefined}
+    <GildedHead title={tab === 'today' ? weekdayDateLabel(today) : t(`home.tabs.${tab}`)} under={tab === 'today' ? <StreakLink streak={streak} size={15} palette={p} /> : tab === 'prayers' && prayers.location ? <PlaceLink location={prayers.location} onPress={() => setPlacing(true)} palette={p} /> : tab === 'goals' && hasGoals ? <NewGoalLink palette={p} /> : undefined}
       over={!!scrolled[tab]} actions={actions} palette={p} />
     {sections}
     <GildedNav tabs={TABS} tab={tab} onOpen={open} palette={p} />
@@ -116,15 +119,14 @@ export function HomeScreen() {
   </SafeAreaView></GestureHandlerRootView>;
 }
 
-/** On the goals' tab, the way to a new one: said in words where the head has the room. */
-function NewGoalButton() {
-  const { palette: p } = useReadingPreferences();
-  const { width } = useWindowDimensions();
-  const create = () => router.push('/plans/new'), label = t('plans.list.createLabel');
-  if (!p.gilding || width < 350) return <IconButton name="plus" label={label} palette={p} onPress={create} />;
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={create} hitSlop={4} style={({ pressed }) => [s.newGoal, { opacity: pressed ? 0.6 : 1 }]}>
-    <ReaderIcon name="plus" color={p.ornament} size={20} />
-    <Text numberOfLines={1} style={{ color: p.ornament, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{t('goals.newGoal')}</Text>
+const newGoal = () => router.push('/plans/new');
+/** Under the title of the goals' tab, in gold: the way to a new one. */
+function NewGoalLink({ palette }: { palette: ReaderPalette }) {
+  const p = useGroundPalette(palette);
+  return <Pressable accessibilityRole="button" accessibilityLabel={t('plans.list.createLabel')} onPress={newGoal} hitSlop={{ top: 8, bottom: 14, left: 24, right: 12 }}
+    style={({ pressed }) => [s.newGoal, { opacity: pressed ? 0.6 : 1 }]}>
+    <ReaderIcon name="plus" color={p.ornament} size={17} />
+    <Text numberOfLines={1} style={{ color: p.ornament, fontSize: 15, lineHeight: 21 }}>{t('goals.newGoal')}</Text>
   </Pressable>;
 }
 
@@ -345,7 +347,7 @@ export function describePortion(plan: ReadingPlan, index: PlanIndex, start: numb
 }
 
 const s = StyleSheet.create({
-  newGoal: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 8 },
+  newGoal: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start' },
   dot: { position: 'absolute', top: 2, end: 2, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
   header: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 2 },
   // All six on the screen: spread over it, and closer together on a narrow one.

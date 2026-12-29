@@ -1,5 +1,6 @@
 import { Surface } from '@/components/craft/surface';
-import { GildedGoal } from './gilded-goal';
+import { GildedGoal, type VolumeSurahs } from './gilded-goal';
+import { Volume } from '@/components/gilding/pieces';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
@@ -34,6 +35,7 @@ export const goalEmblems: Record<GoalKind, EmblemName> = { khatma: 'star', wird:
 /** A goal's mark on a small arch drawn with its kind's pattern. `muted` for a goal set aside (archived). */
 export function GoalMark({ kind, width = 46, muted = false }: { kind: GoalKind; width?: number; muted?: boolean }) {
   const { palette: p } = useReadingPreferences();
+  if (p.gilding) return <View style={{ opacity: muted ? 0.55 : 1 }} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Volume kind={kind} width={Math.round(width * 1.5)} value={1} palette={p} /></View>;
   const height = Math.round(width * 1.22), rise = Math.round(width * 0.48);
   return <View style={{ width, height, opacity: muted ? 0.55 : 1 }} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
     <ArchTile w={width} h={height} rise={rise} motif={goalMotifs[kind]} palette={p} faded={0.9} />
@@ -70,7 +72,7 @@ export function useGoalStart(plan: ReadingPlan, today: string) {
  * and at its foot, what is due (today's portion) or when the next one comes. The whole card opens
  * the goal; a due goal also carries the way straight into today's reading.
  */
-export function GoalCardFrame({ id, name, kind, summary, status, due, done = false, portion, progress, start, accessibilityDetail = '', muted = false }: {
+export function GoalCardFrame({ id, name, kind, summary, status, due, done = false, portion, progress, start, accessibilityDetail = '', muted = false, surahs }: {
   id: string; name: string; kind: GoalKind; summary: string; status: string; due: boolean;
   /** Today's portion is done: the status is marked with a check. */
   done?: boolean;
@@ -80,9 +82,11 @@ export function GoalCardFrame({ id, name, kind, summary, status, due, done = fal
   /** Starts today's portion in the mushaf; `ready` is false while the mushaf's index loads. */
   start?: { label: string; ready: boolean; onPress: () => void };
   accessibilityDetail?: string; muted?: boolean;
+  /** The surahs a recurring reading returns to. */
+  surahs?: VolumeSurahs;
 }) {
   const { palette: p } = useReadingPreferences();
-  if (p.gilding) return <GildedGoal name={name} kind={kind} detail={due && portion ? portion : status} done={done} progress={progress} start={start} muted={muted} palette={p}
+  if (p.gilding) return <GildedGoal name={name} kind={kind} surahs={surahs} detail={due && portion ? portion : status} done={done} progress={progress} start={start} muted={muted} palette={p}
     label={t('plans.card.openLabel', { name, status, detail: accessibilityDetail })} hint={portion ?? summary} onPress={() => router.push({ pathname: '/plans/[id]', params: { id } })} />;
   return <Surface palette={p}>
     <Pressable accessibilityRole="button" accessibilityLabel={t('plans.card.openLabel', { name, status, detail: accessibilityDetail })} accessibilityHint={portion}

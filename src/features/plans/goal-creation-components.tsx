@@ -2,6 +2,7 @@ import { Surface } from '@/components/craft/surface';
 import type { PropsWithChildren, ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { Stamp } from '@/components/gilding/pieces';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { khatam } from '@/components/craft/art';
 import { Lawh } from '@/components/craft/lawh';
@@ -108,8 +109,10 @@ export function CreationSteps({ step, canReview, onChange }: { step: 0 | 1; canR
  * An amount, written in a star between − and +, its unit under it, and quick choices beneath.
  * `presetLabel` gives each quick choice its spoken label ("٥ صفحات"); without it, the number is followed by `unit`.
  */
-export function AmountPicker({ label, value, onChange, unit, presets, minimum, maximum, increment = 1, parse, presetLabel }: {
+export function AmountPicker({ label, value, onChange, unit, presets, minimum, maximum, increment = 1, parse, presetLabel, words = false }: {
   label: string; value: string; onChange: (value: string) => void; unit: string; presets: string[]; minimum: number; maximum: number; increment?: number; parse: (value: string) => number; presetLabel?: (amount: number) => string;
+  /** The amount and the presets said in words, where the number alone needs working out: «نصف حزب». */
+  words?: boolean;
 }) {
   const { palette: p } = useReadingPreferences();
   const amount = parse(value);
@@ -119,14 +122,16 @@ export function AmountPicker({ label, value, onChange, unit, presets, minimum, m
       <AmountButton label={t('plans.creation.amount.increase', { label })} plus disabled={amount >= maximum} onPress={() => change(1)} />
       <View style={{ alignItems: 'center', width: 128 }}>
         <View style={c.star}>
-          <Svg width={112} height={112} style={StyleSheet.absoluteFill} aria-hidden>
+          {p.gilding ? <View aria-hidden pointerEvents="none" style={{ position: 'absolute' }}><Stamp name="ring" on size={124} palette={p} /></View> : <Svg width={112} height={112} style={StyleSheet.absoluteFill} aria-hidden>
             <Path d={khatam(56, 56, 38)} fill={withAlpha(p.ornament, 0.1)} stroke={p.ornament} strokeWidth={1.3} strokeLinejoin="round" />
             <Circle cx={56} cy={56} r={35} fill="none" stroke={withAlpha(p.ornament, 0.45)} strokeWidth={1} />
-          </Svg>
+          </Svg>}
           <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} selectTextOnFocus keyboardType={increment === 1 ? 'number-pad' : 'decimal-pad'} maxLength={7} selectionColor={p.primary}
             style={{ width: 96, minHeight: 52, padding: 0, fontFamily: 'UiNumericSemiBold', fontSize: value.length > 4 ? 22 : 32, letterSpacing: -0.8, color: p.foreground, textAlign: 'center', writingDirection: 'ltr' }} />
         </View>
-        <Text style={{ color: p.mutedForeground, fontSize: 13, textAlign: 'center', marginTop: 2 }}>{unit}</Text>
+        {/* Said in words where it has them, «نصف حزب»; the label above already names the unit. */}
+        {p.gilding && words && presetLabel && amount > 0 ? <Text numberOfLines={1} style={{ width: 170, color: p.ornament, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold', textAlign: 'center', marginTop: 6 }}>{presetLabel(amount)}</Text>
+          : <Text style={{ color: p.mutedForeground, fontSize: 13, textAlign: 'center', marginTop: 2 }}>{unit}</Text>}
       </View>
       <AmountButton label={t('plans.creation.amount.decrease', { label })} disabled={amount <= minimum} onPress={() => change(-1)} />
     </View>
@@ -135,8 +140,8 @@ export function AmountPicker({ label, value, onChange, unit, presets, minimum, m
         const selected = amount === Number(preset);
         return <Pressable key={preset} accessibilityRole="button" accessibilityLabel={presetLabel ? presetLabel(Number(preset)) : t('plans.creation.amount.preset', { amount: Number(preset), unit })} accessibilityState={{ selected }} aria-pressed={selected} onPress={() => onChange(preset)} hitSlop={4}
           style={({ pressed }) => [c.preset, { opacity: pressed ? 0.6 : 1 }]}>
-          <Text style={{ color: selected ? p.foreground : p.mutedForeground, fontSize: 18, lineHeight: 28, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{formatNumber(Number(preset))}</Text>
-          <BrushStroke on={selected} width={30} color={p.ornament} />
+          <Text numberOfLines={1} style={{ color: selected ? p.foreground : p.mutedForeground, fontSize: p.gilding && words && presetLabel ? 16 : 18, lineHeight: 28, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{p.gilding && words && presetLabel ? presetLabel(Number(preset)) : formatNumber(Number(preset))}</Text>
+          <BrushStroke on={selected} width={p.gilding && words && presetLabel ? 44 : 30} color={p.ornament} />
         </Pressable>;
       })}
     </View>

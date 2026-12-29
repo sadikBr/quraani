@@ -7,7 +7,6 @@ import { ArabicText as Text } from '@/components/arabic-text';
 import { ArchPanel } from '@/components/craft/panels';
 import { Medallion } from '@/components/craft/marks';
 import { page, Row } from '@/components/craft/page';
-import { useGroundPalette } from '@/components/gilding/context';
 import { GoalBoard } from '@/components/gilding/pieces';
 import { gild } from '../quran-reader/gilding';
 import { GoalHero } from './gilded-page';
@@ -49,7 +48,7 @@ export function PlansScreen({ onScrolled }: { /** On the home screen: whether th
     const archive = overview.archived.length > 0 && <Row icon="archive" title={t('plans.list.tabs.archive')} detail={t('plans.list.archivedCount', { count: overview.archived.length })} role="link" palette={p} onPress={() => router.push('/plans/archive')} />;
     return <ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={(event) => onScrolled?.(event.nativeEvent.contentOffset.y > 3)} style={{ flex: 1, backgroundColor: p.background }} contentContainerStyle={{ width: '100%', maxWidth: 560, alignSelf: 'center', paddingBottom: 28 }}>
       {(!!error || !!reminderError) && <View style={{ padding: 16, gap: 12 }}><PlanNotice message={error} retry={retry} /><PlanNotice message={reminderError} /></View>}
-      {!ready ? !error && <PlanLoading /> : goals.length ? <View style={{ paddingTop: 12, gap: 26 }}>{goals.map(plan => <GoalCard key={plan.id} plan={plan} today={today} />)}</View> : <FirstGoal onCreate={create} />}
+      {!ready ? !error && <PlanLoading /> : goals.length ? <View style={{ paddingTop: 6 }}>{goals.map(plan => <GoalCard key={plan.id} plan={plan} today={today} />)}</View> : <FirstGoal onCreate={create} />}
       {archive && <View style={{ paddingHorizontal: 16, paddingTop: 22 }}>{archive}</View>}
     </ScrollView>;
   }
@@ -86,16 +85,6 @@ function FirstGoal({ onCreate }: { onCreate: () => void }) {
       <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 24, textAlign: 'center', maxWidth: 330 }}>{t('plans.list.empty.startDetail')}</Text>
     </GoalHero>
   </>;
-}
-
-/** In the head of the home screen, over the goals: how many wait today, or that today's are done. */
-export function GoalsWaiting() {
-  const { palette } = useReadingPreferences(), p = useGroundPalette(palette);
-  const { plans, ready, today, minute } = usePlans();
-  if (!ready) return null;
-  const { due, completedToday } = goalsOverview(plans, today, minute);
-  if (!due.length && !completedToday) return null;
-  return <Text numberOfLines={1} style={{ color: p.ornament, fontSize: 15, lineHeight: 21 }}>{due.length ? t('plans.list.waiting', { count: due.length }) : t('home.now.goalsDone')}</Text>;
 }
 
 /** The archive, on a page of its own in the gilding design. */

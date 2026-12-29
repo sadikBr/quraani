@@ -7,6 +7,7 @@ import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { coverSlices } from './cover-slices';
 import { daySlices } from './day-slices';
 import { goalBoards } from './goal-slices';
+import { volumes } from './volume-slices';
 import { monthDay, monthMoon, monthSlices } from './month-slices';
 import { useSize } from './metal';
 import { pictures } from './pictures';
@@ -92,9 +93,6 @@ function Strip({ pictures: set, value, height, length = STRIP, palette: p, style
     </>}
   </View>;
 }
-export type BandKind = keyof typeof pictures.bands;
-/** A band of a goal, with the pattern of its kind. */
-export const Band = ({ kind, scale = 1, ...rest }: { kind: BandKind; value: number; /** Its size, 60 high at 1. */ scale?: number; palette: ReaderPalette; style?: StyleProp<ViewStyle> }) => <Strip pictures={pictures.bands[kind]} height={60 * scale} length={STRIP * scale} {...rest} />;
 /** A twisted cord: a small progress. */
 export const Cord = (props: { value: number; palette: ReaderPalette; style?: StyleProp<ViewStyle> }) => <Strip pictures={pictures.rope} height={20} {...props} style={[{ borderRadius: 4 }, props.style]} />;
 
@@ -213,6 +211,28 @@ export function GoalBoard({ kind, width, value, juzs, held, current, panel, pale
     </View>
     <View style={box(juzs ? { x: GOAL.x - GOAL.opening / 2, y: GOAL.y - GOAL.opening / 2, width: GOAL.opening, height: GOAL.opening } : GOAL.frame)}>{children}</View>
     {panel && <View style={box(GOAL.panel)}>{panel}</View>}
+  </View>;
+}
+/** A goal's volume, as it was made (twice the size it is shown): its size, the book in it, and the medallion or the title frame in the middle of its board. */
+export const VOLUME = { width: 260, height: 328, medallion: { x: 73.5, y: 109, width: 90, height: 90 }, title: { x: 60.5, y: 128, width: 116, height: 52 } } as const;
+export type VolumeKind = keyof typeof volumes;
+/**
+ * A goal as a bound volume: a small mushaf with gilt edges, tooled in the pattern of its kind, and
+ * gilded from its spine, on the right, as far as `value`. `children` lie in its medallion, or in the
+ * title frame of a surah's.
+ */
+export function Volume({ kind, width, value, palette: p, children }: { kind: VolumeKind; width: number; value: number; palette: ReaderPalette; children?: ReactNode }) {
+  const k = width / VOLUME.width, { leather } = gild(p), { pictures: set, edges, slices } = volumes[kind], box = kind === 'recurring' ? VOLUME.title : VOLUME.medallion;
+  const laid = value >= 1 ? slices.length : value > 0 ? Math.max(1, Math.min(slices.length - 1, Math.round(value * slices.length))) : 0;
+  const at = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }): ViewStyle => ({ position: 'absolute', left: x * k, top: y * k, width: w * k, height: h * k });
+  return <View style={[ltr, { width, height: VOLUME.height * k }]}>
+    <View {...hidden} style={StyleSheet.absoluteFill}>
+      <Picture source={set.skin} tint={leather.base} />
+      <Relief pair={set} material={leather} />
+      <View style={at(edges)}><Picture source={edges.source} /></View>
+      {slices.map((piece, i) => i < laid && <Leaf key={i} order={i} style={at(piece)}><Picture source={piece.source} /></Leaf>)}
+    </View>
+    <View style={{ position: 'absolute', left: box.x * k, top: box.y * k, width: box.width * k, height: box.height * k, alignItems: 'center', justifyContent: 'center', direction: 'rtl' }}>{children}</View>
   </View>;
 }
 /** A piece of gold settling into its place, one after another from the right. */
