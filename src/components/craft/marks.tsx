@@ -7,7 +7,7 @@ import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatNumber } from '@/i18n';
 import { useDesign } from '@/components/gilding/context';
 import { claspPath, ON_GOLD } from '@/components/gilding/metal';
-import { Cord, Picture } from '@/components/gilding/pieces';
+import { Rail, Picture } from '@/components/gilding/pieces';
 import { pictures } from '@/components/gilding/pictures';
 import { cartoucheFrame, khatam } from './art';
 
@@ -79,7 +79,7 @@ export function Beads({ count, done, palette: p, size = 9, max = 24, tone, label
   const gap = beads > 1 ? Math.max(2, Math.min(size, (width - beads * size) / (beads - 1))) : 0;
   const span = beads * size + (beads - 1) * gap;
   const r = size / 2;
-  if (p.gilding && beads > 12) return <View accessible={!!label} accessibilityRole={label ? 'progressbar' : undefined} accessibilityLabel={label} accessibilityValue={label ? { min: 0, max: count, now: Math.min(done, count) } : undefined}><Cord value={done / Math.max(1, count)} palette={p} /></View>;
+  if (p.gilding && beads > 12) return <View accessible={!!label} accessibilityRole={label ? 'progressbar' : undefined} accessibilityLabel={label} accessibilityValue={label ? { min: 0, max: count, now: Math.min(done, count) } : undefined}><Rail value={done / Math.max(1, count)} palette={p} /></View>;
   return <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: size + 2, alignSelf: 'stretch' }}
     accessible={!!label} accessibilityRole={label ? 'progressbar' : undefined} accessibilityLabel={label}
     accessibilityValue={label ? { min: 0, max: count, now: Math.min(done, count) } : undefined}

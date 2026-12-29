@@ -12,7 +12,7 @@ import { bindings } from './binding-slices';
 import { adhkarCord, adhkarSlices } from './adhkar-slices';
 import { monthDay, monthMoon, monthSlices } from './month-slices';
 import { useMetal } from './context';
-import { useSize } from './metal';
+import { Channel, Stone, useSize } from './metal';
 import { metalPictures } from './metal-pictures';
 import { pictures } from './pictures';
 
@@ -43,7 +43,7 @@ export function Relief({ pair, material }: { pair: Pair; material: Material }) {
 export function pageMaterial(p: ReaderPalette, base = p.background): Material {
   return isDarkColor(base) ? { base, dark: mixColor(base, '#000000', 0.86), light: mixColor(base, '#FFFFFF', 0.62) }
     // Silver and rose gold are paler than gold: on paper, what they have not reached yet is pressed more lightly.
-    : { base, dark: mixColor(base, mixColor(p.foreground, p.primary, 0.3), gild(p).metal === 'gold' ? 1 : 0.42), light: '#FFFFFF' };
+    : { base, dark: mixColor(base, mixColor(p.foreground, p.primary, 0.3), gild(p).metal === 'gold' ? 0.62 : 0.42), light: '#FFFFFF' };
 }
 
 /** The height of the leather's picture for its width; its top and foot meet. */
@@ -103,6 +103,34 @@ function Strip({ pictures: set, value, height, length = STRIP, palette: p, style
 }
 /** A twisted cord: a small progress. */
 export const Cord = (props: { value: number; palette: ReaderPalette; style?: StyleProp<ViewStyle> }) => <Strip pictures={pictures.rope} height={20} {...props} style={[{ borderRadius: 4 }, props.style]} />;
+
+/** The channel of a progress, the twist of gold wire laid in it, and how long one length of the twist is at that height. */
+const RAIL = { height: 18, rim: 1.8, wire: 12, length: 126.5 } as const;
+/**
+ * A progress: a channel in a gold setting, cut into the leather, and a twist of gold wire laid along
+ * it from the right as far as `value`, a stone of the theme's jewel at its head.
+ */
+export function Rail({ value, palette: p }: { value: number; palette: ReaderPalette }) {
+  const { size, onLayout } = useSize(), { leather, enamel } = gild(p), { height, rim, wire, length } = RAIL;
+  const width = size?.width ?? 0, share = Math.max(0, Math.min(1, value)), stone = height + 4;
+  // The stone rests within the channel's ends, and the wire runs from the right to under it.
+  const [laid] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const animation = Animated.timing(laid, { toValue: share, duration: 600, useNativeDriver: false });
+    animation.start();
+    return () => animation.stop();
+  }, [laid, share]);
+  const way = laid.interpolate({ inputRange: [0, 1], outputRange: [stone / 2, Math.max(stone / 2, width - stone / 2)] });
+  return <View {...hidden} onLayout={onLayout} style={[ltr, { height: stone + 3, justifyContent: 'center' }]}>
+    {width > 0 && <>
+      <Channel width={width} height={height} rim={rim} ground={leather} />
+      <Animated.View style={{ position: 'absolute', right: rim + 1, top: (stone + 3 - wire) / 2, height: wire, width: way, borderRadius: wire / 2, overflow: 'hidden' }}>
+        {Array.from({ length: Math.ceil(width / length) }, (_, i) => <View key={i} style={{ position: 'absolute', right: i * length, top: 0, width: length + 0.5, height: wire }}><Picture source={pictures.twist} /></View>)}
+      </Animated.View>
+      <Animated.View style={{ position: 'absolute', right: 0, top: 1.5, width: stone, height: stone, transform: [{ translateX: Animated.multiply(Animated.subtract(way, stone / 2), -1) }] }}><Stone size={stone} enamel={enamel} /></Animated.View>
+    </>}
+  </View>;
+}
 
 /** One strike of a finishing tool, blind or gilded. */
 export function Stamp({ name, size, on, palette: p, base, children, style }: { name: 'star' | 'khatam' | 'ring'; size: number; on: boolean; palette: ReaderPalette; /** The colour it is struck in, when it is not the page's. */ base?: string; children?: ReactNode; style?: StyleProp<ViewStyle> }) {

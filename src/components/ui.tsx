@@ -15,7 +15,7 @@ import { Niche, type Motif } from '@/components/craft/art';
 import { useOnSurface } from '@/components/craft/surface';
 import { GroundProvider, useGroundPalette } from '@/components/gilding/context';
 import { Clasp, claspTip, Knob, ON_GOLD, Plate, Stone } from '@/components/gilding/metal';
-import { Cord } from '@/components/gilding/pieces';
+import { Rail } from '@/components/gilding/pieces';
 import { enamelOf, gild } from '@/features/quran-reader/gilding';
 
 /** Components inside the reader receive the palette explicitly; elsewhere it comes from the provider. */
@@ -146,7 +146,7 @@ export function Progress({ value, palette, label, height = 8 }: { value: number;
   const v = Math.max(0, Math.min(1, value));
   const a11y = label ? { accessibilityRole: 'progressbar' as const, accessibilityLabel: label, accessibilityValue: { min: 0, max: 100, now: Math.round(v * 100) } }
     : { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
-  if (p.gilding && height >= 6) return <View {...a11y}><Cord value={v} palette={p} /></View>;
+  if (p.gilding && height >= 6) return <View {...a11y}><Rail value={v} palette={p} /></View>;
   return <View {...a11y}
     style={{ height, borderRadius: readerShape.pill, backgroundColor: withAlpha(p.primary, 0.2), overflow: 'hidden' }}>
     <View style={{ width: `${v * 100}%`, height: '100%', borderRadius: readerShape.pill, backgroundColor: p.primary }} />

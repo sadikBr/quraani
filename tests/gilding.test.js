@@ -29,9 +29,19 @@ test('the app comes gilded; the arches stay for whoever chose them, not for whoe
   expect(decodeReadingPreferences(saved)).toMatchObject({ design: 'arches', appearance: 'rose' });
 });
 
+test('the metal is a choice of its own: each theme keeps the one it was made with unless one is chosen for them all', () => {
+  expect(decodeReadingPreferences(null).metal).toBe('theme');
+  expect(decodeReadingPreferences(JSON.stringify({ metal: 'silver' })).metal).toBe('silver');
+  expect(decodeReadingPreferences(JSON.stringify({ metal: 'tin' })).metal).toBe('theme');
+  expect(gild(resolveReaderTheme('sea', 'dark', 'gilding').palette).metal).toBe('silver');
+  expect(gild(resolveReaderTheme('sea', 'dark', 'gilding', 'copper').palette).metal).toBe('copper');
+  expect(resolveReaderTheme('sea', 'dark', 'arches', 'copper').palette).toBe(readerThemes.sea);
+});
+
 test('gilding reads well in every theme: on the page, on its surfaces, on leather and on enamel', () => {
-  for (const [id, theme] of Object.entries(readerThemes)) {
-    const p = gildedPalette(theme), g = gild(p);
+  for (const metal of [undefined, 'gold', 'silver', 'copper']) for (const [id, theme] of Object.entries(readerThemes)) {
+    const p = gildedPalette(theme, metal), g = gild(p);
+    if (metal) expect(g.metal).toBe(metal);
     for (const [what, ink, ground, least] of [
       ['text on the page', p.foreground, p.background, 7], ['text on a surface', p.foreground, p.card, 7],
       ['quiet text on the page', p.mutedForeground, p.background, 4.5], ['quiet text on a surface', p.mutedForeground, p.card, 4.5],

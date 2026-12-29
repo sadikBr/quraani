@@ -17,6 +17,7 @@ import { useReadingPreferences } from '../../state/reading-preferences-provider'
 import type { ReaderPalette } from '../../theme';
 import type { ReaderMode } from '../../types/reader';
 import { DesignPicker } from './design-picker';
+import { MetalPicker } from './metal-picker';
 import { ReaderThemePicker } from './reader-theme-picker';
 import { ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
 import { QuranTextSettings } from './quran-text-settings';
@@ -98,8 +99,9 @@ function SettingsPage({ tab }: { tab: SettingsTab }) {
     {tab === 'prayers' && <PrayerSettings />}
     {tab === 'offline' && <OfflineSettings />}
     {tab === 'appearance' && <>
-      <Section title={t('settings.design.title')} palette={p}><DesignPicker design={preferences.design} appearance={preferences.appearance} onChange={(design) => update({ design })} palette={p} /></Section>
-      <Section title={t('settings.appearance.title')} palette={p}><ReaderThemePicker appearance={preferences.appearance} onChange={value => update({ appearance: value })} palette={p} /></Section>
+      <Section title={t('settings.design.title')} palette={p}><DesignPicker design={preferences.design} metal={preferences.metal} appearance={preferences.appearance} onChange={(design) => update({ design })} palette={p} /></Section>
+      {preferences.design === 'gilding' && <Section title={t('settings.metal.title')} palette={p}><MetalPicker metal={preferences.metal} onChange={(metal) => update({ metal })} palette={p} /></Section>}
+      <Section title={t('settings.appearance.title')} palette={p}><ReaderThemePicker appearance={preferences.appearance} metal={preferences.metal} onChange={value => update({ appearance: value })} palette={p} /></Section>
     </>}
     <Colophon palette={p} />
   </ScrollView>;

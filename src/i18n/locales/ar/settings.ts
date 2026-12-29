@@ -97,6 +97,14 @@ export default {
     arches: { label: 'الأقواس', detail: 'أبواب المغرب وزخارفها' },
     gilding: { label: 'التذهيب', detail: 'مصحف من جلد يُذهَّب كلما قرأت' },
   },
+  /** What the ornament of the gilding design is laid in; the first choice leaves each theme its own. Names under round samples, one or two words. */
+  metal: {
+    title: 'معدن الزخارف',
+    theme: 'حسب الألوان',
+    gold: 'ذهب',
+    silver: 'فضة',
+    copper: 'ذهب وردي',
+  },
   appearance: {
     title: 'الألوان',
     label: 'ألوان التطبيق',

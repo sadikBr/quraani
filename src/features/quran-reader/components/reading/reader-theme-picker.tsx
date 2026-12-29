@@ -5,7 +5,7 @@ import { ArabicText as Text } from '@/components/arabic-text';
 import { CheckMark } from '@/components/ui';
 import { archPath, khatam, nichePath } from '@/components/craft/art';
 import { Row, RowGroup, Section } from '@/components/craft/page';
-import { readerThemeOptions, readerThemes, type ReaderAppearance, type ReaderPalette, type ReaderThemeId } from '../../theme';
+import { readerThemeOptions, readerThemes, type MetalChoice, type ReaderAppearance, type ReaderPalette, type ReaderThemeId } from '../../theme';
 import { readerLayout, withAlpha } from '../../design';
 import { gild, gildedPalette, METALS } from '../../gilding';
 import { claspPath } from '@/components/gilding/metal';
@@ -14,6 +14,8 @@ import { tRich } from '@/i18n/rich';
 
 interface Props {
   appearance: ReaderAppearance;
+  /** What the gilding design's patterns are laid in. */
+  metal: MetalChoice;
   onChange: (appearance: ReaderAppearance) => void;
   palette: ReaderPalette;
 }
@@ -25,7 +27,7 @@ const GAP = 10;
  * niche lined with its gold, a few lines of its ink, its button), so a theme is seen before it is
  * chosen. The light ones, then the dark; above them, following the device.
  */
-export function ReaderThemePicker({ appearance, onChange, palette: p }: Props) {
+export function ReaderThemePicker({ appearance, metal, onChange, palette: p }: Props) {
   const { width } = useWindowDimensions();
   const inner = Math.min(width, readerLayout.maxWidth) - 32;
   const columns = inner >= 600 ? 6 : inner >= 440 ? 4 : 3;
@@ -43,7 +45,7 @@ export function ReaderThemePicker({ appearance, onChange, palette: p }: Props) {
     {[false, true].map(dark => <Section key={String(dark)} title={dark ? t('settings.appearance.darkShades') : t('settings.appearance.lightShades')} palette={p}>
       <View style={[styles.grid, { gap: GAP }]}>
         {readerThemeOptions.map(option => option.id === 'system' || option.dark !== dark ? null
-          : <ThemeArch key={option.id} id={option.id} label={option.label} width={tile} selected={appearance === option.id} gilded={!!p.gilding} ring={p.gilding ? p.ornament : p.primary} ink={p.foreground} muted={p.mutedForeground}
+          : <ThemeArch key={option.id} id={option.id} label={option.label} width={tile} selected={appearance === option.id} gilded={!!p.gilding} metal={metal} ring={p.gilding ? p.ornament : p.primary} ink={p.foreground} muted={p.mutedForeground}
             onChange={onChange} />)}
       </View>
     </Section>)}
@@ -51,14 +53,14 @@ export function ReaderThemePicker({ appearance, onChange, palette: p }: Props) {
 }
 
 /** A theme as a small arch painted in its colours, its name under it; the chosen one ringed and named in bold. */
-const ThemeArch = memo(function ThemeArch({ id, label, width: w, selected, ring, ink, muted, gilded, onChange }: {
-  gilded: boolean; id: ReaderThemeId; label: string; width: number; selected: boolean; ring: string; ink: string; muted: string; onChange: (appearance: ReaderAppearance) => void;
+const ThemeArch = memo(function ThemeArch({ id, label, width: w, selected, ring, ink, muted, gilded, metal, onChange }: {
+  gilded: boolean; metal: MetalChoice; id: ReaderThemeId; label: string; width: number; selected: boolean; ring: string; ink: string; muted: string; onChange: (appearance: ReaderAppearance) => void;
 }) {
   const h = Math.round(w * 1.22);
   return <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityHint={t('settings.appearance.themeHint')}
     accessibilityState={{ checked: selected }} aria-checked={selected} onPress={() => onChange(id)}
     style={({ pressed }) => [styles.theme, { width: w, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
-    {gilded ? <BindingSwatch theme={gildedPalette(readerThemes[id])} w={w} h={h} ring={selected ? ring : null} /> : <ThemeSwatch theme={readerThemes[id]} w={w} h={h} ring={selected ? ring : null} />}
+    {gilded ? <BindingSwatch theme={gildedPalette(readerThemes[id], metal === 'theme' ? undefined : metal)} w={w} h={h} ring={selected ? ring : null} /> : <ThemeSwatch theme={readerThemes[id]} w={w} h={h} ring={selected ? ring : null} />}
     <Text numberOfLines={2} style={{ color: selected ? ink : muted, fontSize: 13, lineHeight: 19, fontWeight: selected ? '700' : '500', textAlign: 'center' }}>{label}</Text>
   </Pressable>;
 });
@@ -86,7 +88,7 @@ function ThemeSwatch({ theme: c, w, h, ring }: { theme: ReaderPalette; w: number
 
 /** The drawing of a theme in the gilding design: its page, the leather cover hanging on it in its colour, and the clasp in its enamel. */
 function BindingSwatch({ theme: c, w, h, ring }: { theme: ReaderPalette; w: number; h: number; ring: string | null }) {
-  const { leather, enamel, metal } = gild(c), { flat, foil } = METALS[metal], m = 4, aw = w - m * 2, ah = h - m * 2, foot = ah * 0.56, tip = ah * 0.68, star = m + foot * 0.52;
+  const { leather, enamel, metal, foil } = gild(c), { flat } = METALS[metal], m = 4, aw = w - m * 2, ah = h - m * 2, foot = ah * 0.56, tip = ah * 0.68, star = m + foot * 0.52;
   const cover = (i: number) => `M ${m + i} ${m + i} H ${m + aw - i} V ${m + foot - i * 0.7} L ${w / 2} ${m + tip - i} L ${m + i} ${m + foot - i * 0.7} Z`;
   const cw = aw * 0.46, ch = 13;
   return <Svg width={w} height={h} aria-hidden>
