@@ -17,8 +17,6 @@ import { goalEmblems, goalMotifs, type GoalKind } from './goal-card';
 import { SURAH_NAME_FONT_FAMILY } from '../quran-reader/config';
 import { t } from '@/i18n';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Rosette } from '@/components/gilding/pieces';
-import { gild } from '../quran-reader/gilding';
 import { GildedGoal } from './gilded-goal';
 import { Chip } from '@/components/ui';
 
@@ -47,7 +45,7 @@ export function GoalChooser() {
   if (p.gilding) {
     const open = (id: string) => router.push({ pathname: '/plans/[id]', params: { id } }), create = (type: string, preset?: string) => router.push({ pathname: '/plans/new', params: { type, ...(preset ? { preset } : {}) } });
     const book = (kind: GoalKind, name: string, detail: string, label: string, onPress: () => void, disabled = false) => <GildedGoal key={kind} name={name} kind={kind} detail={detail} label={label} hint={detail} done={false} muted={disabled} disabled={disabled} onPress={onPress} palette={p}
-      progress={{ share: 1, label: '' }} middle={<Rosette value={1} size={52} palette={p} base={gild(p).leather.base} />} />;
+      progress={{ share: 1, label: '' }} />;
     return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
       <PageBar title={t('goals.newGoal')} palette={p} back={{ label: t('plans.back'), onPress: back }} />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 4, paddingBottom: 28 }}>

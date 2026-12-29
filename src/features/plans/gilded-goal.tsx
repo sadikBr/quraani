@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text as NativeText, View, useWindowDimensions } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Clasp } from '@/components/gilding/metal';
@@ -33,9 +32,9 @@ const together = (text: string) => text.includes(' ← ') ? text.split(' ← ').
  * far along as the goal is; on its back board, within the frame, are its name, today's portion (and
  * a recurring reading's last days as rosettes), and the way into today's reading.
  */
-export function GildedGoal({ name, kind, detail, done, progress, start, muted, label, hint, surahs, middle, disabled = false, onPress, palette: p }: {
+export function GildedGoal({ name, kind, detail, done, progress, start, muted, label, hint, surahs, disabled = false, onPress, palette: p }: {
   name: string; kind: GoalKind; detail: string; done: boolean; progress?: GoalProgressProps; start?: { label: string; ready: boolean; onPress: () => void };
-  muted: boolean; label: string; hint?: string; surahs?: VolumeSurahs; /** In the front board's medallion, in place of how far along the goal is. */ middle?: ReactNode; disabled?: boolean; onPress: () => void; palette: ReaderPalette;
+  muted: boolean; label: string; hint?: string; surahs?: VolumeSurahs; disabled?: boolean; onPress: () => void; palette: ReaderPalette;
 }) {
   const width = Math.min(useWindowDimensions().width, 520), k = width / BINDING.width, narrow = width < 350, { foil, hide, hideMuted, enamel, leather } = gild(p);
   const trail = progress?.trail, read = trail?.filter((x) => x === 'done').length ?? 0;
@@ -43,7 +42,7 @@ export function GildedGoal({ name, kind, detail, done, progress, start, muted, l
   const { board } = BINDING;
   return <View style={{ alignSelf: 'center', marginBottom: -8, opacity: muted ? 0.55 : 1 }}>
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-      <Binding kind={kind} width={width} value={value} palette={p}>{middle ?? <Title k={k} percent={progress?.value} surahs={surahs} palette={p} />}</Binding>
+      <Binding kind={kind} width={width} value={value} palette={p}><Title k={k} percent={progress?.value} surahs={surahs} palette={p} /></Binding>
     </Pressable>
     <View pointerEvents="box-none" style={[s.board, { left: board.x * k, top: board.y * k, width: board.width * k, height: board.height * k, gap: narrow ? 5 : 10 }]}>
       <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ alignItems: 'center' }}>
