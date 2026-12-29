@@ -8,6 +8,12 @@ import type { VersionChanges } from '@/features/updates/manifest';
  */
 const changelog: readonly VersionChanges[] = [
   {
+    version: '1.13.2', date: '2026-12-29',
+    changes: [
+      { kind: 'fixed', title: 'أسماء الأهداف في مكانها', detail: 'كان اسم الهدف وورده يظهران فوق زخرفة الكتاب، فعادا إلى الجانب المخصص لهما في صفحة الأهداف وصفحة «هدف جديد».' },
+    ],
+  },
+  {
     version: '1.13.1', date: '2026-12-29',
     changes: [
       { kind: 'better', title: 'أهدافك كتب مفتوحة', detail: 'في تصميم التذهيب، صار كل هدف كتابًا مفتوحًا بعرض الصفحة: غلاف يُذهَّب كلما تقدّمت، وبجانبه ورد اليوم.' },
