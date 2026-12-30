@@ -204,7 +204,7 @@ def lens():
 def book():
     """the finished mushaf on the walnut"""
     d = load('book'); q = (30, 150, 372, 666); d = crop(d, *q); w, h = q[2] - q[0], q[3] - q[1]; c, a = gold(d); wood_ = np.clip(d['m2'][..., 1], 0, 1); silk = np.clip(d['m2'][..., 0], 0, 1); hide = np.clip(1 - wood_ - silk, 0, 1)
-    W_ = cv2.GaussianBlur(d['L'], (0, 0), 4) ; ref = np.median(W_[:60, :30]); sh = np.clip(1 - W_ / ref, 0, 1) * .85 * wood_
+    H, W = hide.shape; y, x = np.mgrid[0:H, 0:W] / 3.; obj = np.clip(hide + silk, 0, 1); sh = cast(obj, 3., dx=-2., dy=5., soft=6., dark=.45) * np.clip(np.minimum.reduce([x, w - x, y, h - y]) / 8, 0, 1) * wood_      # smooth, so that it can lie on paper too
     ad, al = split(d['L'], 'leather'); sd, sl = split(d['L'], 'silk', .6)
     save('book-skin', None, hide, w, h, 1.5); save('book-silk', None, silk, w, h, 2.); save('book-shade', None, ad * hide + sd * silk + sh, w, h, 2.); save('book-light', None, al * hide + sl * silk, w, h, 2.); save('book-gold', bleed(c, a), a, w, h, 2.5)
 def over(d, dark=.92, light=.9):
