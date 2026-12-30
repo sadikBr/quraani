@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text as NativeText, TextInput, View, useWindowDimensions } from 'react-native';
+import Svg from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { HorizontalControl } from '@/components/swipe-tabs';
 import { page, PageBar, PageTitle, Section } from '@/components/craft/page';
-import { Rule } from '@/components/craft/marks';
+import { MetalContext } from '@/components/gilding/context';
+import { Fillet, useSize } from '@/components/gilding/metal';
+import { Leather } from '@/components/gilding/pieces';
 import { Alert, Button, Chip, Empty } from '@/components/ui';
 import type { PlanIndex } from '@/features/plans/engine';
 import { QuranniLogo } from '@/features/quran-reader/components/ui/quranni-logo';
-import { readerShape, withAlpha } from '@/features/quran-reader/design';
+import { readerElevation, withAlpha } from '@/features/quran-reader/design';
+import { gild, gildedPalette } from '@/features/quran-reader/gilding';
 import { prepareAyahCard, type PreparedAyahCard } from '@/features/quran-reader/services/ayah-card-export';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { readerThemes } from '@/features/quran-reader/theme';
@@ -18,7 +22,8 @@ import { rtlInput } from '@/lib/ui-text-alignment';
 import { GRADES, type Halaqa, type QuranShape, type Student } from './model';
 import { useHalaqa, useMembership } from './provider';
 import { monthReport, reportMonths, type MonthReport } from './report';
-import { GradeMark, gradeTone, portionLabel, useHalaqaIndex, useLinkedStudent } from './shared';
+import { GradeGem } from './pieces';
+import { portionLabel, useHalaqaIndex, useLinkedStudent } from './shared';
 
 const monthName = (month: string) => formatDate(`${month}-15`, { month: 'long', year: 'numeric' });
 const MAX_WORD = 160;
@@ -90,16 +95,15 @@ function Report({ halaqa, student, index, shape }: { halaqa: Halaqa; student: St
           {months.map((x) => <Chip key={x} label={monthName(x)} selected={x === month} onPress={() => setChosen(x)} palette={p} accessibilityRole="radio" />)}
         </ScrollView></HorizontalControl>
       </Section>}
-      <View style={{ alignItems: 'center' }}>
+      <View style={{ alignItems: 'center' }}><View style={readerElevation(3, p)}>
         <View ref={card} collapsable={false} onLayout={(e) => setHeight(e.nativeEvent.layout.height)} style={{ width }}>
           <ReportCard report={report} halaqa={halaqa} student={student} index={index} shape={shape} word={word} />
-        </View>
+        </View></View>
       </View>
-      <View style={{ gap: 8 }}>
-        <Text style={{ color: p.foreground, fontSize: 14, fontWeight: '600' }}>{t('halaqat.report.word')}</Text>
+      <Section title={t('halaqat.report.word')} palette={p}>
         <TextInput accessibilityLabel={t('halaqat.report.word')} value={draft} onChangeText={setDraft} placeholder={t('halaqat.report.wordPlaceholder')} placeholderTextColor={p.mutedForeground}
-          multiline maxLength={MAX_WORD} selectionColor={p.primary} textAlignVertical="top" style={[s.input, { color: p.foreground, backgroundColor: p.background, borderColor: p.input }]} />
-      </View>
+          multiline maxLength={MAX_WORD} selectionColor={p.primary} textAlignVertical="top" style={[s.input, { color: p.foreground, borderColor: withAlpha(p.ornament, 0.5) }]} />
+      </Section>
       {failed && <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} icon="restore" onPress={() => setRound((n) => n + 1)}>{t('common.retry')}</Button>}>{t('halaqat.report.failed')}</Alert>}
       {!!message && <Text accessibilityLiveRegion="polite" style={{ color: p.foreground, fontSize: 13, textAlign: 'center' }}>{message}</Text>}
       <Button size="lg" icon="share" palette={p} block disabled={!image || sharing} onPress={() => void share()}>
@@ -109,63 +113,64 @@ function Report({ halaqa, student, index, shape }: { halaqa: Halaqa; student: St
   </KeyboardAvoidingView>;
 }
 
-/** The image itself: always on light paper, whatever the app's theme, to read well wherever it is opened. */
+/** The image itself, a bound leaf: its head of black leather with their name in gold, whatever the app's theme, to read well wherever it is opened. */
 function ReportCard({ report, halaqa, student, index, shape, word }: { report: MonthReport; halaqa: Halaqa; student: Student; index: PlanIndex; shape: QuranShape; word: string }) {
-  const p = readerThemes.light;
+  const p = PAPER, { foil, hide, hideMuted } = gild(p), { size, onLayout } = useSize();
   const attended = report.attendance.present + report.attendance.late;
-  const figure = (label: string, value: string) => <View key={label} style={[s.figure, { backgroundColor: withAlpha(p.ornament, 0.08) }]}>
-    <Text style={{ color: p.foreground, fontSize: 22, lineHeight: 36, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{value}</Text>
-    <Text style={{ color: p.mutedForeground, fontSize: 11, lineHeight: 17, textAlign: 'center' }}>{label}</Text>
+  const figure = (label: string, value: string, i: number) => <View key={label} style={[s.figure, { borderColor: withAlpha(p.ornament, 0.35), borderStartWidth: i ? 1 : 0 }]}>
+    <NativeText style={{ color: p.ornament, fontSize: 34, lineHeight: 38, fontFamily: 'MarkaziSemiBold', textAlign: 'center' }}>{value}</NativeText>
+    <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 19, textAlign: 'center' }}>{label}</Text>
   </View>;
-  const heading = (title: string) => <Text style={{ color: p.ornament, fontSize: 14, lineHeight: 24, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>;
+  const heading = (title: string, count?: number) => <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+    <Text style={{ flex: 1, color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
+    {count !== undefined && <Text style={{ color: p.ornament, fontSize: 15.5, lineHeight: 25, fontWeight: '700' }}>{t('halaqat.ayahCount', { count })}</Text>}
+  </View>;
+  const quiet = (text: string, key?: number) => <Text key={key} style={{ color: p.mutedForeground, fontSize: 14.5, lineHeight: 23 }}>{text}</Text>;
   const more = report.fresh.length - MAX_PORTIONS;
-  return <View style={[s.card, { backgroundColor: p.background, borderColor: withAlpha(p.ornament, 0.6) }]}>
-    <View style={[s.inner, { borderColor: withAlpha(p.ornament, 0.35) }]}>
-      <View style={{ alignItems: 'center' }}>
-        <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>{halaqa.name}</Text>
-        <Text style={{ color: p.foreground, fontSize: 25, lineHeight: 42, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{student.name}</Text>
-        <Text style={{ color: p.ornament, fontSize: 14, lineHeight: 22, fontWeight: '600', textAlign: 'center' }}>{t('halaqat.report.heading', { month: monthName(report.month) })}</Text>
+  return <MetalContext.Provider value="gold"><View style={{ backgroundColor: p.background }}>
+    <View onLayout={onLayout}>
+      <Leather palette={p} />
+      {size && <Svg aria-hidden width={size.width} height={size.height} style={{ position: 'absolute', left: 0, top: 0 }}><Fillet w={size.width} h={size.height} radius={2} inset={8} color={foil} /></Svg>}
+      <View style={{ alignItems: 'center', paddingTop: 24, paddingBottom: 22, paddingHorizontal: 24 }}>
+        <Text style={{ color: hideMuted, fontSize: 15, lineHeight: 23, textAlign: 'center' }}>{halaqa.name}</Text>
+        <Text style={{ color: foil, fontSize: 30, lineHeight: 50, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{student.name}</Text>
+        <Text style={{ color: hide, fontSize: 15.5, lineHeight: 24, textAlign: 'center' }}>{t('halaqat.report.heading', { month: monthName(report.month) })}</Text>
       </View>
-      <Rule palette={p} />
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {figure(t('halaqat.report.attendance'), t('halaqat.report.attended', { attended, total: report.sessions }))}
-        {figure(t('halaqat.report.points'), formatNumber(report.points))}
-        {figure(t('halaqat.report.memorized'), t('halaqat.ayahCount', { count: report.memorized }))}
+    </View>
+    <View style={{ height: 1.6, backgroundColor: p.ornament }} />
+    <View style={s.body}>
+      <View style={{ flexDirection: 'row' }}>
+        {figure(t('halaqat.report.attendance'), t('halaqat.report.attended', { attended, total: report.sessions }), 0)}
+        {figure(t('halaqat.report.points'), formatNumber(report.points), 1)}
+        {figure(t('halaqat.report.memorized'), formatNumber(report.memorized), 2)}
       </View>
-      <View style={{ gap: 2 }}>
-        {heading(t('halaqat.report.fresh'))}
+      <View>
+        {heading(t('halaqat.report.fresh'), report.fresh.length ? report.freshAyahs : undefined)}
         {report.fresh.length ? <>
-          <Text style={{ color: p.foreground, fontSize: 15, lineHeight: 24, fontWeight: '600' }}>{t('halaqat.ayahCount', { count: report.freshAyahs })}</Text>
-          {report.fresh.slice(0, MAX_PORTIONS).map((portion, i) => <Text key={i} style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{portionLabel(index, shape, portion)}</Text>)}
-          {more > 0 && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{t('halaqat.report.more', { count: more })}</Text>}
-        </> : <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{t('halaqat.report.noFresh')}</Text>}
+          {report.fresh.slice(0, MAX_PORTIONS).map((portion, i) => quiet(portionLabel(index, shape, portion), i))}
+          {more > 0 && quiet(t('halaqat.report.more', { count: more }))}
+        </> : quiet(t('halaqat.report.noFresh'))}
       </View>
-      {report.revisedAyahs > 0 && <View style={{ gap: 2 }}>
-        {heading(t('halaqat.report.revision'))}
-        <Text style={{ color: p.foreground, fontSize: 15, lineHeight: 24, fontWeight: '600' }}>{t('halaqat.ayahCount', { count: report.revisedAyahs })}</Text>
-      </View>}
+      {report.revisedAyahs > 0 && heading(t('halaqat.report.revision'), report.revisedAyahs)}
       {report.recited > 0 && <View style={{ gap: 8 }}>
         {heading(t('halaqat.report.grades'))}
-        <View style={[s.bar, { backgroundColor: p.muted }]}>
-          {GRADES.map((g) => report.grades[g] > 0 && <View key={g} style={{ flex: report.grades[g], backgroundColor: gradeTone(p, g) }} />)}
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {GRADES.map((g) => report.grades[g] > 0 && <GradeMark key={g} grade={g} palette={p} label={`${t(`halaqat.grades.${g}`)} ${formatNumber(report.grades[g])}`} />)}
-        </View>
-        <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 19 }}>{t('halaqat.report.marks', { mistakes: report.mistakes, hesitations: report.hesitations })}</Text>
+        <View style={{ flexDirection: 'row' }}>{GRADES.map((g) => <View key={g} style={{ flex: 1, alignItems: 'center', gap: 4, opacity: report.grades[g] ? 1 : 0.35 }}>
+          <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><View style={StyleSheet.absoluteFill}><GradeGem grade={g} size={40} /></View><NativeText style={{ color: '#FFFFFF', fontSize: 23, lineHeight: 28, fontFamily: 'MarkaziSemiBold' }}>{formatNumber(report.grades[g])}</NativeText></View>
+          <Text style={{ color: p.foreground, fontSize: 13.5, lineHeight: 20 }}>{t(`halaqat.grades.${g}`)}</Text>
+        </View>)}</View>
+        <Text style={{ color: p.mutedForeground, fontSize: 13.5, lineHeight: 21, textAlign: 'center' }}>{t('halaqat.report.marks', { mistakes: report.mistakes, hesitations: report.hesitations })}</Text>
       </View>}
-      {!!word && <View style={[s.word, { borderColor: withAlpha(p.ornament, 0.6) }]}><Text style={{ color: p.foreground, fontSize: 14, lineHeight: 24 }}>{word}</Text></View>}
-      <View style={s.brand}><QuranniLogo color={p.ornament} size={18} /><Text style={{ color: p.mutedForeground, fontSize: 12 }}>{t('common.appName')}</Text></View>
+      {!!word && <View style={{ borderTopWidth: 1, borderColor: withAlpha(p.ornament, 0.35), paddingTop: 12 }}><Text style={{ color: p.foreground, fontSize: 17, lineHeight: 29, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{word}</Text></View>}
+      <View style={s.brand}><QuranniLogo color={p.ornament} size={18} /><Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('common.appName')}</Text></View>
     </View>
-  </View>;
+  </View></MetalContext.Provider>;
 }
+/** The app's own light colours, in gold. */
+const PAPER = gildedPalette(readerThemes.light, 'gold');
 
 const s = StyleSheet.create({
-  input: { minHeight: 76, borderWidth: 1, borderRadius: readerShape.control, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, fontFamily: 'UiSans', ...rtlInput },
-  card: { padding: 8, borderWidth: 1.5 },
-  inner: { padding: 16, gap: 14, borderWidth: 1 },
-  figure: { flex: 1, minWidth: 0, borderRadius: readerShape.lg, paddingVertical: 8, paddingHorizontal: 4 },
-  bar: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', gap: 2 },
-  word: { borderStartWidth: 2, paddingStart: 10 },
+  input: { minHeight: 60, borderBottomWidth: 1.4, paddingHorizontal: 0, paddingVertical: 8, fontSize: 16, lineHeight: 26, fontFamily: 'UiSans', ...rtlInput },
+  body: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 16, gap: 18 },
+  figure: { flex: 1, minWidth: 0, paddingHorizontal: 4 },
   brand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
 });

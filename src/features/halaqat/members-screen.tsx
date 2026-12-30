@@ -1,29 +1,30 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { artColors } from '@/components/craft/art';
-import { AddRow, PageBar, PageTitle, Row, RowGroup, Section, page } from '@/components/craft/page';
+import { AddRow, PageBar, Section, page } from '@/components/craft/page';
+import { OpenPage } from '@/components/craft/surface';
 import { Alert, Button, Empty } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
-import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
+import { BoardClasp } from '@/features/practice/pieces';
 import { PrayerSheet } from '@/features/prayers/sheet';
 import { PersonPhoto } from '@/features/account/avatar';
 import { initialOf } from '@/features/account/profile';
 import { shortDate } from '@/features/plans/presentation';
-import { formatNumber, t } from '@/i18n';
+import { t } from '@/i18n';
 import { ConfirmDialog } from './confirm-dialog';
-import { CodeTiles, copyText, formatCode, joinLink, shareText } from './invite';
+import { CodePlates, copyText, formatCode, joinLink, shareText } from './invite';
 import { photoOf, type Person } from './membership';
 import { useHalaqa, useMembership } from './provider';
 import { activeStudents, type Halaqa } from './model';
-import { DoorPill, HalaqaDoor, RingCount, type Seat } from './ring';
+import { Line, Under, WordButton } from './pieces';
+import { BoardCount, HalaqaBoard, type Seat } from './ring';
 import { pastHalaqa } from './shared';
 
 /**
- * Who is in a halaqa, for its supervisors: the halaqa's door, its ring with a seat kept open and
- * the code that fills it, to share (and a new one when it has gone too far), its supervisors, and those who joined from their accounts. Its owner brings in a
+ * Who is in a halaqa, for its supervisors: the halaqa's board, its circle with a seat kept open,
+ * and the code that fills it, to share (and a new one when it has gone too far), its supervisors, and those who joined from their accounts. Its owner brings in a
  * co-teacher with a code of their own, and takes them out; any teacher takes a member out.
  */
 export function MembersScreen() {
@@ -85,67 +86,51 @@ function Members({ halaqa }: { halaqa: Halaqa }) {
   const linked = students.filter((x) => x.account || joinedIds.has(x.id)).length;
   const seats: Seat[] = [...students.map((x): Seat => x.account || joinedIds.has(x.id) ? 'heard' : 'waiting'), 'open'];
   const ringLabel = t('halaqat.sharing.ringLabel', { count: students.length, linked });
-  const colors = artColors(p);
-  const personRow = (person: Person, detail: string, removable: boolean) => {
+  const lines = (those: Person[], detail: (person: Person) => string, removable: (person: Person) => boolean) => those.map((person, i) => {
     const name = nameOf(person);
-    return <Row key={person.user ?? person.student ?? name} palette={p} title={person.me ? t('halaqat.me.you', { name }) : name} detail={detail}
-      leading={<PersonPhoto size={40} photo={photoOf(membership, person.avatar)} cacheKey={person.avatar} initial={initialOf(name, t('halaqat.sharing.noInitial'))} palette={p} />}
-      trailing={removable && person.user ? <Button size="sm" variant="outline" palette={p} disabled={busy} label={t('halaqat.sharing.removeLabel', { name })}
-        onPress={() => setConfirm({ kind: 'remove', person, name })}>{t('halaqat.sharing.remove')}</Button> : undefined} />;
-  };
+    return <Line key={person.user ?? person.student ?? name} palette={p} last={i === those.length - 1} title={person.me ? t('halaqat.me.you', { name }) : name} detail={detail(person)}
+      leading={<PersonPhoto size={44} photo={photoOf(membership, person.avatar)} cacheKey={person.avatar} initial={initialOf(name, t('halaqat.sharing.noInitial'))} palette={p} />}
+      end={removable(person) && person.user ? <WordButton tone={p.destructive} palette={p} disabled={busy} label={t('halaqat.sharing.removeLabel', { name })} onPress={() => setConfirm({ kind: 'remove', person, name })}>{t('halaqat.sharing.remove')}</WordButton> : undefined} />;
+  });
 
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar title={t('halaqat.detail.people')} back={{ label: t('common.back'), onPress: () => router.back() }} palette={p} />
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24 }]}>
-      <PageTitle subtitle={halaqa.name} palette={p} />
-      {(codeFailed || peopleFailed) && <Alert variant="destructive" palette={p}
-        action={<Button size="sm" variant="outline" icon="sync" palette={p} onPress={retry}>{t('common.retry')}</Button>}>
-        {codeFailed ? t('halaqat.sharing.codeFailed') : t('halaqat.sharing.peopleFailed')}
-      </Alert>}
-
-      <HalaqaDoor palette={p} seats={seats} kicker={t('halaqat.sharing.code')} ringLabel={ringLabel}
-        center={<RingCount tile palette={p} value={formatNumber(students.length)} caption={t('halaqat.detail.inCircle')} />}
-        detail={<View style={{ marginTop: 6, minHeight: 40, justifyContent: 'center' }}>
-          {code ? <CodeTiles code={code} palette={p} size="md" tile /> : !codeFailed && <ActivityIndicator color={colors.soft} />}
-        </View>}>
-        <Text style={{ color: colors.soft, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>{t('halaqat.sharing.codeHint')}</Text>
-        <View style={s.actions}>
-          <DoorPill filled icon="share" palette={p} disabled={!code} text={t('halaqat.sharing.share')} onPress={() => code && void share(code)} />
-          <DoorPill icon="copy" palette={p} disabled={!code} text={t('halaqat.sharing.copy')} onPress={() => code && void copy(code)} />
+    <PageBar title={t('halaqat.detail.people')} back={{ label: t('common.back'), onPress: () => router.back() }} palette={p} flush />
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+      <HalaqaBoard seats={seats} palette={p} label={ringLabel}><BoardCount title={halaqa.name} value={students.length} caption={t('halaqat.detail.inCircle')} palette={p} /></HalaqaBoard>
+      <BoardClasp icon="share" label={t('halaqat.sharing.share')} disabled={!code} onPress={() => code && void share(code)} palette={p} />
+      <OpenPage palette={p}><View style={[page.content, { paddingTop: 18, gap: 26 }]}>
+        <View style={{ alignItems: 'center', gap: 8 }}>
+          <View style={{ minHeight: 48, justifyContent: 'center' }}>{code ? <CodePlates code={code} /> : !codeFailed && <ActivityIndicator color={p.mutedForeground} />}</View>
+          <Under palette={p}>{t('halaqat.sharing.codeHint')}</Under>
+          <View style={s.actions}>
+            <WordButton icon="copy" palette={p} disabled={!code} onPress={() => code && void copy(code)}>{t('halaqat.sharing.copy')}</WordButton>
+            <WordButton icon="sync" palette={p} disabled={!code || busy} onPress={() => setConfirm({ kind: 'renew' })}>{t('halaqat.sharing.renew')}</WordButton>
+          </View>
         </View>
-        <Pressable accessibilityRole="button" disabled={!code || busy} onPress={() => setConfirm({ kind: 'renew' })} hitSlop={8}
-          style={({ pressed }) => [s.renew, { opacity: !code || busy ? 0.5 : pressed ? 0.7 : 1 }]}>
-          <ReaderIcon name="sync" color={colors.soft} size={13} />
-          <Text style={{ color: colors.soft, fontSize: 12, fontWeight: '600' }}>{t('halaqat.sharing.renew')}</Text>
-        </Pressable>
-      </HalaqaDoor>
-      {!!note && <Alert icon="check" palette={p}>{note}</Alert>}
-      {!!error && <Alert variant="destructive" palette={p}>{error}</Alert>}
+        {(codeFailed || peopleFailed) && <Alert variant="destructive" palette={p} action={<Button size="sm" variant="outline" icon="sync" palette={p} onPress={retry}>{t('common.retry')}</Button>}>
+          {codeFailed ? t('halaqat.sharing.codeFailed') : t('halaqat.sharing.peopleFailed')}
+        </Alert>}
+        {!!note && <Alert icon="check" palette={p}>{note}</Alert>}
+        {!!error && <Alert variant="destructive" palette={p}>{error}</Alert>}
 
-      <Section title={t('halaqat.sharing.teachers')} palette={p}>
-        <RowGroup palette={p}>
-        {list ? <RowGroup palette={p}>
-          {teachers.map((person) => personRow(person, person.role === 'owner' ? t('halaqat.sharing.owner') : t('halaqat.sharing.coTeacher'), owner && person.role === 'teacher'))}
-        </RowGroup> : !peopleFailed && <ActivityIndicator color={p.mutedForeground} />}
-        {owner && <AddRow title={t('halaqat.sharing.inviteTeacher')} detail={t('halaqat.sharing.inviteTeacherDetail')} icon="user-plus" palette={p} disabled={busy}
-          onPress={() => void act(async () => { const c = await invite(halaqa.id, 'teacher'); setSheet({ kind: 'teacher', code: c.code, expiresAt: c.expiresAt }); }, t('halaqat.sharing.codeFailed'))} />}
-        </RowGroup>
-      </Section>
+        <Section title={t('halaqat.sharing.teachers')} palette={p}><View>
+          {list ? lines(teachers, (person) => person.role === 'owner' ? t('halaqat.sharing.owner') : t('halaqat.sharing.coTeacher'), (person) => owner && person.role === 'teacher') : !peopleFailed && <ActivityIndicator color={p.mutedForeground} />}
+          {owner && <AddRow title={t('halaqat.sharing.inviteTeacher')} detail={t('halaqat.sharing.inviteTeacherDetail')} icon="user-plus" palette={p} disabled={busy}
+            onPress={() => void act(async () => { const c = await invite(halaqa.id, 'teacher'); setSheet({ kind: 'teacher', code: c.code, expiresAt: c.expiresAt }); }, t('halaqat.sharing.codeFailed'))} />}
+        </View></Section>
 
-      <Section title={t('halaqat.sharing.members')} detail={t('halaqat.sharing.membersDetail')} palette={p}>
-        {list && (members.length ? <RowGroup palette={p}>
-          {members.map((person) => personRow(person, t('halaqat.sharing.linked'), true))}
-        </RowGroup> : <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t('halaqat.sharing.noMembers')}</Text>)}
-      </Section>
+        <Section title={t('halaqat.sharing.members')} detail={t('halaqat.sharing.membersDetail')} palette={p}>
+          {list && (members.length ? <View>{lines(members, () => t('halaqat.sharing.linked'), () => true)}</View>
+            : <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 24 }}>{t('halaqat.sharing.noMembers')}</Text>)}
+        </Section>
 
-      {!owner && <View style={{ alignItems: 'flex-start' }}>
-        <Button variant="ghost" icon="log-out" tone={p.destructive} palette={p} disabled={busy} onPress={() => setConfirm({ kind: 'leave' })}>{t('halaqat.sharing.leave')}</Button>
-      </View>}
+        {!owner && <WordButton icon="log-out" tone={p.destructive} palette={p} disabled={busy} onPress={() => setConfirm({ kind: 'leave' })}>{t('halaqat.sharing.leave')}</WordButton>}
+      </View></OpenPage>
     </ScrollView>
 
     {sheet && <PrayerSheet title={t('halaqat.sharing.teacherCode')} subtitle={halaqa.name} onClose={() => setSheet(undefined)}>
       <View style={{ gap: 14, paddingVertical: 8, alignItems: 'center' }}>
-        <CodeTiles code={sheet.code} palette={p} />
+        <CodePlates code={sheet.code} />
         <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>
           {t('halaqat.sharing.teacherCodeHint', { date: sheet.expiresAt ? shortDate(sheet.expiresAt.slice(0, 10)) : '' })}
         </Text>
@@ -175,6 +160,5 @@ function Members({ halaqa }: { halaqa: Halaqa }) {
 }
 
 const s = StyleSheet.create({
-  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 4 },
-  renew: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: 8 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 24, rowGap: 8 },
 });

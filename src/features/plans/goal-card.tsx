@@ -1,14 +1,8 @@
 import { GildedGoal, type VolumeSurahs } from './gilded-goal';
 import { Volume } from '@/components/gilding/pieces';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
-import Svg, { Circle, G, Path } from 'react-native-svg';
-import { ArabicText as Text } from '@/components/arabic-text';
-import { Beads } from '@/components/craft/marks';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
-import { withAlpha } from '../quran-reader/design';
-import type { ReaderPalette } from '../quran-reader/theme';
 import { t } from '@/i18n';
 import { assertPlanIndex, nextPortion } from './engine';
 import { usePlans } from './provider';
@@ -84,55 +78,8 @@ export interface GoalProgressProps {
   /** `value` is words, not a percentage: written small, as the label is. */
   quiet?: boolean;
 }
-export function GoalProgress({ count = 0, done = 0, size = 9, max = 24, trail, label, value, quiet = false }: GoalProgressProps) {
-  const { palette: p } = useReadingPreferences();
-  return <View style={{ gap: 8 }}>
-    {/* A trail of fewer than two days says nothing yet: only the words under it are shown. */}
-    {trail ? trail.length > 1 && <Trail states={trail} palette={p} /> : <Beads count={Math.max(1, count)} done={done} palette={p} size={size} max={max} />}
-    <View style={[g.row, { justifyContent: 'space-between', alignItems: 'flex-start' }]}>
-      <Text numberOfLines={2} style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18, flexShrink: 1 }}>{label}</Text>
-      {!!value && (quiet ? <Text numberOfLines={2} style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18, flexShrink: 1 }}>{value}</Text>
-        : <Text style={{ color: p.foreground, fontSize: 15, lineHeight: 24, fontFamily: 'ReaderNaskhBold' }}>{value}</Text>)}
-    </View>
-  </View>;
-}
 
 /** A day on a trail: read, read in part, missed, today (waiting), or not a day of the goal. */
 export type TrailState = 'done' | 'partial' | 'missed' | 'today' | 'off';
 
-/**
- * Days as beads on a thread, laid from the reading start (right), the oldest first: a read day is
- * a full bead, a day begun is half filled, a missed day an empty one, today ringed, and a day the
- * goal does not fall on only a small dot on the thread.
- */
-export function Trail({ states, palette: p, size = 12, labels }: { states: TrailState[]; palette: ReaderPalette; size?: number; labels?: string[] }) {
-  const [width, setWidth] = useState(0);
-  const n = states.length, r = size / 2, edge = r + 1, step = n > 1 ? (width - 2 * edge) / (n - 1) : 0;
-  // Within the drawing by a little, so the end beads are not cut.
-  const x = (i: number) => width - edge - i * step;
-  return <View style={{ gap: 4 }}>
-    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: size + 4, alignSelf: 'stretch' }} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {width > 0 && <Svg width={width} height={size + 4}>
-        <Path d={`M ${x(0)} ${r + 2} H ${x(n - 1)}`} stroke={withAlpha(p.ornament, 0.35)} strokeWidth={1} />
-        {states.map((state, i) => {
-          const cx = x(i), cy = r + 2, rr = r - 0.6;
-          if (state === 'off') return <Circle key={i} cx={cx} cy={cy} r={1.8} fill={withAlpha(p.ornament, 0.5)} />;
-          return <G key={i}>
-            <Circle cx={cx} cy={cy} r={rr} fill={state === 'done' ? p.ornament : p.card}
-              stroke={state === 'today' ? p.primary : state === 'missed' ? withAlpha(p.ornament, 0.45) : p.ornament} strokeWidth={state === 'today' ? 2 : 1.1} />
-            {/* A day begun: the bead filled from the reading start (its right half). */}
-            {state === 'partial' && <Path d={`M ${cx} ${cy - rr} A ${rr} ${rr} 0 0 1 ${cx} ${cy + rr} Z`} fill={p.ornament} />}
-          </G>;
-        })}
-      </Svg>}
-    </View>
-    {/* From the reading start, as the beads: each label centred under its bead. */}
-    {labels && <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: r - 22 }}>
-      {labels.map((label, i) => <Text key={i} numberOfLines={1} style={{ width: 44, textAlign: 'center', color: states[i] === 'today' ? p.foreground : p.mutedForeground, fontSize: 10, fontWeight: states[i] === 'today' ? '700' : '400' }}>{label}</Text>)}
-    </View>}
-  </View>;
-}
 
-const g = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-});

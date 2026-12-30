@@ -33,7 +33,7 @@ function lawhPath(width: number, height: number) {
 }
 
 /** The board's colours: the card warmed by the theme's gold, as clay-washed wood. */
-export function lawhColors(p: ReaderPalette) {
+function lawhColors(p: ReaderPalette) {
   return { board: p.card, edge: withAlpha(p.ornament, 0.55), ink: p.foreground, rule: withAlpha(p.ornament, 0.45) };
 }
 
@@ -79,12 +79,6 @@ export function GhostLines({ lines = 2, palette: p, width = '100%' }: { lines?: 
       </Svg>;
     })}
   </View>;
-}
-
-/** The frame of a surah's name in the mushaf: a band with pointed ends. */
-export function cartouchePath(width: number, height: number) {
-  const tip = Math.min(16, height / 2);
-  return `M ${tip} 0 H ${width - tip} L ${width} ${height / 2} L ${width - tip} ${height} H ${tip} L 0 ${height / 2} Z`;
 }
 
 /** A small lozenge: an exam's question, coloured by how it went. */

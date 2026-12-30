@@ -3,7 +3,6 @@ import Svg, { Path } from 'react-native-svg';
 import { withAlpha } from '@/features/quran-reader/colors';
 import { gild } from '@/features/quran-reader/gilding';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
-import { BoardTile } from '@/components/gilding/boards';
 import { Stamp } from '@/components/gilding/pieces';
 
 /**
@@ -60,22 +59,6 @@ export function star(cx: number, cy: number, n: number, outer: number, inner: nu
     return `${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`;
   });
   return `M ${points.join(' L ')} Z`;
-}
-
-/**
- * An arched tile: the arch filled with `surface`, its pattern fading out towards the foot, and a
- * line of gold just inside its edge. `children` are laid over it by the caller.
- */
-export function ArchTile({ w, h, palette: p, focus, medallion, cartouche }: {
-  w: number; h: number; rise: number; motif: Motif; palette: ReaderPalette; faded?: number;
-  /** Where the arch's figure is centred, for the patterns drawn round it. */
-  focus?: number;
-  /** A round medallion at `focus` for a figure (a number), of this radius. */
-  medallion?: number;
-  /** A surah title's frame at `focus`, of this size. */
-  cartouche?: { width: number; height: number };
-}) {
-  return <BoardTile w={w} h={h} palette={p} focus={focus} medallion={medallion} cartouche={cartouche} />;
 }
 
 /** The marks a saved selection is drawn with, in a 24-unit square. */

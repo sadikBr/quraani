@@ -6,7 +6,7 @@ import { withAlpha } from '../../design';
 import { gild, gildedPalette, type Metal } from '../../gilding';
 import type { ReaderPalette, ReaderThemeId } from '../../theme';
 
-export const cardHeight = (w: number) => Math.round(w * 1.36);
+const cardHeight = (w: number) => Math.round(w * 1.36);
 const hidden = { pointerEvents: 'none', 'aria-hidden': true, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const;
 
 /**

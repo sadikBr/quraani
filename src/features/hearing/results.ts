@@ -13,7 +13,7 @@ export interface Spot {
   fixed: boolean;
 }
 /** How an ayah went: from memory without a stop, with one, or not said to its end. */
-export type AyahState = 'clean' | 'helped' | 'open';
+type AyahState = 'clean' | 'helped' | 'open';
 export interface Summary {
   spots: Spot[];
   /** Ayahs with words not heard well, and nothing else to say of them. */

@@ -3,30 +3,32 @@ import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { PageBar, PageTitle, Row, RowGroup, Section, page } from '@/components/craft/page';
+import { PageBar, Row, RowGroup, Section, page } from '@/components/craft/page';
+import { OpenPage } from '@/components/craft/surface';
+import { SheetFoot } from '@/components/gilding/sheet';
 import { Alert, Button, Chip } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { Segments } from '@/features/quran-reader/components/ui/reader-chrome';
-import { ReaderButton } from '@/features/quran-reader/components/reading/reader-button';
 import type { Riwayah } from '@/features/quran-reader/riwayat';
 import { usePlans } from '@/features/plans/provider';
 import { SwitchRow } from '@/features/plans/components';
 import { weekdaysLabel } from '@/features/plans/recurring';
-import { CreationFooter } from '@/features/plans/goal-creation-components';
 import { t } from '@/i18n';
 import { useHalaqat, useMembership } from './provider';
 import { arrivalOf, clockText, NAME_LIMIT, newId, type Clock, type ReminderLead } from './model';
 import { HalaqaReminderError, remindersSupported, requestHalaqaReminders } from './notifications';
 import { ConfirmDialog } from './confirm-dialog';
 import { halaqaFacts, pastHalaqa } from './shared';
-import { DayArcade, LeadTrack, NamePlate } from './form-parts';
+import { DayArcade, LeadTrack, NameBoard } from './form-parts';
+import { Under, WordButton } from './pieces';
+import { EMPTY_CIRCLE, seatsOf } from './ring';
 import { TimeField } from './time-field';
 
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 
 /**
- * Making a halaqa, or changing one (`?id=`): its name on an arched plate (how it reads so far under
- * it), its riwayah, its days as an arcade of seven arches, and on one card the time it meets and
+ * Making a halaqa, or changing one (`?id=`): its name in its circle on its board (how it reads so
+ * far under it), its riwayah, its days as seven stars, and the time it meets and
  * when its reminder comes, on a thread running up to the session.
  */
 export function HalaqaFormScreen() {
@@ -72,10 +74,11 @@ export function HalaqaFormScreen() {
   const back = { label: t('common.back'), onPress: () => router.back() };
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <PageBar title={existing ? t('halaqat.form.editTitle') : t('halaqat.form.newTitle')} back={back} palette={p} />
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24 }]}>
-        <PageTitle subtitle={t('halaqat.form.subtitle')} palette={p} />
-        <NamePlate value={name} onChange={setName} palette={p} facts={halaqaFacts({ riwayah, weekdays: days, time })} />
+      <PageBar title={existing ? t('halaqat.form.editTitle') : t('halaqat.form.newTitle')} back={back} palette={p} flush />
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
+        <NameBoard value={name} onChange={setName} seats={existing ? seatsOf(existing, undefined) : EMPTY_CIRCLE} palette={p} />
+        <OpenPage palette={p}><View style={[page.content, { paddingTop: 0, gap: 26 }]}>
+        <Under palette={p}>{halaqaFacts({ riwayah, weekdays: days, time })}</Under>
         <Section title={t('halaqat.form.riwayah')} palette={p}>
           {locked ? <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{t('halaqat.form.riwayahLocked')}</Text>
             : <Segments palette={p} value={riwayah} onChange={setRiwayah} options={[{ value: 'warsh', label: t('common.riwayah.warsh.name') }, { value: 'hafs', label: t('common.riwayah.hafs.name') }]} />}
@@ -86,7 +89,7 @@ export function HalaqaFormScreen() {
           <Text accessibilityLiveRegion="polite" style={{ color: days.length ? p.foreground : p.mutedForeground, fontSize: 14, fontWeight: '600', textAlign: 'center' }}>
             {days.length ? weekdaysLabel(days) : t('halaqat.list.noDays')}
           </Text>
-          <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center', marginTop: -6 }}>{t('halaqat.form.daysHint')}</Text>
+          <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center', marginTop: -6 }}>{t('halaqat.form.daysHint')}</Text>
         </Section>
         <Section title={t('halaqat.reminders.title')} palette={p}>
           <RowGroup palette={p}>
@@ -107,16 +110,14 @@ export function HalaqaFormScreen() {
           </RowGroup>
           {!!message && <Alert variant="destructive" palette={p}>{message}</Alert>}
         </Section>
-        {existing && owner && <Button variant="ghost" icon="trash" tone={p.destructive} palette={p} onPress={() => setDeleting(true)}>{t('halaqat.form.delete')}</Button>}
+        {existing && owner && <WordButton icon="trash" tone={p.destructive} palette={p} onPress={() => setDeleting(true)}>{t('halaqat.form.delete')}</WordButton>}
         {existing && !owner && <View style={{ gap: 8 }}>
-          <Button variant="ghost" icon="log-out" tone={p.destructive} palette={p} onPress={() => { setLeaveFailed(false); setLeaving(true); }}>{t('halaqat.sharing.leave')}</Button>
+          <WordButton icon="log-out" tone={p.destructive} palette={p} onPress={() => { setLeaveFailed(false); setLeaving(true); }}>{t('halaqat.sharing.leave')}</WordButton>
           {leaveFailed && <Alert variant="destructive" palette={p}>{t('halaqat.sharing.leaveFailed')}</Alert>}
         </View>}
+        </View></OpenPage>
       </ScrollView>
-      <CreationFooter>
-        {!valid && <Text style={{ color: p.mutedForeground, fontSize: 13, textAlign: 'center' }}>{t('halaqat.form.nameNeeded')}</Text>}
-        <ReaderButton palette={p} selected disabled={!valid} onPress={save}>{existing ? t('halaqat.form.saveChanges') : t('halaqat.form.create')}</ReaderButton>
-      </CreationFooter>
+      <SheetFoot words={valid ? undefined : t('halaqat.form.nameNeeded')} disabled={!valid} onPress={save} label={existing ? t('halaqat.form.saveChanges') : t('halaqat.form.create')} palette={p} />
     </KeyboardAvoidingView>
     {deleting && existing && <ConfirmDialog title={t('halaqat.form.deleteConfirmTitle')} body={t('halaqat.form.deleteConfirmBody', { name: existing.name })}
       confirm={t('halaqat.form.delete')} onClose={() => setDeleting(false)}

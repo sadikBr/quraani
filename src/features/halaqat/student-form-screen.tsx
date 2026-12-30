@@ -3,20 +3,23 @@ import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, ScrollView
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { PageBar, PageTitle, Row, RowGroup, Section, page } from '@/components/craft/page';
+import { PageBar, Row, RowGroup, Section, page } from '@/components/craft/page';
+import { OpenPage } from '@/components/craft/surface';
+import { SheetFoot } from '@/components/gilding/sheet';
 import { Alert, Button, Tabs } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
-import { ReaderButton } from '@/features/quran-reader/components/reading/reader-button';
 import { usePlans } from '@/features/plans/provider';
-import { PlanField, SwitchRow } from '@/features/plans/components';
+import { SwitchRow } from '@/features/plans/components';
 import type { AyahSpan } from '@/features/plans/types';
-import { CreationFooter } from '@/features/plans/goal-creation-components';
 import { MemorizedSelectionSheet } from '@/features/plans/memorized-selection-sheet';
 import { memoryFor, mergeSpans, spanCount } from '@/features/plans/memorization';
 import { t } from '@/i18n';
 import { useHalaqat, useMembership } from './provider';
 import { memorizedBy, NAME_LIMIT, newId, portionOf, spanOf, validPortion, type Direction, type Portion, type Student } from './model';
-import { LawhBoard, useHalaqaIndex } from './shared';
+import { InkField } from './form-parts';
+import { LawhBoard } from './lawh';
+import { WordButton } from './pieces';
+import { useHalaqaIndex } from './shared';
 import { PortionSheet } from './portion-sheet';
 import { ConfirmDialog } from './confirm-dialog';
 
@@ -81,9 +84,8 @@ export function StudentFormScreen() {
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <PageBar title={existing ? t('halaqat.studentForm.editTitle') : t('halaqat.studentForm.newTitle')} back={back} palette={p} />
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24 }]}>
-        <PageTitle subtitle={halaqa.name} palette={p} />
-        <PlanField label={t('halaqat.studentForm.name')} value={name} onChange={setName} placeholder={t('halaqat.studentForm.namePlaceholder')} />
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}><OpenPage palette={p}><View style={[page.content, { paddingTop: 8, gap: 26 }]}>
+        <InkField label={t('halaqat.studentForm.name')} value={name} onChange={setName} placeholder={t('halaqat.studentForm.namePlaceholder')} palette={p} />
         <Section title={t('halaqat.studentForm.direction')} palette={p}>
           <Tabs role="radio" palette={p} label={t('halaqat.studentForm.direction')} value={direction} onChange={setDirection}
             options={[{ value: 'backward', label: t('halaqat.directions.backward') }, { value: 'forward', label: t('halaqat.directions.forward') }] as const} />
@@ -96,7 +98,7 @@ export function StudentFormScreen() {
               detail={ownerElsewhere && me ? t('halaqat.me.moves', { name: ownerElsewhere.name }) : t('halaqat.me.switchDetail')} />
           </RowGroup>}
           <Section title={existing ? t('halaqat.studentForm.firstTitleExisting') : t('halaqat.studentForm.firstTitle')} palette={p}>
-            <LawhBoard index={index} shape={shape} palette={p} lines={[
+            <LawhBoard index={index} shape={shape} lines={[
               { title: t('halaqat.lawh.new'), portion: first, emptyText: t('halaqat.studentForm.firstEmpty'), onChange: () => setChoosing('first'), onClear: () => setFirst(undefined) },
             ]} />
           </Section>
@@ -109,20 +111,16 @@ export function StudentFormScreen() {
           </Section>
         </>}
         {existing && <Section title={t('halaqat.studentForm.membership')} palette={p}>
-          <View style={{ gap: 10 }}>
-            {existing.leftOn
-              ? <Button variant="outline" icon="restore" palette={p} disabled={!valid} onPress={() => void save(undefined)} block>{t('halaqat.studentForm.rejoin')}</Button>
-              : <Button variant="outline" icon="archive" palette={p} disabled={!valid} onPress={() => void save(today)} block>{t('halaqat.studentForm.leave')}</Button>}
-            <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{existing.leftOn ? t('halaqat.studentForm.rejoinDetail') : t('halaqat.studentForm.leaveDetail')}</Text>
-            <Button variant="outline" icon="trash" tone={p.destructive} palette={p} onPress={() => setDeleting(true)} block>{t('halaqat.studentForm.delete')}</Button>
+          <View style={{ alignItems: 'flex-start', gap: 6 }}>
+            {existing.leftOn ? <WordButton icon="restore" palette={p} disabled={!valid} onPress={() => void save(undefined)}>{t('halaqat.studentForm.rejoin')}</WordButton>
+              : <WordButton icon="archive" palette={p} disabled={!valid} onPress={() => void save(today)}>{t('halaqat.studentForm.leave')}</WordButton>}
+            <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{existing.leftOn ? t('halaqat.studentForm.rejoinDetail') : t('halaqat.studentForm.leaveDetail')}</Text>
+            <WordButton icon="trash" tone={p.destructive} palette={p} onPress={() => setDeleting(true)}>{t('halaqat.studentForm.delete')}</WordButton>
           </View>
         </Section>}
-      </ScrollView>
-      <CreationFooter>
-        {!!message && <Alert variant="destructive" palette={p}>{message}</Alert>}
-        {!valid && !saving && <Text style={{ color: p.mutedForeground, fontSize: 13, textAlign: 'center' }}>{t('halaqat.studentForm.nameNeeded')}</Text>}
-        <ReaderButton palette={p} selected disabled={!valid} onPress={() => void save()}>{existing ? t('halaqat.studentForm.saveChanges') : t('halaqat.studentForm.add')}</ReaderButton>
-      </CreationFooter>
+      </View></OpenPage></ScrollView>
+      {!!message && <View style={page.content}><Alert variant="destructive" palette={p}>{message}</Alert></View>}
+      <SheetFoot words={valid || saving ? undefined : t('halaqat.studentForm.nameNeeded')} disabled={!valid} onPress={() => void save()} label={existing ? t('halaqat.studentForm.saveChanges') : t('halaqat.studentForm.add')} palette={p} />
     </KeyboardAvoidingView>
     {choosing === 'first' && index && shape && <PortionSheet index={index} shape={shape} value={first} fallbackSurah={direction === 'forward' ? 1 : 114} title={t('halaqat.lawh.new')} subtitle={t('halaqat.studentForm.firstSheet')}
       onClose={() => setChoosing(null)} onSave={(portion) => { setFirst(portion); setChoosing(null); }} />}

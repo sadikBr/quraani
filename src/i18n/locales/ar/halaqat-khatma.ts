@@ -9,6 +9,10 @@ export default {
   start: 'بدء ختمة',
   startNext: 'بدء ختمة جديدة',
   read: 'قُرئ {{done, number}} من {{total, number}}',
+  /** Under the number of juz' read, in the middle of the khatma's ring: thirty in all. */
+  ofAll: 'من {{total, number}} جزءًا',
+  /** On the clasp: opens the mushaf at one's juz'. */
+  readJuz: 'اقرأ الجزء {{juz, number}}',
   free_zero: 'أُخذت الأجزاء كلها',
   free_one: 'بقي جزء واحد بلا قارئ',
   free_two: 'بقي جزءان بلا قارئ',

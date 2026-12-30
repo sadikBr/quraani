@@ -255,7 +255,7 @@ function Studs({ grades, current, palette: p, onSelect }: { grades: (Grade | nul
   </View>;
 }
 
-function PlacePage({ index, place, position, total, revealed, complete, helped, hinted, grade, answered, exam, helper, reach, riwayah, font, tajweed, palette: p, playing, canListen, reciter, onHint, onListen, onReciter, onPrevious, onNext }: {
+function PlacePage({ index, place, position, total, revealed, complete, helped, hinted, answered, exam, helper, reach, riwayah, font, tajweed, palette: p, playing, canListen, reciter, onHint, onListen, onReciter, onPrevious, onNext }: {
   index: PlanIndex; place: PracticePlace; position: number; total: number; revealed: number; complete: boolean; helped: boolean; hinted: boolean; grade: Grade | null;
   answered: boolean; exam: boolean; helper: boolean; reach: Reach; riwayah: Riwayah; font: PlaceFont; tajweed?: { quran: Quran | undefined; dark: boolean }; palette: ReaderPalette;
   playing: boolean; canListen: boolean; reciter?: string; onHint: () => void; onListen: () => void; onReciter: () => void; onPrevious?: () => void; onNext: () => void;

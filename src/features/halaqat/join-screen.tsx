@@ -1,24 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { artColors } from '@/components/craft/art';
-import { PageBar, PageTitle, page } from '@/components/craft/page';
+import { PageBar, page } from '@/components/craft/page';
+import { ClaspButton, LeatherBand } from '@/components/gilding/boards';
 import { Alert, Button, Empty } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
-import { fieldElevation, readerShape } from '@/features/quran-reader/design';
+import { withAlpha } from '@/features/quran-reader/design';
+import { gild } from '@/features/quran-reader/gilding';
 import { useAccount } from '@/features/account/provider';
 import { AccountError } from '@/features/account/auth-client';
 import type { InvitePreview } from '@/features/account/api';
-import { Field } from '@/features/account/sign-in-screen';
-import { formatNumber, t } from '@/i18n';
-import { clampName, NAME_LIMIT, type Halaqa } from './model';
+import { formatList, t } from '@/i18n';
+import { InkField } from './form-parts';
+import { clampName, type Halaqa } from './model';
 import { cleanCode, formatCode } from './invite';
 import { useMembership } from './provider';
-import { DoorPill, HalaqaDoor, RingCount, type Seat } from './ring';
+import { Under } from './pieces';
+import { BoardCount, HalaqaBoard, type Seat } from './ring';
 import { halaqaFacts } from './shared';
-import { rtlInput } from '@/lib/ui-text-alignment';
 
 /** A failure in words: a code tried too often, a halaqa deleted, or no connection. */
 function problemOf(error: unknown) {
@@ -43,7 +44,6 @@ export function JoinScreen() {
   const [name, setName] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState<'finding' | 'joining' | undefined>(undefined);
   const [error, setError] = useState('');
-  const [focused, setFocused] = useState(false);
   const asked = useRef('');
 
   const find = async (value = code) => {
@@ -99,50 +99,40 @@ export function JoinScreen() {
   const facts = found?.data ? halaqaFacts({ riwayah: found.data.riwayah === 'hafs' ? 'hafs' : 'warsh', weekdays: found.data.weekdays ?? [] } as unknown as Halaqa) : '';
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <PageBar title={t('halaqat.sharing.joinTitle')} back={back} palette={p} />
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 20 }]}>
-        <PageTitle subtitle={t('halaqat.sharing.joinLead')} palette={p} />
-        <View style={{ gap: 8 }}>
-          <Text style={{ color: p.foreground, fontSize: 14, fontWeight: '600' }}>{t('halaqat.sharing.codeField')}</Text>
-          <TextInput accessibilityLabel={t('halaqat.sharing.codeField')} value={formatCode(code)} placeholder="XXXX-XXXX" placeholderTextColor={p.mutedForeground}
+      <PageBar title={t('halaqat.sharing.joinTitle')} back={back} palette={p} flush />
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+        <LeatherBand palette={p} style={{ alignItems: 'center', gap: 4, paddingTop: 10, paddingBottom: 22 }}>
+          <Text style={{ color: gild(p).hideMuted, fontSize: 15.5, lineHeight: 24, textAlign: 'center' }}>{t('halaqat.sharing.joinLead')}</Text>
+          <TextInput accessibilityLabel={t('halaqat.sharing.codeField')} value={formatCode(code)} placeholder="XXXX-XXXX" placeholderTextColor={withAlpha(gild(p).hideMuted, 0.5)}
             onChangeText={(text) => { const next = cleanCode(text); setCode(next); setError(''); if (next !== asked.current) setFound(undefined); if (next.length === 8 && next !== asked.current) void find(next); }}
-            autoCapitalize="characters" autoCorrect={false} autoComplete="off" maxLength={9} returnKeyType="go" onSubmitEditing={() => void find()}
-            selectionColor={p.primary} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-            style={[s.code, { color: p.foreground, backgroundColor: p.background, borderColor: focused ? p.ring : p.input }, fieldElevation(focused, p)]} />
-        </View>
-        {!found && <Button size="lg" icon="search" palette={p} block disabled={code.length !== 8 || !!busy} onPress={() => void find()}>
-          {busy === 'finding' ? t('halaqat.sharing.finding') : t('halaqat.sharing.find')}
-        </Button>}
-        {!!error && <Alert variant="destructive" palette={p}>{error}</Alert>}
-
-        {found && <>
-          <HalaqaDoor palette={p} seats={[...Array.from({ length: Math.min(found.members, 40) }, (): Seat => 'waiting'), ...(teacher ? [] : ['me' as const])]}
-            ringLabel={t('halaqat.sharing.memberCount', { count: found.members })}
-            center={<RingCount tile palette={p} value={formatNumber(found.members)} caption={t('halaqat.detail.inCircle')} />}
-            kicker={facts || undefined} title={found.data?.name ?? ''}
-            detail={found.teacher ? t('halaqat.list.taughtBy', { name: found.teacher }) : undefined}>
-            {found.role ? <DoorPill palette={p} icon="check" text={t('halaqat.sharing.already')} />
-              : <Text style={{ color: artColors(p).ink, fontSize: 14, lineHeight: 23, textAlign: 'center' }}>{teacher ? t('halaqat.sharing.asTeacher') : t('halaqat.sharing.asMember')}</Text>}
-          </HalaqaDoor>
-          {found.role ? <Button size="lg" icon="users" palette={p} block onPress={() => router.replace({ pathname: '/halaqat/[id]', params: { id: found.halaqa } })}>{t('halaqat.sharing.open')}</Button> : <>
-            {!teacher && <Field label={t('halaqat.sharing.yourName')} hint={t('halaqat.sharing.yourNameHint')}>
-              {(field) => <TextInput {...field} style={[field.style, s.name]} value={shownName} onChangeText={setName} maxLength={NAME_LIMIT}
-                autoCapitalize="words" autoComplete="name" textContentType="name" returnKeyType="done" onSubmitEditing={() => { if (ready) void submit(); }} />}
-            </Field>}
-            <Button size="lg" icon={teacher ? 'users' : 'user-plus'} palette={p} block disabled={!ready} onPress={() => void submit()}>
-              {busy === 'joining' ? t('halaqat.sharing.joining') : t('halaqat.sharing.join')}
-            </Button>
+            autoCapitalize="characters" autoCorrect={false} autoComplete="off" maxLength={9} returnKeyType="go" onSubmitEditing={() => void find()} selectionColor={gild(p).foil}
+            style={[s.code, { color: gild(p).foil, borderColor: gild(p).foil }]} />
+        </LeatherBand>
+        {found && <HalaqaBoard seats={[...Array.from({ length: Math.min(found.members, 40) }, (): Seat => 'waiting'), ...(teacher ? [] : ['me' as const])]} palette={p} label={formatList([found.data?.name ?? '', t('halaqat.sharing.memberCount', { count: found.members })])}>
+          <BoardCount title={found.data?.name} value={found.members} caption={t('halaqat.detail.inCircle')} palette={p} />
+        </HalaqaBoard>}
+        <View style={[page.content, { paddingTop: found ? 0 : 26, gap: 22 }]}>
+          {!found && <ClaspRow><ClaspButton icon="search" palette={p} disabled={code.length !== 8 || !!busy} onPress={() => void find()} label={busy === 'finding' ? t('halaqat.sharing.finding') : t('halaqat.sharing.find')} /></ClaspRow>}
+          {!!error && <Alert variant="destructive" palette={p}>{error}</Alert>}
+          {found && <>
+            <View style={{ gap: 4 }}>
+              {!!found.teacher && <Text style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{t('halaqat.list.taughtBy', { name: found.teacher })}</Text>}
+              {!!facts && <Under palette={p}>{facts}</Under>}
+              <Under palette={p}>{found.role ? t('halaqat.sharing.already') : teacher ? t('halaqat.sharing.asTeacher') : t('halaqat.sharing.asMember')}</Under>
+            </View>
+            {found.role ? <ClaspRow><ClaspButton palette={p} onPress={() => router.replace({ pathname: '/halaqat/[id]', params: { id: found.halaqa } })} label={t('halaqat.sharing.open')} /></ClaspRow> : <>
+              {!teacher && <InkField label={t('halaqat.sharing.yourName')} hint={t('halaqat.sharing.yourNameHint')} value={shownName} onChange={setName} palette={p} autoComplete="name" onSubmit={() => { if (ready) void submit(); }} />}
+              <ClaspRow><ClaspButton icon={teacher ? 'users' : 'user-plus'} palette={p} disabled={!ready} onPress={() => void submit()} label={busy === 'joining' ? t('halaqat.sharing.joining') : t('halaqat.sharing.join')} /></ClaspRow>
+            </>}
           </>}
-        </>}
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   </SafeAreaView>;
 }
 
+const ClaspRow = ({ children }: { children: ReactNode }) => <View style={{ alignItems: 'center' }}>{children}</View>;
+
 const s = StyleSheet.create({
-  code: {
-    minHeight: 60, borderWidth: 1, borderRadius: readerShape.control, paddingHorizontal: 14, fontSize: 26, fontFamily: 'UiSans', fontWeight: '700',
-    letterSpacing: 4, writingDirection: 'ltr', textAlign: 'center',
-  },
-  name: rtlInput,
+  code: { width: 268, maxWidth: '100%', minHeight: 60, borderBottomWidth: 1.6, padding: 0, fontSize: 32, fontFamily: 'UiSans', fontWeight: '700', letterSpacing: 4, writingDirection: 'ltr', textAlign: 'center' },
 });

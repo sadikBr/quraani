@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { artColors } from '@/components/craft/art';
 import { PageBar, RowGroup, Section, page } from '@/components/craft/page';
+import { OpenPage } from '@/components/craft/surface';
+import { sheetLine } from '@/components/gilding/sheet';
 import { Alert, Button } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { IconButton } from '@/features/quran-reader/components/ui/reader-chrome';
@@ -12,21 +13,23 @@ import { weekdayDateLabel } from '@/features/plans/presentation';
 import { SwitchRow } from '@/features/plans/components';
 import { PersonPhoto } from '@/features/account/avatar';
 import { initialOf } from '@/features/account/profile';
-import { formatList, formatNumber, t } from '@/i18n';
+import { formatList, t } from '@/i18n';
+import { JoinedBoard } from './board';
 import { ConfirmDialog } from './confirm-dialog';
 import { arrivalOf, clockText, currentAssignment, nextMeeting } from './model';
 import { LeadTrack } from './form-parts';
 import { HalaqaReminderError, remindersSupported, requestHalaqaReminders } from './notifications';
 import { photoOf, type JoinedHalaqa } from './membership';
 import { useMembership } from './provider';
-import { DoorPill, HalaqaDoor, RingCount, type Seat } from './ring';
+import { LawhBoard } from './lawh';
+import { Under, WordButton } from './pieces';
 import { Scoreboard } from './scoreboard';
 import { KhatmaCard } from './khatma-card';
-import { backOrHalaqat, halaqaFacts, LawhBoard, useHalaqaIndex } from './shared';
-import { ReportRow, StudentRecord } from './student-screen';
+import { backOrHalaqat, halaqaFacts, useHalaqaIndex } from './shared';
+import { StudentRecord } from './student-screen';
 
 /**
- * A halaqa as one of its members sees it, from their own phone: its door (its ring with their
+ * A halaqa as one of its members sees it, from their own phone: its board (its circle with their
  * own seat in gold and their points this month in the middle, who supervises it, when it meets),
  * their lawh, everyone's points, and their own record. Nothing here changes it: its teachers do.
  */
@@ -42,54 +45,40 @@ export function JoinedHalaqaScreen({ joined }: { joined: JoinedHalaqa }) {
   const assigned = currentAssignment(halaqa, student);
   const meets = nextMeeting(halaqa, today);
   const teachers = joined.teachers.filter((x) => x.name);
-  const colors = artColors(p);
-  // Round the ring from the top, by this month's points: the member's own seat in gold.
-  const ranked = [...joined.roster].sort((a, b) => b.recent - a.recent);
-  const mine = ranked.find((r) => r.me);
-  const rank = mine ? 1 + ranked.filter((r) => r.recent > mine.recent).length : undefined;
+  const when = meets === today ? t('halaqat.list.meetsToday') : meets ? t('halaqat.list.nextMeeting', { date: weekdayDateLabel(meets) }) : t('halaqat.list.noDays');
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar back={{ label: t('common.back'), onPress: backOrHalaqat }} palette={p}
+    <PageBar title={halaqa.name} back={{ label: t('common.back'), onPress: backOrHalaqat }} palette={p} flush
       actions={membership.refreshing ? <ActivityIndicator color={p.mutedForeground} /> : <IconButton name="sync" label={t('halaqat.sharing.refresh')} palette={p} onPress={() => void refresh()} />} />
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24 }]}>
-      {membership.problem && <Alert icon="cloud-alert" palette={p}>{t('halaqat.sharing.offline')}</Alert>}
-      <HalaqaDoor palette={p} kicker={halaqaFacts(halaqa)} title={halaqa.name}
-        seats={ranked.map((r): Seat => r.me ? 'me' : 'waiting')} ringLabel={mine ? formatList([t('halaqat.list.myPoints', { count: mine.recent }), t('halaqat.list.myRank', { rank: rank!, total: ranked.length })]) : undefined}
-        center={<RingCount tile palette={p} value={formatNumber(mine?.recent ?? 0)} caption={t('halaqat.sharing.myPointsShort')} />}
-        detail={teachers.length ? <View style={s.teachers}>
-          <View style={s.faces}>
-            {teachers.slice(0, 3).map((x, i) => <View key={i} style={[s.face, { borderColor: colors.edge, backgroundColor: p.card }, i > 0 && { marginStart: -10 }]}>
-              <PersonPhoto size={28} photo={photoOf(membership, x.avatar)} cacheKey={x.avatar} initial={initialOf(x.name, t('halaqat.sharing.noInitial'))} palette={p} />
-            </View>)}
-          </View>
-          <Text style={{ flexShrink: 1, color: colors.soft, fontSize: 13, lineHeight: 20 }}>{t('halaqat.list.taughtBy', { name: formatList(teachers.map((x) => x.name)) })}</Text>
-        </View> : undefined}>
-        {meets && <DoorPill palette={p} filled={meets === today} icon="calendar"
-          text={meets === today ? t('halaqat.list.meetsToday') : t('halaqat.list.nextMeeting', { date: weekdayDateLabel(meets) })} />}
-      </HalaqaDoor>
-
-      <KhatmaCard halaqa={halaqa.id} />
-
-      <MemberReminderCard halaqa={halaqa} />
-
-      {error ? <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} icon="restore" onPress={retry}>{t('common.retry')}</Button>}>{error}</Alert>
-        : !index || !shape ? <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 24 }} /> : <>
-          <Section title={t('halaqat.sharing.myLawh')} palette={p}>
-            <LawhBoard index={index} shape={shape} palette={p} lines={[
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+      <JoinedBoard joined={joined} />
+      <OpenPage palette={p}><View style={[page.content, { paddingTop: 0, gap: 26 }]}>
+        <View style={{ alignItems: 'center', gap: 6 }}>
+          <Text style={{ color: meets === today ? p.ornament : p.foreground, fontSize: 19, lineHeight: 31, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{when}</Text>
+          <Under palette={p}>{halaqaFacts(halaqa)}</Under>
+          {teachers.length > 0 && <View style={s.teachers}>
+            <View style={{ flexDirection: 'row' }}>{teachers.slice(0, 3).map((x, i) => <View key={i} style={{ borderRadius: 16, backgroundColor: p.background, marginStart: i ? -10 : 0 }}>
+              <PersonPhoto size={30} photo={photoOf(membership, x.avatar)} cacheKey={x.avatar} initial={initialOf(x.name, t('halaqat.sharing.noInitial'))} palette={p} />
+            </View>)}</View>
+            <Text style={{ flexShrink: 1, color: p.mutedForeground, fontSize: 14.5, lineHeight: 22 }}>{t('halaqat.list.taughtBy', { name: formatList(teachers.map((x) => x.name)) })}</Text>
+          </View>}
+        </View>
+        {membership.problem && <Alert icon="cloud-alert" palette={p}>{t('halaqat.sharing.offline')}</Alert>}
+        {error ? <Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} icon="restore" onPress={retry}>{t('common.retry')}</Button>}>{error}</Alert>
+          : !index || !shape ? <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 24 }} /> : <Section title={t('halaqat.sharing.myLawh')} palette={p}>
+            <LawhBoard index={index} shape={shape} lines={[
               { title: t('halaqat.lawh.new'), portion: assigned.new, emptyText: t('halaqat.sharing.noNew') },
               ...(assigned.revision ? [{ title: t('halaqat.lawh.revision'), portion: assigned.revision, emptyText: t('halaqat.sharing.noRevision') }] : []),
             ]} />
-          </Section>
-          {joined.roster.length > 0 && <Section title={t('halaqat.sharing.board')} palette={p}>
-            <Scoreboard palette={p} rows={joined.roster.map((r) => ({ key: r.student, name: r.name, photo: photoOf(membership, r.avatar), cacheKey: r.avatar, total: r.total, recent: r.recent, me: r.me }))} />
           </Section>}
-          <ReportRow halaqa={halaqa.id} student={student.id} />
-          <StudentRecord halaqa={halaqa} student={student} index={index} shape={shape} self />
-        </>}
-
-      <View style={{ alignItems: 'flex-start' }}>
-        <Button variant="ghost" icon="log-out" tone={p.destructive} palette={p} onPress={() => { setLeaveFailed(false); setLeaving(true); }}>{t('halaqat.sharing.leave')}</Button>
-      </View>
-      {leaveFailed && <Alert variant="destructive" palette={p}>{t('halaqat.sharing.leaveFailed')}</Alert>}
+        <KhatmaCard halaqa={halaqa.id} />
+        {joined.roster.length > 0 && <Section title={t('halaqat.sharing.board')} palette={p}>
+          <Scoreboard palette={p} rows={joined.roster.map((r) => ({ key: r.student, name: r.name, photo: photoOf(membership, r.avatar), cacheKey: r.avatar, total: r.total, recent: r.recent, me: r.me }))} />
+        </Section>}
+        {index && shape && <StudentRecord halaqa={halaqa} student={student} index={index} shape={shape} self />}
+        <View style={{ borderTopWidth: 1, borderColor: sheetLine(p), paddingTop: 8 }}><MemberReminderCard halaqa={halaqa} /></View>
+        <WordButton icon="log-out" tone={p.destructive} palette={p} onPress={() => { setLeaveFailed(false); setLeaving(true); }}>{t('halaqat.sharing.leave')}</WordButton>
+        {leaveFailed && <Alert variant="destructive" palette={p}>{t('halaqat.sharing.leaveFailed')}</Alert>}
+      </View></OpenPage>
     </ScrollView>
     {leaving && <ConfirmDialog icon="log-out" title={t('halaqat.sharing.leaveTitle')} body={t('halaqat.sharing.leaveMemberBody', { name: halaqa.name })}
       confirm={t('halaqat.sharing.leave')} onClose={() => setLeaving(false)}
@@ -138,6 +127,4 @@ function MemberReminderCard({ halaqa }: { halaqa: JoinedHalaqa['halaqa'] }) {
 const s = StyleSheet.create({
   lead: { paddingHorizontal: 14, paddingTop: 4, paddingBottom: 16, gap: 10 },
   teachers: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 4 },
-  faces: { flexDirection: 'row', alignItems: 'center' },
-  face: { borderWidth: 1.5, borderRadius: 16 },
 });
