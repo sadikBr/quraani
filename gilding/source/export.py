@@ -160,6 +160,12 @@ def door():
     k = 4.; b = load('seal_b'); H, W = b['L'].shape; import door as Do; s = np.zeros((H * 4, W * 4), np.uint8); cv2.fillPoly(s, [np.round(np.array(Do.khatam(65, 65, 54)) * k * 4).astype(np.int32)], 255); skin = cv2.resize(s, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255; y, x = (np.mgrid[0:H, 0:W] + .5) / k; edge = np.clip(np.minimum.reduce([x, 130 - x, y, 130 - y]) / 7, 0, 1)
     tone = np.median(load('cover_b')['L'][141:168]) / np.median(b['L'][int(50 * k):int(80 * k), int(50 * k):int(80 * k)]); ad, al = split(b['L'] * tone, 'leather'); sh = cast(skin, k, dx=-1.5, dy=4., soft=3.4, dark=.44) * edge; save('seal-shade', None, ad * skin + sh * (1 - skin), 130, 130, 1.7); save('seal-skin', None, skin, 130, 130, 1.7); save('seal-light', None, al * skin, 130, 130, 1.7)
     for n, o in (('g', 'seal-gold'), ('f', 'seal-full')): c, a = gold(load('seal_' + n)); a = a * skin; a[a < .02] = 0; save(o, bleed(c, a), a, 130, 130, 1.8, q=88)
+def emblems():
+    """the ways of the tasmee': each a solid figure of gold, and the shadow it casts"""
+    k = 4.
+    for n in ('mic', 'ask', 'phones'):
+        d = load(f'{n}_g'); c, a = gold(d); a[a < .02] = 0; s = d['L'].shape[0] / k; y, x = (np.mgrid[0:a.shape[0], 0:a.shape[1]] + .5) / k; edge = np.clip(np.minimum.reduce([x, s - x, y, s - y]) / 5, 0, 1)
+        sh = cast(a.astype(np.float32), k, dx=-1.6, dy=4., soft=3.4, dark=.5) * edge; save(f'emblem-{n}-gold', bleed(c, a), a, s, s, 2.6, q=88); save(f'emblem-{n}-shade', None, sh * (1 - a), s, s, 1.6)
 def misbaha():
     """the misbaha: its stones and its silk (each tinted by the app), what shades and lights them, its gold, and a counted stone in gold"""
     def look(d): L = np.clip(np.nan_to_num(d['L']), 0, None); return np.clip(1 - np.exp(-L * 1.25), 0, 1) ** .72, np.clip(d['a'], 0, 1), np.clip(d['m'], 0, 1)
