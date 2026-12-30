@@ -233,7 +233,12 @@ export default {
     searchPlaceholder: 'اسم السورة أو رقمها',
     empty: 'لا توجد سورة بهذا الاسم أو الرقم.',
     /** {{selected}} is how many surahs are selected, shown as a count. */
-    confirm: 'اعتماد الاختيار · {{selected, number}}',
+    confirm_zero: 'اختر سورة',
+    confirm_one: 'اعتماد سورة واحدة',
+    confirm_two: 'اعتماد سورتين',
+    confirm_few: 'اعتماد {{count, number}} سور',
+    confirm_many: 'اعتماد {{count, number}} سورة',
+    confirm_other: 'اعتماد {{count, number}} سورة',
   },
   detail: {
     settings: 'إعدادات الهدف',

@@ -7,9 +7,9 @@ import { AnimatedSafeAreaView, GestureDetector, GestureHandlerRootView, useSwipe
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { ReaderIcon, type ReaderIconName } from '../quran-reader/components/ui/reader-chrome';
-import { readerElevation, readerLayout, readerShape, withAlpha } from '../quran-reader/design';
+import { readerElevation } from '../quran-reader/design';
 import { Medallion } from '@/components/craft/marks';
-import { SheetGrabber, SheetTitle } from '@/components/craft/page';
+import { NumberSeal, SheetHead, sheetLine, sheetShape } from '@/components/gilding/sheet';
 import { LibrarySearch } from '../quran-reader/components/ui/library-chrome';
 import type { PlanIndex } from './engine';
 import { sheet } from './components';
@@ -69,12 +69,13 @@ function StartPointSheet({ index, value, onClose, onSelect }: { index: PlanIndex
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.overlay }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('khatma.startPoint.sheet.close')} onPress={onClose} style={StyleSheet.absoluteFill} />
-        <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onLayout={swipe.onSheetLayout} onAccessibilityEscape={onClose} style={[s.sheet, { backgroundColor: p.background, borderColor: p.border }, readerElevation(4, p), swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
-          <View onLayout={swipe.onHeaderLayout} style={sheet.header}>
-            <SheetGrabber palette={p} />
-            <SheetTitle title={t(`khatma.startPoint.kinds.${value.kind}.title`)} subtitle={t('khatma.startPoint.sheet.subtitle')} palette={p} onClose={onClose} closeLabel={t('common.close')} closeRef={close} />
+        <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onLayout={swipe.onSheetLayout} onAccessibilityEscape={onClose} style={[sheetShape, s.sheet, { backgroundColor: p.background }, readerElevation(4, p), swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
+          <View onLayout={swipe.onHeaderLayout}>
+            <SheetHead title={t(`khatma.startPoint.kinds.${value.kind}.title`)} subtitle={t('khatma.startPoint.sheet.subtitle')} palette={p} onClose={onClose} closeLabel={t('common.close')} closeRef={close} />
+            <View style={sheet.header}>
             <LibrarySearch palette={p} value={query} onChange={setQuery} label={t(`khatma.startPoint.kinds.${value.kind}.search`)} placeholder={t(`khatma.startPoint.kinds.${value.kind}.searchPlaceholder`)} />
             <Text style={{ color: p.mutedForeground, fontSize: 12 }}>{query ? t('khatma.startPoint.sheet.results', { count: filtered.length }) : `${t(`khatma.startPoint.kinds.${value.kind}.total`, { count: choices.length })} · ${t('khatma.startPoint.choosePosition')}`}</Text>
+            </View>
           </View>
           <GestureDetector gesture={swipe.scrollGesture}><FlatList {...swipe.scrollProps} data={filtered} keyExtractor={choice => String(choice.number)} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
             initialNumToRender={12} maxToRenderPerBatch={12} windowSize={5} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }}
@@ -84,10 +85,10 @@ function StartPointSheet({ index, value, onClose, onSelect }: { index: PlanIndex
               const title = value.kind === 'surah' ? index.surahNames[ayah.surahNumber] : t(`khatma.startPoint.kinds.${value.kind}.numbered`, { number: item.number });
               const detail = value.kind === 'surah' ? t('khatma.startPoint.sheet.page', { page: ayah.pageNumber }) : t('khatma.startPoint.sheet.surahAyah', { surah: index.surahNames[ayah.surahNumber], ayah: ayah.ayahNumber });
               return <Pressable accessibilityRole="button" accessibilityLabel={formatList([title, detail])} accessibilityState={{ selected }} onPress={() => select(item.number)}
-                style={({ pressed }) => [sheet.row, { backgroundColor: pressed ? p.accent : selected ? withAlpha(p.ornament, 0.08) : 'transparent' }]}>
-                <Medallion value={item.number} size={38} palette={p} current={selected} />
-                <View style={{ flex: 1, minWidth: 0 }}><Text style={{ color: p.foreground, fontSize: 16, fontWeight: selected ? '700' : '500' }}>{title}</Text><Text style={{ color: p.mutedForeground, fontSize: 13 }}>{detail}</Text></View>
-                <ReaderIcon name={selected ? 'check' : 'chevron'} color={selected ? p.primary : p.mutedForeground} size={18} />
+                style={({ pressed }) => [sheet.row, { borderColor: sheetLine(p), opacity: pressed ? 0.6 : 1 }]}>
+                <NumberSeal value={item.number} on={selected} palette={p} />
+                <View style={{ flex: 1, minWidth: 0 }}><Text style={{ color: selected ? p.ornament : p.foreground, fontSize: 17, lineHeight: 26, fontWeight: selected ? '700' : '600' }}>{title}</Text><Text style={{ color: p.mutedForeground, fontSize: 13 }}>{detail}</Text></View>
+                <ReaderIcon name={selected ? 'check' : 'chevron'} color={selected ? p.ornament : p.mutedForeground} size={18} />
               </Pressable>;
             }} /></GestureDetector>
         </AnimatedSafeAreaView></GestureDetector>
@@ -101,5 +102,5 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   preview: { gap: 8 },
   saved: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44 },
-  sheet: { width: '100%', maxWidth: readerLayout.maxWidth, height: '88%', borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet, borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0, overflow: 'hidden' },
+  sheet: { height: '88%' },
 });

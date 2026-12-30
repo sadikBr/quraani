@@ -14,6 +14,8 @@ import type { AyahSpan } from '@/features/plans/types';
 import { t } from '@/i18n';
 import { Emblem } from '@/components/craft/art';
 import { SheetTitle } from '@/components/craft/page';
+import { LeatherHead, OnLeather } from '@/components/gilding/boards';
+import { useGroundPalette } from '@/components/gilding/context';
 import { scopeLabel } from './content';
 import { DIAL_KINDS, dialUnits, initialFocus, toggleUnit, unitState, type DialKind, type DialUnit } from './dial';
 import { EMBLEMS, MAX_PICK_NAME, type Emblem as EmblemName, type PracticePick } from './progress';
@@ -107,10 +109,14 @@ export function PickEditor({ index, pick, memorized, helper, used, palette: p, o
 // a choice on the wheel redraws the wheel and what counts it, not the whole editor.
 
 const Header = memo(function Header({ editing, palette: p, onClose }: { editing: boolean; palette: ReaderPalette; onClose: () => void }) {
-  return <View style={s.header}>
-    <SheetTitle title={editing ? t('practice.picks.edit') : t('practice.picks.new')} subtitle={t('practice.dial.how')} palette={p} onClose={onClose} closeLabel={t('practice.picks.close')} />
-  </View>;
+  return <OnLeather><View style={s.header}>
+    <LeatherHead palette={p} />
+    <HeaderTitle title={editing ? t('practice.picks.edit') : t('practice.picks.new')} palette={p} onClose={onClose} />
+  </View></OnLeather>;
 });
+function HeaderTitle({ title, palette, onClose }: { title: string; palette: ReaderPalette; onClose: () => void }) {
+  return <SheetTitle title={title} subtitle={t('practice.dial.how')} palette={useGroundPalette(palette)} onClose={onClose} closeLabel={t('practice.picks.close')} />;
+}
 
 /** The name and the mark a selection is known by. */
 const NameFields = memo(function NameFields({ name, emblem, palette: p, onName, onEmblem }: {
@@ -170,8 +176,8 @@ function ShareRing({ share, palette: p }: { share: number; palette: ReaderPalett
 }
 
 const s = StyleSheet.create({
-  header: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
-  kinds: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 2 },
+  header: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
+  kinds: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 2 },
   focus: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
   panel: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, gap: 12 },
   mark: { width: 44, height: 44, borderRadius: readerShape.control, alignItems: 'center', justifyContent: 'center' },

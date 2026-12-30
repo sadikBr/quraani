@@ -1,16 +1,13 @@
-import { Surface } from '@/components/craft/surface';
 import { useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedSafeAreaView, GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { Medallion } from '@/components/craft/marks';
-import { SheetGrabber, SheetTitle } from '@/components/craft/page';
+import { NumberSeal, SheetFoot, SheetHead, sheetLine, sheetShape } from '@/components/gilding/sheet';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
 import { LibrarySearch, LibraryTabs } from '@/features/quran-reader/components/ui/library-chrome';
-import { ReaderButton } from '@/features/quran-reader/components/reading/reader-button';
-import { readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
+import { readerShape } from '@/features/quran-reader/design';
 import { normalizeArabicSearch } from '@/features/quran-reader/utils/search';
 import { sheet } from '@/features/plans/components';
 import type { PlanIndex } from '@/features/plans/engine';
@@ -61,17 +58,18 @@ export function PortionSheet({ index, shape, value, fallbackSurah = 114, title, 
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.overlay }}>
       <KeyboardAvoidingView style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onLayout={swipe.onSheetLayout} onAccessibilityEscape={onClose}
-          style={[s.sheet, { backgroundColor: p.background, borderColor: p.border }, swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
-          <View onLayout={swipe.onHeaderLayout} style={sheet.header}>
-            <SheetGrabber palette={p} />
-            <SheetTitle title={title} subtitle={subtitle} palette={p} onClose={onClose} closeLabel={t('halaqat.portionSheet.close')} closeRef={close} />
-            <Surface palette={p} style={s.ends}>
+          style={[sheetShape, s.sheet, { backgroundColor: p.background }, swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
+          <View onLayout={swipe.onHeaderLayout}>
+            <SheetHead title={title} subtitle={subtitle} palette={p} onClose={onClose} closeLabel={t('halaqat.portionSheet.close')} closeRef={close} />
+            <View style={sheet.header}>
+            <View>
               <End edge="from" value={draft.from} shape={shape} index={index} onChange={setFrom} />
               <End edge="to" value={draft.to} shape={shape} index={index} onChange={setTo} />
-            </Surface>
+            </View>
             <LibraryTabs palette={p} label={t('halaqat.portionSheet.unitsLabel')} value={unit} onChange={(value) => { setUnit(value as Unit); setQuery(''); list.current?.scrollToOffset({ offset: 0, animated: false }); }}
               options={[{ value: 'surahs', label: t('halaqat.portionSheet.units.surahs') }, { value: 'hizbs', label: t('halaqat.portionSheet.units.hizbs') }, { value: 'quarters', label: t('halaqat.portionSheet.units.quarters') }]} />
             <LibrarySearch palette={p} value={query} onChange={setQuery} label={t('halaqat.portionSheet.searchLabel')} placeholder={t('halaqat.portionSheet.searchPlaceholder')} />
+            </View>
           </View>
           <GestureDetector gesture={swipe.scrollGesture}><FlatList {...swipe.scrollProps} ref={list} data={filtered} keyExtractor={(item) => `${unit}:${item.number}`} extraData={draft}
             keyboardShouldPersistTaps="handled" initialNumToRender={12} windowSize={5} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16 }}
@@ -81,22 +79,17 @@ export function PortionSheet({ index, shape, value, fallbackSurah = 114, title, 
               const inside = !chosen && spanOf(shape, item.portion).start < spanOf(shape, draft).end && spanOf(shape, item.portion).end > spanOf(shape, draft).start;
               return <Pressable accessibilityRole="radio" accessibilityLabel={item.label} accessibilityHint={item.detail} accessibilityState={{ checked: chosen }} aria-checked={chosen}
                 onPress={() => setDraft(item.portion)}
-                style={({ pressed }) => [sheet.row, { backgroundColor: pressed ? p.accent : chosen ? withAlpha(p.ornament, 0.1) : inside ? withAlpha(p.ornament, 0.04) : 'transparent' }]}>
-                <Medallion value={item.number} size={36} palette={p} current={chosen} />
+                style={({ pressed }) => [sheet.row, { borderColor: sheetLine(p), opacity: pressed ? 0.6 : 1 }]}>
+                <NumberSeal value={item.number} on={chosen} palette={p} />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 16, fontWeight: chosen ? '700' : '500' }}>{item.label}</Text>
-                  <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 12 }}>{item.detail}</Text>
+                  <Text numberOfLines={1} style={{ color: chosen || inside ? p.ornament : p.foreground, fontSize: 17, lineHeight: 26, fontWeight: chosen ? '700' : '600' }}>{item.label}</Text>
+                  <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{item.detail}</Text>
                 </View>
-                {chosen && <ReaderIcon name="check" color={p.primary} size={18} />}
+                {chosen && <ReaderIcon name="check" color={p.ornament} size={20} />}
               </Pressable>;
             }} /></GestureDetector>
-          <View style={[sheet.footer, { borderColor: p.border }]}>
-            <View accessibilityLiveRegion="polite" style={{ gap: 2 }}>
-              <Text style={{ color: p.foreground, fontSize: 16, lineHeight: 26, fontFamily: 'ReaderNaskhBold' }}>{valid ? portionLabel(index, shape, draft) : t('halaqat.portionSheet.invalid')}</Text>
-              {valid && <Text style={{ color: p.mutedForeground, fontSize: 12 }}>{portionDetail(index, shape, draft)}</Text>}
-            </View>
-            <ReaderButton palette={p} selected disabled={!valid} onPress={() => onSave(draft)}>{t('halaqat.portionSheet.confirm')}</ReaderButton>
-          </View>
+          <SheetFoot palette={p} words={valid ? portionLabel(index, shape, draft) : t('halaqat.portionSheet.invalid')} detail={valid ? portionDetail(index, shape, draft) : undefined}
+            label={t('halaqat.portionSheet.confirm')} disabled={!valid} onPress={() => onSave(draft)} />
         </AnimatedSafeAreaView></GestureDetector>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -152,8 +145,7 @@ function Stepper({ value, min, max, label, caption, onChange, wide = false }: {
 }
 
 const s = StyleSheet.create({
-  sheet: { height: '94%', width: '100%', maxWidth: readerLayout.maxWidth, borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet, borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0, overflow: 'hidden' },
-  ends: { paddingHorizontal: 12, paddingVertical: 4, gap: 0 },
+  sheet: { height: '94%' },
   end: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   step: { width: 30, height: 34, borderRadius: readerShape.control, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
 });
 /** Selection-sheet chrome: its head, its rows (a chosen one washed with gold) and its foot. */
 export const sheet = StyleSheet.create({
-  header: { paddingHorizontal: 16, paddingBottom: 12, gap: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10, minHeight: 60, borderRadius: readerShape.lg },
+  header: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6, gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, minHeight: 62, borderBottomWidth: 1 },
   footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, gap: 10 },
 });

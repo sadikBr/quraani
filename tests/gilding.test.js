@@ -16,8 +16,8 @@ test('the metal is a choice of its own: each theme keeps the one it was made wit
   expect(decodeReadingPreferences(null).metal).toBe('theme');
   expect(decodeReadingPreferences(JSON.stringify({ metal: 'silver' })).metal).toBe('silver');
   expect(decodeReadingPreferences(JSON.stringify({ metal: 'tin' })).metal).toBe('theme');
-  expect(gild(resolveReaderTheme('cloud', 'dark').palette).metal).toBe('silver');
-  expect(gild(resolveReaderTheme('cloud', 'dark', 'copper').palette).metal).toBe('copper');
+  expect(gild(resolveReaderTheme('sea', 'dark').palette).metal).toBe('copper');
+  expect(gild(resolveReaderTheme('sea', 'dark', 'silver').palette).metal).toBe('silver');
 });
 
 test('gilding reads well in every theme: on the page, on its surfaces, on leather and on enamel', () => {

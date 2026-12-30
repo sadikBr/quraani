@@ -141,8 +141,8 @@ export function SheetGrabber({ palette: p }: { palette: ReaderPalette }) {
  * A sheet's or a dialog's title, in Naskh like a page's, a line under it, and the close button at
  * the end (`closeRef` to move the focus to it when the sheet opens).
  */
-export function SheetTitle({ title, subtitle, palette: p, onClose, closeLabel, closeRef, actions }: {
-  title: string; subtitle?: string; palette: ReaderPalette; onClose?: () => void; closeLabel?: string; closeRef?: Ref<View>; actions?: ReactNode;
+export function SheetTitle({ title, subtitle, palette: p, onClose, closeLabel, closeRef, actions, busy = false }: {
+  title: string; subtitle?: string; palette: ReaderPalette; onClose?: () => void; closeLabel?: string; closeRef?: Ref<View>; actions?: ReactNode; busy?: boolean;
 }) {
   return <View style={s.sheetTitle}>
     <View style={{ flex: 1, minWidth: 0 }}>
@@ -150,8 +150,8 @@ export function SheetTitle({ title, subtitle, palette: p, onClose, closeLabel, c
       {!!subtitle && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{subtitle}</Text>}
     </View>
     {actions}
-    {onClose && <Pressable ref={closeRef} accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} hitSlop={4}
-      style={({ pressed }) => [s.close, { borderWidth: 0, opacity: pressed ? 0.6 : 1 }]}>
+    {onClose && <Pressable ref={closeRef} accessibilityRole="button" accessibilityLabel={closeLabel} accessibilityState={{ disabled: busy }} disabled={busy} onPress={onClose} hitSlop={4}
+      style={({ pressed }) => [s.close, { borderWidth: 0, opacity: busy ? 0.4 : pressed ? 0.6 : 1 }]}>
       <ReaderIcon name="close" color={p.foreground} size={21} />
     </Pressable>}
   </View>;

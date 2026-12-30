@@ -2,12 +2,12 @@ import { useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Modal, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';
-import { SheetGrabber, SheetTitle } from '@/components/craft/page';
+import { SheetHead } from '@/components/gilding/sheet';
 import { readerElevation, readerShape } from '../../design';
 import type { ReaderPalette } from '../../theme';
 import type { ReaderContent } from '../../types/reader';
 import type { AyahReference } from '@/lib/quranpedia/types';
-import { ReaderJump } from './reader-jump';
+import { FORM_TOP, ReaderJump } from './reader-jump';
 import { thumunName } from '../../utils/thumun-pages';
 import { t } from '@/i18n';
 
@@ -44,11 +44,10 @@ export function ReaderDrawer({ onClose, palette, content, currentPage, onJump, l
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.root, { backgroundColor: palette.overlay }]}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.body} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
         <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={t('reader.drawer.close')} onPress={onClose} />
-        <GestureDetector gesture={swipe.gesture}><Animated.View accessibilityViewIsModal onAccessibilityEscape={back} onLayout={swipe.onSheetLayout} style={[styles.drawer, picking && styles.tall, readerElevation(4, palette), { backgroundColor: palette.background, borderColor: palette.border, transform: [{ translateY: position }] }]}>
+        <GestureDetector gesture={swipe.gesture}><Animated.View accessibilityViewIsModal onAccessibilityEscape={back} onLayout={swipe.onSheetLayout} style={[styles.drawer, picking && styles.tall, readerElevation(4, palette), { backgroundColor: palette.background, transform: [{ translateY: position }] }]}>
           <SafeAreaView edges={['bottom']} style={styles.sheetContent}>
-            <SheetGrabber palette={palette} />
-            <View onLayout={swipe.onHeaderLayout} style={styles.heading}>
-              <SheetTitle palette={palette} title={limited ? t('reader.drawer.titleSession') : t('reader.drawer.title')}
+            <View onLayout={swipe.onHeaderLayout}>
+              <SheetHead open={!picking && !!content} palette={palette} title={limited ? t('reader.drawer.titleSession') : t('reader.drawer.title')}
                 subtitle={content?.paging === 'thumun' ? t('reader.thumun.currentPosition', { riwayah: content.quran.riwayah.name, position: thumunName(currentPage) })
                   : t('reader.drawer.currentPosition', { riwayah: content?.quran.riwayah.name ?? '', page: currentPage })}
                 onClose={onClose} closeLabel={t('reader.drawer.close')} closeRef={close} />
@@ -72,11 +71,10 @@ export function ReaderDrawer({ onClose, palette, content, currentPage, onJump, l
 const styles = StyleSheet.create({
   root: { flex: 1 },
   body: { flex: 1, justifyContent: 'flex-end', ...Platform.select({ native: { direction: 'rtl' as const } }) },
-  drawer: { width: '100%', maxWidth: 560, alignSelf: 'center', maxHeight: '90%', borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0,
+  drawer: { width: '100%', maxWidth: 560, alignSelf: 'center', maxHeight: '90%', overflow: 'hidden',
     borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet },
   // While searching the surahs, the sheet keeps its height instead of shrinking with the results.
   tall: { height: '90%' },
   sheetContent: { flexShrink: 1 },
-  heading: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 },
-  formContent: { paddingHorizontal: 16, paddingBottom: 20, paddingTop: 4 },
+  formContent: { paddingHorizontal: 16, paddingBottom: 20, paddingTop: FORM_TOP },
 });

@@ -3,14 +3,15 @@ import { AccessibilityInfo, ActivityIndicator, FlatList, KeyboardAvoidingView, M
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedSafeAreaView, GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { Medallion } from '@/components/craft/marks';
-import { ON_GOLD } from '@/components/gilding/metal';
-import { SheetGrabber, SheetTitle } from '@/components/craft/page';
+import { ON_GOLD, Plate } from '@/components/gilding/metal';
+import { Seal } from '@/components/gilding/pieces';
+import { BoardName, SheetHead, sheetLine, sheetShape } from '@/components/gilding/sheet';
+import { gild } from '@/features/quran-reader/gilding';
 import type { Reciter } from '@/lib/quranpedia/reciters';
 import type { Quran } from '@/lib/quranpedia/types';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import type { ListeningMode } from '@/features/quran-reader/state/reading-preferences';
-import { readerElevation, readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
+import { readerElevation } from '@/features/quran-reader/design';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
 import { LibrarySearch } from '@/features/quran-reader/components/ui/library-chrome';
 import { normalizeArabicSearch } from '@/features/quran-reader/utils/search';
@@ -52,18 +53,16 @@ export function reciterInitial(name: string) {
 export function ReciterStar({ name, size = 44, current = false, palette: p }: { name: string; size?: number; current?: boolean; palette: ReaderPalette }) {
   const initial = reciterInitial(name);
   return <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size }}>
-    <Medallion value="" size={size} palette={p} current={current} />
-    <View style={[StyleSheet.absoluteFill, styles.initial]}>
-      <Text style={{ color: current ? ON_GOLD : p.foreground, fontSize: Math.round(size * (initial.length > 1 ? 0.32 : 0.4)), lineHeight: Math.round(size * 0.66), fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{initial}</Text>
-    </View>
+    <Seal size={size} on={current} palette={p}>
+      <Text style={{ color: current ? ON_GOLD : gild(p).hide, fontSize: Math.round(size * (initial.length > 1 ? 0.32 : 0.4)), lineHeight: Math.round(size * 0.66), fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{initial}</Text>
+    </Seal>
   </View>;
 }
 
 /**
  * Choosing a reciter: each one can be heard first (a short sample from the opening of Al-Fatiha),
  * then chosen. A sample stops when another plays, when one is chosen, or when the sheet closes.
- * Each reciter is a row on one card, his initial on the eight-pointed star; the chosen one's star
- * is filled.
+ * The one chosen is named on the sheet's leather; each has his initial on a star, gold for him.
  */
 export function ReciterSheet({ reciters, selected, subtitle, quran, listening = 'ayah', palette: p, onSelect, onClose: dismiss }: {
   reciters: Reciter[]; selected: number | undefined; subtitle: string; quran: Quran; listening?: ListeningMode; palette: ReaderPalette;
@@ -83,6 +82,7 @@ export function ReciterSheet({ reciters, selected, subtitle, quran, listening = 
     const q = normalizeArabicSearch(query);
     return q ? reciters.filter((r) => normalizeArabicSearch(`${r.name} ${r.path ?? ''}`).includes(q)) : reciters;
   }, [reciters, query]);
+  const current = reciters.find((r) => r.id === selected);
   const swipe = useSwipeToClose(onClose);
   return <Modal transparent visible animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}
     onShow={() => { if (Platform.OS === 'web') close.current?.focus(); else if (close.current) AccessibilityInfo.sendAccessibilityEvent(close.current, 'focus'); }}>
@@ -90,11 +90,10 @@ export function ReciterSheet({ reciters, selected, subtitle, quran, listening = 
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.overlay }}>
       <KeyboardAvoidingView style={styles.frame} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onLayout={swipe.onSheetLayout} onAccessibilityEscape={onClose}
-          style={[styles.sheet, { backgroundColor: p.background, borderColor: p.border }, readerElevation(4, p), swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
-          <SheetGrabber palette={p} />
-          <View onLayout={swipe.onHeaderLayout} style={styles.header}>
-            <SheetTitle title={t('recitation.reciterSheet.title')} subtitle={subtitle} palette={p} onClose={onClose} closeLabel={t('recitation.reciterSheet.close')} closeRef={close} />
-            {reciters.length > 6 && <LibrarySearch palette={p} value={query} onChange={setQuery} label={t('recitation.reciterSheet.searchLabel')} placeholder={t('recitation.reciterSheet.searchPlaceholder')} />}
+          style={[sheetShape, styles.sheet, { backgroundColor: p.background }, readerElevation(4, p), swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
+          <View onLayout={swipe.onHeaderLayout}>
+            <SheetHead title={t('recitation.reciterSheet.title')} palette={p} onClose={onClose} closeLabel={t('recitation.reciterSheet.close')} closeRef={close} subtitle={subtitle} board={current && <BoardName name={current.name} palette={p} />} />
+            {reciters.length > 6 && <View style={styles.search}><LibrarySearch palette={p} value={query} onChange={setQuery} label={t('recitation.reciterSheet.searchLabel')} placeholder={t('recitation.reciterSheet.searchPlaceholder')} /></View>}
           </View>
           <GestureDetector gesture={swipe.scrollGesture}><FlatList {...swipe.scrollProps} data={filtered} keyExtractor={(item) => String(item.id)} extraData={selected}
             keyboardShouldPersistTaps="handled" initialNumToRender={14} windowSize={7} contentContainerStyle={styles.list}
@@ -117,12 +116,12 @@ function ReciterRow({ reciter, listening, checked, sample, palette: p, onPress, 
 }) {
   const saved = useDownload(reciter.id).surahs.length > 0;
   const heard = sample === 'loading' || sample === 'playing';
-  return <View style={[styles.row, { backgroundColor: checked ? withAlpha(p.ornament, 0.08) : 'transparent' }]}>
+  return <View style={[styles.row, { borderColor: sheetLine(p) }]}>
     <Pressable accessibilityRole="radio" accessibilityLabel={reciter.name} accessibilityHint={reciterDetail(reciter, listening)} accessibilityState={{ checked }} aria-checked={checked} onPress={onPress}
       style={({ pressed }) => [styles.choose, { opacity: pressed ? 0.7 : 1 }]}>
       <ReciterStar name={reciter.name} size={44} palette={p} current={checked} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text style={{ color: p.foreground, fontSize: 16, lineHeight: 24, fontWeight: checked ? '700' : '600' }}>{reciter.name}</Text>
+        <Text style={{ color: checked ? p.ornament : p.foreground, fontSize: 19, lineHeight: 31, fontFamily: 'ReaderNaskhBold' }}>{reciter.name}</Text>
         <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{reciterDetail(reciter, listening)}</Text>
         {saved && <View style={styles.saved}>
           <ReaderIcon name="download" color={p.ornament} size={12} />
@@ -133,20 +132,20 @@ function ReciterRow({ reciter, listening, checked, sample, palette: p, onPress, 
     </Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel={t(heard ? 'recitation.reciterSheet.sampleStop' : 'recitation.reciterSheet.sample', { name: reciter.name })}
       accessibilityState={{ busy: sample === 'loading' }} onPress={onListen} hitSlop={4}
-      style={({ pressed }) => [styles.listen, { borderColor: heard ? p.primary : withAlpha(p.ornament, 0.55), backgroundColor: heard ? p.primary : pressed ? p.accent : p.background }]}>
-      {sample === 'loading' ? <ActivityIndicator size="small" color={p.primaryForeground} /> : <ReaderIcon name={heard ? 'stop' : 'play'} color={heard ? p.primaryForeground : p.foreground} size={17} />}
+      style={({ pressed }) => [styles.listen, { opacity: pressed ? 0.6 : 1 }]}>
+      {heard && <Plate radius={20} line={false} />}
+      {sample === 'loading' ? <ActivityIndicator size="small" color={ON_GOLD} /> : <ReaderIcon name={heard ? 'stop' : 'play'} color={heard ? ON_GOLD : p.ornament} size={heard ? 17 : 22} />}
     </Pressable>
   </View>;
 }
 
 const styles = StyleSheet.create({
   frame: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-  sheet: { height: '88%', width: '100%', maxWidth: readerLayout.maxWidth, borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet, borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0 },
-  header: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 14, gap: 12 },
+  sheet: { height: '88%' },
+  search: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
   list: { paddingHorizontal: 16, paddingBottom: 24 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingStart: 14, paddingEnd: 12, minHeight: 72, borderRadius: readerShape.lg },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 72, borderBottomWidth: 1 },
   choose: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
-  listen: { width: 40, height: 40, borderRadius: readerShape.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  listen: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   saved: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  initial: { alignItems: 'center', justifyContent: 'center' },
 });

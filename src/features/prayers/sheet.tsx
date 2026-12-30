@@ -1,14 +1,12 @@
-import { useRef, type ReactNode, type RefObject } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { AnimatedSafeAreaView, GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { SheetGrabber, SheetTitle } from '@/components/craft/page';
-import { GoldEdge, OnLeather } from '@/components/gilding/boards';
-import { Leather } from '@/components/gilding/pieces';
+import { SheetHead, sheetLine, sheetShape } from '@/components/gilding/sheet';
 import { CheckMark } from '@/components/ui';
-import { readerElevation, readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
+import { readerElevation, withAlpha } from '@/features/quran-reader/design';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { t } from '@/i18n';
@@ -36,17 +34,9 @@ export function PrayerSheet({ title, subtitle, onClose, board, action, header, b
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.frame}>
           <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onClose} />
           <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onAccessibilityEscape={onClose} onLayout={swipe.onSheetLayout}
-            style={[s.sheet, tall && s.tall, { backgroundColor: p.background }, readerElevation(4, p), swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
+            style={[sheetShape, s.sheet, tall && s.tall, { backgroundColor: p.background }, readerElevation(4, p), swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
             <View onLayout={swipe.onHeaderLayout}>
-              <View style={s.head}>
-                <Leather palette={p} />
-                <OnLeather>
-                  <Head title={title} subtitle={subtitle} onClose={onClose} closeRef={close} />
-                  {board && <View style={[s.board, !!action && { paddingBottom: 40 }]}>{board}</View>}
-                </OnLeather>
-                <GoldEdge palette={p} />
-              </View>
-              {action && <View style={{ alignItems: 'center', marginTop: -29 }}>{action}</View>}
+              <SheetHead title={title} subtitle={subtitle} palette={p} onClose={onClose} closeLabel={t('common.close')} closeRef={close} board={board} action={action} />
               {header && <View style={s.header}>{header}</View>}
             </View>
             {body ? body(swipe) : <GestureDetector gesture={swipe.scrollGesture}>
@@ -59,22 +49,13 @@ export function PrayerSheet({ title, subtitle, onClose, board, action, header, b
   </Modal>;
 }
 
-/** The title and the close button, on the leather. */
-function Head({ title, subtitle, onClose, closeRef }: { title: string; subtitle?: string; onClose: () => void; closeRef: RefObject<View | null> }) {
-  const { palette: p } = useReadingPreferences();
-  return <>
-    <SheetGrabber palette={p} />
-    <View style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 8 }}><SheetTitle title={title} subtitle={subtitle} palette={p} onClose={onClose} closeLabel={t('common.close')} closeRef={closeRef} /></View>
-  </>;
-}
-
 /** A choice in a sheet: a radio mark, a title and a line of detail, on the sheet itself, a hairline between it and the one before. */
 export function SheetOption({ title, detail, checked, onPress, first, trailing }: {
   title: string; detail?: string; checked: boolean; onPress: () => void; first: boolean; trailing?: ReactNode;
 }) {
   const { palette: p } = useReadingPreferences();
   return <View style={s.option}>
-    {!first && <View style={[s.separator, { backgroundColor: withAlpha(p.ornament, 0.22) }]} />}
+    {!first && <View style={[s.separator, { backgroundColor: sheetLine(p) }]} />}
     <Pressable accessibilityRole="radio" accessibilityLabel={title} accessibilityHint={detail} accessibilityState={{ checked }} aria-checked={checked} onPress={onPress}
       style={({ pressed }) => [s.optionPress, { opacity: pressed ? 0.6 : 1 }]}>
       <CheckMark checked={checked} palette={p} radio />
@@ -155,12 +136,10 @@ export function SunMark({ times, prayer, palette: p, tone }: { times: DayTimes; 
 
 const s = StyleSheet.create({
   frame: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
-  sheet: { width: '100%', maxWidth: readerLayout.maxWidth, maxHeight: '90%', borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet, overflow: 'hidden' },
+  sheet: { maxHeight: '90%' },
   tall: { height: '88%' },
   header: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6, gap: 14 },
   content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 16 },
-  head: { borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet, overflow: 'hidden' },
-  board: { alignItems: 'center', paddingHorizontal: 24, paddingBottom: 18 },
   option: { flexDirection: 'row', alignItems: 'center' },
   separator: { position: 'absolute', top: 0, start: 38, end: 0, height: 1 },
   optionPress: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, minHeight: 56 },
