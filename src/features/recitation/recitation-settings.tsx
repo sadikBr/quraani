@@ -3,7 +3,10 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { Alert, Button, Progress, SwitchMark } from '@/components/ui';
+import { Alert, Button, Progress, SwitchMark, Tabs } from '@/components/ui';
+import { ClaspLabel, LeatherBoard } from '@/components/gilding/boards';
+import { Stamp } from '@/components/gilding/pieces';
+import { gild } from '@/features/quran-reader/gilding';
 import { cartoucheFrame, khatam } from '@/components/craft/art';
 import { Beads, Medallion  } from '@/components/craft/marks';
 import { ArchPanel } from '@/components/craft/panels';
@@ -22,7 +25,7 @@ import { fatihaCountsBasmala } from './catalog';
 import { useReciterChoice } from './reciter-choice';
 import { cancelDownload, deleteDownload, downloadsSupported, downloadSurahs, useDownload, useDownloadedReciters, type DownloadState } from './downloads';
 import { setRepeat, recitationState } from './player';
-import { ReciterSheet, ReciterStar, reciterDetail } from './reciter-sheet';
+import { ReciterSheet, ReciterStar, reciterDetail, reciterInitial } from './reciter-sheet';
 import { repeatTimes } from './recitation-bar';
 import { SurahDownloadSheet } from './surah-download-sheet';
 
@@ -77,20 +80,21 @@ export function RecitationSettings({ palette: p }: { palette: ReaderPalette }) {
   return <View style={styles.tab}>
     <ListeningSection value={listening} palette={p} onChange={(next) => update({ listening: next })} />
     <Section title={t('recitation.settings.reciter.title')} palette={p}>
-      <Note palette={p}>{t(whole ? 'recitation.settings.reciter.surahDescription' : 'recitation.settings.reciter.description', { riwayah })}</Note>
+      {!p.gilding && <Note palette={p}>{t(whole ? 'recitation.settings.reciter.surahDescription' : 'recitation.settings.reciter.description', { riwayah })}</Note>}
       {!quran && error ? <Alert variant="destructive" palette={p} action={<Button variant="outline" palette={p} onPress={refresh}>{t('common.retry')}</Button>}>{t('recitation.errors.reciters')}</Alert>
         : !quran || catalog.loading ? <Surface palette={p} style={styles.waiting}><ActivityIndicator color={p.ornament} /><Text style={{ color: p.mutedForeground, fontSize: 14 }}>{t('recitation.settings.reciter.loading')}</Text></Surface>
         : catalog.failed ? <Alert variant="destructive" palette={p} action={<Button variant="outline" palette={p} onPress={catalog.retry}>{t('common.retry')}</Button>}>{t('recitation.errors.reciters')}</Alert>
         : !reciter ? <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t(whole ? 'recitation.errors.noSurahReciter' : 'recitation.errors.noReciter')}</Text>
+        : p.gilding ? <ReciterBoard reciter={reciter} listening={listening} palette={p} onPress={() => setPicking(true)} />
         : <ReciterWindow reciter={reciter} listening={listening} palette={p} onPress={() => setPicking(true)} />}
     </Section>
     <Section title={t(whole ? 'recitation.settings.repeat.surahTitle' : 'recitation.settings.repeat.title')} palette={p}>
-      <Note palette={p}>{t(whole ? 'recitation.settings.repeat.surahDescription' : 'recitation.settings.repeat.description')}</Note>
+      {!p.gilding && <Note palette={p}>{t(whole ? 'recitation.settings.repeat.surahDescription' : 'recitation.settings.repeat.description')}</Note>}
       <RowGroup palette={p}>
         <View style={[styles.stepper, endless && { opacity: 0.4 }]}>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text style={{ color: p.foreground, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{t('recitation.settings.repeat.count')}</Text>
-            <Text accessibilityLiveRegion="polite" style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{repeatTimes(count)}</Text>
+            {!p.gilding && <Text accessibilityLiveRegion="polite" style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{repeatTimes(count)}</Text>}
           </View>
           <Round icon="minus" label={t('recitation.settings.repeat.fewer')} disabled={endless || index <= 0} palette={p} onPress={() => stepCount(-1)} />
           <Medallion value={count} size={52} palette={p} current={!endless} label={repeatTimes(count)} />
@@ -141,8 +145,28 @@ function ReciterWindow({ reciter, listening, palette: p, onPress }: { reciter: R
   </Pressable>;
 }
 
+/** The chosen reciter on a board of leather: his initial in the ring of gold, his name in gold under it, and on the clasp the way to choose another. */
+function ReciterBoard({ reciter, listening, palette: p, onPress }: { reciter: Reciter; listening: ListeningMode; palette: ReaderPalette; onPress: () => void }) {
+  const detail = reciterDetail(reciter, listening), { leather, foil, hideMuted } = gild(p), initial = reciterInitial(reciter.name);
+  return <Pressable accessibilityRole="button" accessibilityLabel={t('recitation.settings.reciter.change')} accessibilityHint={formatList([reciter.name, detail])} onPress={onPress}
+    style={({ pressed }) => ({ opacity: pressed ? 0.88 : 1 })}>
+    <LeatherBoard palette={p} action={<ClaspLabel palette={p}>{t('recitation.settings.reciter.change')}</ClaspLabel>}>
+      <Stamp name="ring" on size={92} palette={p} base={leather.base}>
+        <Text style={{ color: foil, fontSize: initial.length > 1 ? 24 : 32, lineHeight: 50, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{initial}</Text>
+      </Stamp>
+      <Text style={{ color: foil, fontSize: 25, lineHeight: 42, fontFamily: 'ReaderNaskhBold', textAlign: 'center', marginTop: 4 }}>{reciter.name}</Text>
+      <Text style={{ color: hideMuted, fontSize: 14, lineHeight: 21, textAlign: 'center' }}>{detail}</Text>
+    </LeatherBoard>
+  </Pressable>;
+}
+
 /** Ayah by ayah, or whole surahs: two choices side by side, each drawn as what it plays and saying what it gives. */
 function ListeningSection({ value, palette: p, onChange }: { value: ListeningMode; palette: ReaderPalette; onChange: (value: ListeningMode) => void }) {
+  if (p.gilding) return <Section title={t('recitation.settings.listening.title')} palette={p}>
+    <Tabs role="radio" label={t('recitation.settings.listening.title')} value={value} onChange={onChange} palette={p}
+      options={(['ayah', 'surah'] as const).map((mode) => ({ value: mode, label: t(`recitation.settings.listening.${mode}.label`), hint: t(`recitation.settings.listening.${mode}.short`) }))} />
+    <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{t(`recitation.settings.listening.${value}.short`)}</Text>
+  </Section>;
   return <Section title={t('recitation.settings.listening.title')} palette={p}>
     <Note palette={p}>{t('recitation.settings.listening.description')}</Note>
     <Surface palette={p} style={styles.listening} radiogroup={t('recitation.settings.listening.title')}>
@@ -214,7 +238,7 @@ function OfflineSection({ reciter, quran, palette: p }: { reciter: Reciter; qura
   const surahName = (n: number) => quran.surahs.find((s) => s.number === n)?.name ?? '';
   const start = (surahs: number[]) => { setConfirming(false); void downloadSurahs(reciter, surahs, plan); };
   return <Section title={t('recitation.settings.offline.title')} palette={p}>
-    <Note palette={p}>{t('recitation.settings.offline.description')}</Note>
+    {!p.gilding && <Note palette={p}>{t('recitation.settings.offline.description')}</Note>}
     {!downloadsSupported ? <Card palette={p}>
       <View style={styles.status}>
         <View style={styles.tile}><ReaderIcon name="download" color={p.ornament} size={19} /></View>
@@ -231,10 +255,10 @@ function OfflineSection({ reciter, quran, palette: p }: { reciter: Reciter; qura
       </Card> : <>
         <Card palette={p}>
           <View style={styles.status}>
-            <View style={styles.tile}><ReaderIcon name={complete ? 'done' : 'download'} color={p.ornament} size={19} /></View>
+            {(!p.gilding || complete) && <View style={styles.tile}><ReaderIcon name={complete ? 'done' : 'download'} color={p.ornament} size={19} /></View>}
             <Text style={{ flex: 1, color: saved > 0 ? p.foreground : p.mutedForeground, fontSize: 14, lineHeight: 22, fontWeight: saved > 0 ? '600' : '400' }}>{saved > 0 ? savedSummary(download, reciter) : t('recitation.settings.offline.none')}</Text>
           </View>
-          <Beads count={reciter.surahs.length} done={saved} palette={p} size={8} label={savedSummary(download, reciter)} />
+          {(!p.gilding || (saved > 0 && !complete)) && <Beads count={reciter.surahs.length} done={saved} palette={p} size={8} label={savedSummary(download, reciter)} />}
         </Card>
         {download.error && <Alert variant="destructive" palette={p}>{download.error === 'storage' ? t('recitation.settings.offline.storageError') : t('recitation.settings.offline.networkError')}</Alert>}
         {!complete && <View style={styles.actions}>

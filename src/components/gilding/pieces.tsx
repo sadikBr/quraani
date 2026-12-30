@@ -108,22 +108,25 @@ export const Cord = (props: { value: number; palette: ReaderPalette; style?: Sty
 const RAIL = { height: 18, rim: 1.8, wire: 12, length: 126.5 } as const;
 /**
  * A progress: a channel in a gold setting, cut into the leather, and a twist of gold wire laid along
- * it from the right as far as `value`, a stone of the theme's jewel at its head.
+ * it from the right as far as `value`, a stone of the theme's jewel at its head. With `stops` (for
+ * something set, not something under way) small pins of gold stand where the stone can rest, and it
+ * follows the finger at once.
  */
-export function Rail({ value, palette: p }: { value: number; palette: ReaderPalette }) {
-  const { size, onLayout } = useSize(), { leather, enamel } = gild(p), { height, rim, wire, length } = RAIL;
+export function Rail({ value, stops = 0, palette: p }: { value: number; stops?: number; palette: ReaderPalette }) {
+  const { size, onLayout } = useSize(), { leather, enamel, foil } = gild(p), { height, rim, wire, length } = RAIL;
   const width = size?.width ?? 0, share = Math.max(0, Math.min(1, value)), stone = height + 4;
   // The stone rests within the channel's ends, and the wire runs from the right to under it.
   const [laid] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    const animation = Animated.timing(laid, { toValue: share, duration: 600, useNativeDriver: false });
+    const animation = Animated.timing(laid, { toValue: share, duration: stops ? 120 : 600, useNativeDriver: false });
     animation.start();
     return () => animation.stop();
-  }, [laid, share]);
+  }, [laid, share, stops]);
   const way = laid.interpolate({ inputRange: [0, 1], outputRange: [stone / 2, Math.max(stone / 2, width - stone / 2)] });
   return <View {...hidden} onLayout={onLayout} style={[ltr, { height: stone + 3, justifyContent: 'center' }]}>
     {width > 0 && <>
       <Channel width={width} height={height} rim={rim} ground={leather} />
+      {Array.from({ length: stops }, (_, i) => <View key={i} style={{ position: 'absolute', right: stone / 2 + (i / (stops - 1)) * (width - stone) - 2, top: (stone + 3) / 2 - 2, width: 4, height: 4, borderRadius: 2, backgroundColor: foil, opacity: 0.75 }} />)}
       <Animated.View style={{ position: 'absolute', right: rim + 1, top: (stone + 3 - wire) / 2, height: wire, width: way, borderRadius: wire / 2, overflow: 'hidden' }}>
         {Array.from({ length: Math.ceil(width / length) }, (_, i) => <View key={i} style={{ position: 'absolute', right: i * length, top: 0, width: length + 0.5, height: wire }}><Picture source={pictures.twist} /></View>)}
       </Animated.View>
@@ -272,13 +275,13 @@ export function Binding({ kind, width, value, palette: p, children }: { kind: Bi
     <View style={{ position: 'absolute', left: box.x * k, top: box.y * k, width: box.width * k, height: box.height * k, alignItems: 'center', justifyContent: 'center', direction: 'rtl' }}>{children}</View>
   </View>;
 }
-/** A goal's kind as a small closed mushaf, gilded all over: its mark beside its name. */
-export function Volume({ kind, width, palette: p }: { kind: VolumeKind; width: number; palette: ReaderPalette }) {
-  const k = width / VOLUME.width, { leather } = gild(p), { pictures: set, edges, slices } = volumes[kind];
+/** A small closed mushaf, tooled in the pattern of its kind and gilded all over, or from the right as far as `value`: a goal's mark beside its name, a riwayah, a mushaf on the phone. */
+export function Volume({ kind, width, value = 1, palette: p }: { kind: VolumeKind; width: number; value?: number; palette: ReaderPalette }) {
+  const k = width / VOLUME.width, { leather } = gild(p), { pictures: set, edges, slices } = volumes[kind], laid = laidOf(value, slices.length);
   return <View {...hidden} style={[ltr, { width, height: VOLUME.height * k }]}>
     <Picture source={set.skin} tint={leather.base} />
     <Relief pair={set} material={leather} />
-    {[edges, ...slices].map(({ source, x, y, w, h }, i) => <View key={i} style={{ position: 'absolute', left: x * k, top: y * k, width: w * k, height: h * k }}><Picture source={source} /></View>)}
+    {[edges, ...slices.slice(0, laid)].map(({ source, x, y, w, h }, i) => <View key={i} style={{ position: 'absolute', left: x * k, top: y * k, width: w * k, height: h * k }}><Picture source={source} /></View>)}
   </View>;
 }
 const VOLUME = { width: 260, height: 328 };
