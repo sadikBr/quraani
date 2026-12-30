@@ -112,7 +112,7 @@ export function AmountPicker({ label, value, onChange, unit, presets, minimum, m
         <View style={c.star}>
           <View aria-hidden pointerEvents="none" style={{ position: 'absolute' }}><Stamp name="ring" on size={124} palette={p} /></View>
           <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} selectTextOnFocus keyboardType={increment === 1 ? 'number-pad' : 'decimal-pad'} maxLength={7} selectionColor={p.primary}
-            style={{ width: 96, minHeight: 52, padding: 0, fontFamily: 'UiNumericSemiBold', fontSize: value.length > 4 ? 22 : 32, letterSpacing: -0.8, color: p.foreground, textAlign: 'center', writingDirection: 'ltr' }} />
+            style={{ width: 96, minHeight: 52, padding: 0, fontFamily: 'MarkaziSemiBold', fontSize: value.length > 4 ? 26 : 40, color: p.foreground, textAlign: 'center', writingDirection: 'ltr' }} />
         </View>
         {/* Said in words where it has them, «نصف حزب»; the label above already names the unit. */}
         {words && presetLabel && amount > 0 ? <Text numberOfLines={1} style={{ width: 170, color: p.ornament, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold', textAlign: 'center', marginTop: 6 }}>{presetLabel(amount)}</Text>

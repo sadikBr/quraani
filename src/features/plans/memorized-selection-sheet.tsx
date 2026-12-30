@@ -5,9 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedSafeAreaView, GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
-import { readerLayout, readerShape, withAlpha } from '../quran-reader/design';
-import { Medallion } from '@/components/craft/marks';
-import { SheetGrabber, SheetTitle } from '@/components/craft/page';
+import { NumberSeal, SheetFoot, SheetHead, sheetLine, sheetShape } from '@/components/gilding/sheet';
 import { ReaderIcon } from '../quran-reader/components/ui/reader-chrome';
 import { LibrarySearch, LibraryTabs } from '../quran-reader/components/ui/library-chrome';
 import { ReaderButton } from '../quran-reader/components/reading/reader-button';
@@ -77,14 +75,13 @@ export function MemorizedSelectionSheet({ index, selected, onSave, onClose, busy
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.overlay }}>
       <KeyboardAvoidingView style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onLayout={swipe.onSheetLayout} onAccessibilityEscape={() => { if (!busy) onClose(); }} style={[s.sheet, { backgroundColor: p.background, borderColor: p.border }, swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
-          <View onLayout={swipe.onHeaderLayout} style={sheet.header}>
-            <SheetGrabber palette={p} />
-            {/* The close button stays while the choice is saved, marked disabled. */}
-            <SheetTitle title={texts.title()} subtitle={texts.subtitle()} palette={p} actions={<Pressable ref={close} accessibilityRole="button" accessibilityLabel={texts.close()} accessibilityState={{ disabled: busy }} disabled={busy} onPress={onClose} hitSlop={4}
-              style={({ pressed }) => [s.close, { borderColor: p.border, backgroundColor: pressed ? p.accent : p.background, opacity: busy ? 0.5 : 1 }]}><ReaderIcon name="close" color={p.foreground} size={18} /></Pressable>} />
+        <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onLayout={swipe.onSheetLayout} onAccessibilityEscape={() => { if (!busy) onClose(); }} style={[sheetShape, s.sheet, { backgroundColor: p.background }, swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
+          <View onLayout={swipe.onHeaderLayout}>
+            <SheetHead title={texts.title()} subtitle={texts.subtitle()} palette={p} onClose={onClose} closeLabel={texts.close()} closeRef={close} busy={busy} />
+            <View style={sheet.header}>
             <LibraryTabs palette={p} label={texts.tabsLabel()} value={tab} onChange={value => { setTab(value as SelectionTab); setQuery(''); list.current?.scrollToOffset({ offset: 0, animated: false }); }} options={[{ value: 'surahs', label: t('memorization.selection.tabs.surahs') }, { value: 'juzs', label: t('memorization.selection.tabs.juzs') }, { value: 'hizbs', label: t('memorization.selection.tabs.hizbs') }, { value: 'quarters', label: t('memorization.selection.tabs.quarters') }, { value: 'ayahs', label: t('memorization.selection.tabs.ayahs') }]} />
             {tab !== 'ayahs' && <LibrarySearch palette={p} value={query} onChange={setQuery} placeholder={t('memorization.selection.searchPlaceholder')} label={t('memorization.selection.searchLabel')} />}
+            </View>
           </View>
           <GestureDetector gesture={swipe.scrollGesture}><FlatList {...swipe.scrollProps} ref={list} data={filtered} keyExtractor={item => String(item.number)} extraData={draft} keyboardShouldPersistTaps="handled" initialNumToRender={10} windowSize={5} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16 }}
             ListHeaderComponent={tab === 'ayahs' ? <View style={{ gap: 14, paddingTop: 4, paddingBottom: 8 }}>
@@ -102,16 +99,14 @@ export function MemorizedSelectionSheet({ index, selected, onSave, onClose, busy
             renderItem={({ item }) => {
               const checked = coversSpan(draft, item), partial = !checked && draft.some(r => r.start < item.end && r.end > item.start);
               return <Pressable accessibilityRole="checkbox" accessibilityLabel={item.label} accessibilityState={{ checked: partial ? 'mixed' : checked }} aria-checked={partial ? 'mixed' : checked} disabled={busy} onPress={() => toggle(item)}
-                style={({ pressed }) => [sheet.row, { backgroundColor: pressed ? p.accent : checked ? withAlpha(p.ornament, 0.08) : 'transparent' }]}>
-                <Medallion value={item.number} size={38} palette={p} current={checked} />
-                <View style={{ flex: 1, minWidth: 0 }}><Text style={{ color: p.foreground, fontSize: 16, fontWeight: checked ? '700' : '500' }}>{item.label}</Text><Text style={{ color: p.mutedForeground, fontSize: 13 }}>{tab === 'surahs' ? partial ? texts.partial(item.end - item.start) : t('memorization.ayahCount', { count: item.end - item.start }) : ayahRangeLabel(index, item.start, item.end)}</Text></View>
-                <View style={[s.check, { borderColor: checked || partial ? p.primary : p.input, backgroundColor: checked ? p.primary : p.background }]}>{checked ? <ReaderIcon name="check" color={p.primaryForeground} size={14} /> : partial ? <View style={{ width: 10, height: 2, backgroundColor: p.primary }} /> : null}</View>
+                style={({ pressed }) => [sheet.row, { borderColor: sheetLine(p), opacity: pressed ? 0.6 : 1 }]}>
+                <NumberSeal value={item.number} on={checked} palette={p} />
+                <View style={{ flex: 1, minWidth: 0 }}><Text style={{ color: checked ? p.ornament : p.foreground, fontSize: 17, lineHeight: 26, fontWeight: checked ? '700' : '600' }}>{item.label}</Text><Text style={{ color: p.mutedForeground, fontSize: 13 }}>{tab === 'surahs' ? partial ? texts.partial(item.end - item.start) : t('memorization.ayahCount', { count: item.end - item.start }) : ayahRangeLabel(index, item.start, item.end)}</Text></View>
+                {checked ? <ReaderIcon name="check" color={p.ornament} size={20} /> : partial ? <View style={{ width: 14, height: 2, marginEnd: 3, backgroundColor: p.ornament }} /> : null}
               </Pressable>;
             }} /></GestureDetector>
-          <View style={[sheet.footer, { borderColor: p.border }]}>
-            <PlanNotice message={error} /><Text accessibilityLiveRegion="polite" style={{ color: p.mutedForeground, fontSize: 13 }}>{texts.total(spanCount(draft))}</Text>
-            <ReaderButton palette={p} selected disabled={busy} onPress={save}>{busy ? t('memorization.selection.saving') : texts.confirm()}</ReaderButton>
-          </View>
+          {!!error && <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}><PlanNotice message={error} /></View>}
+          <SheetFoot palette={p} words={texts.total(spanCount(draft))} label={busy ? t('memorization.selection.saving') : texts.confirm()} disabled={busy} onPress={save} />
         </AnimatedSafeAreaView></GestureDetector>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -122,7 +117,5 @@ export function MemorizedSelectionSheet({ index, selected, onSave, onClose, busy
 }
 
 const s = StyleSheet.create({
-  sheet: { height: '94%', width: '100%', maxWidth: readerLayout.maxWidth, borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet, borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0, overflow: 'hidden' },
-  check: { width: 20, height: 20, borderRadius: readerShape.detail, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  close: { width: 40, height: 40, borderRadius: readerShape.control, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  sheet: { height: '94%' },
 });

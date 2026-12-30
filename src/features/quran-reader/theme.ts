@@ -80,112 +80,112 @@ const neutralDark: ReaderPalette = {
 };
 
 /**
- * The themes, as bindings: a leather in one of the dyes books are bound in, on a paper that suits it,
- * its clasp a jewel of the same family, its patterns in the metal that goes with it. Few, and each a
+ * The themes, as bindings: a leather in the colour of a jewel, on a paper barely tinted with it, its
+ * clasp a stone that sets it off, its patterns in the metal that goes with them. Few, and each a
  * colour of its own: no two of a kind (light or dark) share a hue. Worked out in the `design-library`
  * branch (`gilding/source/themes.py`).
  */
 const themeSeeds = {
   ivory: {
-    background: '#FBF8F1', paper: '#FFFDFA', text: '#2F2115', muted: '#695A4F',
-    accent: '#6E4927', accentSoft: '#ECE7DD', border: '#DCD7CC', ornament: '#7E5016',
-    selected: '#E8E2D4', warning: '#A3382B',
-    leather: '#E9DCC3', enamel: '#0F4F3C', metal: 'gold',
+    background: '#FCF9F1', paper: '#FFFDF9', text: '#2F2115', muted: '#695A4F',
+    accent: '#6E4927', accentSoft: '#EDE8DC', border: '#DDD8CB', ornament: '#7E5016',
+    selected: '#EAE3D3', warning: '#A3382B',
+    leather: '#EBDCBC', enamel: '#00704A', metal: 'gold',
   },
   cedar: {
-    background: '#F7F4EA', paper: '#FBFAF5', text: '#192822', muted: '#53625B',
-    accent: '#123B2D', accentSoft: '#E8E3D5', border: '#D8D3C3', ornament: '#7E5016',
-    selected: '#E5DFCA', warning: '#A3382B',
-    leather: '#123B2D', enamel: '#1C6248', metal: 'gold',
-  },
-  jujube: {
-    background: '#FAF5EE', paper: '#FEFBF8', text: '#351C1E', muted: '#715657',
-    accent: '#561521', accentSoft: '#EBE4DA', border: '#DBD4C9', ornament: '#7E5016',
-    selected: '#E9DFD0', warning: '#A3382B',
-    leather: '#561521', enamel: '#8C2334', metal: 'gold',
+    background: '#F5F8EF', paper: '#FCFDF9', text: '#102A1E', muted: '#4C6457',
+    accent: '#07593B', accentSoft: '#E4E8DB', border: '#D3D8CA', ornament: '#7E5016',
+    selected: '#DEE4D1', warning: '#A3382B',
+    leather: '#07593B', enamel: '#0F8A5B', metal: 'gold',
   },
   manuscript: {
-    background: '#F8F6F1', paper: '#FDFCFA', text: '#1C2435', muted: '#555E6F',
-    accent: '#17284F', accentSoft: '#E9E5DD', border: '#D9D5CC', ornament: '#7E5016',
-    selected: '#E5E0D4', warning: '#A3382B',
-    leather: '#17284F', enamel: '#2A5296', metal: 'gold',
+    background: '#F5F6FC', paper: '#FCFCFE', text: '#1B2438', muted: '#545E73',
+    accent: '#1B3A97', accentSoft: '#E4E5EE', border: '#D3D5DE', ornament: '#7E5016',
+    selected: '#DEE0EC', warning: '#A3382B',
+    leather: '#1B3A97', enamel: '#B01C3A', metal: 'gold',
   },
-  sand: {
-    background: '#F4EADA', paper: '#F6F1E9', text: '#341E13', muted: '#6D554B',
-    accent: '#83472A', accentSoft: '#E8D9C1', border: '#D8C9AF', ornament: '#7E5016',
-    selected: '#E8D3B2', warning: '#A3382B',
-    leather: '#83472A', enamel: '#4A251B', metal: 'gold',
+  jujube: {
+    background: '#FDF5F0', paper: '#FFFCFB', text: '#351C1E', muted: '#715657',
+    accent: '#8A1030', accentSoft: '#EFE4DC', border: '#E0D3CB', ornament: '#7E5016',
+    selected: '#EEDED3', warning: '#A3382B',
+    leather: '#8A1030', enamel: '#1E3F8F', metal: 'gold',
+  },
+  sea: {
+    background: '#EFF8F7', paper: '#F8FDFC', text: '#0B292C', muted: '#496366',
+    accent: '#00646C', accentSoft: '#DBE9E7', border: '#CAD8D7', ornament: '#99482B',
+    selected: '#D2E5E3', warning: '#A3382B',
+    leather: '#00646C', enamel: '#C2452D', metal: 'copper',
+  },
+  purple: {
+    background: '#F8F4FD', paper: '#FDFBFE', text: '#262035', muted: '#5F5A70',
+    accent: '#55289A', accentSoft: '#E8E2F0', border: '#D8D2E0', ornament: '#7E5016',
+    selected: '#E5DCEF', warning: '#A3382B',
+    leather: '#55289A', enamel: '#B0307F', metal: 'gold',
   },
   rose: {
-    background: '#FAF1ED', paper: '#FDF8F6', text: '#321D21', muted: '#6D575A',
-    accent: '#7F4852', accentSoft: '#EDDFDA', border: '#DDCFC9', ornament: '#99482B',
-    selected: '#ECD9D1', warning: '#A3382B',
-    leather: '#87505A', enamel: '#6B2F3E', metal: 'copper',
+    background: '#FDF2F4', paper: '#FEFAFB', text: '#341C23', muted: '#70555C',
+    accent: '#9C2655', accentSoft: '#F0E0E3', border: '#E0CFD2', ornament: '#7E5016',
+    selected: '#F0D9DD', warning: '#A3382B',
+    leather: '#A8325F', enamel: '#6C1A4B', metal: 'gold',
   },
-  olive: {
-    background: '#F0F1E6', paper: '#F6F6F1', text: '#21261D', muted: '#595E55',
-    accent: '#546048', accentSoft: '#E0E1D1', border: '#CFD1C0', ornament: '#7E5016',
-    selected: '#DBDDC6', warning: '#A3382B',
-    leather: '#56624A', enamel: '#7C4A2C', metal: 'gold',
-  },
-  cloud: {
-    background: '#EDF0F3', paper: '#F4F6F7', text: '#1E252D', muted: '#575E67',
-    accent: '#44566A', accentSoft: '#D9E0E7', border: '#C9D0D7', ornament: '#4F5D6E',
-    selected: '#D2DCE5', warning: '#A3382B',
-    leather: '#44566A', enamel: '#2F5F8A', metal: 'silver',
+  sand: {
+    background: '#FBF0DE', paper: '#FCF7EE', text: '#341D14', muted: '#70574E',
+    accent: '#913A14', accentSoft: '#EFDFC4', border: '#DFCEB2', ornament: '#7E5016',
+    selected: '#F0D9B3', warning: '#A3382B',
+    leather: '#913A14', enamel: '#0A6068', metal: 'gold',
   },
   emerald: {
-    background: '#0B1914', paper: '#152720', text: '#F3F0E7', muted: '#AABCB5',
-    accent: '#E3CD8B', accentSoft: '#1E392F', border: '#2F4C41', ornament: '#F2CD70',
-    selected: '#26473B', warning: '#F2B18C',
-    leather: '#134332', enamel: '#1D6A4C', metal: 'gold',
-  },
-  garnet: {
-    background: '#190C0E', paper: '#28171A', text: '#F8EDEB', muted: '#C5B2B4',
-    accent: '#EFB9AE', accentSoft: '#3D2428', border: '#513539', ornament: '#F2CD70',
-    selected: '#4D2F34', warning: '#F2B18C',
-    leather: '#5E1824', enamel: '#96283B', metal: 'gold',
+    background: '#07150F', paper: '#10221B', text: '#F3F0E7', muted: '#ABBCB4',
+    accent: '#EBCF7E', accentSoft: '#193429', border: '#2A473A', ornament: '#F2CD70',
+    selected: '#224235', warning: '#F2B18C',
+    leather: '#08633F', enamel: '#12925F', metal: 'gold',
   },
   lapis: {
-    background: '#0C142D', paper: '#162040', text: '#F3F0E7', muted: '#B1B7C6',
-    accent: '#E9CF92', accentSoft: '#22305A', border: '#334270', ornament: '#F2CD70',
-    selected: '#2B3C6F', warning: '#F2B18C',
-    leather: '#1F3371', enamel: '#3560B4', metal: 'gold',
+    background: '#090F2A', paper: '#131B3D', text: '#F3F0E7', muted: '#B2B7C6',
+    accent: '#F0D27E', accentSoft: '#1F2A58', border: '#2F3C6D', ornament: '#F2CD70',
+    selected: '#28366D', warning: '#F2B18C',
+    leather: '#1E3FA6', enamel: '#3160D0', metal: 'gold',
   },
-  copper: {
-    background: '#18110C', paper: '#261D17', text: '#F7EEE9', muted: '#C3B4AA',
-    accent: '#EDBF9F', accentSoft: '#3A2C21', border: '#4D3D32', ornament: '#F2B9A1',
-    selected: '#49382B', warning: '#F2B18C',
-    leather: '#6A4027', enamel: '#1F5C62', metal: 'copper',
+  garnet: {
+    background: '#190709', paper: '#291114', text: '#F8EDEC', muted: '#C5B2B3',
+    accent: '#FFB9B4', accentSoft: '#3F1D21', border: '#532E32', ornament: '#F2CD70',
+    selected: '#50272C', warning: '#F2B18C',
+    leather: '#8E1230', enamel: '#C42645', metal: 'gold',
   },
   turquoise: {
-    background: '#07181B', paper: '#102629', text: '#E8F3F2', muted: '#A8BCBF',
-    accent: '#9ED6D4', accentSoft: '#17373D', border: '#284A50', ornament: '#F2B9A1',
-    selected: '#1E454C', warning: '#F2B18C',
-    leather: '#12525A', enamel: '#23808A', metal: 'copper',
+    background: '#041518', paper: '#0B2226', text: '#E8F3F2', muted: '#A8BCBF',
+    accent: '#8FE3DC', accentSoft: '#113439', border: '#23474D', ornament: '#F2B9A1',
+    selected: '#184249', warning: '#F2B18C',
+    leather: '#00646C', enamel: '#C74A31', metal: 'copper',
   },
   mauve: {
-    background: '#170F1A', paper: '#251B29', text: '#F4EEF5', muted: '#BDB3C1',
-    accent: '#DDC0E2', accentSoft: '#37283D', border: '#4A3A50', ornament: '#DCE4EC',
-    selected: '#46344D', warning: '#F2B18C',
-    leather: '#4C2A50', enamel: '#85457F', metal: 'silver',
+    background: '#120A22', paper: '#1F1534', text: '#F2EEF7', muted: '#B8B5C4',
+    accent: '#D9BDFB', accentSoft: '#30224C', border: '#413460', ornament: '#DCE4EC',
+    selected: '#3D2D5F', warning: '#F2B18C',
+    leather: '#5527A0', enamel: '#B5348A', metal: 'silver',
   },
   roseNight: {
-    background: '#1B1416', paper: '#292023', text: '#F8EDEC', muted: '#C4B2B7',
-    accent: '#F0BFB9', accentSoft: '#3D2E33', border: '#514045', ornament: '#F2B9A1',
-    selected: '#4C3A3F', warning: '#F2B18C',
-    leather: '#7C4753', enamel: '#9A4A5A', metal: 'copper',
+    background: '#1C0A14', paper: '#2C1521', text: '#F7EDF0', muted: '#C3B2BA',
+    accent: '#FFB4CE', accentSoft: '#412133', border: '#553245', ornament: '#F2CD70',
+    selected: '#522B40', warning: '#F2B18C',
+    leather: '#9E2A60', enamel: '#7A2A9A', metal: 'gold',
+  },
+  copper: {
+    background: '#1A0F07', paper: '#291B10', text: '#F6EFE8', muted: '#C3B4AA',
+    accent: '#FFC38A', accentSoft: '#3D2919', border: '#513A2A', ornament: '#F2B9A1',
+    selected: '#4D3422', warning: '#F2B18C',
+    leather: '#8A3914', enamel: '#0D6E76', metal: 'copper',
   },
   silver: {
-    background: '#14171B', paper: '#202429', text: '#EAF1F8', muted: '#AEB8C6',
-    accent: '#C6D3DF', accentSoft: '#2D343D', border: '#3F4751', ornament: '#DCE4EC',
-    selected: '#39414D', warning: '#F2B18C',
-    leather: '#3B444E', enamel: '#4C6E90', metal: 'silver',
+    background: '#101318', paper: '#1C2026', text: '#EAF1F8', muted: '#AFB8C6',
+    accent: '#BFD8F0', accentSoft: '#29303A', border: '#3A424E', ornament: '#DCE4EC',
+    selected: '#343C4A', warning: '#F2B18C',
+    leather: '#38424F', enamel: '#2E78B8', metal: 'silver',
   },
 } as const satisfies Record<string, ThemeSeed>;
 
 export const readerThemes = {
-  light: neutralLight,
+  light: boundIn(neutralLight, { leather: '#141414', enamel: '#0E6B50', metal: 'gold' }),
   dark: boundIn(neutralDark, { leather: '#1D1C1B', enamel: '#0E6B50', metal: 'gold' }),
   ...Object.fromEntries(Object.entries(themeSeeds).map(([id, seed]) => [id, boundIn(fromSeed(seed), seed)])) as Record<keyof typeof themeSeeds, ReaderPalette>,
 };
@@ -199,33 +199,33 @@ export const readerThemeOptions = [
   { id: 'light', get label() { return t('themes.light'); }, dark: false },
   { id: 'ivory', get label() { return t('themes.ivory'); }, dark: false },
   { id: 'cedar', get label() { return t('themes.cedar'); }, dark: false },
-  { id: 'jujube', get label() { return t('themes.jujube'); }, dark: false },
   { id: 'manuscript', get label() { return t('themes.manuscript'); }, dark: false },
-  { id: 'sand', get label() { return t('themes.sand'); }, dark: false },
+  { id: 'jujube', get label() { return t('themes.jujube'); }, dark: false },
+  { id: 'sea', get label() { return t('themes.sea'); }, dark: false },
+  { id: 'purple', get label() { return t('themes.purple'); }, dark: false },
   { id: 'rose', get label() { return t('themes.rose'); }, dark: false },
-  { id: 'olive', get label() { return t('themes.olive'); }, dark: false },
-  { id: 'cloud', get label() { return t('themes.cloud'); }, dark: false },
+  { id: 'sand', get label() { return t('themes.sand'); }, dark: false },
   { id: 'dark', get label() { return t('themes.dark'); }, dark: true },
   { id: 'emerald', get label() { return t('themes.emerald'); }, dark: true },
-  { id: 'garnet', get label() { return t('themes.garnet'); }, dark: true },
   { id: 'lapis', get label() { return t('themes.lapis'); }, dark: true },
-  { id: 'copper', get label() { return t('themes.copper'); }, dark: true },
+  { id: 'garnet', get label() { return t('themes.garnet'); }, dark: true },
   { id: 'turquoise', get label() { return t('themes.turquoise'); }, dark: true },
   { id: 'mauve', get label() { return t('themes.mauve'); }, dark: true },
   { id: 'roseNight', get label() { return t('themes.roseNight'); }, dark: true },
+  { id: 'copper', get label() { return t('themes.copper'); }, dark: true },
   { id: 'silver', get label() { return t('themes.silver'); }, dark: true },
 ] as const satisfies readonly { id: ReaderAppearance; label: string; dark: boolean }[];
 
-/** Themes there were until 1.16, each with the one nearest to it now: whoever had chosen one is moved to that. */
+/** Themes that are no more, each with the one nearest to it now: whoever had chosen one is moved to that. */
 const formerThemes: Record<string, ReaderThemeId> = {
-  apricot: 'sand', coralMint: 'sand', dates: 'sand', ink: 'sand', mint: 'cedar', sea: 'cedar', almond: 'olive', lavender: 'rose', purple: 'jujube', marble: 'jujube', glacier: 'manuscript', porcelain: 'manuscript',
+  mint: 'cedar', olive: 'cedar', almond: 'cedar', apricot: 'sand', coralMint: 'sand', dates: 'sand', ink: 'sand', marble: 'jujube', lavender: 'purple', glacier: 'manuscript', porcelain: 'manuscript', cloud: 'manuscript',
   forest: 'emerald', ruby: 'garnet', midnight: 'lapis', glacierNight: 'lapis', amber: 'copper', saffron: 'copper', andalus: 'copper', dunes: 'copper', pearl: 'turquoise', aurora: 'mauve', fig: 'mauve', coralMintNight: 'roseNight', kohl: 'silver',
 };
 /** A saved theme as it is named now, or nothing when there never was one of that name. */
 export const themeOf = (value: unknown): ReaderAppearance | undefined => isReaderAppearance(value) ? value
   : typeof value === 'string' && Object.hasOwn(formerThemes, value) ? formerThemes[value] : undefined;
 
-export function isReaderAppearance(value: unknown): value is ReaderAppearance {
+function isReaderAppearance(value: unknown): value is ReaderAppearance {
   return value === 'system' || (typeof value === 'string' && Object.hasOwn(readerThemes, value));
 }
 

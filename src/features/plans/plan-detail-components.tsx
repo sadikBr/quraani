@@ -1,16 +1,14 @@
-import { useRef, type PropsWithChildren, type ReactNode, type RefObject } from 'react';
+import { SheetHead, sheetShape } from '@/components/gilding/sheet';
+import { useRef, type PropsWithChildren, type ReactNode } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { AnimatedSafeAreaView, GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';
 import { khatam } from '@/components/craft/art';
-import { PageBar, SheetGrabber, SheetTitle, page } from '@/components/craft/page';
+import { PageBar, page } from '@/components/craft/page';
 import { ArchPanel } from '@/components/craft/panels';
 import { OnSurface } from '@/components/craft/surface';
-import { OnLeather } from '@/components/gilding/boards';
-import { useGroundPalette } from '@/components/gilding/context';
-import { Leather } from '@/components/gilding/pieces';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { IconButton, type ReaderIconName } from '../quran-reader/components/ui/reader-chrome';
 import { readerElevation, readerLayout, readerShape, withAlpha } from '../quran-reader/design';
@@ -120,15 +118,6 @@ export function DetailAction({ label, onPress, icon, primary = false, disabled =
   return <Button variant={primary ? 'default' : 'ghost'} size={primary ? 'lg' : 'default'} icon={icon} disabled={disabled} onPress={onPress} block tone={destructive ? p.destructive : undefined}>{label}</Button>;
 }
 
-function SheetHead({ onClose, closeRef }: { onClose: () => void; closeRef: RefObject<View | null> }) {
-  const { palette } = useReadingPreferences(), p = useGroundPalette(palette);
-  return <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
-    <Leather palette={palette} /><View aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 1.8, backgroundColor: p.ornament }} />
-    <SheetGrabber palette={p} />
-    <View style={{ paddingTop: 8 }}><SheetTitle title={t('plans.detail.settings')} palette={p} onClose={onClose} closeLabel={t('common.close')} closeRef={closeRef} /></View>
-  </View>;
-}
-
 /** A goal's settings, in a sheet: its title in Naskh and the way to close it, then the settings. */
 export function PlanSettingsSheet({ onClose, children }: PropsWithChildren<{ onClose: () => void }>) {
   const { palette } = useReadingPreferences();
@@ -140,10 +129,9 @@ export function PlanSettingsSheet({ onClose, children }: PropsWithChildren<{ onC
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: palette.overlay }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
         <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={t('plans.detail.closeSettings')} onPress={onClose} />
-        <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onAccessibilityEscape={onClose} onLayout={swipe.onSheetLayout} style={[d.sheet, { backgroundColor: palette.background, borderColor: palette.border }, readerElevation(4, palette), swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
-          {/* In the gilding design, headed by leather closed by a line of gold, as the pages are. */}
-          <View onLayout={swipe.onHeaderLayout} style={{ backgroundColor: palette.background, borderBottomWidth: 0 }}>
-            <OnLeather><SheetHead onClose={onClose} closeRef={close} /></OnLeather>
+        <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onAccessibilityEscape={onClose} onLayout={swipe.onSheetLayout} style={[sheetShape, d.sheet, { backgroundColor: palette.background }, readerElevation(4, palette), swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
+          <View onLayout={swipe.onHeaderLayout}>
+            <SheetHead title={t('plans.detail.settings')} palette={palette} onClose={onClose} closeLabel={t('common.close')} closeRef={close} />
           </View>
           <GestureDetector gesture={swipe.scrollGesture}><ScrollView {...swipe.scrollProps} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingTop: 10, gap: 18 }}>{children}</ScrollView></GestureDetector>
         </AnimatedSafeAreaView></GestureDetector>

@@ -1,13 +1,16 @@
 import { memo, useEffect, useRef, useState, type Ref } from 'react';
 import { AccessibilityInfo, Keyboard, Platform, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Button } from '@/components/ui';
 import { khatam } from '@/components/craft/art';
-import { Lawh } from '@/components/craft/lawh';
-import { BrushStroke, Cartouche, Medallion, Rule } from '@/components/craft/marks';
+import { ClaspButton, GoldEdge } from '@/components/gilding/boards';
+import { groundPalette } from '@/components/gilding/context';
+import { Leather, Stamp } from '@/components/gilding/pieces';
+import { NumberSeal, sheetLine } from '@/components/gilding/sheet';
+import { BrushStroke, Cartouche, Rule } from '@/components/craft/marks';
 import type { AyahReference, Surah } from '@/lib/quranpedia/types';
-import { mixColor, readerShape, withAlpha } from '../../design';
+import { withAlpha } from '../../design';
 import { useQuranFont } from '../../hooks/use-quran-font';
 import type { ReaderContent } from '../../types/reader';
 import type { ReaderPalette } from '../../theme';
@@ -23,10 +26,12 @@ import { formatList, formatNumber, t } from '@/i18n';
 
 /** The sheet's widest measure (see the drawer), its gutter, and the board's own. */
 const SHEET = 560, GUTTER = 16, BOARD = 16;
+/** The room over the form in its sheet. */
+export const FORM_TOP = 14;
 
 /**
- * Quick navigation, to a page or to an ayah, written on the lawh: the two ways at its head as
- * words, the number to go to held in the eight-pointed star (the page, or the hizb and its thumun;
+ * Quick navigation, to a page or to an ayah, written on leather: the two ways at its head as
+ * words, the number to go to held in a ring of gold (the page, or the hizb and its thumun;
  * the surah in its title's frame and the ayah), and at its foot where that leads. The surah is
  * chosen from a list of the available surahs (`picking`), shown in place of the form; `onReveal`
  * scrolls the chosen one into view. Paged by thumun, a page is chosen by its hizb and thumun.
@@ -108,29 +113,35 @@ export function ReaderJump({ content, currentPage, palette: p, onJump, limited =
   const pageStar = Math.min(136, inner - 2 * (STEP + 14));
   const thumunStar = Math.min(104, Math.floor((inner - 2 * (STEP + 6) - 8) / 2));
   const ayahStar = Math.min(104, Math.floor(inner * 0.34));
+  // It is written on the leather of the sheet's head, which it goes on from.
+  const h = groundPalette(p, 'leather');
   return <View style={s.form}>
-    <Lawh palette={p} contentStyle={s.board}>
-      <WordTabs palette={p} label={t('reader.jump.method')} value={kind} onChange={(value) => { Keyboard.dismiss(); setKind(value); setError(''); }}
+    <View style={s.leather}>
+      <Leather palette={p} />
+      <View style={s.board}>
+      <WordTabs palette={h} label={t('reader.jump.method')} value={kind} onChange={(value) => { Keyboard.dismiss(); setKind(value); setError(''); }}
         options={[{ value: 'page', label: thumun ? t('reader.thumun.byThumun') : t('reader.jump.byPage') }, { value: 'ayah', label: t('reader.jump.byAyah') }]} />
       {kind === 'page' ? <View style={s.pagePicker}>
-        <Step label={thumun ? t('reader.thumun.next') : t('reader.jump.increasePage')} plus disabled={pageIndex < 0 || pageIndex === content.pages.length - 1} palette={p} onPress={() => stepPage(1)} />
+        <Step label={thumun ? t('reader.thumun.next') : t('reader.jump.increasePage')} plus disabled={pageIndex < 0 || pageIndex === content.pages.length - 1} palette={h} onPress={() => stepPage(1)} />
         {thumun ? <>
-          <StarField label={t('reader.thumun.hizb')} value={hizb} onChange={change(setHizb)} hint={t('reader.jump.range', { first: firstHizb, last: lastHizb })} size={thumunStar} palette={p} onSubmit={submit} />
-          <StarField label={t('reader.thumun.thumun')} value={eighth} onChange={change(setEighth)} hint={t('reader.jump.range', { first: 1, last: 8 })} size={thumunStar} palette={p} onSubmit={submit} />
-        </> : <StarField label={t('reader.jump.pageNumber')} value={page} onChange={change(setPage)} hint={pageHint} size={pageStar} palette={p} onSubmit={submit} />}
-        <Step label={thumun ? t('reader.thumun.previous') : t('reader.jump.decreasePage')} disabled={pageIndex <= 0} palette={p} onPress={() => stepPage(-1)} />
+          <StarField label={t('reader.thumun.hizb')} value={hizb} onChange={change(setHizb)} hint={t('reader.jump.range', { first: firstHizb, last: lastHizb })} size={thumunStar} palette={h} onSubmit={submit} />
+          <StarField label={t('reader.thumun.thumun')} value={eighth} onChange={change(setEighth)} hint={t('reader.jump.range', { first: 1, last: 8 })} size={thumunStar} palette={h} onSubmit={submit} />
+        </> : <StarField label={t('reader.jump.pageNumber')} value={page} onChange={change(setPage)} hint={pageHint} size={pageStar} palette={h} onSubmit={submit} />}
+        <Step label={thumun ? t('reader.thumun.previous') : t('reader.jump.decreasePage')} disabled={pageIndex <= 0} palette={h} onPress={() => stepPage(-1)} />
       </View> : <View style={s.ayahFields}>
         <SurahField ref={surahField} surah={selectedSurah} width={inner - ayahStar - 14} star={ayahStar} calligraphy={calligraphy}
           hint={limited ? t('reader.jump.withinSession') : selectedSurah ? t('reader.jump.surahHint', { number: selectedSurah.number }) : ''}
-          palette={p} onPress={() => { Keyboard.dismiss(); onPickingChange(true); }} />
-        <StarField label={t('reader.jump.ayahNumber')} value={ayah} onChange={change(setAyah)} hint={ayahHint} size={ayahStar} palette={p} onSubmit={submit} />
+          palette={h} onPress={() => { Keyboard.dismiss(); onPickingChange(true); }} />
+        <StarField label={t('reader.jump.ayahNumber')} value={ayah} onChange={change(setAyah)} hint={ayahHint} size={ayahStar} palette={h} onSubmit={submit} />
       </View>}
-      <Rule palette={p} style={{ marginTop: 2 }} />
+      <Rule palette={h} style={{ marginTop: 2 }} />
       <Destination caption={limited ? t('reader.jump.destinationSession') : t('reader.jump.destination')} surahs={destinationSurahs} name={destinationName}
-        detail={previewDetail} calligraphy={calligraphy} width={inner} palette={p} />
-    </Lawh>
+        detail={previewDetail} calligraphy={calligraphy} width={inner} palette={h} />
+      </View>
+      <GoldEdge palette={p} />
+    </View>
+    <View style={s.clasp}><ClaspButton label={actionLabel} onPress={submit} palette={p} /></View>
     {!!error && <Text accessibilityRole="alert" style={{ color: p.destructive, fontSize: 13, lineHeight: 20, textAlign: 'center' }}>{error}</Text>}
-    <Button palette={p} size="lg" label={actionLabel} onPress={submit} block>{actionLabel}</Button>
   </View>;
 }
 
@@ -159,15 +170,11 @@ function StarField({ label, value, onChange, hint, size, palette: p, onSubmit }:
 }) {
   const [focused, setFocused] = useState(false);
   const c = size / 2, a = size * 0.33;
-  const font = Math.round(size * (size >= 120 ? 0.3 : 0.27));
+  const font = Math.round(size * (size >= 120 ? 0.38 : 0.34));
   return <View style={s.field}>
     <Text numberOfLines={1} style={[s.label, { color: p.mutedForeground }]}>{label}</Text>
     <View style={{ width: size, height: size }}>
-      <Svg width={size} height={size} style={StyleSheet.absoluteFill} aria-hidden>
-        <Path d={khatam(c, c, a)} fill={focused ? mixColor(p.background, p.ornament, 0.1) : mixColor(p.background, p.ornament, 0.05)}
-          stroke={focused ? p.ornament : withAlpha(p.ornament, 0.7)} strokeWidth={focused ? 2 : 1.2} strokeLinejoin="round" />
-        <Circle cx={c} cy={c} r={a * 0.94} fill="none" stroke={withAlpha(p.ornament, focused ? 0.55 : 0.35)} strokeWidth={0.9} strokeDasharray="1 4" strokeLinecap="round" />
-      </Svg>
+      <View aria-hidden pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: focused ? 1 : 0.92 }]}><Stamp name="ring" on size={size} palette={p} base={p.background} /></View>
       <TextInput accessibilityLabel={label} accessibilityHint={hint} value={value} onChangeText={onChange} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         keyboardType="number-pad" inputMode="numeric" maxLength={3} selectTextOnFocus selectionColor={p.primary} onSubmitEditing={onSubmit} returnKeyType="go"
         style={[s.input, { top: c - font, height: font * 2, left: c - a, width: a * 2, fontSize: font, color: p.foreground }]} />
@@ -179,7 +186,7 @@ function StarField({ label, value, onChange, hint, size, palette: p, onSubmit }:
 /** A round step to the page before or after. */
 function Step({ label, onPress, disabled, plus = false, palette: p }: { label: string; onPress: () => void; disabled: boolean; plus?: boolean; palette: ReaderPalette }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={4}
-    style={({ pressed }) => [s.step, { borderColor: withAlpha(p.ornament, 0.55), backgroundColor: pressed ? p.accent : p.background, opacity: disabled ? 0.4 : 1 }]}>
+    style={({ pressed }) => [s.step, { borderColor: withAlpha(p.ornament, 0.55), backgroundColor: pressed ? p.accent : 'transparent', opacity: disabled ? 0.4 : 1 }]}>
     <ReaderIcon name={plus ? 'plus' : 'minus'} color={p.foreground} size={18} />
   </Pressable>;
 }
@@ -277,8 +284,7 @@ function SurahPicker({ surahs, selected, limited, calligraphy, palette: p, onCho
       </View>
     </View>
     <LibrarySearch palette={p} value={query} onChange={setQuery} label={t('reader.jump.searchSurah')} placeholder={t('reader.jump.searchPlaceholder')} />
-    <View onLayout={(event) => { layout.current.list = event.nativeEvent.layout.y; reveal(); }}
-      style={[s.list, { borderColor: p.border, backgroundColor: p.card }]}>
+    <View onLayout={(event) => { layout.current.list = event.nativeEvent.layout.y; reveal(); }}>
       {shown.length ? <>
         {start > 0 && <View style={{ height: start * ROW }} />}
         {shown.slice(start, end).map((value, i) => {
@@ -298,22 +304,24 @@ const SurahRow = memo(function SurahRow({ surah, first, current, calligraphy, de
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={surah.name} accessibilityState={{ selected: current }} aria-selected={current}
     onLayout={onLayout ? (event) => onLayout(event.nativeEvent.layout.y) : undefined} onPress={() => onChoose(surah.number)}
-    style={({ pressed }) => [s.row, { backgroundColor: pressed ? p.accent : current ? withAlpha(p.ornament, 0.1) : 'transparent' }]}>
-    {!first && <View style={[s.separator, { backgroundColor: p.border }]} />}
-    <Medallion value={surah.number} size={40} palette={p} current={current} />
+    style={({ pressed }) => [s.row, { opacity: pressed ? 0.6 : 1 }]}>
+    {!first && <View style={[s.separator, { backgroundColor: sheetLine(p) }]} />}
+    <NumberSeal value={surah.number} on={current} palette={p} />
     <View style={s.grow}>
       {calligraphy
-        ? <Text accessibilityLabel={surah.name} numberOfLines={1} style={[calligraphyStyle(28), { color: p.ornament, lineHeight: 38 }]}>{surahNameGlyph(surah.number)}</Text>
+        ? <Text accessibilityLabel={surah.name} numberOfLines={1} style={[calligraphyStyle(28), { color: current ? p.ornament : p.foreground, lineHeight: 38 }]}>{surahNameGlyph(surah.number)}</Text>
         : <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 16, lineHeight: 28, fontFamily: 'ReaderNaskhBold' }}>{surah.name}</Text>}
-      <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18 }}>{detail}</Text>
+      <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 20 }}>{detail}</Text>
     </View>
-    {current && <ReaderIcon name="done" size={18} color={p.primary} />}
+    {current && <ReaderIcon name="check" size={20} color={p.ornament} />}
   </Pressable>;
 });
 
 const s = StyleSheet.create({
   form: { gap: 14 }, grow: { flex: 1, minWidth: 0 },
-  board: { paddingTop: 34, paddingHorizontal: BOARD, paddingBottom: 16, gap: 14 },
+  leather: { marginTop: -FORM_TOP, marginHorizontal: -GUTTER },
+  board: { paddingTop: 2, paddingHorizontal: GUTTER + BOARD, paddingBottom: 38, gap: 14 },
+  clasp: { alignItems: 'center', marginTop: -43 },
   words: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 36 },
   word: { alignItems: 'center', minHeight: 44, justifyContent: 'flex-end' },
   pagePicker: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -321,7 +329,7 @@ const s = StyleSheet.create({
   field: { alignItems: 'center', gap: 2 },
   label: { fontSize: 13, lineHeight: 20, fontWeight: '600', textAlign: 'center' },
   hint: { fontSize: 12, lineHeight: 18, textAlign: 'center' },
-  input: { position: 'absolute', padding: 0, fontFamily: 'UiNumericSemiBold', textAlign: 'center', writingDirection: 'ltr', includeFontPadding: false,
+  input: { position: 'absolute', padding: 0, fontFamily: 'MarkaziSemiBold', textAlign: 'center', writingDirection: 'ltr', includeFontPadding: false,
     ...Platform.select({ web: { outlineStyle: 'solid', outlineWidth: 0 } }) },
   step: { width: STEP, height: STEP, borderRadius: STEP / 2, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   surahInner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 22 },
@@ -329,7 +337,6 @@ const s = StyleSheet.create({
   glyphs: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', columnGap: 10 },
   glyphPair: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   picker: { gap: 14 }, pickerHeading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  list: { borderWidth: StyleSheet.hairlineWidth, borderRadius: readerShape.card, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: ROW, paddingVertical: 8, paddingHorizontal: 14 },
-  separator: { position: 'absolute', top: 0, start: 66, end: 0, height: StyleSheet.hairlineWidth },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: ROW, paddingVertical: 8 },
+  separator: { position: 'absolute', top: 0, start: 0, end: 0, height: 1 },
 });

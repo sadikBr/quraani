@@ -35,8 +35,8 @@ test('following the device moves between the two themes chosen for it, each of i
 
 test('whoever had chosen a theme that is no more is moved to the nearest of its kind', () => {
   expect(decodeReadingPreferences(JSON.stringify({ appearance: 'porcelain' })).appearance).toBe('manuscript');
-  expect(decodeReadingPreferences(JSON.stringify({ appearance: 'midnight', auto: { light: 'sea', dark: 'aurora' } }))).toMatchObject({ appearance: 'lapis', auto: { light: 'cedar', dark: 'mauve' } });
-  const light = 'apricot coralMint dates ink mint sea almond lavender purple marble glacier porcelain'.split(' '), dark = 'forest ruby midnight glacierNight amber saffron andalus dunes pearl aurora fig coralMintNight kohl'.split(' ');
+  expect(decodeReadingPreferences(JSON.stringify({ appearance: 'midnight', auto: { light: 'sea', dark: 'aurora' } }))).toMatchObject({ appearance: 'lapis', auto: { light: 'sea', dark: 'mauve' } });
+  const light = 'apricot coralMint dates ink mint olive almond lavender cloud marble glacier porcelain'.split(' '), dark = 'forest ruby midnight glacierNight amber saffron andalus dunes pearl aurora fig coralMintNight kohl'.split(' ');
   for (const [ids, night] of [[light, false], [dark, true]]) for (const id of ids) {
     const { appearance } = decodeReadingPreferences(JSON.stringify({ appearance: id }));
     expect(readerThemeOptions.find((option) => option.id === appearance)?.dark, id).toBe(night);

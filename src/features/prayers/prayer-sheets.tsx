@@ -3,13 +3,14 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { GestureDetector } from '@/components/swipe-to-close';
 import { Alert, Button } from '@/components/ui';
-import { withAlpha } from '@/features/quran-reader/design';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
 import { LibrarySearch } from '@/features/quran-reader/components/ui/library-chrome';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { normalizeArabicSearch } from '@/features/quran-reader/utils/search';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { ClaspButton } from '@/components/gilding/boards';
+import { BoardName, sheetLine } from '@/components/gilding/sheet';
+import { ON_GOLD, Plate } from '@/components/gilding/metal';
 import { Picture } from '@/components/gilding/pieces';
 import { pictures } from '@/components/gilding/pictures';
 import { formatList, t } from '@/i18n';
@@ -69,7 +70,7 @@ export function LocationSheet({ onClose }: { onClose: () => void }) {
   };
   const place = state.location, selected = place?.source === 'city' ? place.city : undefined, gps = place?.source === 'gps';
   return <PrayerSheet tall title={t('prayers.location.sheetTitle')} onClose={onClose}
-    board={<Place name={place ? placeName(place) : undefined} detail={!place ? t('prayers.location.sheetSubtitle') : gps ? t('prayers.location.fromPhone') : place.city && cityById(place.city).country !== 'MA' ? countryName(place.city) : undefined} />}
+    board={<BoardName palette={p} name={place ? placeName(place) : undefined} detail={!place ? t('prayers.location.sheetSubtitle') : gps ? t('prayers.location.fromPhone') : place.city && cityById(place.city).country !== 'MA' ? countryName(place.city) : undefined} />}
     action={<ClaspButton palette={p} icon="locate" disabled={locating.busy} label={locating.busy ? t('prayers.location.locating') : gps ? t('prayers.location.renew') : t('prayers.location.useMine')} onPress={() => void locating.run()} />}
     header={<>
       {!!locating.message && <Alert variant="destructive" palette={p}>{locating.message}</Alert>}
@@ -83,19 +84,10 @@ export function LocationSheet({ onClose }: { onClose: () => void }) {
         <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 24, textAlign: 'center' }}>{t('prayers.location.empty')}</Text>
       </View>}
       renderItem={({ item }) => 'title' in item ? <SheetListHeading title={item.title} />
-        : <View style={[s.cities, { borderColor: withAlpha(p.ornament, 0.22) }]}>
+        : <View style={[s.cities, { borderColor: sheetLine(p) }]}>
           {item.cities.map((city) => <CityName key={city.id} name={cityName(city.id)} country={city.country === 'MA' ? undefined : countryName(city.id)} chosen={city.id === selected} palette={p} onPress={() => choose(city)} />)}
           {item.cities.length === 1 && <View style={{ flex: 1 }} />}
         </View>} /></GestureDetector>} />;
-}
-
-/** The place the times are for, in gold on the leather. */
-function Place({ name, detail }: { name?: string; detail?: string }) {
-  const { palette: p } = useReadingPreferences();
-  return <>
-    {name && <Text accessibilityRole="header" numberOfLines={2} style={{ color: p.ornament, fontSize: 32, lineHeight: 54, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{name}</Text>}
-    {!!detail && <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 23, textAlign: 'center' }}>{detail}</Text>}
-  </>;
 }
 
 /** A city to choose; the one chosen is in gold, a gilded flower before it. */
@@ -135,15 +127,13 @@ export function AlertSheet({ prayer, onClose }: { prayer: PrayerId; onClose: () 
   </PrayerSheet>;
 }
 
-/** A button to listen to a choice: a ring with the play mark, filled while it plays. */
+/** A button to listen to a choice, on a plate of gold while it plays. */
 function ListenButton({ name, playing, onPress }: { name: string; playing: boolean; onPress: () => void }) {
   const { palette: p } = useReadingPreferences();
   return <Pressable accessibilityRole="button" accessibilityLabel={playing ? t('prayers.voices.stopLabel', { voice: name }) : t('prayers.voices.playLabel', { voice: name })}
-    onPress={onPress} hitSlop={4} style={({ pressed }) => [s.play, {
-      borderColor: playing ? p.primary : withAlpha(p.ornament, 0.6),
-      backgroundColor: playing ? p.primary : pressed ? withAlpha(p.ornament, 0.14) : withAlpha(p.ornament, 0.06),
-    }]}>
-    <ReaderIcon name={playing ? 'stop' : 'play'} color={playing ? p.primaryForeground : p.ornament} size={16} />
+    onPress={onPress} hitSlop={4} style={({ pressed }) => [s.play, { opacity: pressed ? 0.6 : 1 }]}>
+    {playing && <Plate radius={20} line={false} />}
+    <ReaderIcon name={playing ? 'stop' : 'play'} color={playing ? ON_GOLD : p.ornament} size={playing ? 17 : 22} />
   </Pressable>;
 }
 
@@ -250,7 +240,7 @@ export function AdjustmentsSheet({ onClose }: { onClose: () => void }) {
 export const MECCA = { latitude: 21.4225, longitude: 39.8262 };
 
 const s = StyleSheet.create({
-  play: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  play: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   kind: { width: 36, alignItems: 'center' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, minHeight: 58 },
   cities: { flexDirection: 'row', gap: 16, borderBottomWidth: 1 },

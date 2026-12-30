@@ -9,34 +9,34 @@ export default {
   dark: 'داكن',
   /** Undyed ivory leather on warm white, with gold and emerald. */
   ivory: 'عاج وذهب',
-  /** Bottle green leather on cream, with gold: the mushaf's own green. */
+  /** Emerald green on a page barely green, with gold. */
   cedar: 'أخضر المصاحف',
-  /** Burgundy leather on cream, with gold, like the classic bindings. */
-  jujube: 'عنّابي',
-  /** Navy leather on cream, with gold and a lapis stone, like a scribe's indigo. */
-  manuscript: 'مداد نيلي',
-  /** Tanned leather on parchment, the paper of old books, with gold. */
-  sand: 'جلد مدبوغ',
-  /** Faded rose leather on blush paper, with rose gold. */
-  rose: 'ورد مجفف',
-  /** Sage leather on pale green paper, with gold and brown. */
-  olive: 'ورق الزيتون',
-  /** Slate leather on pale grey, with silver. */
-  cloud: 'غيم وفضة',
-  /** Deep green with gold. */
+  /** Lapis blue with a ruby and gold, the colours of the illuminators. */
+  manuscript: 'لازورد وياقوت',
+  /** Crimson with a lapis stone and gold. */
+  jujube: 'قرمزي',
+  /** Turquoise with coral and rose gold. */
+  sea: 'فيروز ومرجان',
+  /** Violet with a magenta stone and gold. */
+  purple: 'أرجوان',
+  /** Damask rose with plum and gold. */
+  rose: 'ورد جوري',
+  /** Burnt amber on parchment, with a teal stone and gold. */
+  sand: 'كهرمان',
+  /** Emerald on green black, with gold. */
   emerald: 'زمرد وذهب',
-  /** Pomegranate red with gold. */
-  garnet: 'حبات الرمان',
-  /** Indigo with gold, after the Blue Quran of Kairouan. */
+  /** Royal blue on midnight, with gold, after the Blue Quran of Kairouan. */
   lapis: 'المصحف الأزرق',
-  /** Tobacco brown on espresso, with rose gold. */
-  copper: 'نحاس عتيق',
-  /** Deep turquoise with rose gold. */
-  turquoise: 'فيروز ونحاس',
-  /** Violet with silver. */
-  mauve: 'بنفسج الليل',
-  /** Rose wood on warm black, with rose gold; the dark companion of rose. */
-  roseNight: 'خشب الورد',
-  /** Graphite with silver. */
+  /** Ruby on near black, with gold. */
+  garnet: 'ياقوت',
+  /** Turquoise on deep sea, with coral and rose gold. */
+  turquoise: 'أعماق البحر',
+  /** Amethyst on night violet, with silver. */
+  mauve: 'جمشت',
+  /** Magenta rose on dark plum, with gold. */
+  roseNight: 'ورد الليل',
+  /** Burnt copper on espresso, with a teal stone and rose gold. */
+  copper: 'نحاس',
+  /** Graphite with silver and a blue stone. */
   silver: 'حبر وفضة',
 } as const;
