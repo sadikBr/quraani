@@ -22,7 +22,7 @@ export function Doors({ groups, palette: p, onOpen }: {
     {width > 0 && shown.map(({ group, sciences }, i) => {
       const w = Math.floor(side * (three && i === 1 ? MIDDLE : 1)), size = Math.max(11.5, Math.min(16.5, w * 0.128));
       return <Door key={group.id} width={w} palette={p}>
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.1} style={[s.name, { color: foil, fontSize: size - 1, lineHeight: 23, fontFamily: 'ReaderNaskhBold' }]}>{t(`reader.sciences.groups.${group.id}`)}</Text>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.1} style={[s.name, { color: foil, fontSize: size - 1.5, lineHeight: 23, fontFamily: 'ReaderNaskhBold' }]}>{t(`reader.sciences.groups.${group.id}`)}</Text>
         <View aria-hidden style={{ alignSelf: 'center', width: w * 0.3, height: 1, marginTop: 5, backgroundColor: withAlpha(foil, 0.6) }} />
         <View style={s.names}>{sciences.map((science) => <Pressable key={science} accessibilityRole="button" accessibilityLabel={t(`reader.sciences.names.${science}`)} accessibilityHint={t(`reader.sciences.hints.${science}`)}
           onPress={() => onOpen(science)} style={({ pressed }) => [s.science, { maxHeight: w * (DOOR.opening.height / DOOR.width) / 3, backgroundColor: pressed ? withAlpha(hide, 0.14) : 'transparent' }]}>

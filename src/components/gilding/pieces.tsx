@@ -317,9 +317,9 @@ export function Shamsa({ width, value, palette: p, children }: { width: number; 
   </View>;
 }
 
-/** A door, as it was made: its size without the shadow round it, that shadow's room, and the opening of its arch under the flower at the crown. */
-export const DOOR = { width: 200, height: 430, shadow: 14, opening: { x: 31, y: 104, width: 138, height: 290 } } as const;
-/** A tall door of tooled leather: a lobed arch, a flower at its crown, the corners over it filled with gilded strapwork, a cord of gold round it all. `children` stand in its opening. */
+/** A door, as it was made: its size without the shadow round it, that shadow's room, and in the opening of its arch where words have its full width. */
+export const DOOR = { width: 200, height: 430, shadow: 14, opening: { x: 31, y: 108, width: 138, height: 286 } } as const;
+/** A tall door of tooled leather: a lobed arch, the corners over it filled with gilded strapwork, a cord of gold round it all. `children` stand in its opening. */
 export function Door({ width, palette: p, children }: { width: number; palette: ReaderPalette; children: ReactNode }) {
   const k = width / DOOR.width, { leather } = gild(p), { opening, shadow } = DOOR;
   return <View style={[ltr, { width, height: DOOR.height * k }]}>
