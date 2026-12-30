@@ -22,33 +22,33 @@ def shade(L,C,h,against,least,step=-.004):
     return hx(L,C,h)
 # id: page, leather, clasp, metal, name [, accent (dark)]
 LIGHT=dict(
- ivory=('#FBF8F1','#E9DCC3','#0F4F3C','gold','عاج'),
- cedar=('#F7F4EA','#123B2D','#1C6248','gold','أخضر'),
- jujube=('#FAF5EE','#561521','#8C2334','gold','عنابي'),
- manuscript=('#F8F6F1','#17284F','#2A5296','gold','كحلي'),
- sand=('#F4EADA','#83472A','#4A251B','gold','طين'),
- rose=('#FAF1ED','#87505A','#6B2F3E','copper','ورد'),
- olive=('#F0F1E6','#56624A','#7C4A2C','gold','زيتون'),
- cloud=('#EDF0F3','#44566A','#2F5F8A','silver','ضباب'),
+ ivory=('#FCF9F1','#EBDCBC','#00704A','gold','عاج وذهب'),
+ cedar=('#F5F8EF','#07593B','#0F8A5B','gold','زمرد'),
+ manuscript=('#F5F6FC','#1B3A97','#B01C3A','gold','لازورد وياقوت'),
+ jujube=('#FDF5F0','#8A1030','#1E3F8F','gold','قرمز'),
+ sea=('#EFF8F7','#00646C','#C2452D','copper','فيروز ومرجان'),
+ purple=('#F8F4FD','#55289A','#B0307F','gold','بنفسج'),
+ rose=('#FDF2F4','#A8325F','#6C1A4B','gold','ورد'),
+ sand=('#FBF0DE','#913A14','#0A6068','gold','كهرمان'),
 )
 DARK=dict(
- emerald=('#0B1914','#134332','#1D6A4C','gold','زمرد','#E3CD8B'),
- garnet=('#190C0E','#5E1824','#96283B','gold','رمان','#EFB9AE'),
- lapis=('#0C142D','#1F3371','#3560B4','gold','أزرق','#E9CF92'),
- copper=('#18110C','#6A4027','#1F5C62','copper','نحاس','#EDBF9F'),
- turquoise=('#07181B','#12525A','#23808A','copper','فيروز','#9ED6D4'),
- mauve=('#170F1A','#4C2A50','#85457F','silver','بنفسج','#DDC0E2'),
- roseNight=('#1B1416','#7C4753','#9A4A5A','copper','ورد الليل','#F0BFB9'),
- silver=('#14171B','#3B444E','#4C6E90','silver','رمادي','#C6D3DF'),
+ emerald=('#07150F','#08633F','#12925F','gold','زمرد','#EBCF7E'),
+ lapis=('#090F2A','#1E3FA6','#3160D0','gold','لازورد','#F0D27E'),
+ garnet=('#190709','#8E1230','#C42645','gold','ياقوت','#FFB9B4'),
+ turquoise=('#041518','#00646C','#C74A31','copper','فيروز','#8FE3DC'),
+ mauve=('#120A22','#5527A0','#B5348A','silver','جمشت','#D9BDFB'),
+ roseNight=('#1C0A14','#9E2A60','#7A2A9A','gold','ورد','#FFB4CE'),
+ copper=('#1A0F07','#8A3914','#0D6E76','copper','نحاس','#FFC38A'),
+ silver=('#101318','#38424F','#2E78B8','silver','فضة','#BFD8F0'),
 )
 def light(pg,le,en,me):
     L,C,h=lch(pg); lL,lC,lh=lch(le); pale=lL>.8
     th,tc=(60,.03) if pale else (lh,min(.04,lC*.45)); C2=max(C,.008)
     acc=shade(.44,.07,62,pg,5.6) if pale else shade(min(lL,.47),lC,lh,pg,5.6)
-    return dict(background=pg,paper=hx(min(.995,L+.018),C*.5,h),text=hx(.26,tc,th),muted=shade(.48,tc*.9,th,hx(L-.05,C2,h),4.9),accent=acc,accentSoft=hx(L-.05,C2*1.5,h),border=hx(L-.1,C2*1.6,h),ornament=ON_PAPER[me],selected=hx(L-.065,C2*2.1,h),warning='#A3382B',leather=le if pale else shade(lL,lC,lh,'#FFFFFF',5.4),enamel=en,metal=me)
+    return dict(background=pg,paper=hx(min(.995,L+.018),C*.5,h),text=hx(.26,tc,th),muted=shade(.48,tc*.9,th,hx(L-.05,C2,h),4.9),accent=acc,accentSoft=hx(L-.05,C2*1.5,h),border=hx(L-.1,C2*1.6,h),ornament=ON_PAPER[me],selected=hx(L-.065,C2*2.1,h),warning='#A3382B',leather=le if pale else shade(lL,lC,lh,'#FFFFFF',6.3),enamel=en,metal=me)
 def dark(pg,le,en,me,ac):
     L,C,h=lch(pg)
-    return dict(background=pg,paper=hx(L+.055,C*1.2,h),text=hx(.955,.012,lch(ac)[2]),muted=hx(.78,.022,h),accent=ac,accentSoft=hx(L+.12,C*1.4+.006,h),border=hx(L+.19,C*1.4+.008,h),ornament=FOIL[me],selected=hx(L+.17,C*1.6+.008,h),warning='#F2B18C',leather=shade(*lch(le),'#FFFFFF',5.4),enamel=en,metal=me)
+    return dict(background=pg,paper=hx(L+.055,C*1.2,h),text=hx(.955,.012,lch(ac)[2]),muted=hx(.78,.022,h),accent=ac,accentSoft=hx(L+.12,C*1.4+.006,h),border=hx(L+.19,C*1.4+.008,h),ornament=FOIL[me],selected=hx(L+.17,C*1.6+.008,h),warning='#F2B18C',leather=shade(*lch(le),'#FFFFFF',6.3),enamel=en,metal=me)
 def rows():
     for i,(p,l,e,m,n) in LIGHT.items(): yield i,n,False,light(p,l,e,m)
     for i,(p,l,e,m,n,a) in DARK.items(): yield i,n,True,dark(p,l,e,m,a)
