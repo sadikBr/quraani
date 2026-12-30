@@ -1,23 +1,30 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Animated, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { ArchPanel } from '@/components/craft/panels';
-import { page, PageBar, Row, RowGroup, ValueRow } from '@/components/craft/page';
-import { Alert, Badge, Button, Empty, IconTile, Progress } from '@/components/ui';
+import { page, PageBar, Row } from '@/components/craft/page';
+import { OnLeather } from '@/components/gilding/boards';
+import { Figure, GoalBoard } from '@/components/gilding/pieces';
+import { NumberSeal, sheetLine } from '@/components/gilding/sheet';
+import { Alert, Button, Progress } from '@/components/ui';
 import { shapeOf, spanOf, surahPortion, validPortion, type Portion } from '@/features/halaqat/model';
 import { PortionSheet } from '@/features/halaqat/portion-sheet';
 import { portionLabel } from '@/features/halaqat/shared';
 import { usePracticeContent } from '@/features/practice/content';
+import { BoardClasp, useBoardWidth } from '@/features/practice/pieces';
 import { RiwayahChoice, usePracticeRiwayah } from '@/features/practice/riwayah';
-import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-chrome';
+import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
+import { SurahName } from '@/features/quran-reader/components/ui/surah-name';
+import { readerLayout } from '@/features/quran-reader/design';
+import { gild } from '@/features/quran-reader/gilding';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
+import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { ayahWords } from '@/features/quran-reader/utils/page-practice';
-import { t } from '@/i18n';
+import { formatList, t } from '@/i18n';
 import { createFollower, type Followed, type Follower, type HeardWord } from './follow';
 import { hearingSupported, listen, ListeningError, type Listening, type ListeningProblem } from './listener';
-import { Live, Rings } from './live';
+import { Live } from './live';
 import { MODEL_MB, modelFolder } from './model';
 import { Result } from './result';
 import { cancelDownload, checkSwitch, turnOff, turnOn, useHearing } from './store';
@@ -40,38 +47,44 @@ export function HearingScreen() {
   const { palette: p } = useReadingPreferences();
   const hearing = useHearing();
   useEffect(() => { void checkSwitch(); }, []);
-  const notice = (icon: ReaderIconName, title: string) => <View style={page.content}><Empty icon={icon} palette={p} title={t('hearing.title')} description={title} /></View>;
+  const notice = (title: string) => <><Board value={0} palette={p}><Figure name="voice" size={118} /></Board><Text style={{ color: p.foreground, fontSize: 18, lineHeight: 31, fontFamily: 'ReaderNaskhBold', textAlign: 'center', paddingHorizontal: 32, paddingTop: 12 }}>{title}</Text></>;
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar title={t('hearing.title')} back={{ label: t('common.back'), onPress: back }} actions={<Badge palette={p}>{t('hearing.trial')}</Badge>} palette={p} />
-    {!hearingSupported ? notice('mic', t('hearing.unsupported')) : hearing.stopped ? notice('info', t('hearing.stopped'))
+    <PageBar title={t('hearing.title')} back={{ label: t('common.back'), onPress: back }} actions={<OnLeather><Text style={{ color: gild(p).hideMuted, fontSize: 14 }}>{t('hearing.trial')}</Text></OnLeather>} flush palette={p} />
+    {!hearingSupported ? notice(t('hearing.unsupported')) : hearing.stopped ? notice(t('hearing.stopped'))
       : !hearing.loaded ? <ActivityIndicator color={p.mutedForeground} style={{ marginTop: 40 }} />
       : hearing.on ? <Recitation /> : <Intro />}
   </SafeAreaView>;
+}
+
+/** The page's board, hanging from its head: the microphone in the ring, the leather round it gilded once the phone can listen. */
+function Board({ value, palette: p, children }: { value: number; palette: ReaderPalette; children: ReactNode }) {
+  return <View style={{ alignSelf: 'center' }}><GoalBoard kind="khatma" width={useBoardWidth()} value={value} juzs={Array.from({ length: 30 }, (_, i) => i < Math.round(value * 30) ? 1 : 0)} palette={p}>{children}</GoalBoard></View>;
 }
 
 /** Turned off: what it does, what it doesn't, and turning it on (with its download). */
 function Intro() {
   const { palette: p } = useReadingPreferences();
   const { progress, problem } = useHearing();
-  return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={page.content}>
-    <ArchPanel palette={p} contentStyle={{ alignItems: 'center', gap: 8, paddingBottom: 20 }}>
-      <Rings level={null} palette={p} size={132}><ReaderIcon name="mic" color={p.primaryForeground} size={34} /></Rings>
-      <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 26, lineHeight: 42, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{t('hearing.intro.title')}</Text>
-      <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 23, textAlign: 'center' }}>{t('hearing.intro.detail')}</Text>
-    </ArchPanel>
-    <View style={{ gap: 14 }}>
-      {([['finds', 'search'], ['private', 'smartphone'], ['limits', 'info']] as const).map(([key, icon]) => <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <IconTile name={icon} palette={p} />
-        <Text style={{ flex: 1, color: p.foreground, fontSize: 14, lineHeight: 23 }}>{t(`hearing.intro.points.${key}`)}</Text>
-      </View>)}
-    </View>
-    {problem && <Alert variant="destructive" palette={p}>{t(`hearing.problems.${problem}`)}</Alert>}
-    {progress === null ? <Button size="lg" icon="download" palette={p} block onPress={() => void turnOn()}>{t('hearing.intro.turnOn', { size: MODEL_MB })}</Button>
-      : <View style={{ gap: 10 }}>
-        <Text accessibilityLiveRegion="polite" style={{ color: p.foreground, fontSize: 14, textAlign: 'center' }}>{t('hearing.intro.downloading', { percent: Math.round(progress * 100) })}</Text>
-        <Progress value={progress} palette={p} label={t('hearing.intro.downloading', { percent: Math.round(progress * 100) })} />
+  const loading = progress === null ? '' : t('hearing.intro.downloading', { percent: Math.round(progress * 100) });
+  return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+    <Board value={progress ?? 0} palette={p}><Figure name="voice" size={118} /></Board>
+    {progress === null && <BoardClasp icon="download" label={t('hearing.intro.turnOn', { size: MODEL_MB })} onPress={() => void turnOn()} palette={p} />}
+    <View style={s.body}>
+      {progress !== null && <View style={{ gap: 10 }}>
+        <Text accessibilityLiveRegion="polite" style={{ color: p.foreground, fontSize: 17, lineHeight: 28, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{loading}</Text>
+        <Progress value={progress} palette={p} label={loading} />
         <Button variant="ghost" palette={p} onPress={cancelDownload}>{t('hearing.intro.cancel')}</Button>
       </View>}
+      {problem && <Alert variant="destructive" palette={p}>{t(`hearing.problems.${problem}`)}</Alert>}
+      <View style={{ gap: 4 }}>
+        <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 26, lineHeight: 42, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{t('hearing.intro.title')}</Text>
+        <Text style={{ color: p.mutedForeground, fontSize: 15.5, lineHeight: 26, textAlign: 'center' }}>{t('hearing.intro.detail')}</Text>
+      </View>
+      <View>{(['finds', 'private', 'limits'] as const).map((key, i) => <View key={key} style={[s.point, i > 0 && { borderTopWidth: 1, borderColor: sheetLine(p) }]}>
+        <NumberSeal value={i + 1} size={40} palette={p} />
+        <Text style={{ flex: 1, color: p.foreground, fontSize: 15, lineHeight: 25 }}>{t(`hearing.intro.points.${key}`)}</Text>
+      </View>)}</View>
+    </View>
   </ScrollView>;
 }
 
@@ -171,26 +184,34 @@ function Recitation() {
   if (stage.kind === 'listening' && followed) return <Live index={index} followed={followed} level={level} faint={faint} finishing={stage.finishing} riwayah={riwayah} palette={p}
     onHint={() => { if (follower.current) setFollowed(follower.current.hint()); }} onAccept={() => { if (follower.current) react.current(follower.current.accept()); }} onFinish={() => void finish.current()} />;
   if (stage.kind === 'result') return <Result key={stage.run} index={index} words={stage.words} ms={stage.ms} problem={problem} riwayah={riwayah} palette={p} onAgain={() => void begin()} onOther={() => { setProblem(null); setStage({ kind: 'choosing' }); }} />;
+  const preparing = stage.kind === 'preparing';
   return <>
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={page.content}>
-      {problem && <Alert variant="destructive" palette={p} action={problem === 'permission' ? <Button variant="outline" size="sm" palette={p} icon="settings" onPress={() => void Linking.openSettings()}>{t('common.settings')}</Button> : undefined}>{t(`hearing.problems.${problem}`)}</Alert>}
-      <RowGroup palette={p}>
-        <ValueRow title={t('hearing.portion')} value={portionLabel(index, shape, portion)} hint={t('hearing.choose')} palette={p} onPress={() => setPicking(true)} />
-        <RiwayahChoice value={riwayah} palette={p} onChange={(next) => { if (stage.kind === 'preparing') return; setChosen(null); choose(next); }} />
-      </RowGroup>
-      {long && <Alert palette={p}>{t('hearing.tooLong')}</Alert>}
-      <View style={{ alignItems: 'center', gap: 14, paddingVertical: 10 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('hearing.start')} accessibilityState={{ disabled: long || stage.kind === 'preparing' }} disabled={long || stage.kind === 'preparing'} onPress={() => void begin()}
-          style={({ pressed }) => ({ opacity: long ? 0.4 : pressed ? 0.85 : 1 })}>
-          <Rings level={null} palette={p} size={190}>{stage.kind === 'preparing' ? <ActivityIndicator color={p.primaryForeground} size="large" /> : <ReaderIcon name="mic" color={p.primaryForeground} size={44} />}</Rings>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+      <Board value={1} palette={p}>{preparing ? <ActivityIndicator color={gild(p).foil} size="large" /> : <Figure name="voice" size={118} />}</Board>
+      <BoardClasp label={preparing ? t('hearing.preparing') : t('hearing.start')} disabled={long || preparing} onPress={() => void begin()} palette={p} />
+      <View style={s.body}>
+        {problem && <Alert variant="destructive" palette={p} action={problem === 'permission' ? <Button variant="outline" size="sm" palette={p} icon="settings" onPress={() => void Linking.openSettings()}>{t('common.settings')}</Button> : undefined}>{t(`hearing.problems.${problem}`)}</Alert>}
+        {long && <Alert palette={p}>{t('hearing.tooLong')}</Alert>}
+        <Pressable accessibilityRole="button" accessibilityLabel={formatList([t('hearing.portion'), portionLabel(index, shape, portion)])} accessibilityHint={t('hearing.choose')} disabled={preparing} onPress={() => setPicking(true)} style={({ pressed }) => ({ alignItems: 'center', opacity: pressed ? 0.6 : 1 })}>
+          {portion.from.surah === portion.to.surah && <SurahName number={portion.from.surah} name={index.surahNames[portion.from.surah]} size={44} color={p.foreground} align="center" />}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' }}>
+            <Text numberOfLines={2} style={{ flexShrink: 1, color: p.ornament, fontSize: 16, lineHeight: 25, fontWeight: '600', textAlign: 'center' }}>{portion.from.surah !== portion.to.surah ? portionLabel(index, shape, portion)
+              : portion.from.ayah === 1 && portion.to.ayah === shape.counts[portion.to.surah - 1] ? t('hearing.entire') : portion.from.ayah === portion.to.ayah ? t('practice.review.ayah', { ayah: portion.from.ayah }) : t('hearing.ayahs', { from: portion.from.ayah, to: portion.to.ayah })}</Text>
+            <ReaderIcon name="chevron" color={p.ornament} size={15} />
+          </View>
         </Pressable>
-        <Text accessibilityLiveRegion="polite" style={{ color: p.foreground, fontSize: 22, lineHeight: 36, fontFamily: 'ReaderNaskhBold' }}>{stage.kind === 'preparing' ? t('hearing.preparing') : t('hearing.start')}</Text>
-        <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center', maxWidth: 300 }}>{t('hearing.tip')}</Text>
+        <Text style={{ color: p.mutedForeground, fontSize: 14.5, lineHeight: 24, textAlign: 'center', alignSelf: 'center', maxWidth: 330 }}>{t('hearing.tip')}</Text>
+        <View>
+          <RiwayahChoice value={riwayah} palette={p} onChange={(next) => { if (preparing) return; setChosen(null); choose(next); }} />
+          <View style={{ borderTopWidth: 1, borderColor: sheetLine(p) }}><Row title={t('hearing.settings.turnOff')} detail={t('hearing.settings.off', { size: MODEL_MB })} palette={p} chevron={false} disabled={preparing} onPress={turnOff} /></View>
+        </View>
       </View>
-      <RowGroup palette={p}>
-        <Row icon="stop" title={t('hearing.settings.turnOff')} detail={t('hearing.settings.off', { size: MODEL_MB })} palette={p} chevron={false} disabled={stage.kind === 'preparing'} onPress={turnOff} />
-      </RowGroup>
     </ScrollView>
     {picking && <PortionSheet index={index} shape={shape} value={portion} title={t('hearing.portion')} onClose={() => setPicking(false)} onSave={(value) => { setChosen(value); setPicking(false); }} />}
   </>;
 }
+
+const s = StyleSheet.create({
+  body: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 22, gap: 24 },
+  point: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 },
+});

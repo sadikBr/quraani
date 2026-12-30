@@ -50,6 +50,17 @@ export function recentre(translation: Animated.Value) {
   if (nativeDriver) Animated.timing(translation, { toValue: 0, duration: 0, useNativeDriver: true }).start();
 }
 
+/**
+ * Where a page lies as the pages move, `offset` pages after the one shown. One beside it is drawn
+ * only while they move: still, it would be painted again out of sight with every frame that the
+ * page shown scrolls. (The page shown moves with a value of its own too, so that a page keeps the
+ * same kind of style whichever it is.)
+ */
+export const besideStyle = (translation: Animated.Value, offset: number, width: number) => ({
+  opacity: translation.interpolate(offset ? { inputRange: [-1, 0, 1], outputRange: [1, 0, 1], extrapolate: 'clamp' } : { inputRange: [-1, 1], outputRange: [1, 1] }),
+  transform: [{ translateX: Animated.add(translation, -offset * width) }],
+});
+
 /** Recentres the pages whenever the page shown (`position`) changes, before the frame paints. */
 export function useRecentre(translation: Animated.Value, position: unknown) {
   useLayoutEffect(() => { recentre(translation); }, [position, translation]);

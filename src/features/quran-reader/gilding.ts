@@ -68,10 +68,12 @@ function materials(p: ReaderPalette, page: ReaderPalette, metal: Metal): Gilding
       silk: enamelOf(enamel),
       hide: p.foreground, hideMuted: p.mutedForeground, foil: METALS[metal].onPaper, metal, wood: '#F2E3C4',
     };
+    // By night the light on the leather keeps its colour, and is not a white dust over it.
+    const night = isDarkColor(p.background);
     return {
-      leather: { base: leather, dark: mixColor(leather, BLACK, 0.86), light: mixColor(leather, WHITE, 0.7) }, enamel: enamelOf(enamel),
+      leather: { base: leather, dark: mixColor(leather, BLACK, night ? 0.92 : 0.86), light: mixColor(leather, WHITE, night ? 0.42 : 0.7) }, enamel: enamelOf(enamel),
       silk: { base: mixColor(leather, BLACK, 0.12), dark: mixColor(leather, BLACK, 0.85), light: mixColor(leather, WHITE, 0.5) },
-      hide: WHITE, hideMuted: mixColor(leather, WHITE, 0.84), foil: METALS[metal].foilOnColour, metal, wood: '#F2E3C4',
+      hide: night ? p.foreground : WHITE, hideMuted: mixColor(leather, night ? p.foreground : WHITE, night ? 0.8 : 0.84), foil: METALS[metal][night ? 'foil' : 'foilOnColour'], metal, wood: '#F2E3C4',
     };
   }
   const dark = isDarkColor(p.background);

@@ -49,6 +49,8 @@ export interface BuildState {
   step: number; steps: number;
   /** The listener's turn: the run goes by without a voice. */
   silent: boolean;
+  /** How it was asked for (see `BuildUp`). */
+  window: number; pause: boolean;
 }
 
 /** Pausing on its own: at a time (`at`, epoch milliseconds), or when the surah being recited ends. */
@@ -191,7 +193,7 @@ function buildAt(s: AyahSession, at: QueuePosition): BuildState | null {
   const { build, end } = s.plan;
   if (!build) return null;
   const step = at.step ?? at.index;
-  return { from: { ...s.ayahs[runStart(build, step)] }, to: { ...s.ayahs[step] }, step: step - build.start + 1, steps: end - build.start + 1, silent: !!at.silent };
+  return { from: { ...s.ayahs[runStart(build, step)] }, to: { ...s.ayahs[step] }, step: step - build.start + 1, steps: end - build.start + 1, silent: !!at.silent, window: build.window, pause: build.pause };
 }
 
 /** The listener's turn plays the same recording without a voice: the silence lasts as long as the ayahs. */

@@ -51,13 +51,10 @@ export default {
     /** A portion of fewer than three surahs started with «في أي سورة؟». */
     surahScopeStart: 'يتطلب سؤال «في أي سورة؟» اختيار ثلاث سور على الأقل. أضف سورًا أو اختر نوعًا آخر من الأسئلة.',
   },
-  /** The lawh at the top of the page: how the session goes. */
+  /** On the leather at the head of the page: how the session goes. */
   board: {
     typeLabel: 'نوع الجلسة',
     tasmee: 'تسميع',
-    /** At the foot of the lawh, pointing to the portions below. */
-    then: 'اختر أدناه ما تريد تسميعه',
-    thenHelper: 'اختر أدناه مقاطع التسميع',
   },
   /** «مقترح لك»: portions offered ready, each started with a tap. */
   presets: {
@@ -82,7 +79,7 @@ export default {
     surahs_few: '{{count, number}} سور',
     surahs_many: '{{count, number}} سورة',
     surahs_other: '{{count, number}} سورة',
-    /** On each card, by what the lawh is set to. */
+    /** On each card, by what the page is set to. */
     recite: 'ابدأ التسميع',
     exam: 'ابدأ الاختبار',
     /** Listening to someone else. */
@@ -94,15 +91,8 @@ export default {
   /** «مختاراتك»: selections saved under a name. */
   picks: {
     title: 'مختاراتك',
-    count_zero: '',
-    count_one: 'اختيار واحد',
-    count_two: 'اختياران',
-    count_few: '{{count, number}} اختيارات',
-    count_many: '{{count, number}} اختيارًا',
-    count_other: '{{count, number}} اختيار',
     new: 'اختيار جديد',
     firstDetail: 'اجمع المقاطع التي تراجعها أو تستمع إلى تسميعها تحت اسم واحد لتعود إليها بنقرة.',
-    newDetail: 'اختر سورًا أو أجزاء أو أحزابًا، وحدّد اسمًا لاختيارك لتعود إليه بسهولة.',
     full: 'لديك اثنا عشر اختيارًا. احذف أحدها لإضافة اختيار جديد.',
     /** «ابدأ التسميع: مراجعة الجمعة». */
     startLabel: '{{action}}: {{name}}',
@@ -174,7 +164,6 @@ export default {
     title: 'من يسمّع؟',
     self: 'أنا',
     other: 'غيري',
-    selfDetail: 'سمّع من حفظك ثم تحقّق من تلاوتك. تُسجَّل نتائجك لتراجع المواضع التي تحتاج إلى إتقان.',
     otherDetail: 'استمع إلى تسميع غيرك وتابع تلاوته من النص الكامل. لن تُضاف النتائج إلى سجلّك.',
     /** Next to the session's title. */
     badge: 'لغيرك',
@@ -270,6 +259,8 @@ export default {
     outOf: 'من {{total, number}}',
     /** Spoken for the score: «٨٫٥ من ١٠، جيد جدًا». */
     scoreLabel: '{{points, number}} من {{total, number}}، {{grade}}',
+    /** On the board while questions are left: «أجبت عن», then ٧, then «من ١٠». */
+    answered: 'أجبت عن',
     unanswered_zero: '',
     unanswered_one: 'بقي سؤال لم تُجب عنه.',
     unanswered_two: 'بقي سؤالان لم تُجب عنهما.',
@@ -277,8 +268,6 @@ export default {
     unanswered_many: 'بقي {{count, number}} سؤالًا لم تُجب عنها.',
     unanswered_other: 'بقي {{count, number}} سؤال لم تُجب عنها.',
     toUnanswered: 'الانتقال إلى الأسئلة الباقية',
-    /** Under the list of places missed or hesitated over. */
-    reviewNote: 'ستظهر لك هذه المواضع في التسميع أكثر من غيرها لتتمكّن من إتقانها.',
   },
   noPlaces: 'تعذّر إعداد أسئلة من المقاطع المحددة. اختر سورًا أو مقاطع أطول.',
   /** The page's first choice: how to work on what is memorized. */
@@ -291,8 +280,10 @@ export default {
   questionsTitle: 'أسئلة التسميع',
   review: {
     title: 'مواضع تحتاج إلى مراجعة',
-    description: 'هذه المواضع التي أخطأت فيها أو تردّدت عند آخر تسميع. ستظهر لك أكثر من غيرها لتراجعها.',
-    start: 'سمّع هذه المواضع',
+    /** On the clasp of the page's board. */
+    start: 'سمّع مواضع المراجعة',
+    /** Beside a surah's name in calligraphy: «الآية ٢٥٥». */
+    ayah: 'الآية {{ayah, number}}',
     /** Under a place in the list: how it went last, and when. */
     wrong: 'أخطأت فيها · {{date}}',
     hesitant: 'تردّدت فيها · {{date}}',
@@ -364,7 +355,6 @@ export default {
     ayah: 'آية',
     ayahLabel: 'كشف ما بقي من الآية',
     all: 'كشف الكل',
-    allLabel: 'كشف ما بقي من الموضع',
     /** Shown once everything is revealed. */
     question: 'كيف كانت تلاوتك؟',
     usedHints: 'استعنت بكشف بعض الكلمات.',

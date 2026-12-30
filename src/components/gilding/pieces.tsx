@@ -41,7 +41,7 @@ export function Relief({ pair, material }: { pair: Pair; material: Material }) {
 }
 /** The page itself as a material, for what is pressed into it. */
 export function pageMaterial(p: ReaderPalette, base = p.background): Material {
-  return isDarkColor(base) ? { base, dark: mixColor(base, '#000000', 0.86), light: mixColor(base, '#FFFFFF', 0.62) }
+  return isDarkColor(base) ? { base, dark: mixColor(base, '#000000', 0.68), light: mixColor(base, '#FFFFFF', 0.62) }
     // Silver and rose gold are paler than gold: on paper, what they have not reached yet is pressed more lightly.
     : { base, dark: mixColor(base, mixColor(p.foreground, p.primary, 0.3), gild(p).metal === 'gold' ? 0.62 : 0.42), light: '#FFFFFF' };
 }
@@ -338,6 +338,12 @@ export function Seal({ size, on, palette: p, children }: { size: number; on: boo
     </View>
     {children}
   </View>;
+}
+
+/** A figure of solid gold lying on the leather, its shadow under it: a microphone, an open mushaf with a question, headphones. */
+export function Figure({ name, size, style }: { name: keyof typeof pictures.emblems; size: number; style?: StyleProp<ViewStyle> }) {
+  const { gold, shade } = pictures.emblems[name];
+  return <View {...hidden} style={[ltr, { width: size, height: size }, style]}><Picture source={shade} tint="#000000" /><Picture source={gold} /></View>;
 }
 
 /** The misbaha, as it was made: its size, how far down its loop lies in it, and how large a stone is. */

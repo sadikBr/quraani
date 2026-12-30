@@ -2,7 +2,6 @@
 export default {
   title: 'التلقين',
   detail: 'استمع إلى الآيات وردّدها، وتزيد آية في كل مرة',
-  subtitle: 'تسمع الآية الأولى ثم ترددها، ثم الأولى والثانية، ثم الثلاث، حتى تكتمل الآيات التي اخترتها.',
   /** The page's two groups: what is heard, then how it is repeated. */
   what: 'ماذا تسمع؟',
   how: 'كيف يتكرر؟',
@@ -37,6 +36,10 @@ export default {
   step: 'المرحلة {{step, number}} من {{steps, number}}',
   hide: 'إخفاء الآيات',
   show: 'إظهار الآيات',
+  /** The same two, and ending it, in a word under their icons. */
+  conceal: 'إخفاء',
+  reveal: 'إظهار',
+  end: 'إنهاء',
   previous: 'المرحلة السابقة',
   next: 'المرحلة التالية',
   stop: 'إنهاء التلقين',

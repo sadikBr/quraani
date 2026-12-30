@@ -15,10 +15,10 @@ type Figure = { number: number } | { surah: number } | 'bloom' | 'star' | 'khata
 
 /** A suggestion of the tasmee': a small volume, its figure, name and start one under the other on its board. */
 export function GildedPreset({ width, figure, title, detail, action, busy, palette: p }: { width: number; figure: Figure; title: string | null; detail: string; action: string; busy: boolean; palette: ReaderPalette }) {
-  const { leather, hide, hideMuted, foil } = gild(p), s = width / 360;
+  const { leather, hide, hideMuted, foil, metal } = gild(p), s = width / 360;
   const height = boardHeight('square', width, 540 * s), size = Math.round(width * 0.38);
   return <View style={[{ width, height, borderRadius: 3 }, readerElevation(2, p)]}>
-    <Board shape="square" width={width} height={height} color={leather.base} />
+    <Board shape="square" width={width} height={height} color={leather.base} metal={metal} />
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'space-between', paddingTop: 68 * s, paddingBottom: 92 * s, paddingHorizontal: 40 * s }}>
       <View aria-hidden style={{ width: '100%', height: size, alignItems: 'center', justifyContent: 'center' }}>
         {typeof figure === 'string' ? figure === 'bloom' ? <View style={{ width: size, height: size }}><Picture source={pictures.bloom} /></View> : <Stamp name={figure} on size={size} palette={p} base={leather.base} />

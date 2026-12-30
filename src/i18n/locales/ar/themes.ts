@@ -39,4 +39,39 @@ export default {
   copper: 'نحاس',
   /** Graphite with silver and a blue stone. */
   silver: 'حبر وفضة',
+  /** A theme the user makes: the page it is made on, and its row among the themes. */
+  mine: {
+    /** The row that opens the page, and the page's title. */
+    make: 'اصنع لونك',
+    makeDetail: 'اختر لون الصفحة والجلد والزر، والمعدن الذي تُذهَّب به.',
+    /** Under the row when no more can be made: there can be six. */
+    full: 'صنعت ستة ألوان، وهي أكثر ما يمكن. احذف أحدها لتصنع غيره.',
+    /** The page's title when one made before is opened again; under its card in the themes, the word that opens it. */
+    editTitle: 'تعديل لونك',
+    edit: 'تعديل',
+    /** Accessibility label of that word. */
+    editLabel: 'تعديل «{{name}}»',
+    /** The name given at first to each one made, by its number. */
+    name: 'لوني {{n, number}}',
+    /** Accessibility label of the field its name is written in, and the line under the field. */
+    nameLabel: 'اسم اللون',
+    nameHint: 'اكتب له اسمًا، وانظر كيف تبدو صفحاتك فيه.',
+    /** What is coloured: the tabs of the page. */
+    parts: { label: 'ما تلوّنه', page: 'الصفحة', leather: 'الجلد', clasp: 'الزر', metal: 'المعدن' },
+    /** The rails each colour is picked along: which colour, how vivid, how deep. */
+    hue: 'اللون',
+    strength: 'القوة',
+    depth: 'العمق',
+    /** Over the ready colours: those of the app's own themes. */
+    lightPages: 'صفحات فاتحة',
+    darkPages: 'صفحات داكنة',
+    ready: 'ألوان جاهزة',
+    /** Accessibility label of a ready colour. `theme`: the theme it is taken from. */
+    readyLabel: 'من «{{theme}}»',
+    save: 'حفظ اللون',
+    delete: 'حذف هذا اللون',
+    deleteTitle: 'حذف «{{name}}»؟',
+    deleteBody: 'يعود التطبيق إلى لونه الفاتح أو الداكن إن كنت تستعمله.',
+    deleteConfirm: 'حذف',
+  },
 } as const;

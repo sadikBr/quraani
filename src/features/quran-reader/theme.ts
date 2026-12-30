@@ -1,4 +1,5 @@
 import { isDarkColor, mixColor } from './colors';
+import { seedOf, type CustomTheme, type CustomThemeId } from './custom-theme';
 import { boundIn, gildedPalette, metals, type Metal } from './gilding';
 import { t } from '@/i18n';
 
@@ -23,7 +24,7 @@ export interface ReaderPalette {
 }
 
 /** The palette each colour theme was designed with; roles are derived from it. */
-interface ThemeSeed {
+export interface ThemeSeed {
   background: string; paper: string; text: string; muted: string;
   accent: string; accentSoft: string; border: string; ornament: string;
   selected: string; warning: string;
@@ -135,64 +136,85 @@ const themeSeeds = {
     leather: '#913A14', enamel: '#0A6068', metal: 'gold',
   },
   emerald: {
-    background: '#07150F', paper: '#10221B', text: '#F3F0E7', muted: '#ABBCB4',
-    accent: '#EBCF7E', accentSoft: '#193429', border: '#2A473A', ornament: '#F2CD70',
-    selected: '#224235', warning: '#F2B18C',
-    leather: '#08633F', enamel: '#12925F', metal: 'gold',
+    background: '#06251A', paper: '#0F3124', text: '#F8F3E8', muted: '#ADC4B9',
+    accent: '#EBCF7E', accentSoft: '#1E4234', border: '#335547', ornament: '#F2CD70',
+    selected: '#274F3F', warning: '#F2B18C',
+    leather: '#065A39', enamel: '#1D58C2', metal: 'gold',
   },
   lapis: {
-    background: '#090F2A', paper: '#131B3D', text: '#F3F0E7', muted: '#B2B7C6',
-    accent: '#F0D27E', accentSoft: '#1F2A58', border: '#2F3C6D', ornament: '#F2CD70',
-    selected: '#28366D', warning: '#F2B18C',
-    leather: '#1E3FA6', enamel: '#3160D0', metal: 'gold',
+    background: '#0B1542', paper: '#132052', text: '#F8F3E8', muted: '#B6BDD2',
+    accent: '#F0D27E', accentSoft: '#213068', border: '#33447B', ornament: '#F2CD70',
+    selected: '#2A3C7A', warning: '#F2B18C',
+    leather: '#1A38A8', enamel: '#B91E42', metal: 'gold',
   },
   garnet: {
-    background: '#190709', paper: '#291114', text: '#F8EDEC', muted: '#C5B2B3',
-    accent: '#FFB9B4', accentSoft: '#3F1D21', border: '#532E32', ornament: '#F2CD70',
-    selected: '#50272C', warning: '#F2B18C',
-    leather: '#8E1230', enamel: '#C42645', metal: 'gold',
+    background: '#2B0911', paper: '#39121B', text: '#F8F3E8', muted: '#D0B6B9',
+    accent: '#FFB9B4', accentSoft: '#4C212A', border: '#5F343C', ornament: '#F2CD70',
+    selected: '#5B2B34', warning: '#F2B18C',
+    leather: '#8C0A2A', enamel: '#0D6674', metal: 'gold',
   },
   turquoise: {
-    background: '#041518', paper: '#0B2226', text: '#E8F3F2', muted: '#A8BCBF',
-    accent: '#8FE3DC', accentSoft: '#113439', border: '#23474D', ornament: '#F2B9A1',
-    selected: '#184249', warning: '#F2B18C',
-    leather: '#00646C', enamel: '#C74A31', metal: 'copper',
+    background: '#04292F', paper: '#0D353B', text: '#E8F7F6', muted: '#A9C3C9',
+    accent: '#8FE3DC', accentSoft: '#1D464E', border: '#325960', ornament: '#F2B9A1',
+    selected: '#25535B', warning: '#F2B18C',
+    leather: '#005962', enamel: '#D24A2E', metal: 'copper',
   },
   mauve: {
-    background: '#120A22', paper: '#1F1534', text: '#F2EEF7', muted: '#B8B5C4',
-    accent: '#D9BDFB', accentSoft: '#30224C', border: '#413460', ornament: '#DCE4EC',
-    selected: '#3D2D5F', warning: '#F2B18C',
-    leather: '#5527A0', enamel: '#B5348A', metal: 'silver',
+    background: '#1D103B', paper: '#281A4A', text: '#F6F1FC', muted: '#BEBBD0',
+    accent: '#D9BDFB', accentSoft: '#382A5F', border: '#4A3E72', ornament: '#DCE4EC',
+    selected: '#443570', warning: '#F2B18C',
+    leather: '#4F229F', enamel: '#CC2F8E', metal: 'silver',
   },
   roseNight: {
-    background: '#1C0A14', paper: '#2C1521', text: '#F7EDF0', muted: '#C3B2BA',
-    accent: '#FFB4CE', accentSoft: '#412133', border: '#553245', ornament: '#F2CD70',
-    selected: '#522B40', warning: '#F2B18C',
-    leather: '#9E2A60', enamel: '#7A2A9A', metal: 'gold',
+    background: '#2E0D24', paper: '#3B1630', text: '#F8F3E8', muted: '#CCB7C3',
+    accent: '#FFB4CE', accentSoft: '#4F2641', border: '#623954', ornament: '#F2CD70',
+    selected: '#5E304E', warning: '#F2B18C',
+    leather: '#8F1657', enamel: '#6A35C4', metal: 'gold',
   },
   copper: {
-    background: '#1A0F07', paper: '#291B10', text: '#F6EFE8', muted: '#C3B4AA',
-    accent: '#FFC38A', accentSoft: '#3D2919', border: '#513A2A', ornament: '#F2B9A1',
-    selected: '#4D3422', warning: '#F2B18C',
-    leather: '#8A3914', enamel: '#0D6E76', metal: 'copper',
+    background: '#29170C', paper: '#362115', text: '#FBF1E9', muted: '#CEB9AD',
+    accent: '#FFC38A', accentSoft: '#483123', border: '#5B4436', ornament: '#F2B9A1',
+    selected: '#563C2D', warning: '#F2B18C',
+    leather: '#642C14', enamel: '#0A7F86', metal: 'copper',
   },
   silver: {
-    background: '#101318', paper: '#1C2026', text: '#EAF1F8', muted: '#AFB8C6',
-    accent: '#BFD8F0', accentSoft: '#29303A', border: '#3A424E', ornament: '#DCE4EC',
-    selected: '#343C4A', warning: '#F2B18C',
-    leather: '#38424F', enamel: '#2E78B8', metal: 'silver',
+    background: '#14181F', paper: '#1E232A', text: '#EBF5FE', muted: '#B3BED2',
+    accent: '#BFD8F0', accentSoft: '#2D333C', border: '#40454E', ornament: '#DCE4EC',
+    selected: '#383E48', warning: '#F2B18C',
+    leather: '#2C343F', enamel: '#1C6FD0', metal: 'silver',
   },
 } as const satisfies Record<string, ThemeSeed>;
 
 export const readerThemes = {
   light: boundIn(neutralLight, { leather: '#141414', enamel: '#0E6B50', metal: 'gold' }),
-  dark: boundIn(neutralDark, { leather: '#1D1C1B', enamel: '#0E6B50', metal: 'gold' }),
+  dark: boundIn(neutralDark, { leather: '#2B2622', enamel: '#0E7A58', metal: 'gold' }),
   ...Object.fromEntries(Object.entries(themeSeeds).map(([id, seed]) => [id, boundIn(fromSeed(seed), seed)])) as Record<keyof typeof themeSeeds, ReaderPalette>,
 };
 
 
 export type ReaderThemeId = keyof typeof readerThemes;
-export type ReaderAppearance = 'system' | ReaderThemeId;
+/** A theme of the app's, or one the user made. */
+export type ThemeId = ReaderThemeId | CustomThemeId;
+export type ReaderAppearance = 'system' | ThemeId;
+
+const custom = new Map<string, ReaderPalette>();
+/** The palette worked out for a theme, afresh: while it is being made, each step is one of its own. */
+export function themePalette(theme: Omit<CustomTheme, 'id' | 'name'>): ReaderPalette { const seed = seedOf(theme); return boundIn(fromSeed(seed), seed); }
+/** The palette of a theme the user made: the same one for the same colours, as what is worked out from it is kept by it. */
+export function customPalette(theme: Omit<CustomTheme, 'id' | 'name'>): ReaderPalette {
+  const key = [theme.page, theme.leather, theme.clasp, theme.metal].join();
+  let palette = custom.get(key);
+  if (!palette) {
+    custom.set(key, palette = themePalette(theme));
+  }
+  return palette;
+}
+/** A theme by its id, in its colours; nothing when it was one of the user's and is gone. */
+export function paletteOf(id: ThemeId, made: readonly CustomTheme[] = []): ReaderPalette | undefined {
+  if (Object.hasOwn(readerThemes, id)) return readerThemes[id as ReaderThemeId];
+  const theme = made.find((x) => x.id === id);
+  return theme && customPalette(theme);
+}
 
 export const readerThemeOptions = [
   { id: 'system', get label() { return t('themes.system'); }, dark: false },
@@ -222,10 +244,11 @@ const formerThemes: Record<string, ReaderThemeId> = {
   forest: 'emerald', ruby: 'garnet', midnight: 'lapis', glacierNight: 'lapis', amber: 'copper', saffron: 'copper', andalus: 'copper', dunes: 'copper', pearl: 'turquoise', aurora: 'mauve', fig: 'mauve', coralMintNight: 'roseNight', kohl: 'silver',
 };
 /** A saved theme as it is named now, or nothing when there never was one of that name. */
-export const themeOf = (value: unknown): ReaderAppearance | undefined => isReaderAppearance(value) ? value
-  : typeof value === 'string' && Object.hasOwn(formerThemes, value) ? formerThemes[value] : undefined;
+export const themeOf = (value: unknown, made: readonly CustomTheme[] = []): ReaderAppearance | undefined => isReaderAppearance(value) ? value
+  : made.find((theme) => theme.id === value)?.id
+  ?? (typeof value === 'string' && Object.hasOwn(formerThemes, value) ? formerThemes[value] : undefined);
 
-function isReaderAppearance(value: unknown): value is ReaderAppearance {
+function isReaderAppearance(value: unknown): value is 'system' | ReaderThemeId {
   return value === 'system' || (typeof value === 'string' && Object.hasOwn(readerThemes, value));
 }
 
@@ -235,15 +258,15 @@ export type MetalChoice = typeof metalChoices[number];
 export const isMetalChoice = (value: unknown): value is MetalChoice => (metalChoices as readonly unknown[]).includes(value);
 
 /** The themes the app moves between when it follows the device: one for its light setting, one for its dark. */
-export interface AutoThemes { light: ReaderThemeId; dark: ReaderThemeId }
+export interface AutoThemes { light: ThemeId; dark: ThemeId }
 export const defaultAutoThemes: AutoThemes = { light: 'light', dark: 'dark' };
-export const isDarkTheme = (id: ReaderThemeId) => readerThemeOptions.some((option) => option.id === id && option.dark);
+export const isDarkTheme = (id: ThemeId, made: readonly CustomTheme[] = []) => readerThemeOptions.some((option) => option.id === id && option.dark) || made.some((theme) => theme.id === id && isDarkColor(theme.page));
 /** The theme shown for what was chosen. */
-export const shownTheme = (appearance: ReaderAppearance, systemTheme: string | null | undefined, auto: AutoThemes): ReaderThemeId => appearance === 'system' ? auto[systemTheme === 'dark' ? 'dark' : 'light'] : appearance;
+export const shownTheme = (appearance: ReaderAppearance, systemTheme: string | null | undefined, auto: AutoThemes): ThemeId => appearance === 'system' ? auto[systemTheme === 'dark' ? 'dark' : 'light'] : appearance;
 
-export function resolveReaderTheme(appearance: ReaderAppearance, systemTheme: string | null | undefined, metal: MetalChoice = 'theme', auto: AutoThemes = defaultAutoThemes) {
-  const id = shownTheme(appearance, systemTheme, auto);
-  return { palette: gildedPalette(readerThemes[id], metal === 'theme' ? undefined : metal), dark: isDarkTheme(id) };
+export function resolveReaderTheme(appearance: ReaderAppearance, systemTheme: string | null | undefined, metal: MetalChoice = 'theme', auto: AutoThemes = defaultAutoThemes, made: readonly CustomTheme[] = []) {
+  const wanted = shownTheme(appearance, systemTheme, auto), id = paletteOf(wanted, made) ? wanted : systemTheme === 'dark' ? 'dark' : 'light';
+  return { palette: gildedPalette(paletteOf(id, made)!, metal === 'theme' ? undefined : metal), dark: isDarkTheme(id, made) };
 }
 
 export const READER_FONT_MIN = 24;

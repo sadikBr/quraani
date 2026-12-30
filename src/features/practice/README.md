@@ -5,14 +5,18 @@ the text to check it, and grades themselves: «أتقنت», «تردّدت» or
 an ayah is from, chooses it. «اختبار الحفظ» mixes the kinds of question, like a teacher's exam,
 and ends with a score. Routes: `/practice` (choosing a session) and `/practice/session`.
 
-## The page (`practice-screen.tsx`)
+## The pages (`practice-screen.tsx`, `ways.tsx`)
 
-- **«من يسمّع؟»**: oneself, or someone else (see below).
-- **The lawh** at the top says how the session goes: two words written at its head choose a
-  tasmee' or «اختبار الحفظ» (`settings.exam`); under them, the tasmee's kind of question, how far
-  to recite and how many places, or the exam's number of questions and latest results.
-- Below it, what to recite, each started with one tap (the lawh decides which session starts):
-  - **«مقترح لك»** (`presets.ts`): arched cards in a row. One's own: the places to review,
+- **«التسميع»** opens with one's memorized pages on a board (`Memorized`), its thirty rosettes the
+  ajza', which leads to `/memorization-map`; its clasp goes over the places to review, or over all
+  that is memorized. Under it the three ways (by voice, questions, talqin), the places to review and
+  the riwayah.
+- **«أسئلة التسميع»**: the leather under its bar says how the session goes: a tasmee' or «اختبار
+  الحفظ» (`settings.exam`); then the tasmee's kind of question, how far to recite and how many
+  places, or the exam's latest results and its number of questions. «من يسمّع؟» (oneself, or someone
+  else, see below) and the riwayah are at its foot.
+- Below it, what to recite, each started with one tap (the head decides which session starts):
+  - **«مقترح لك»** (`presets.ts`): small volumes in a row. One's own: the places to review,
     everything memorized (the record memorization and revision goals keep, `memoryFor`), what
     was memorized in the last two weeks («جديد حفظك») and before the last month («قديم حفظك»),
     from the memorization goals' progress (each only when both exist, so neither repeats
@@ -32,7 +36,7 @@ which also turns back to reciting oneself).
   the right edge so its rim runs down the screen; the unit at the pointer (left) is named below
   it with a button to add or remove it. Turning the wheel (a drag, with a little carry on a
   flick) settles on a unit; a tap adds or removes a unit; a long press then a drag adds (or
-  removes) every unit it passes. Round the rim, what is chosen is a band in the primary colour,
+  removes) every unit it passes. Round the rim, what is chosen is a band of gold,
   what one has memorized a dotted gold line, and each juz' start a tick and its number.
 - «قائمة» opens the list sheet (`MemorizedSelectionSheet`): surahs, juz, hizbs, quarters, an
   exact stretch of ayahs, and search. For a screen reader the wheel is one adjustable control.
@@ -93,18 +97,20 @@ which also turns back to reciting oneself).
 
 ## Look
 
-- Shapes carry meaning: the **lawh** (`lawh.tsx`), the kuttab's wooden board, is how one is
-  tested: the page's settings, each exam question (its edge takes the grade's colour once
-  graded), and the score; hidden words are dotted rules on it (`GhostLines`). **Volumes**
-  (`gilded-preset.tsx`) are what one recites: each suggestion a small binding with its figure,
-  name and start on its board. The **wheel** is the whole Quran, chosen from.
+- Pieces of these pages are in `pieces.tsx`. A page opens with leather: a board hanging from its
+  head (`ScoreBoard`, `Memorized`) with a clasp for what to do next, or what the page is set to
+  (`LeatherBand`). A place is a page of the mushaf in its frame (`LeafPanel bare`) between the head,
+  with a stud for each place, and a foot of leather with what is done about it. Nothing is boxed.
+- **Grades are stones** (`GradeStone`): green, amber and red enamel, the same on every theme, in the
+  studs, the grading, the results and the places to review.
+- **The three ways** are solid gold figures (`Figure`: `gilding/source/emblems.py`), and the **kinds of
+  question** leaves of the mushaf (`CueLeaf`: `gilding/source/cues.py`), what is shown in ink and what
+  is recited or chosen in gold; both in the `design-library` branch.
+- **Answers to choose** are labels of paper on the leather (`AnswerLabel`): the right one turns to
+  gold, a wrong choice red.
+- An exam's hidden words are dotted rules (`GhostLines`).
 - Lines are drawn a line's width inside their drawing, never on its edge: a fraction of a pixel
   past it is cut off on dense screens.
-- **Kinds as diagrams** (`mode-diagram.tsx`): each kind is drawn as two lines of a page, solid
-  where text is shown and dotted where it is recited; the surah question as an ayah over an
-  empty surah frame.
-- **Surah choices**: the surah-name calligraphy in the pointed frame of a surah title
-  (`cartouchePath`); the right one turns green, a wrong choice red.
 - Colours are the theme's roles only: the leather, the enamel and the metal are each theme's own
   (`quran-reader/gilding.ts`).
 
@@ -118,7 +124,7 @@ which also turns back to reciting oneself).
 - The record is capped at 3000 places; the oldest well-known ones go first.
 - Exams are kept per riwayah, the latest 30: date, questions, and how many of each grade.
 - Settings keep the exam's number of questions (`examCount`) besides the session's, and which
-  of the two the lawh is set to (`exam`).
+  of the two the page is set to (`exam`).
 - Saved selections (`picks`) are kept per riwayah as ayah positions with the edition's ayah count,
   merged and in order; another edition drops them. The single selection kept before (and the one
   kept to listen to someone else) become the first saved ones, unnamed.

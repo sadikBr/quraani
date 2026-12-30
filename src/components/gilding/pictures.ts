@@ -1,7 +1,9 @@
 /** The pictures of the gilded pieces. `*-shade` and `*-light` are what shades and lights a flat colour (tinted with the theme); the rest are gold leaf, walnut and pearl as they are. Made by `gilding/source` in the `design-library` branch. */
 export const pictures = {
   leather: { shade: require('@/assets/gilding/leather-shade.webp'), light: require('@/assets/gilding/leather-light.webp') },
-  cover: { skin: require('@/assets/gilding/cover-skin.webp'), shade: require('@/assets/gilding/cover-shade.webp'), light: require('@/assets/gilding/cover-light.webp'), half: require('@/assets/gilding/cover-half-gold.webp') },
+  /** The same leather as a small round, cut already. */
+  disc: { shade: require('@/assets/gilding/disc-shade.webp'), light: require('@/assets/gilding/disc-light.webp') },
+  cover: { skin: require('@/assets/gilding/cover-skin.webp'), shade: require('@/assets/gilding/cover-shade.webp'), light: require('@/assets/gilding/cover-light.webp') },
   day: { skin: require('@/assets/gilding/day-skin.webp'), shade: require('@/assets/gilding/day-shade.webp'), light: require('@/assets/gilding/day-light.webp') },
   adhkar: { skin: require('@/assets/gilding/adhkar-skin.webp'), shade: require('@/assets/gilding/adhkar-shade.webp'), light: require('@/assets/gilding/adhkar-light.webp') },
   misbaha: {
@@ -21,6 +23,20 @@ export const pictures = {
       require('@/assets/gilding/rosette-1.webp'), require('@/assets/gilding/rosette-2.webp'), require('@/assets/gilding/rosette-3.webp'), require('@/assets/gilding/rosette-4.webp'), require('@/assets/gilding/rosette-5.webp'),
       require('@/assets/gilding/rosette-6.webp'), require('@/assets/gilding/rosette-7.webp'), require('@/assets/gilding/rosette-8.webp'), require('@/assets/gilding/rosette-9.webp'), require('@/assets/gilding/rosette-10.webp'),
     ],
+  },
+  /** The ways of the tasmee', as figures of solid gold, and the shadow each casts. */
+  emblems: {
+    voice: { gold: require('@/assets/gilding/emblem-mic-gold.webp'), shade: require('@/assets/gilding/emblem-mic-shade.webp') },
+    questions: { gold: require('@/assets/gilding/emblem-ask-gold.webp'), shade: require('@/assets/gilding/emblem-ask-shade.webp') },
+    talqin: { gold: require('@/assets/gilding/emblem-phones-gold.webp'), shade: require('@/assets/gilding/emblem-phones-shade.webp') },
+  },
+  /** The kinds of question as leaves of the mushaf: what is shown in ink, what is recited or chosen marked in gold. */
+  cues: {
+    complete: { ink: require('@/assets/gilding/cue-complete-ink.webp'), marks: require('@/assets/gilding/cue-complete-marks.webp') },
+    next: { ink: require('@/assets/gilding/cue-next-ink.webp'), marks: require('@/assets/gilding/cue-next-marks.webp') },
+    previous: { ink: require('@/assets/gilding/cue-previous-ink.webp'), marks: require('@/assets/gilding/cue-previous-marks.webp') },
+    surah: { ink: require('@/assets/gilding/cue-surah-ink.webp'), marks: require('@/assets/gilding/cue-surah-marks.webp') },
+    similar: { ink: require('@/assets/gilding/cue-similar-ink.webp'), marks: require('@/assets/gilding/cue-similar-marks.webp') },
   },
   flower: require('@/assets/gilding/flower.webp'),
   bloom: require('@/assets/gilding/bloom.webp'),

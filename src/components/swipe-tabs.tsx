@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Platform, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector, type PanGesture } from 'react-native-gesture-handler';
-import { createPager, useRecentre } from './pager';
+import { besideStyle, createPager, useRecentre } from './pager';
 
 /** A tab and the ones beside it, which a swipe can bring in. */
 function withNeighbours<T>(tabs: readonly T[], tab: T): T[] {
@@ -59,7 +59,7 @@ export function SwipePages<T extends string>({ pages, render }: { pages: SwipeTa
           // Only the tab shown and those beside it are laid out, beside it; the rest wait hidden.
           return <Animated.View key={id} pointerEvents={offset ? 'none' : 'auto'} accessibilityElementsHidden={!!offset} importantForAccessibility={offset ? 'no-hide-descendants' : 'auto'}
             {...(Platform.OS === 'web' && offset ? { 'aria-hidden': true, inert: true } : {})}
-            style={[StyleSheet.absoluteFill, Math.abs(offset) > 1 ? styles.hidden : { transform: [{ translateX: Animated.add(translation, -offset * (width || 360)) }] }]}>
+            style={[StyleSheet.absoluteFill, Math.abs(offset) > 1 ? styles.hidden : besideStyle(translation, offset, width || 360)]}>
             <PageShown.Provider value={!offset}>{render(id)}</PageShown.Provider>
           </Animated.View>;
         })}
