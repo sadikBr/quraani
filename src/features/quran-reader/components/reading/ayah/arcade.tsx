@@ -4,6 +4,7 @@ import { ArabicText as Text } from '@/components/arabic-text';
 import { ArchTile, artColors, Emblem } from '@/components/craft/art';
 import { t } from '@/i18n';
 import { contrastRatio, withAlpha } from '../../../design';
+import { gild } from '../../../gilding';
 import type { ReaderPalette } from '../../../theme';
 import type { Science, ScienceGroup } from './sciences';
 
@@ -31,11 +32,13 @@ export function Arcade({ groups, palette: p, onOpen }: {
   const height = rise + lift + 2 + content + FOOT;
   const colors = artColors(p);
   // The arch's name in the theme's gold, unless the gold is too close to the tile to be read.
-  const heading = contrastRatio(p.ornament, colors.surface) >= 3 ? p.ornament : colors.ink;
+  const heading = p.gilding ? gild(p).foil : contrastRatio(p.ornament, colors.surface) >= 3 ? p.ornament : colors.ink;
   return <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={[s.arcade, { height: width ? height : undefined }]}>
     {w > 0 && shown.map(({ group, sciences }, i) => {
       const middle = count === 3 && i === 1;
       const r = rise + (middle ? lift : 0), h = height - (middle ? 0 : lift), focus = Math.round(r * 0.6);
+      // On the boards of the gilding design a shorter list is spread over the height of the longest.
+      const spread = p.gilding ? Math.floor(((rows - sciences.length) * ROW) / (sciences.length + 1)) : 0;
       return <View key={group.id} style={{ width: w, height: h, marginTop: middle ? 0 : lift }}>
         <View style={StyleSheet.absoluteFill}>
           <ArchTile w={w} h={h} rise={r} motif={group.motif} palette={p} focus={focus} medallion={MEDALLION} faded={Math.min(0.62, (r + 2) / h)} />
@@ -50,7 +53,9 @@ export function Arcade({ groups, palette: p, onOpen }: {
           <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[s.title, { color: heading }]}>{t(`reader.sciences.groups.${group.id}`)}</Text>
           <View style={[s.rule, { backgroundColor: colors.line }]} />
           {sciences.map((science, j) => <Fragment key={science}>
+            {spread > 0 && <View style={{ height: j > 0 ? spread / 2 : spread }} />}
             {j > 0 && <View aria-hidden style={[s.dot, { backgroundColor: colors.line }]} />}
+            {spread > 0 && j > 0 && <View style={{ height: spread / 2 }} />}
             <Pressable accessibilityRole="button" accessibilityLabel={t(`reader.sciences.names.${science}`)} accessibilityHint={t(`reader.sciences.hints.${science}`)}
               onPress={() => onOpen(science)} style={({ pressed }) => [s.science, { backgroundColor: pressed ? withAlpha(colors.ink, 0.14) : 'transparent' }]}>
               <Text maxFontSizeMultiplier={1.4} style={[s.name, { color: colors.ink }]}>{t(`reader.sciences.names.${science}`)}</Text>

@@ -1,7 +1,7 @@
 import { editionForMushaf } from '../../riwayat';
 import { readerElevation, readerShape, withAlpha } from '../../design';
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { AccessibilityInfo, Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
+import { AccessibilityInfo, Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -22,16 +22,14 @@ import type { ReaderPalette } from '../../theme';
 import { ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
 import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography';
 import { formatList, t } from '@/i18n';
-import { Knob, Stone } from '@/components/gilding/metal';
 import { gild } from '../../gilding';
 import { groupsAt, noteAt } from '@/features/notes/model';
 import { noteKey, useNotes } from '@/features/notes/provider';
 import { useSurahFollows } from '@/features/recitation/use-listen';
 import { Arcade } from './ayah/arcade';
-import { ScienceBoard } from './ayah/science-board';
 import { useGroundPalette } from '@/components/gilding/context';
-import { OnLeather } from '@/components/gilding/boards';
-import { Cord, Leather } from '@/components/gilding/pieces';
+import { ClaspLabel, OnLeather } from '@/components/gilding/boards';
+import { Leather } from '@/components/gilding/pieces';
 import { ScienceView } from './ayah/science-view';
 import { availableSciences, hafsNumbers, PROBED, SCIENCE_GROUPS, type Science } from './ayah/sciences';
 import { InnerBack, Star, useRequest } from './ayah/shared';
@@ -46,7 +44,7 @@ const nativeDriver = Platform.OS !== 'web';
  * text in the Quran's face with its number (a long ayah fades after a few lines); under an ayah of
  * prostration, what is said in it. Then what is
  * done at once (listening, repeating, a bookmark, a copy, a share) side by side, and the ayah's
- * sciences as an arcade of three arches (in the gilding design a ruled board, `ScienceBoard`): each name a door that opens, in the sheet, what
+ * sciences as an arcade of three arches: each name a door that opens, in the sheet, what
  * Quranpedia holds of it (its tafsir, i'rab, qira'at, the ayahs like it, fatwas…), with the way
  * back to the arcade at its head.
  */
@@ -114,7 +112,7 @@ export function AyahActionSheet({ ayah, quran, palette, onClose, onListen, whole
       <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={t('reader.actions.close')} onPress={onClose} />
       <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onAccessibilityEscape={back} onLayout={swipe.onSheetLayout}
         style={[styles.sheet, science && styles.tall, { backgroundColor: p.background, borderColor: p.border }, readerElevation(4, p), swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
-        <View onLayout={swipe.onHeaderLayout}><Head palette={p}>{(h) => science
+        <View onLayout={swipe.onHeaderLayout}><Head palette={p} open={!science}>{(h) => science
           ? <View style={styles.scienceHead}>
             <RoundButton ref={backButton} icon="back" label={t('reader.sciences.back')} palette={h} onPress={back} />
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -157,15 +155,17 @@ export function AyahActionSheet({ ayah, quran, palette, onClose, onListen, whole
   </Modal>;
 }
 
-/** The sheet's head: in the gilding design a strip of leather closed by a cord of gold. `children` draw what is on it in the palette that reads there. */
-function Head({ palette: p, children }: { palette: ReaderPalette; children: (palette: ReaderPalette) => ReactNode }) {
+/** The sheet's head: in the gilding design a strip of leather, closed by a line of gold unless what follows lies on the same leather (`open`). `children` draw what is on it in the palette that reads there. */
+function Head({ palette: p, open, children }: { palette: ReaderPalette; open: boolean; children: (palette: ReaderPalette) => ReactNode }) {
   if (!p.gilding) return <><SheetGrabber palette={p} />{children(p)}</>;
-  return <View style={{ borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet, overflow: 'hidden', marginBottom: 12 }}>
+  return <View style={{ borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet, overflow: 'hidden', marginBottom: open ? 0 : 10 }}>
     <Leather palette={p} />
     <OnLeather><OnHead palette={p}>{children}</OnHead></OnLeather>
-    <Cord value={1} palette={p} style={{ borderRadius: 0 }} />
+    {!open && <GoldEdge palette={p} />}
   </View>;
 }
+/** The line of gold that closes a piece of leather. */
+const GoldEdge = ({ palette: p }: { palette: ReaderPalette }) => <View aria-hidden style={{ height: 5 }}><View style={{ height: 1.6, backgroundColor: withAlpha(gild(p).foil, 0.95) }} /><View style={{ height: 0.8, marginTop: 1.6, backgroundColor: withAlpha(gild(p).foil, 0.6) }} /></View>;
 function OnHead({ palette, children }: { palette: ReaderPalette; children: (palette: ReaderPalette) => ReactNode }) {
   const p = useGroundPalette(palette);
   return <><SheetGrabber palette={p} />{children(p)}</>;
@@ -207,16 +207,20 @@ function Hub({ ayah, quran, surahName, palette: p, onListen, wholeSurah, groups,
   const listenDetail = !wholeSurah ? t('recitation.ayahSheet.fromHereDetail') : fromTop ? t('recitation.ayahSheet.wholeSurahDetail') : t('recitation.ayahSheet.fromHereSurahDetail');
   const repeatDetail = repeat > 1 ? t('recitation.ayahSheet.repeatAyahDetail', { count: repeat }) : t('recitation.ayahSheet.repeatAyahEndless');
   const sajda = splitSajda(ayah.text);
-  return <View>
-    {font.loaded && <View style={[styles.quote, long && { maxHeight: QUOTE_LINE * QUOTE_LINES }]}>
+  const listening = onListen && (() => onListen(ayah, false));
+  const quote = (on: ReaderPalette, ground: string | null) => font.loaded && <View style={[styles.quote, long && { maxHeight: QUOTE_LINE * QUOTE_LINES }]}>
       {/* Measured whole only until it is cut: once its box is capped, Android measures the text to
           the cap, and deciding again from that would undo the cut, in a loop. */}
       <Text onLayout={(event) => { if (!long && event.nativeEvent.layout.height > QUOTE_LINE * QUOTE_LINES + 4) onLong(); }}
-        style={{ fontFamily: font.fontFamily, fontSize: QUOTE, lineHeight: QUOTE_LINE, color: p.foreground, textAlign: 'center', writingDirection: 'rtl' }}>
-        {font.display(sajda.text)}{!!sajda.sign && <NativeText style={{ color: p.ornament }}>{sajda.sign}</NativeText>}{' '}<NativeText style={{ color: p.ornament }}>{ayah.marker}</NativeText>
+        style={{ fontFamily: font.fontFamily, fontSize: QUOTE, lineHeight: QUOTE_LINE, color: on.foreground, textAlign: 'center', writingDirection: 'rtl' }}>
+        {font.display(sajda.text)}{!!sajda.sign && <NativeText style={{ color: on.ornament }}>{sajda.sign}</NativeText>}{' '}<NativeText style={{ color: on.ornament }}>{ayah.marker}</NativeText>
       </Text>
-      {long && <Fade color={p.background} />}
-    </View>}
+      {long && ground && <Fade color={ground} />}
+    </View>;
+  return <View>
+    {p.gilding ? <AyahOnLeather palette={p} long={long} action={listening && <Pressable accessibilityRole="button" accessibilityLabel={listenTitle} accessibilityHint={listenDetail} onPress={listening} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}><ClaspLabel palette={p}>{t('reader.actions.listen')}</ClaspLabel></Pressable>}>
+      {(on) => quote(on, null)}
+    </AyahOnLeather> : quote(p, p.background)}
     {!!sajda.sign && <View style={[styles.sajda, { backgroundColor: withAlpha(p.ornament, 0.08), borderColor: withAlpha(p.ornament, 0.4) }]}>
       <View style={styles.sajdaHead}>
         {font.loaded && <NativeText aria-hidden style={{ fontFamily: font.fontFamily, fontSize: 22, lineHeight: 34, color: p.ornament }}>{SAJDA_SIGN}</NativeText>}
@@ -226,9 +230,11 @@ function Hub({ ayah, quran, surahName, palette: p, onListen, wholeSurah, groups,
       <Text selectable style={{ color: p.foreground, fontSize: 18, lineHeight: 34, fontFamily: 'ReaderNaskh', textAlign: 'center' }}>{t('reader.sajda.dua')}</Text>
       <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18, textAlign: 'center' }}>{t('reader.sajda.source')}</Text>
     </View>}
-    {p.gilding ? <View style={{ height: 20 }} /> : <Rule palette={p} style={styles.rule} />}
+    {p.gilding ? <View style={{ height: 10 }} /> : <Rule palette={p} style={styles.rule} />}
     <Actions palette={p} items={[
-      ...(onListen ? [{ icon: 'play', label: t('reader.actions.listen'), spoken: listenTitle, hint: listenDetail, onPress: () => onListen(ayah, false) },
+      // In the gilding design listening is the clasp under the ayah.
+      ...(listening && !p.gilding ? [{ icon: 'play', label: t('reader.actions.listen'), spoken: listenTitle, hint: listenDetail, onPress: listening }] satisfies Action[] : []),
+      ...(onListen ? [
         { icon: 'loop', label: t('reader.actions.repeat'), spoken: t('recitation.ayahSheet.repeatAyah'), hint: repeatDetail, onPress: () => onListen(ayah, true) },
         { icon: 'headphones', label: t('talqin.title'), spoken: formatList([t('talqin.title'), t('talqin.detail')]), onPress: onTalqin }] satisfies Action[] : []),
       { icon: bookmarked ? 'check' : 'bookmark', label: bookmarked ? t('reader.actions.bookmarked') : t('reader.actions.bookmark'), spoken: bookmarked ? t('reader.actions.removeBookmark') : t('reader.actions.bookmark'), selected: bookmarked, disabled: !ready, onPress: () => toggle(ayahKey(ayah)) },
@@ -241,22 +247,36 @@ function Hub({ ayah, quran, surahName, palette: p, onListen, wholeSurah, groups,
     </Pressable>}
     {!!message && <Text accessibilityLiveRegion="polite" style={[styles.feedback, { color: p.primary }]}>{message}</Text>}
     {bookmarkError && <Text accessibilityRole="alert" style={[styles.feedback, { color: p.destructive }]}>{t('reader.actions.bookmarkStorageError')}</Text>}
-    {p.gilding ? <>
-      <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 20, lineHeight: 34, fontFamily: 'ReaderNaskhBold', marginTop: 22, marginBottom: 8 }}>{t('reader.sciences.title')}</Text>
-      <ScienceBoard groups={groups} palette={p} onOpen={onOpen} />
-    </> : <>
+    {p.gilding ? <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 20, lineHeight: 34, fontFamily: 'ReaderNaskhBold', marginTop: 16, marginBottom: 10 }}>{t('reader.sciences.title')}</Text> :
       <View style={styles.arcadeHead}>
         <View style={[styles.line, { backgroundColor: withAlpha(p.ornament, 0.35) }]} />
         <Star size={10} palette={p} />
         <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 17, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{t('reader.sciences.title')}</Text>
         <Star size={10} palette={p} />
         <View style={[styles.line, { backgroundColor: withAlpha(p.ornament, 0.35) }]} />
-      </View>
-      <Arcade groups={groups} palette={p} onOpen={onOpen} />
-    </>}
+      </View>}
+    <Arcade groups={groups} palette={p} onOpen={onOpen} />
     <Text style={[styles.edition, { color: p.mutedForeground }]}>{t('common.riwayahOf', { riwayah: editionForMushaf(quran.id).label })}</Text>
   </View>;
 }
+
+/** The ayah on the leather of the sheet's head, as the mushaf's cover holds what is being read; hanging from its foot, the clasp that recites it. */
+function AyahOnLeather({ palette, long, action, children }: { palette: ReaderPalette; long: boolean; action?: ReactNode; children: (palette: ReaderPalette) => ReactNode }) {
+  return <View style={{ marginHorizontal: -16 }}>
+    <View>
+      <Leather palette={palette} />
+      <View style={{ paddingHorizontal: 20, paddingTop: 2, paddingBottom: action ? 34 : 14 }}><OnLeather><OnGround palette={palette}>{children}</OnGround></OnLeather></View>
+      {/* The last line shown of a long ayah sinks into the leather, with no edge to be seen on its grain. */}
+      {long && <View aria-hidden pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: action ? 22 : 4, height: QUOTE_LINE + 26 }}><Svg width="100%" height="100%">
+        <Defs><LinearGradient id="ayahSinks" x1="0" y1="0" x2="0" y2="1">{([[0, 0], [0.55, 0.72], [0.78, 0.94], [1, 0]] as const).map(([at, share]) => <Stop key={at} offset={at} stopColor={gild(palette).leather.base} stopOpacity={share} />)}</LinearGradient></Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill="url(#ayahSinks)" />
+      </Svg></View>}
+      <GoldEdge palette={palette} />
+    </View>
+    {action && <View style={{ alignItems: 'center', marginTop: -28 }}>{action}</View>}
+  </View>;
+}
+const OnGround = ({ palette, children }: { palette: ReaderPalette; children: (palette: ReaderPalette) => ReactNode }) => children(useGroundPalette(palette));
 
 /** The foot of a long ayah, fading into the sheet: the rest is on the page behind. */
 function Fade({ color }: { color: string }) {
@@ -282,32 +302,31 @@ function RoundButton({ ref, icon, label, palette: p, onPress }: { ref?: Ref<View
 }
 
 interface Action { icon: ReaderIconName; label: string; /** Read aloud instead of the label. */ spoken?: string; hint?: string; selected?: boolean; disabled?: boolean; onPress: () => void }
-/** What is done with the ayah, all alike: four in a row, the rest centred under them; in the gilding design the rest on a quieter line. */
+/** What is done with the ayah, all alike: four in a row, the rest centred under them; in the gilding design three on a line, parted by a thread of gold. */
 function Actions({ items, palette: p }: { items: Action[]; palette: ReaderPalette }) {
-  if (p.gilding && items.length > 4) return <View style={{ gap: 12 }}>
-    <View style={styles.actions}>{items.slice(0, 4).map((item) => <ActionButton key={item.icon} {...item} palette={p} />)}</View>
-    <View style={styles.quiet}>{items.slice(4).map((item, i) => <Fragment key={item.icon}>
-      {i > 0 && <View aria-hidden style={{ width: 1, marginVertical: 13, backgroundColor: withAlpha(p.ornament, 0.35) }} />}
-      <QuietAction {...item} palette={p} />
-    </Fragment>)}</View>
-  </View>;
-  return <View style={styles.actions}>{items.map((item) => <ActionButton key={item.icon} {...item} palette={p} />)}</View>;
+  if (!p.gilding) return <View style={styles.actions}>{items.map((item) => <ActionButton key={item.icon} {...item} palette={p} />)}</View>;
+  const across = items.length === 4 ? 2 : 3;
+  return <View>{Array.from({ length: Math.ceil(items.length / across) }, (_, line) => <View key={line} style={styles.line3}>
+    {items.slice(line * across, (line + 1) * across).map((item, i) => <Fragment key={item.icon}>
+      {i > 0 && <View aria-hidden style={{ width: 1, marginVertical: 14, backgroundColor: withAlpha(p.ornament, 0.35) }} />}
+      <WordAction {...item} palette={p} />
+    </Fragment>)}
+  </View>)}</View>;
 }
-/** One done less often: its icon and its name side by side. */
-function QuietAction({ icon, label, spoken, hint, selected = false, disabled = false, onPress, palette: p }: Action & { palette: ReaderPalette }) {
+/** One of them in the gilding design: its icon in gold and its name, side by side. */
+function WordAction({ icon, label, spoken, hint, selected = false, disabled = false, onPress, palette: p }: Action & { palette: ReaderPalette }) {
+  const narrow = useWindowDimensions().width < 370;
   return <Pressable accessibilityRole="button" accessibilityLabel={spoken ?? label} accessibilityHint={hint} accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [styles.quietAction, { opacity: disabled ? 0.4 : pressed ? 0.6 : 1 }]}>
-    <ReaderIcon name={icon} color={p.ornament} size={19} />
-    <Text numberOfLines={1} style={{ flexShrink: 1, color: selected ? p.ornament : p.foreground, fontSize: 15, lineHeight: 24, fontWeight: selected ? '700' : '600' }}>{label}</Text>
+    style={({ pressed }) => [styles.quietAction, narrow && { gap: 5, paddingHorizontal: 2 }, { opacity: disabled ? 0.4 : pressed ? 0.6 : 1 }]}>
+    <ReaderIcon name={icon} color={p.ornament} size={narrow ? 17 : 19} />
+    <Text numberOfLines={1} style={{ flexShrink: 1, color: selected ? p.ornament : p.foreground, fontSize: narrow ? 14 : 15, lineHeight: 24, fontWeight: selected ? '700' : '600' }}>{label}</Text>
   </Pressable>;
 }
 /** One of them: its icon on a stone (gold once it is on), its name under it. */
 function ActionButton({ icon, label, spoken, hint, selected = false, disabled = false, onPress, palette: p }: Action & { palette: ReaderPalette }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={spoken ?? label} accessibilityHint={hint} accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress}
     style={({ pressed }) => [styles.action, { opacity: disabled ? 0.4 : pressed ? 0.65 : 1 }]}>
-    {p.gilding ? selected ? <View style={styles.stone}><Knob size={52} /><View style={StyleSheet.absoluteFill}><View style={styles.stone}><ReaderIcon name={icon} color="#2B1A08" size={21} /></View></View></View>
-      : <Stone size={52} enamel={gild(p).enamel}><ReaderIcon name={icon} color="#FFFFFF" size={21} /></Stone>
-      : <View style={[styles.stone, { borderRadius: 26, backgroundColor: selected ? p.primary : withAlpha(p.ornament, 0.12) }]}><ReaderIcon name={icon} color={selected ? p.primaryForeground : p.ornament} size={21} /></View>}
+    <View style={[styles.stone, { borderRadius: 26, backgroundColor: selected ? p.primary : withAlpha(p.ornament, 0.12) }]}><ReaderIcon name={icon} color={selected ? p.primaryForeground : p.ornament} size={21} /></View>
     <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 13.5, lineHeight: 20, fontWeight: selected ? '700' : '500', textAlign: 'center' }}>{label}</Text>
   </Pressable>;
 }
@@ -334,7 +353,7 @@ const styles = StyleSheet.create({
   note: { marginTop: 12, borderStartWidth: 2, paddingStart: 10, paddingVertical: 4 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: 16 },
   action: { width: '25%', alignItems: 'center', gap: 8, paddingHorizontal: 2 },
-  quiet: { flexDirection: 'row' },
+  line3: { flexDirection: 'row' },
   quietAction: { flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 4 },
   stone: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
   feedback: { fontSize: 12, lineHeight: 18, marginTop: 10, textAlign: 'center' },
