@@ -17,8 +17,6 @@ export default {
   },
   riwayah: {
     title: 'الرواية',
-    /** Shown under the riwayah name, e.g. "ورش" then "عن نافع". */
-    from: { warsh: 'عن نافع', hafs: 'عن عاصم' },
     savedSeparately: 'يُحتفظ بموضع القراءة والعلامات لكل رواية على حدة.',
   },
   mode: {

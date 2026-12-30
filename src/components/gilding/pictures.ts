@@ -1,7 +1,7 @@
 /** The pictures of the gilded pieces. `*-shade` and `*-light` are what shades and lights a flat colour (tinted with the theme); the rest are gold leaf, walnut and pearl as they are. Made by `gilding/source` in the `design-library` branch. */
 export const pictures = {
   leather: { shade: require('@/assets/gilding/leather-shade.webp'), light: require('@/assets/gilding/leather-light.webp') },
-  cover: { skin: require('@/assets/gilding/cover-skin.webp'), shade: require('@/assets/gilding/cover-shade.webp'), light: require('@/assets/gilding/cover-light.webp') },
+  cover: { skin: require('@/assets/gilding/cover-skin.webp'), shade: require('@/assets/gilding/cover-shade.webp'), light: require('@/assets/gilding/cover-light.webp'), half: require('@/assets/gilding/cover-half-gold.webp') },
   day: { skin: require('@/assets/gilding/day-skin.webp'), shade: require('@/assets/gilding/day-shade.webp'), light: require('@/assets/gilding/day-light.webp') },
   adhkar: { skin: require('@/assets/gilding/adhkar-skin.webp'), shade: require('@/assets/gilding/adhkar-shade.webp'), light: require('@/assets/gilding/adhkar-light.webp') },
   misbaha: {
@@ -43,3 +43,22 @@ export const pictures = {
     small: { status: require('@/assets/gilding/card-status-small.webp'), square: require('@/assets/gilding/card-square-small.webp') },
   },
 };
+
+/** The opening of Al-Fatiha as each way of reading sets it, in each script: its letters and its ayah marks, to be tinted. Pictures and not text: this small, a phone's own text settings would break its lines. */
+export const leaves = {
+  maghribi: {
+    page: { ink: require('@/assets/gilding/leaf-maghribi-page-ink.webp'), marks: require('@/assets/gilding/leaf-maghribi-page-marks.webp') },
+    flowing: { ink: require('@/assets/gilding/leaf-maghribi-flowing-ink.webp'), marks: require('@/assets/gilding/leaf-maghribi-flowing-marks.webp') },
+    ayah: { ink: require('@/assets/gilding/leaf-maghribi-ayah-ink.webp'), marks: require('@/assets/gilding/leaf-maghribi-ayah-marks.webp') },
+  },
+  mashriqi: {
+    page: { ink: require('@/assets/gilding/leaf-mashriqi-page-ink.webp'), marks: require('@/assets/gilding/leaf-mashriqi-page-marks.webp') },
+    flowing: { ink: require('@/assets/gilding/leaf-mashriqi-flowing-ink.webp'), marks: require('@/assets/gilding/leaf-mashriqi-flowing-marks.webp') },
+    ayah: { ink: require('@/assets/gilding/leaf-mashriqi-ayah-ink.webp'), marks: require('@/assets/gilding/leaf-mashriqi-ayah-marks.webp') },
+  },
+  hafs: {
+    page: { ink: require('@/assets/gilding/leaf-hafs-page-ink.webp'), marks: require('@/assets/gilding/leaf-hafs-page-marks.webp') },
+    flowing: { ink: require('@/assets/gilding/leaf-hafs-flowing-ink.webp'), marks: require('@/assets/gilding/leaf-hafs-flowing-marks.webp') },
+    ayah: { ink: require('@/assets/gilding/leaf-hafs-ayah-ink.webp'), marks: require('@/assets/gilding/leaf-hafs-ayah-marks.webp') },
+  },
+} as const;

@@ -17,7 +17,8 @@ import { alertsSupported } from '@/features/prayers/notifications';
 import { placeName } from '@/features/prayers/place';
 import { LocationSheet, useLocate } from '@/features/prayers/prayer-sheets';
 import { usePrayers } from '@/features/prayers/provider';
-import { RiwayahArch, useChoiceWidth } from '@/features/quran-reader/components/reading/settings-screen';
+import { RiwayahBook } from '@/features/quran-reader/components/reading/gilded-settings';
+import { useChoiceWidth } from '@/features/quran-reader/components/reading/settings-screen';
 import type { ReaderIconName } from '@/features/quran-reader/components/ui/reader-icon';
 import { QuranniLogo } from '@/features/quran-reader/components/ui/quranni-logo';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
@@ -81,7 +82,7 @@ function RiwayahStep() {
   return <>
     <Heading step="riwayah"><QuranniLogo color={p.ornament} size={64} /></Heading>
     <View accessibilityRole="radiogroup" accessibilityLabel={t('settings.riwayah.title')} style={s.pair}>
-      {(['warsh', 'hafs'] as const).map((choice) => <RiwayahArch key={choice} id={choice} width={width} selected={riwayah === choice} palette={p} onPress={() => update({ riwayah: choice })} />)}
+      {(['warsh', 'hafs'] as const).map((choice) => <RiwayahBook key={choice} id={choice} width={width} selected={riwayah === choice} palette={p} onPress={() => update({ riwayah: choice })} />)}
     </View>
     <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20, textAlign: 'center' }}>{t('welcome.riwayah.note')}</Text>
     {backupSupported && <Button variant="ghost" icon="restore" palette={p} onPress={() => router.push('/backup')} style={{ alignSelf: 'center' }}>{t('welcome.riwayah.restore')}</Button>}

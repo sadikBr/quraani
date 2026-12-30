@@ -1,6 +1,6 @@
 import { OpenPage } from '@/components/craft/surface';
 import { useState } from 'react';
-import { RIWAYAT, type Riwayah } from '../../riwayat';
+import { RIWAYAT } from '../../riwayat';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,7 +13,7 @@ import { BrushStroke, Rule } from '@/components/craft/marks';
 import { page, PageHeader, Row, RowGroup, Section } from '@/components/craft/page';
 import { useReadingPreferences } from '../../state/reading-preferences-provider';
 import type { ReaderPalette } from '../../theme';
-import { ModeLeaf, RiwayahBook } from './gilded-settings';
+import { OpenMushaf, RiwayahBook } from './gilded-settings';
 import { MetalPicker } from './metal-picker';
 import { ReaderThemePicker } from './reader-theme-picker';
 import { ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
@@ -117,14 +117,12 @@ function ReadingSettings() {
   return <>
     <Section title={t('settings.riwayah.title')} palette={p}>
       <View accessibilityRole="radiogroup" accessibilityLabel={t('settings.riwayah.title')} style={s.pair}>
-        {(['warsh', 'hafs'] as const).map((id) => <RiwayahArch key={id} id={id} width={width} selected={riwayah === id} palette={p} onPress={() => update({ riwayah: id })} />)}
+        {(['warsh', 'hafs'] as const).map((id) => <RiwayahBook key={id} id={id} width={width} selected={riwayah === id} palette={p} onPress={() => update({ riwayah: id })} />)}
       </View>
-      <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{t('settings.riwayah.savedSeparately')}</Text>
+      <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21, textAlign: 'center' }}>{t('settings.riwayah.savedSeparately')}</Text>
     </Section>
     <Section title={t('settings.mode.title')} palette={p}>
-      <View accessibilityRole="radiogroup" accessibilityLabel={t('settings.mode.title')} style={s.pair}>
-        {(['page', 'text'] as const).map((value) => <ModeLeaf key={value} mode={value} flowing={textLayout === 'flowing'} selected={mode === value} palette={p} onPress={() => update({ mode: value })} />)}
-      </View>
+      <OpenMushaf mode={mode} flowing={textLayout === 'flowing'} script={riwayah === 'hafs' ? 'hafs' : preferences.warshScript} palette={p} onChange={(value) => update({ mode: value })} />
       {riwayah === 'warsh' && mode === 'text' && <RowGroup palette={p}>
         <Row title={t('settings.mode.thumun.label')} detail={t('settings.mode.thumun.detail', { count: 480 })} label={t('settings.mode.thumun.label')} hint={t('settings.mode.thumun.detail', { count: 480 })}
           role="switch" selected={preferences.thumunPages} onPress={() => update({ thumunPages: !preferences.thumunPages })}
@@ -140,14 +138,6 @@ function ReadingSettings() {
   </>;
 }
 
-
-/**
- * A riwayah, as a niche holding the choice: the one read is lit (a deep arched tile, a check in its
- * medallion), the other waits, drawn in gold line with its medallion empty.
- */
-export function RiwayahArch({ id, width: w, selected, palette: p, onPress }: { id: Riwayah; width: number; selected: boolean; palette: ReaderPalette; onPress: () => void }) {
-  return <RiwayahBook id={id} width={w} selected={selected} palette={p} onPress={onPress} />;
-}
 
 
 
