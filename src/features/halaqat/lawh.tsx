@@ -22,7 +22,7 @@ function Lawh({ children }: { children: ReactNode }) {
   return <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ width: '100%', maxWidth: 480, alignSelf: 'center', minHeight: (top + foot - shadow * 2) * k }}>
     {width > 0 && <View pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: -out, right: -out, top: -out, bottom: -out }}>
       {/* The same colours flat behind the pictures, for a line finer than a point where two of them meet. */}
-      <View style={{ position: 'absolute', left: out + 2, right: out + 2, top: Math.round(top * k) - 8, bottom: Math.round(foot * k) - 8, backgroundColor: '#3F2A15' }}><View style={{ flex: 1, marginHorizontal: face.side * k, backgroundColor: '#EADFC3' }} /></View>
+      <View style={{ position: 'absolute', left: out + 8 * k + 1, right: out + 8 * k + 1, top: Math.round(top * k) - 8, bottom: Math.round(foot * k) - 8, backgroundColor: '#3F2A15' }}><View style={{ flex: 1, marginHorizontal: face.side * k, backgroundColor: '#EADFC3' }} /></View>
       <Image source={wood.mid} contentFit="fill" cachePolicy="memory" style={{ position: 'absolute', left: 0, right: 0, top: Math.round(top * k), bottom: Math.round(foot * k) }} />
       <Image source={wood.top} contentFit="fill" cachePolicy="memory" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: Math.round(top * k) }} />
       <Image source={wood.foot} contentFit="fill" cachePolicy="memory" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.round(foot * k) }} />
