@@ -14,7 +14,7 @@ import type { PlanIndex } from './engine';
 import { SurahTitle } from './gilded-page';
 
 /**
- * Making a goal in the gilding design: the goal's own board hangs from the head of the page, as it
+ * Making a goal: the goal's own board hangs from the head of the page, as it
  * will on the goal's page, and its main choice is made on it (an amount in the ring of the thirty
  * ajza', or the surahs in the title frame over the days they are read on). The rest follows as open
  * lines.

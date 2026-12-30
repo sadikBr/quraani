@@ -36,7 +36,7 @@ export function Scoreboard({ rows, palette: p }: { rows: BoardRow[]; palette: Re
       options={[{ value: 'recent', label: t('halaqat.sharing.month') }, { value: 'total', label: t('halaqat.sharing.all') }]} />
     {podium && <Podium rows={sorted.slice(0, 3)} rankOf={rankOf} period={period} palette={p} />}
     {rest.length > 0 && <Surface palette={p} style={{ gap: 0, paddingHorizontal: 6, paddingVertical: 6 }}>
-      {rest.map((row, i) => {
+      {rest.map((row) => {
         const rank = rankOf(row), points = row[period];
         const name = row.me ? t('halaqat.me.you', { name: row.name }) : row.name;
         return <View key={row.key} accessible accessibilityLabel={formatList([t('halaqat.sharing.rank', { rank }), name, t('halaqat.sharing.points', { count: points })])}

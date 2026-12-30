@@ -3,14 +3,12 @@ import { ActivityIndicator, StyleSheet, Text as QuranText, View } from 'react-na
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { JustifiedText } from '@/components/justified-text';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { Lawh, lawhColors } from '@/components/craft/lawh';
 import { LeafInLeather } from './gilded-settings';
 import { readingPalette } from '../../gilding';
 import type { Ayah } from '@/lib/quranpedia/types';
 import { t } from '@/i18n';
 import { READER_FONT_DEFAULT, type ReaderPalette } from '../../theme';
 import type { ReaderContent, ReaderTextLayout } from '../../types/reader';
-import { withAlpha } from '../../design';
 import { useReaderContent } from '../../hooks/use-reader-content';
 import { useQuranFont } from '../../hooks/use-quran-font';
 import { useTajweed } from '../../hooks/use-tajweed';
@@ -42,19 +40,13 @@ export function TextPreview({ palette, fontSize, spacious, textLayout }: { palet
   const { preferences: { tajweed }, dark } = useReadingPreferences();
   const { content, loading, error, refresh } = useReaderContent();
   const { loaded, error: fontError, fontFamily, display } = useQuranFont();
-  const board = palette.gilding ? readingPalette(palette).background : lawhColors(palette).board;
+  const board = readingPalette(palette).background;
   const surah = content?.data.quran.surahs.find((item) => item.number === PREVIEW.surah);
   const ayahs = useMemo(() => surah?.ayahs.filter((a) => a.hafsAyahNumbers.some((n) => n >= PREVIEW.from && n <= PREVIEW.to)), [surah]);
   const quranStyle = { color: palette.foreground, fontFamily, fontSize, lineHeight: readerTextLineHeight(fontSize, spacious), writingDirection: 'rtl' as const, includeFontPadding: true };
   const marker = (ayah: Ayah, space: string) => <QuranText style={{ color: palette.ornament }}>{'\u00A0'}{ayah.marker}{space}</QuranText>;
   const body = <View testID="reader-text-preview" style={{ gap: 6 }}>
-      {palette.gilding ? <View style={{ alignItems: 'center' }}><SurahName number={PREVIEW.surah} name={surah?.name ?? t('settings.textComfort.preview.fallbackSurah')} size={30} color={palette.ornament} align="center" /></View> : <View style={styles.heading}>
-        <SurahName number={PREVIEW.surah} name={surah?.name ?? t('settings.textComfort.preview.fallbackSurah')} size={26} color={palette.ornament} />
-        <View style={[styles.live, { backgroundColor: withAlpha(palette.primary, 0.1) }]}>
-          <View style={[styles.liveDot, { backgroundColor: palette.primary }]} />
-          <Text style={{ color: palette.primary, fontSize: 12, fontWeight: '600' }}>{t('settings.textComfort.preview.live')}</Text>
-        </View>
-      </View>}
+      <View style={{ alignItems: 'center' }}><SurahName number={PREVIEW.surah} name={surah?.name ?? t('settings.textComfort.preview.fallbackSurah')} size={30} color={palette.ornament} align="center" /></View>
       {loading || (!loaded && !fontError) ? <PreviewWindow paper={board} centred><ActivityIndicator color={palette.primary} accessibilityLabel={t('settings.textComfort.preview.loading')} /></PreviewWindow>
         : error || fontError || !ayahs?.length ? <PreviewWindow paper={board} centred>
           <View style={{ gap: 10 }}><Text style={{ color: palette.mutedForeground, fontSize: 13 }}>{t('settings.textComfort.preview.error')}</Text>{error && <ReaderButton palette={palette} onPress={refresh}>{t('settings.textComfort.preview.reload')}</ReaderButton>}</View>
@@ -70,7 +62,7 @@ export function TextPreview({ palette, fontSize, spacious, textLayout }: { palet
               </JustifiedText>)}
             </PreviewWindow>}
     </View>;
-  return palette.gilding ? <LeafInLeather palette={palette}>{body}</LeafInLeather> : <Lawh palette={palette} contentStyle={styles.board}>{body}</Lawh>;
+  return <LeafInLeather palette={palette}>{body}</LeafInLeather>;
 }
 
 /** The fixed window the text is set in; what runs past its foot fades into the board. */
@@ -111,10 +103,6 @@ function TajweedPreview({ content, ayahs, palette, paper, dark, fontSize, spacio
 }
 
 const styles = StyleSheet.create({
-  board: { paddingTop: 38, paddingHorizontal: 16, paddingBottom: 16 },
-  heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6, minHeight: 36 },
-  live: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, paddingVertical: 2, borderRadius: 999 },
-  liveDot: { width: 5, height: 5, borderRadius: 3 },
   window: { height: WINDOW, overflow: 'hidden' },
   centred: { justifyContent: 'center' },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE },

@@ -76,7 +76,7 @@ export function PortionSheet({ index, shape, value, fallbackSurah = 114, title, 
           <GestureDetector gesture={swipe.scrollGesture}><FlatList {...swipe.scrollProps} ref={list} data={filtered} keyExtractor={(item) => `${unit}:${item.number}`} extraData={draft}
             keyboardShouldPersistTaps="handled" initialNumToRender={12} windowSize={5} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16 }}
             ListEmptyComponent={<Text style={{ color: p.mutedForeground, textAlign: 'center', padding: 16 }}>{t('halaqat.portionSheet.empty')}</Text>}
-            renderItem={({ item, index: position }) => {
+            renderItem={({ item }) => {
               const chosen = samePortion(item.portion, draft);
               const inside = !chosen && spanOf(shape, item.portion).start < spanOf(shape, draft).end && spanOf(shape, item.portion).end > spanOf(shape, draft).start;
               return <Pressable accessibilityRole="radio" accessibilityLabel={item.label} accessibilityHint={item.detail} accessibilityState={{ checked: chosen }} aria-checked={chosen}

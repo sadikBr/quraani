@@ -1,11 +1,12 @@
 import { expect, test } from 'bun:test';
 import { decodeReadingPreferences } from '../src/features/quran-reader/state/reading-preferences';
+import { gildedPalette } from '../src/features/quran-reader/gilding';
 import { readerThemeOptions, readerThemes, resolveReaderTheme } from '../src/features/quran-reader/theme';
 
 test('every theme survives preference storage without losing reading settings', () => {
   for (const { id } of readerThemeOptions) {
     const saved = { appearance: id, mode: 'text', textLayout: 'flowing', fontSize: 36, spacious: true };
-    expect(decodeReadingPreferences(JSON.stringify(saved))).toEqual({ design: 'gilding', designChosen: false, metal: 'theme', auto: { light: 'light', dark: 'dark' }, riwayah: 'warsh', tajweed: false, tajweedRules: true, reciters: {}, repeat: 1, listening: 'ayah', surahReciters: {}, surahRepeat: 1, warshScript: 'maghribi', thumunPages: false, ...saved });
+    expect(decodeReadingPreferences(JSON.stringify(saved))).toEqual({ metal: 'theme', auto: { light: 'light', dark: 'dark' }, riwayah: 'warsh', tajweed: false, tajweedRules: true, reciters: {}, repeat: 1, listening: 'ayah', surahReciters: {}, surahRepeat: 1, warshScript: 'maghribi', thumunPages: false, ...saved });
   }
   for (const appearance of ['toString', '__proto__', 'constructor', {}, null]) {
     expect(decodeReadingPreferences(JSON.stringify({ appearance })).appearance).toBe('system');
@@ -13,12 +14,12 @@ test('every theme survives preference storage without losing reading settings', 
 });
 
 test('only the device option follows system appearance; custom night themes use light status icons', () => {
-  expect(resolveReaderTheme('system', 'dark')).toEqual({ palette: readerThemes.dark, dark: true });
-  expect(resolveReaderTheme('system', 'light')).toEqual({ palette: readerThemes.light, dark: false });
-  expect(resolveReaderTheme('system', null)).toEqual({ palette: readerThemes.light, dark: false });
+  expect(resolveReaderTheme('system', 'dark')).toEqual({ palette: gildedPalette(readerThemes.dark), dark: true });
+  expect(resolveReaderTheme('system', 'light')).toEqual({ palette: gildedPalette(readerThemes.light), dark: false });
+  expect(resolveReaderTheme('system', null)).toEqual({ palette: gildedPalette(readerThemes.light), dark: false });
   for (const { id, dark } of readerThemeOptions.filter(({ id }) => id !== 'system')) {
-    expect(resolveReaderTheme(id, 'dark')).toEqual({ palette: readerThemes[id], dark });
-    expect(resolveReaderTheme(id, 'light')).toEqual({ palette: readerThemes[id], dark });
+    expect(resolveReaderTheme(id, 'dark')).toEqual({ palette: gildedPalette(readerThemes[id]), dark });
+    expect(resolveReaderTheme(id, 'light')).toEqual({ palette: gildedPalette(readerThemes[id]), dark });
   }
 });
 
@@ -27,9 +28,20 @@ test('following the device moves between the two themes chosen for it, each of i
   expect(decodeReadingPreferences(JSON.stringify({ auto })).auto).toEqual(auto);
   expect(decodeReadingPreferences(JSON.stringify({ auto: { light: 'emerald', dark: 'ivory' } })).auto).toEqual({ light: 'light', dark: 'dark' });
   expect(decodeReadingPreferences(JSON.stringify({ auto: { light: 'system', dark: 'toString' } })).auto).toEqual({ light: 'light', dark: 'dark' });
-  expect(resolveReaderTheme('system', 'light', 'arches', 'theme', auto)).toEqual({ palette: readerThemes.ivory, dark: false });
-  expect(resolveReaderTheme('system', 'dark', 'arches', 'theme', auto)).toEqual({ palette: readerThemes.emerald, dark: true });
-  expect(resolveReaderTheme('rose', 'dark', 'arches', 'theme', auto).palette).toBe(readerThemes.rose);
+  expect(resolveReaderTheme('system', 'light', 'theme', auto)).toEqual({ palette: gildedPalette(readerThemes.ivory), dark: false });
+  expect(resolveReaderTheme('system', 'dark', 'theme', auto)).toEqual({ palette: gildedPalette(readerThemes.emerald), dark: true });
+  expect(resolveReaderTheme('rose', 'dark', 'theme', auto).palette).toBe(gildedPalette(readerThemes.rose));
+});
+
+test('whoever had chosen a theme that is no more is moved to the nearest of its kind', () => {
+  expect(decodeReadingPreferences(JSON.stringify({ appearance: 'porcelain' })).appearance).toBe('manuscript');
+  expect(decodeReadingPreferences(JSON.stringify({ appearance: 'midnight', auto: { light: 'sea', dark: 'aurora' } }))).toMatchObject({ appearance: 'lapis', auto: { light: 'cedar', dark: 'mauve' } });
+  const light = 'apricot coralMint dates ink mint sea almond lavender purple marble glacier porcelain'.split(' '), dark = 'forest ruby midnight glacierNight amber saffron andalus dunes pearl aurora fig coralMintNight kohl'.split(' ');
+  for (const [ids, night] of [[light, false], [dark, true]]) for (const id of ids) {
+    const { appearance } = decodeReadingPreferences(JSON.stringify({ appearance: id }));
+    expect(readerThemeOptions.find((option) => option.id === appearance)?.dark, id).toBe(night);
+    expect(appearance, id).not.toBe('system');
+  }
 });
 
 function luminance(hex) {

@@ -2,8 +2,6 @@
 export default {
   /** Weekly schedule of a khatma or daily wird. */
   plan: {
-    khatmaTitle: 'جدول الختمة',
-    wirdTitle: 'جدول الورد',
     /** Number of portions in the schedule, beside its title. */
     total_zero: 'لا أوراد',
     total_one: 'ورد واحد',
@@ -11,23 +9,18 @@ export default {
     total_few: '{{count, number}} أوراد',
     total_many: '{{count, number}} وردًا',
     total_other: '{{count, number}} ورد',
-    wirdNote: 'المواعيد تقديرية. يبدأ كل ورد بعد إتمام الورد السابق.',
-    /** {{of}} is the muted "من …" part (weekOf). */
-    week: 'الأسبوع {{week, number}} {{of}}',
-    weekOf: 'من {{total, number}}',
+    khatmaTitle: 'جدول الختمة',
+    wirdTitle: 'جدول الورد',
     /** Status of one session in the schedule. */
     status: {
       done: 'مكتمل',
-      current: 'وردك الحالي',
-      upcoming: 'القادم',
     },
     /** Screen reader name of a session; the number is in Latin digits. */
     sessionNumber: 'الورد {{number}}',
   },
   /** Weekly schedule shared by memorization and revision goals. */
   weekly: {
-    week: 'الأسبوع {{week, number}} من {{total, number}}',
-    /** The week shown, in the gilding design: this one, the next, or its first and last day («5 – 11 يناير»). */
+    /** The week shown: this one, the next, or its first and last day («5 – 11 يناير»). */
     thisWeek: 'هذا الأسبوع', nextWeek: 'الأسبوع القادم', range: '{{from}} – {{to}}',
     /** A day's portion in one surah: «سورة البقرة، الآيات 3 – 11». */
     within: '{{surah}}، {{ayahs}}',

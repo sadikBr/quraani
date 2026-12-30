@@ -6,7 +6,7 @@ import { METALS, type Material } from '@/features/quran-reader/gilding';
 import { useMetal } from './context';
 
 /**
- * What is pressed or chosen in the gilding design, drawn at any size: the enamel clasp of a
+ * What is pressed or chosen, drawn at any size: the enamel clasp of a
  * binding, a round stone, a plate of gold leaf. Light falls from the upper left on all of them,
  * as in the pictures of the pieces.
  */

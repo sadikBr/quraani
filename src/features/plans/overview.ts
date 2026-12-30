@@ -5,8 +5,6 @@ import { revisionPassProgress } from './revision';
 import { isMemorizationPlan, isRecurringPlan, isRevisionPlan, type ReadingPlan } from './types';
 import { occurrenceProgress, recurringMoment } from './recurring';
 
-export type GoalsView = 'today' | 'all' | 'archived';
-
 export function goalsOverview(plans: ReadingPlan[], today: string, minute?: number) {
   const all = plans.filter(p => p.status !== 'archived');
   const archived = plans.filter(p => p.status === 'archived');

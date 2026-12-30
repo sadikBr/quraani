@@ -1,10 +1,8 @@
 import { useEffect, useMemo } from 'react';
-import { View } from 'react-native';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Row, RowGroup, Section } from '@/components/craft/page';
 import { Surface } from '@/components/craft/surface';
-import { Button } from '@/components/ui';
 import { BoardWords, ClaspButton, LeatherBoard } from '@/components/gilding/boards';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { BackupRow } from '@/features/backup/backup-row';
@@ -49,16 +47,10 @@ export function OfflineSettings() {
   const way = (list: ListId, icon: 'book' | 'layers' | 'translate') => <Row key={list} icon={icon} role="link" palette={p} title={t(`offline.more.${list}`)}
     detail={count(list) ? t('offline.more.onPhone', { count: count(list) }) : t(`offline.more.${list}Detail`)} onPress={() => router.push({ pathname: '/offline', params: { list } })} />;
   return <>
-    {missing.length > 0 && p.gilding && <LeatherBoard palette={p} action={<ClaspButton palette={p} onPress={() => downloadItems(missing)} label={t('offline.essentials.action', { size: formatSize(missing.reduce((sum, item) => sum + item.bytes, 0)) })} />}>
+    {(missing.length > 0) && <LeatherBoard palette={p} action={<ClaspButton palette={p} onPress={() => downloadItems(missing)} label={t('offline.essentials.action', { size: formatSize(missing.reduce((sum, item) => sum + item.bytes, 0)) })} />}>
       <BoardWords palette={p} title={t('offline.essentials.title')} detail={t('offline.essentials.detail', { riwayah: t(`common.riwayah.${riwayah}.name`) })} />
     </LeatherBoard>}
-    {missing.length > 0 && !p.gilding && <Surface palette={p} style={{ gap: 12 }}>
-      <View style={{ gap: 2 }}>
-        <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 19, lineHeight: 32, fontFamily: 'ReaderNaskhBold' }}>{t('offline.essentials.title')}</Text>
-        <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t('offline.essentials.detail', { riwayah: t(`common.riwayah.${riwayah}.name`) })}</Text>
-      </View>
-      <Button size="lg" icon="download" palette={p} block onPress={() => downloadItems(missing)}>{t('offline.essentials.action', { size: formatSize(missing.reduce((sum, item) => sum + item.bytes, 0)) })}</Button>
-    </Surface>}
+    
     {coming.length > 0 && <Section title={t('offline.coming.title')} palette={p}><RowGroup palette={p}>{coming.map(({ item }) => <OfflineRow key={item.id} item={item} palette={p} />)}</RowGroup></Section>}
     {jobs.length > 0 && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, marginTop: -14 }}>{t('offline.coming.keepOpen')}</Text>}
     <Section title={t('offline.mushaf.title')} palette={p}><RowGroup palette={p}>{mushafs.map((item) => <OfflineRow key={item.id} item={item} palette={p} />)}</RowGroup></Section>

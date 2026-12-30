@@ -19,7 +19,7 @@ export function itemName(item: OfflineItem): string {
     default: return item.title;
   }
 }
-/** The covers of the printed mushafs, in the gilding design (the first two as in the reading settings). */
+/** The covers of the printed mushafs (the first two as in the reading settings). */
 const COVERS: Record<Extract<OfflineItem, { kind: 'mushaf' }>['mushaf'], VolumeKind> = { warsh: 'khatma', hafs: 'revision', tajweed: 'wird' };
 /** What tells it from others: a book's author, a translation's language. */
 const about = (item: OfflineItem) => item.kind === 'book' ? formatList([item.author, item.year ? t('reader.sciences.books.died', { year: item.year }) : ''].filter(Boolean))
@@ -50,7 +50,7 @@ export function OfflineRow({ item, palette: p }: { item: OfflineItem; palette: R
   return <View style={s.item}>
     <View style={s.row}>
       {/* Gilded once it is on the phone. */}
-      {p.gilding && item.kind === 'mushaf' && <View style={{ marginEnd: 10 }}><Volume key={String(!!have)} kind={COVERS[item.mushaf]} width={46} value={have ? 1 : 0} palette={p} /></View>}
+      {(item.kind === 'mushaf') && <View style={{ marginEnd: 10 }}><Volume key={String(!!have)} kind={COVERS[item.mushaf]} width={46} value={have ? 1 : 0} palette={p} /></View>}
       {press ? <Pressable accessibilityRole="button" accessibilityLabel={formatList([label, about(item), line].filter(Boolean))} onPress={press} style={({ pressed }) => [s.main, { opacity: pressed ? 0.6 : 1 }]}>
         {body}
         <Mark name={newer ? 'sync' : job ? 'play' : 'download'} color={p.ornament} />

@@ -3,7 +3,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useBack } from '@/components/back';
-import { ArchPanel } from '@/components/craft/panels';
 import { OpenPage } from '@/components/craft/surface';
 import { BoardWords, ClaspButton, LeatherBoard } from '@/components/gilding/boards';
 import { gild } from '@/features/quran-reader/gilding';
@@ -35,7 +34,7 @@ export function UpdatesScreen() {
     <PageBar back={back} title={t('updates.title')} palette={p} />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={page.content}>
       <OpenPage palette={p}>
-      {p.gilding ? <View style={{ gap: 12 }}>
+      <View style={{ gap: 12 }}>
         <LeatherBoard palette={p} action={!supported ? undefined : !update ? <ClaspButton palette={p} disabled={checking} label={checking ? t('updates.checking') : t('updates.check')} onPress={() => void check()} />
           : stage === 'idle' ? <ClaspButton palette={p} label={t('updates.download')} onPress={() => void download()} />
             : stage === 'ready' ? <ClaspButton palette={p} label={t('updates.install')} onPress={() => void install()} /> : undefined}>
@@ -51,27 +50,7 @@ export function UpdatesScreen() {
           <Button variant="ghost" palette={p} block onPress={cancel}>{t('updates.cancel')}</Button>
         </>}
         {update && stage === 'ready' && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>{t('updates.installHint')}</Text>}
-      </View> : <ArchPanel palette={p} contentStyle={{ alignItems: 'center', gap: 4 }}>
-        <QuranniLogo color={p.ornament} size={48} />
-        <Text style={{ color: p.mutedForeground, fontSize: 13, marginTop: 6 }}>{update ? t('updates.available') : t('updates.current')}</Text>
-        <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 28, lineHeight: 44, fontFamily: 'ReaderNaskhBold' }}>{t('updates.version', { version: versionText(update?.version ?? version) })}</Text>
-        {update ? <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{`${t('updates.current')}: ${versionText(version)} · ${t('updates.size', { size: Math.max(1, Math.round(update.size / 1048576)) })}`}</Text>
-          : supported ? <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{checking ? t('updates.checking') : checkedAt ? `${t('updates.upToDate')} · ${t('updates.checkedAt', { date: shortDate(localDate(new Date(checkedAt))) })}` : t('updates.neverChecked')}</Text>
-            : <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('updates.unsupported')}</Text>}
-        <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 14 }}>
-          {!!issue && <Alert variant="destructive" palette={p}>{issue}</Alert>}
-          {update && stage === 'idle' && <Button size="lg" icon="download" palette={p} block onPress={() => void download()}>{t('updates.download')}</Button>}
-          {update && stage === 'downloading' && <>
-            <DownloadProgress progress={progress} palette={p} />
-            <Button variant="ghost" palette={p} block onPress={cancel}>{t('updates.cancel')}</Button>
-          </>}
-          {update && stage === 'ready' && <>
-            <Button size="lg" icon="smartphone" palette={p} block onPress={() => void install()}>{t('updates.install')}</Button>
-            <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{t('updates.installHint')}</Text>
-          </>}
-          {!update && supported && <Button variant="outline" icon="sync" palette={p} block disabled={checking} onPress={() => void check()}>{t('updates.check')}</Button>}
-        </View>
-      </ArchPanel>}
+      </View>
       {!!changes.length && <Section title={t('updates.whatYouGet')} palette={p}><ChangeList versions={changes} headed={changes.length > 1} palette={p} /></Section>}
       <RowGroup palette={p}>
         {crashReportsSupported && <SwitchRow key="crash" icon="alert" label={t('updates.crash.title')} detail={t('updates.crash.detail')} checked={crashReports} onChange={setCrashReports} />}

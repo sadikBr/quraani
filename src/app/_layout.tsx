@@ -82,7 +82,7 @@ function RootNavigator() {
   return (
     <LocaleProvider direction="rtl">
       <View style={{ flex: 1, ...Platform.select({ native: { direction: 'rtl' as const } }) }} {...(Platform.OS === 'web' ? { dir: 'rtl', lang: localeInfo().tag } : {})}>
-        {/* The head of every page is leather in the gilding design, dark in nearly every theme. */}
+        {/* The head of every page is leather, dark in nearly every theme. */}
         <StatusBar style={darkHead(palette, dark) ? 'light' : 'dark'} hidden={false} />
         <ThemeProvider value={{ ...baseTheme, colors: { ...baseTheme.colors, background: palette.background, card: palette.card, text: palette.foreground, border: palette.border, primary: palette.primary } }}>
           <Stack screenOptions={{ headerShown: false }} />

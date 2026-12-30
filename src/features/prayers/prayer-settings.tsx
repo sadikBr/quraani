@@ -31,7 +31,6 @@ type Sheet = 'method' | 'adjust' | 'voice' | 'takbir';
  * the next prayer and the times.
  */
 export function PrayerSettings() {
-  const { palette: p } = useReadingPreferences();
   const { ready } = usePrayers();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   if (!ready) return null;
@@ -41,8 +40,8 @@ export function PrayerSettings() {
     {timesNotificationSupported && <OnPhone />}
   </>;
   return <View style={s.page}>
-    {/* In the gilding design the lines lie on the page itself, as the prayer times do. */}
-    {p.gilding ? <OnSurface>{parts}</OnSurface> : parts}
+    {/* The lines lie on the page itself, as the prayer times do. */}
+    <OnSurface>{parts}</OnSurface>
     {sheet === 'method' && <MethodSheet onClose={() => setSheet(null)} />}
     {sheet === 'adjust' && <AdjustmentsSheet onClose={() => setSheet(null)} />}
     {sheet === 'voice' && <VoiceSheet onClose={() => setSheet(null)} />}
@@ -177,7 +176,7 @@ function AlertBoard() {
           const on = kind === current;
           return <Pressable key={kind} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={formatList([name, t(`prayers.alerts.kinds.${kind}`)])} onPress={() => void setAlert(prayer, kind)}
             style={({ pressed }) => [s.boardCell, { opacity: pressed ? 0.6 : 1 }]}>
-            {on ? p.gilding ? <Knob size={26} /> : <View style={[s.chosen, { borderColor: p.primary }]}><View style={[s.chosenDot, { backgroundColor: p.primary }]} /></View>
+            {on ? <Knob size={26} />
               : <View style={[s.other, { backgroundColor: withAlpha(p.mutedForeground, 0.45) }]} />}
           </Pressable>;
         })}
@@ -285,8 +284,6 @@ const s = StyleSheet.create({
   boardName: { width: 82 },
   boardCell: { flex: 1, minWidth: 0, minHeight: 50, alignItems: 'center', justifyContent: 'center', gap: 2 },
   other: { width: 7, height: 7, borderRadius: 4 },
-  chosen: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  chosenDot: { width: 12, height: 12, borderRadius: 6 },
   steps: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   testButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   ok: { flexDirection: 'row', alignItems: 'center', gap: 8 },

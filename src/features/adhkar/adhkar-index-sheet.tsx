@@ -7,7 +7,7 @@ import { Button } from '@/components/ui';
 import { OnLeather } from '@/components/gilding/boards';
 import { useGroundPalette } from '@/components/gilding/context';
 import { Cord, Leather } from '@/components/gilding/pieces';
-import { Beads, Medallion } from '@/components/craft/marks';
+import { Medallion } from '@/components/craft/marks';
 import { SheetGrabber, SheetTitle } from '@/components/craft/page';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
@@ -40,13 +40,7 @@ export function AdhkarIndexSheet({ title, items, counts, current, palette: p, on
       <View style={s.frame} pointerEvents="box-none">
         <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onLayout={swipe.onSheetLayout} onAccessibilityEscape={onClose}
           style={[s.sheet, { backgroundColor: p.background, borderColor: p.border }, swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
-          {p.gilding ? <View onLayout={swipe.onHeaderLayout} style={{ marginBottom: 6 }}><OnLeather><IndexHead title={title} subtitle={subtitle} share={done / items.length} onClose={onClose} closeRef={close} palette={p} /></OnLeather></View> : <>
-          <SheetGrabber palette={p} />
-          <View onLayout={swipe.onHeaderLayout} style={s.header}>
-            <SheetTitle title={t('adhkar.session.indexTitle', { title })} subtitle={subtitle}
-              palette={p} onClose={onClose} closeLabel={t('adhkar.session.closeIndex')} closeRef={close} />
-            <Beads count={items.length} done={done} size={7} max={items.length} palette={p} />
-          </View></>}
+          <View onLayout={swipe.onHeaderLayout} style={{ marginBottom: 6 }}><OnLeather><IndexHead title={title} subtitle={subtitle} share={done / items.length} onClose={onClose} closeRef={close} palette={p} /></OnLeather></View>
           <GestureDetector gesture={swipe.scrollGesture}><FlatList {...swipe.scrollProps} data={items} keyExtractor={(d) => d.key}
             initialScrollIndex={Math.max(0, Math.min(current, items.length - 1) - 2)} getItemLayout={(_, i) => ({ length: ROW, offset: ROW * i, index: i })}
             contentContainerStyle={s.list} initialNumToRender={14} windowSize={7}
@@ -67,7 +61,7 @@ export function AdhkarIndexSheet({ title, items, counts, current, palette: p, on
   </Modal>;
 }
 
-/** The head of the index in the gilding design: leather, closed by a cord gilded as far as the adhkar are said. */
+/** The head of the index: leather, closed by a cord gilded as far as the adhkar are said. */
 function IndexHead({ title, subtitle, share, onClose, closeRef, palette }: { title: string; subtitle: string; share: number; onClose: () => void; closeRef: RefObject<View | null>; palette: ReaderPalette }) {
   const p = useGroundPalette(palette);
   return <View style={{ borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet, overflow: 'hidden' }}>
@@ -87,7 +81,7 @@ function IndexRow({ item, index, total, said: count, selected, palette: p, onSel
   const state = finished ? t('adhkar.session.done') : said ? t('adhkar.session.partial', { said, count: item.count }) : t('adhkar.times', { count: item.count });
   return <Pressable accessibilityRole="button" accessibilityLabel={formatList([t('adhkar.session.position', { position: index + 1, total }), state])}
     accessibilityHint={excerpt(item.text)} accessibilityState={{ selected }} onPress={() => onSelect(index)}
-    style={({ pressed }) => [s.row, { backgroundColor: selected ? withAlpha(p.ornament, 0.1) : pressed ? p.accent : 'transparent', borderColor: selected && !p.gilding ? withAlpha(p.ornament, 0.55) : 'transparent' }]}>
+    style={({ pressed }) => [s.row, { backgroundColor: selected ? withAlpha(p.ornament, 0.1) : pressed ? p.accent : 'transparent', borderColor: 'transparent' }]}>
     <Medallion value={index + 1} size={38} palette={p} current={selected} />
     <View style={s.excerpt}><DhikrText text={excerpt(item.text)} size={16} numberOfLines={2} color={finished ? p.mutedForeground : p.foreground} ornament={finished ? p.mutedForeground : p.ornament} /></View>
     {finished ? <View style={s.state}>
@@ -101,7 +95,6 @@ const ROW = 68;
 const s = StyleSheet.create({
   frame: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
   sheet: { maxHeight: '86%', width: '100%', maxWidth: readerLayout.maxWidth, borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet, borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0 },
-  header: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 10 },
   list: { paddingHorizontal: 10, paddingBottom: 12 },
   row: { height: ROW, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, borderRadius: readerShape.lg, borderWidth: 1 },
   excerpt: { flex: 1, minWidth: 0 },

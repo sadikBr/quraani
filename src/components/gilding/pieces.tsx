@@ -17,7 +17,7 @@ import { metalPictures } from './metal-pictures';
 import { pictures } from './pictures';
 
 /**
- * The pieces of the gilding design. Each object of the binding was modelled once pressed blind
+ * The pieces. Each object of the binding was modelled once pressed blind
  * into the leather and once gilded, under the same light. Here the blind one takes the theme's
  * colours, and the gold is laid over as much of it as has been read, from the right.
  *

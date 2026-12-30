@@ -101,9 +101,9 @@ function HalaqaCardFrame({ id, name, summary, status, live, progress, start, lab
       </View>
     </Pressable>
     {start && <Pressable accessibilityRole="button" accessibilityLabel={start.label} onPress={start.onPress} hitSlop={4}
-      style={({ pressed }) => [s.play, { backgroundColor: roundColors(p).fill, opacity: pressed ? 0.85 : 1 }]}>
+      style={({ pressed }) => [s.play, { backgroundColor: roundColors().fill, opacity: pressed ? 0.85 : 1 }]}>
       <RoundFace size={44} palette={p} />
-      <ReaderIcon name={start.icon} color={roundColors(p).ink} size={17} />
+      <ReaderIcon name={start.icon} color={roundColors().ink} size={17} />
     </Pressable>}
   </Surface>;
 }

@@ -39,7 +39,7 @@ export function PlanNotice({ message, retry }: { message?: string; retry?: () =>
 export function PlanField({ label, value, onChange, numeric = false, placeholder }: { label: string; value: string; onChange: (value: string) => void; numeric?: boolean; placeholder?: string }) {
   const { palette } = useReadingPreferences();
   const [focused, setFocused] = useState(false);
-  return <View style={{ gap: 8 }}><Text style={{ color: palette.foreground, fontSize: palette.gilding ? 16 : 14, fontWeight: '600' }}>{label}</Text><TextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={palette.mutedForeground}
+  return <View style={{ gap: 8 }}><Text style={{ color: palette.foreground, fontSize: 16, fontWeight: '600' }}>{label}</Text><TextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={palette.mutedForeground}
     keyboardType={numeric ? 'decimal-pad' : 'default'} maxLength={numeric ? 10 : 80} autoCorrect={false} selectionColor={palette.primary} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     style={[styles.input, { color: palette.foreground, backgroundColor: palette.background, borderColor: focused ? palette.ring : palette.input }, fieldElevation(focused, palette), numeric && { writingDirection: 'ltr', textAlign: 'center' }]} /></View>;
 }
@@ -62,7 +62,7 @@ export function PlanLoading() { const { palette } = useReadingPreferences(); ret
 export function ProgressBar({ value }: { value: number }) {
   return <Progress value={value} />;
 }
-export const planStyles = StyleSheet.create({ row: { flexDirection: 'row', alignItems: 'center', gap: 10 }, column: { flex: 1, minWidth: 0 }, section: { gap: 12 }, actionRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' } });
+export const planStyles = StyleSheet.create({ row: { flexDirection: 'row', alignItems: 'center', gap: 10 }, section: { gap: 12 }, });
 const styles = StyleSheet.create({
   input: { minHeight: 44, borderWidth: 1, borderRadius: readerShape.control, paddingHorizontal: 12, fontSize: 16, fontFamily: 'UiSans', ...rtlInput },
   switch: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingVertical: 6 },

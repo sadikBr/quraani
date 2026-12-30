@@ -5,8 +5,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { AnimatedSafeAreaView, GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';
 import { khatam } from '@/components/craft/art';
-import { Cartouche, Medallion } from '@/components/craft/marks';
-import { PageBar, PageTitle, SheetGrabber, SheetTitle, page } from '@/components/craft/page';
+import { PageBar, SheetGrabber, SheetTitle, page } from '@/components/craft/page';
 import { ArchPanel } from '@/components/craft/panels';
 import { OnSurface } from '@/components/craft/surface';
 import { OnLeather } from '@/components/gilding/boards';
@@ -14,48 +13,25 @@ import { useGroundPalette } from '@/components/gilding/context';
 import { Leather } from '@/components/gilding/pieces';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { IconButton, type ReaderIconName } from '../quran-reader/components/ui/reader-chrome';
-import { SurahName } from '../quran-reader/components/ui/surah-name';
 import { readerElevation, readerLayout, readerShape, withAlpha } from '../quran-reader/design';
 import { Button } from '@/components/ui';
-import { RIWAYAT } from '../quran-reader/riwayat';
 import type { AyahSpan, ReadingPlan, SequentialPlan } from './types';
 import type { PlanIndex } from './engine';
-import { shortDate } from './presentation';
-import { formatDate, formatList, t } from '@/i18n';
+import { formatList, t } from '@/i18n';
 
-function statusLabel(plan: ReadingPlan) {
-  if (plan.status !== 'active') return t(`goals.status.${plan.status}`);
-  return plan.goal.type === 'memorization' ? t('plans.detail.status.memorizing') : plan.goal.type === 'revision' ? t('plans.detail.status.reviewing') : t('plans.detail.status.reading');
-}
 
 /**
  * A goal's page: the way back to the goals and its settings, its name in Naskh with what it is
  * doing (reading, memorizing, paused…) and its riwayah, then the goal itself.
  */
-export function DetailScreen({ plan, onBack, onSettings, hero, children }: PropsWithChildren<{ plan: ReadingPlan; onBack: () => void; onSettings: () => void; /** What hangs from the head of the page, in the gilding design. */ hero?: ReactNode }>) {
+export function DetailScreen({ plan, onBack, onSettings, hero, children }: PropsWithChildren<{ plan: ReadingPlan; onBack: () => void; onSettings: () => void; /** What hangs from the head of the page. */ hero?: ReactNode }>) {
   const { palette: p } = useReadingPreferences();
   const settings = <IconButton name="settings" label={t('plans.detail.settings')} palette={p} onPress={onSettings} />;
-  if (p.gilding) return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <PageBar flush title={plan.name} palette={p} back={{ label: t('plans.back'), onPress: onBack }} actions={settings} />
     <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       {hero}
       <View style={[page.content, { gap: 26, paddingTop: hero ? 24 : 18 }]}><OnSurface>{children}</OnSurface></View>
-    </ScrollView>
-  </SafeAreaView>;
-  return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar title={plan.name} palette={p} back={{ label: t('plans.back'), onPress: onBack }}
-      actions={settings} />
-    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={[page.content, { gap: 22 }]}>
-      <PageTitle palette={p}>
-        <View style={[d.row, { gap: 8, marginTop: 2 }]}>
-          <View style={[d.state, { backgroundColor: withAlpha(plan.status === 'active' ? p.ornament : p.mutedForeground, 0.12) }]}>
-            <View style={[d.dot, { backgroundColor: plan.status === 'active' ? p.ornament : p.mutedForeground }]} />
-            <Text style={{ color: p.foreground, fontSize: 12, fontWeight: '600' }}>{statusLabel(plan)}</Text>
-          </View>
-          <Text numberOfLines={1} style={{ flexShrink: 1, color: p.mutedForeground, fontSize: 13 }}>{t('common.riwayahOf', { riwayah: RIWAYAT[plan.riwayah].label })}</Text>
-        </View>
-      </PageTitle>
-      {children}
     </ScrollView>
   </SafeAreaView>;
 }
@@ -100,15 +76,6 @@ export function JuzRing({ done, held, current, size = 244, label, percent, child
   </View>;
 }
 
-/** A small star in the legend of a ring. */
-export function RingKey({ filled, label }: { filled: boolean; label: string }) {
-  const { palette: p } = useReadingPreferences();
-  return <View style={[d.row, { gap: 6 }]}>
-    <Svg width={14} height={14} aria-hidden><Path d={khatam(7, 7, 4)} fill={filled ? p.ornament : withAlpha(p.ornament, 0.12)} stroke={p.ornament} strokeWidth={1} strokeLinejoin="round" /></Svg>
-    <Text style={{ color: p.mutedForeground, fontSize: 12 }}>{label}</Text>
-  </View>;
-}
-
 /**
  * A goal's progress seen through an arched window: the ring (`figure`), then a word for where
  * the goal stands, a line under it, and its figures (`stats`) at the foot.
@@ -147,84 +114,6 @@ export function roundFigures(plan: SequentialPlan, index?: PlanIndex) {
     label: formatList([t('plans.detail.hero.progressLabel'), t('plans.percent', { percent }), t('plans.detail.hero.cycle', { cycle: plan.cycle.number })]) };
 }
 
-/** A khatma's or a daily wird's progress: the round's ajza' on the ring, read so far filled. */
-export function ProgressHero({ plan, index }: { plan: SequentialPlan; index?: PlanIndex }) {
-  const { palette: p } = useReadingPreferences();
-  const { finished, total, fraction, percent, read, held, current, label } = roundFigures(plan, index);
-  return <HeroPanel title={fraction === 1 ? t('plans.detail.hero.finished') : fraction > 0 ? t('plans.detail.hero.started') : t('plans.detail.hero.notStarted')}
-    detail={t('plans.progress.completedOfTotal', { completed: finished, count: total })}
-    figure={<JuzRing done={read} held={held} current={current} percent={percent} label={label}>
-      <Text style={{ color: p.foreground, fontSize: 42, lineHeight: 64, fontFamily: 'ReaderNaskhBold' }}>{t('plans.percent', { percent })}</Text>
-      <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('plans.detail.hero.cycle', { cycle: plan.cycle.number })}</Text>
-    </JuzRing>}
-    stats={<>
-      <HeroStat label={plan.goal.type === 'khatma' ? t('plans.detail.hero.duration') : t('plans.detail.hero.dailyWird')} value={plan.goal.type === 'khatma' ? t('plans.units.weeks', { count: plan.goal.weeks }) : t(`plans.units.${plan.unit}`, { count: plan.goal.amount })} />
-      <HeroStat label={plan.cycle.completedOn ? t('plans.detail.hero.completedOn') : plan.goal.type === 'khatma' ? t('plans.detail.hero.completionDate') : t('plans.detail.hero.remainingLabel')} value={plan.cycle.completedOn ? shortDate(plan.cycle.completedOn) : plan.goal.type === 'khatma' ? shortDate(plan.cycle.sessions.at(-1)!.date) : t('plans.detail.hero.remaining', { count: total - finished })} />
-    </>} />;
-}
-
-/**
- * Where a portion begins and ends: each surah's name in calligraphy in its title frame, as the
- * mushaf heads its surahs, and the ayah under it.
- */
-export function ReadingBounds({ index, start, end }: { index: PlanIndex; start: number; end: number }) {
-  const { palette: p } = useReadingPreferences();
-  return <View style={d.bounds}>
-    {[{ id: 'from', label: t('plans.portion.from'), ayah: index.ayahs[start] }, { id: 'to', label: t('plans.portion.to'), ayah: index.ayahs[end - 1] }].map(({ id, label, ayah }) => <View key={id} style={[d.grow, { alignItems: 'center', gap: 4 }]}>
-      <Text style={{ color: p.mutedForeground, fontSize: 12 }}>{label}</Text>
-      <Cartouche width={136} height={46} palette={p} filled>
-        <SurahName number={ayah.surahNumber} name={index.surahNames[ayah.surahNumber]} size={28} color={p.ornament} align="center" />
-      </Cartouche>
-      <Text style={{ color: p.foreground, fontSize: 13, fontWeight: '600' }}>{t('plans.portion.ayah', { ayah: ayah.ayahNumber })}</Text>
-    </View>)}
-  </View>;
-}
-
-/**
- * The surahs of a recurring reading, each name in calligraphy in its title frame; past two, their
- * names written plainly.
- */
-export function SurahFrames({ index, surahs, width = 210 }: { index: PlanIndex; surahs: number[]; width?: number }) {
-  const { palette: p } = useReadingPreferences();
-  if (surahs.length > 2) return <Text style={{ color: p.foreground, fontSize: 20, lineHeight: 34, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{formatList(surahs.map(n => index.surahNames[n]))}</Text>;
-  return <View style={{ alignItems: 'center', gap: 8 }}>
-    {surahs.map(n => <Cartouche key={n} width={width} height={56} palette={p} filled>
-      <SurahName number={n} name={index.surahNames[n]} size={36} color={p.ornament} align="center" />
-    </Cartouche>)}
-  </View>;
-}
-
-/** A portion's day, as a seal: the weekday, the day of the month in a star (filled when it is today), the month. */
-export function DateSeal({ date, due }: { date: string; due: boolean }) {
-  const { palette: p } = useReadingPreferences();
-  return <View accessible accessibilityLabel={due ? t('common.today') : formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })} style={{ alignItems: 'center', minWidth: 64 }}>
-    <Text style={{ color: due ? p.foreground : p.mutedForeground, fontSize: 12, fontWeight: due ? '700' : '400' }}>{due ? t('common.today') : formatDate(date, { weekday: 'long' })}</Text>
-    <Medallion value={Number(date.slice(8))} size={54} palette={p} current={due} />
-    <Text style={{ color: p.mutedForeground, fontSize: 12 }}>{formatDate(date, { month: 'long' })}</Text>
-  </View>;
-}
-
-/** A portion's figures in a row: ayahs, words, pages. */
-export function PortionStats({ items }: { items: { id: string; label: string; value: string }[] }) {
-  const { palette: p } = useReadingPreferences();
-  return <View style={[d.row, { gap: 0 }]}>
-    {items.map((stat) => <View key={stat.id} style={[d.grow, { alignItems: 'center' }]}>
-      <Text style={{ color: p.mutedForeground, fontSize: 12 }}>{stat.label}</Text>
-      <Text style={{ color: p.foreground, fontSize: 16, lineHeight: 26, fontFamily: 'ReaderNaskhBold' }}>{stat.value}</Text>
-    </View>)}
-  </View>;
-}
-
-/** The heading of the card that holds what is due: what it is, in gold when it is due. */
-export function PortionHeading({ title, due, aside }: { title: string; due: boolean; aside?: ReactNode }) {
-  const { palette: p } = useReadingPreferences();
-  return <View style={[d.row, { gap: 8 }]}>
-    {due && <View style={[d.dot, { backgroundColor: p.ornament }]} />}
-    <Text accessibilityRole="header" style={{ flex: 1, color: due ? p.foreground : p.mutedForeground, fontSize: 15, fontWeight: '700' }}>{title}</Text>
-    {aside}
-  </View>;
-}
-
 /** Primary actions are the `default` Button; the rest are `ghost` (destructive ones in `destructive` text). */
 export function DetailAction({ label, onPress, icon, primary = false, disabled = false, destructive = false }: { label: string; onPress: () => void; icon?: ReaderIconName; primary?: boolean; disabled?: boolean; destructive?: boolean }) {
   const { palette: p } = useReadingPreferences();
@@ -233,8 +122,8 @@ export function DetailAction({ label, onPress, icon, primary = false, disabled =
 
 function SheetHead({ onClose, closeRef }: { onClose: () => void; closeRef: RefObject<View | null> }) {
   const { palette } = useReadingPreferences(), p = useGroundPalette(palette);
-  return <View style={{ paddingHorizontal: 16, paddingBottom: palette.gilding ? 12 : 6 }}>
-    {palette.gilding && <><Leather palette={palette} /><View aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 1.8, backgroundColor: p.ornament }} /></>}
+  return <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
+    <Leather palette={palette} /><View aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 1.8, backgroundColor: p.ornament }} />
     <SheetGrabber palette={p} />
     <View style={{ paddingTop: 8 }}><SheetTitle title={t('plans.detail.settings')} palette={p} onClose={onClose} closeLabel={t('common.close')} closeRef={closeRef} /></View>
   </View>;
@@ -253,7 +142,7 @@ export function PlanSettingsSheet({ onClose, children }: PropsWithChildren<{ onC
         <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={t('plans.detail.closeSettings')} onPress={onClose} />
         <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onAccessibilityEscape={onClose} onLayout={swipe.onSheetLayout} style={[d.sheet, { backgroundColor: palette.background, borderColor: palette.border }, readerElevation(4, palette), swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
           {/* In the gilding design, headed by leather closed by a line of gold, as the pages are. */}
-          <View onLayout={swipe.onHeaderLayout} style={palette.gilding ? { backgroundColor: palette.background, borderBottomWidth: 0 } : undefined}>
+          <View onLayout={swipe.onHeaderLayout} style={{ backgroundColor: palette.background, borderBottomWidth: 0 }}>
             <OnLeather><SheetHead onClose={onClose} closeRef={close} /></OnLeather>
           </View>
           <GestureDetector gesture={swipe.scrollGesture}><ScrollView {...swipe.scrollProps} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingTop: 10, gap: 18 }}>{children}</ScrollView></GestureDetector>
@@ -271,6 +160,5 @@ export const d = StyleSheet.create({
   dot: { width: 7, height: 7, borderRadius: 4 },
   hero: { alignItems: 'center', gap: 2, paddingTop: 52, paddingHorizontal: 18, paddingBottom: 18 },
   heroStats: { flexDirection: 'row', alignSelf: 'stretch', gap: 12, marginTop: 14, paddingTop: 14 },
-  bounds: { flexDirection: 'row', gap: 10 },
   sheet: { width: '100%', maxWidth: readerLayout.maxWidth, maxHeight: '90%', borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet, borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0, overflow: 'hidden' },
 });

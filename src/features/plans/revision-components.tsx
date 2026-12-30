@@ -1,14 +1,10 @@
-import { useMemo } from 'react';
-import { View } from 'react-native';
-import { ArabicText as Text } from '@/components/arabic-text';
-import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { GoalCardFrame, useGoalStart } from './goal-card';
 import { shortDate } from './presentation';
 import { formatList, formatNumber, t } from '@/i18n';
-import { mergeSpans, quarterLabel, spanCount } from './memorization';
+import { mergeSpans, quarterLabel } from './memorization';
 import { normalizeRevision, revisionDay, revisionPassLength, revisionPassProgress } from './revision';
 import { ayahRangeLabel, type PlanIndex } from './engine';
-import { HeroPanel, JuzRing, RingKey, juzShares } from './plan-detail-components';
+import { juzShares } from './plan-detail-components';
 import type { RevisionPlan } from './types';
 
 export function revisionDaysLabel(count: number) { return t('revision.days', { count }); }
@@ -25,32 +21,6 @@ export function passFigures(plan: RevisionPlan, index: PlanIndex) {
   const pass = empty ? t('revision.title') : t('revision.hero.pass', { ordinal: ordinalLabel(plan.pass) });
   return { progress, empty, percent, held, revised, current, count, pass,
     label: formatList([t('revision.hero.progressLabel'), t('revision.percent', { percent }), pass, ...(empty ? [] : [t('revision.band.label', { count })])]) };
-}
-
-/**
- * The pass round the ring of the thirty ajza': a juz' fills with gold as this pass revises it,
- * what is memorized and still ahead is outlined in gold, and the juz' being revised is ringed.
- */
-export function RevisionHero({ plan, index, compact = false }: { plan: RevisionPlan; index: PlanIndex; compact?: boolean }) {
-  const { palette: p } = useReadingPreferences();
-  const { progress, empty, percent, held, revised, current, count, pass, label } = useMemo(() => passFigures(plan, index), [plan, index]), days = useMemo(() => revisionPassLength(plan), [plan]);
-  return <HeroPanel title={empty ? t('revision.hero.emptyTitle') : progress === 0 ? t('revision.hero.newPass') : t('revision.hero.steady')}
-    detail={empty ? t('revision.hero.emptyDetail') : `${t('revision.ayahCount', { count: spanCount(plan.memorized) })} · ${t('revision.hero.passLength', { days: revisionDaysLabel(days) })}`}
-    figure={<JuzRing done={revised} held={held} current={current} size={compact ? 212 : 244} percent={percent} label={label}>
-      <Text style={{ color: p.foreground, fontSize: compact ? 36 : 42, lineHeight: compact ? 56 : 64, fontFamily: 'ReaderNaskhBold' }}>{t('revision.percent', { percent })}</Text>
-      <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18, textAlign: 'center' }}>{pass}</Text>
-    </JuzRing>}>
-    {!compact && !empty && <View style={{ alignItems: 'center', gap: 8, marginTop: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
-        <Text style={{ color: p.foreground, fontSize: 14, fontWeight: '700' }}>{t('revision.band.juzCount', { count })}</Text>
-        {current >= 0 && <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('revision.band.current', { juz: current + 1 })}</Text>}
-      </View>
-      <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap', justifyContent: 'center' }}>
-        <RingKey filled label={t('revision.band.revised')} />
-        <RingKey filled={false} label={t('revision.band.ahead')} />
-      </View>
-    </View>}
-  </HeroPanel>;
 }
 
 const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'] as const;

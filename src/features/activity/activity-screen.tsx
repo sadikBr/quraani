@@ -38,7 +38,7 @@ export function ActivityScreen() {
       <PageTitle subtitle={t('activity.subtitle')} palette={p} />
       <ArchPanel palette={p} rise={40} tone={lit ? p.ornament : undefined} contentStyle={s.hero}>
         <IconTile name="flame" palette={p} size={48} tone={lit ? p.ornament : p.mutedForeground} />
-        <NativeText accessible={false} style={{ color: lit ? p.foreground : p.mutedForeground, fontSize: 44, lineHeight: 54, fontFamily: p.gilding ? 'MarkaziSemiBold' : 'UiNumericSemiBold' }}>{formatNumber(streak.current)}</NativeText>
+        <NativeText accessible={false} style={{ color: lit ? p.foreground : p.mutedForeground, fontSize: 44, lineHeight: 54, fontFamily: 'MarkaziSemiBold' }}>{formatNumber(streak.current)}</NativeText>
         <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 19, lineHeight: 32, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{t('activity.run', { count: streak.current })}</Text>
         <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 23, textAlign: 'center' }}>{streakMessage(streak)}</Text>
       </ArchPanel>
@@ -62,7 +62,7 @@ export function ActivityScreen() {
               const read = !!days[date], now = date === today, ahead = date > today;
               return <View key={date} accessible accessibilityLabel={t(read ? 'activity.month.done' : 'activity.month.notDone', { date: now ? t('activity.month.today') : weekdayDateLabel(date) })} style={s.cell}>
                 <View style={[s.day, { backgroundColor: read ? p.ornament : 'transparent', borderColor: now ? p.primary : 'transparent', borderWidth: now ? 2 : 0 }]}>
-                  <NativeText style={{ color: read ? p.background : ahead ? withAlpha(p.mutedForeground, 0.5) : p.foreground, fontSize: p.gilding ? 17 : 14, fontFamily: p.gilding ? read || now ? 'MarkaziSemiBold' : 'Markazi' : read || now ? 'UiNumericSemiBold' : 'UiNumeric' }}>{formatNumber(Number(date.slice(8)))}</NativeText>
+                  <NativeText style={{ color: read ? p.background : ahead ? withAlpha(p.mutedForeground, 0.5) : p.foreground, fontSize: 17, fontFamily: read || now ? 'MarkaziSemiBold' : 'Markazi' }}>{formatNumber(Number(date.slice(8)))}</NativeText>
                 </View>
               </View>;
             })}

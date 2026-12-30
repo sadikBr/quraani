@@ -73,21 +73,21 @@ test('joined text rendering preserves Quran Unicode and ayah markers through hid
   const source = fixture('hafs-tajweed-sample.html').replace(/<a\b([^>]*)>[\s\S]*?<\/a>/g, (tag, attrs) => attrs.includes('surah="1"') ? tag : '');
   const runs = decodeTajweedSurah(source, surah);
   const plan = createPagePractice(page);
-  const hidden = JSON.parse(tajweedTextState(page.ayahs, runs, true, readerThemes.midnight, page.ayahs[1], practiceVisibility(plan, 0)));
+  const hidden = JSON.parse(tajweedTextState(page.ayahs, runs, true, readerThemes.lapis, page.ayahs[1], practiceVisibility(plan, 0)));
   for (let i = 0; i < hidden.length; i++) {
     expect(hidden[i].words.join('').replace(/<[^>]*>/g, '')).toBe(page.ayahs[i].text);
     expect(hidden[i].visible).toBe(0);
     expect(hidden[i].selected).toBe(false);
   }
-  const revealed = JSON.parse(tajweedTextState(page.ayahs, runs, true, readerThemes.midnight, null, practiceVisibility(plan, 1)));
+  const revealed = JSON.parse(tajweedTextState(page.ayahs, runs, true, readerThemes.lapis, null, practiceVisibility(plan, 1)));
   expect(revealed[0].visible).toBe(1);
   expect(revealed.slice(1).every((ayah) => ayah.visible === 0)).toBe(true);
   // Hide/reveal updates visibility in the existing document, never its source.
   for (const layout of ['ayah', 'flowing']) {
-    const html = tajweedTextDocument(page.ayahs, layout, 'data:font/ttf;base64,AA==', 36, false, readerThemes.midnight);
+    const html = tajweedTextDocument(page.ayahs, layout, 'data:font/ttf;base64,AA==', 36, false, readerThemes.lapis);
     for (const ayah of page.ayahs) expect(html.split(ayah.marker).length - 1).toBe(1);
     expect(html.includes('\u200d')).toBe(false); // no synthetic joiners in sacred text
-    const visible = JSON.parse(tajweedTextState(page.ayahs, runs, true, readerThemes.midnight, null));
+    const visible = JSON.parse(tajweedTextState(page.ayahs, runs, true, readerThemes.lapis, null));
     expect(visible.every((ayah) => ayah.visible === null)).toBe(true);
   }
 });

@@ -91,7 +91,7 @@ const DIP = 0.45;
  * Isha, `arc` high at noon (its top at `top`) and under the horizon at night, each time at its
  * place in the day, right to left like the times. Null when the sun does not rise and set.
  */
-export function sunPath(times: DayTimes, { width, top, arc, side }: { width: number; top: number; arc: number; side: number }) {
+function sunPath(times: DayTimes, { width, top, arc, side }: { width: number; top: number; arc: number; side: number }) {
   const at = (prayer: PrayerId) => times[prayer].getTime();
   const sunrise = at('sunrise'), sunset = at('maghrib');
   if (!width || !Number.isFinite(sunrise) || !Number.isFinite(sunset) || sunset <= sunrise) return null;

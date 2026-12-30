@@ -9,8 +9,8 @@ const Inside = createContext(false);
 export const useOnSurface = () => useContext(Inside);
 export const OnSurface = ({ children }: { children: ReactNode }) => <Inside.Provider value={true}>{children}</Inside.Provider>;
 
-/** In the gilding design a page of settings lies open: what is on it has no surface under each group. */
-export const OpenPage = ({ palette, children }: { palette: ReaderPalette; children: ReactNode }) => palette.gilding ? <OnSurface>{children}</OnSurface> : children;
+/** A page of settings lies open: what is on it has no surface under each group. */
+export const OpenPage = ({ children }: { palette: ReaderPalette; children: ReactNode }) => <OnSurface>{children}</OnSurface>;
 
 /**
  * What belongs together, on one soft surface: no outline, and no lines in it; the space between
@@ -19,7 +19,7 @@ export const OpenPage = ({ palette, children }: { palette: ReaderPalette; childr
 export function Surface({ palette: p, children, style, radiogroup }: { palette: ReaderPalette; children: ReactNode; style?: StyleProp<ViewStyle>; /** What is chosen on it, when it holds a few ways to choose one from. */ radiogroup?: string }) {
   const role = radiogroup ? { accessibilityRole: 'radiogroup' as const, accessibilityLabel: radiogroup } : undefined;
   if (useOnSurface()) return <View {...role} style={[s.within, style]}>{children}</View>;
-  return <View {...role} style={[s.surface, { backgroundColor: p.card }, p.gilding && { borderRadius: 9 }, readerElevation(1, p), style]}><OnSurface>{children}</OnSurface></View>;
+  return <View {...role} style={[s.surface, { backgroundColor: p.card }, { borderRadius: 9 }, readerElevation(1, p), style]}><OnSurface>{children}</OnSurface></View>;
 }
 
 /** A setting on a surface: its name, and what sets it beside it (or under it, when it needs the width). */

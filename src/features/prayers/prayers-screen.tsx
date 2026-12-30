@@ -1,19 +1,16 @@
-import { memo, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { star } from '@/components/craft/art';
 import { BrushStroke } from '@/components/craft/marks';
-import { page, PageBar, Row, RowGroup } from '@/components/craft/page';
+import { page, PageBar, Row } from '@/components/craft/page';
 import { OnSurface } from '@/components/craft/surface';
-import { ArchPanel } from '@/components/craft/panels';
 import { useGroundPalette } from '@/components/gilding/context';
 import { DAY, DayArch } from '@/components/gilding/pieces';
 import { Alert, Button } from '@/components/ui';
 import { useEmbedded } from '@/components/embedded';
-import { readerShape, withAlpha } from '@/features/quran-reader/design';
+import { withAlpha } from '@/features/quran-reader/design';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { gild } from '@/features/quran-reader/gilding';
@@ -26,15 +23,14 @@ import { AlertSheet, LocationSheet, useLocate } from './prayer-sheets';
 import { usePrayers, useNow } from './provider';
 import { RamadanRow } from '@/features/ramadan/ramadan-card';
 import { qiblaBearing, windOf } from './qibla';
-import type { PrayerLocation, PrayerState } from './settings';
-import { sunPath } from './sheet';
+import type { PrayerLocation } from './settings';
 import { clock, countdown, dayOf, dayTimes, PRAYERS, prayerWindow, shiftDay, type PrayerId } from './times';
 
 type Sheet = 'location' | { alert: PrayerId };
 
 /**
  * The prayer times at the chosen place: the next prayer with the time left, in the day's arch
- * (gilded as the day goes; in the other design, a window on the sun's road), then any day's six
+ * (gilded as the day goes), then any day's six
  * times, week by week, each opening its alert, and the ways to the qibla and to the settings'
  * «الصلاة» tab, which holds the alerts, the athan and the calculation.
  */
@@ -48,20 +44,17 @@ export function PrayersScreen({ onScrolled }: { /** On the home screen: whether 
   const hero = !ready ? null : state.location ? <NextPrayer /> : <LocationSetup onChoose={choose} />;
   const body = <>
     {error && <Alert variant="destructive" palette={p}>{t('prayers.storageError')}</Alert>}
-    {!p.gilding && hero}
+    
     {placed && <DayTimes onAlert={(prayer) => setSheet({ alert: prayer })} />}
     {ready && <Links />}
   </>;
   const back = { label: t('common.backToReading'), text: t('common.mushaf'), onPress: () => router.dismissTo('/') };
   return <Frame style={{ flex: 1, backgroundColor: p.background }}>
-    {!embedded && <PageBar title={t('prayers.title')} palette={p} flush back={back} actions={p.gilding && state.location ? <View style={{ maxWidth: '45%' }}><PlaceLink location={state.location} onPress={choose} palette={p} /></View> : undefined} />}
-    {p.gilding ? <ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={(event) => onScrolled?.(event.nativeEvent.contentOffset.y > 3)}>
+    {!embedded && <PageBar title={t('prayers.title')} palette={p} flush back={back} actions={state.location ? <View style={{ maxWidth: '45%' }}><PlaceLink location={state.location} onPress={choose} palette={p} /></View> : undefined} />}
+    <ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={(event) => onScrolled?.(event.nativeEvent.contentOffset.y > 3)}>
       {hero}
       <View style={[page.content, { paddingTop: 0, gap: 20 }]}>{body}</View>
-    </ScrollView> : <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, embedded && { paddingTop: 14 }]}>
-      {placed && <PlaceButton onPress={choose} />}
-      {body}
-    </ScrollView>}
+    </ScrollView>
     {sheet === 'location' && <LocationSheet onClose={() => setSheet(null)} />}
     {typeof sheet === 'object' && sheet && <AlertSheet prayer={sheet.alert} onClose={() => setSheet(null)} />}
   </Frame>;
@@ -77,7 +70,7 @@ function Links() {
     <Row palette={p} icon="settings" role="link" title={t('prayers.settingsLink.title')} detail={t('prayers.settingsLink.detail')}
       onPress={() => router.push('/prayer-settings')} />
   </>;
-  return p.gilding ? <OnSurface><View>{rows}</View></OnSurface> : <RowGroup palette={p}>{rows}</RowGroup>;
+  return <OnSurface><View>{rows}</View></OnSurface>;
 }
 
 /** In the head of the page: the place in gold, which opens the choice of another. */
@@ -92,68 +85,8 @@ export function PlaceLink({ location, onPress, palette }: { location: PrayerLoca
   </Pressable>;
 }
 
-/** The place, at the head of the page in the other design: its name, and the way to change it. */
-function PlaceButton({ onPress }: { onPress: () => void }) {
-  const { palette: p } = useReadingPreferences();
-  const { state } = usePrayers();
-  const place = state.location ? placeName(state.location) : '';
-  return <Pressable accessibilityRole="button" accessibilityLabel={t('prayers.location.changeLabel', { place })} onPress={onPress} hitSlop={4}
-    style={({ pressed }) => [s.place, { opacity: pressed ? 0.7 : 1 }]}>
-    <ReaderIcon name="map-pin" color={p.ornament} size={17} />
-    <Text numberOfLines={1} style={{ flexShrink: 1, color: p.foreground, fontSize: 16, fontWeight: '600' }}>{place}</Text>
-    <View style={[s.change, { borderColor: withAlpha(p.ornament, 0.55) }]}>
-      <Text style={{ color: p.foreground, fontSize: 12, fontWeight: '500' }}>{t('prayers.location.change')}</Text>
-    </View>
-  </Pressable>;
-}
 
-/** The arch's rise, and where the sky's path sits in it. */
-const RISE = 64;
-const SKY = { top: 18, arc: 62, side: 8 };
-const SKY_HEIGHT = SKY.top + SKY.arc + 30;
-/** Stars in the arch at night, clear of the sun's path: where (a share of the width, a height in the sky) and how large. */
-const STARS = [[0.5, 46, 3.4], [0.41, 31, 2.3], [0.6, 34, 2.8], [0.54, 64, 2], [0.45, 60, 2.2], [0.23, 26, 2.6], [0.78, 20, 2.2], [0.69, 4, 1.8]] as const;
 
-/**
- * The sky in the arched window: the day's path, the daylight under its arc, a mark at each time
- * (the next one ringed, those passed filled), and the sun where it is now; stars when it is night.
- * Redrawn each minute, not each second with the countdown.
- */
-const Sky = memo(function Sky({ state, day, minute, today, next, width, p }: {
-  state: PrayerState; day: string; minute: number; today: boolean; next: PrayerId; width: number; p: ReaderPalette;
-}) {
-  const times = state.location ? dayTimes(state.location, day, state) : null;
-  const sun = times && sunPath(times, { width, ...SKY });
-  if (!times || !sun) return <View style={{ height: SKY_HEIGHT }} />;
-  const now = minute;
-  const night = now < sun.sunrise || now > sun.sunset;
-  const daylight = `${sun.line(sun.sunrise, sun.sunset)} L${sun.x(sun.sunset).toFixed(1)} ${sun.horizon} L${sun.x(sun.sunrise).toFixed(1)} ${sun.horizon} Z`;
-  const passed = today && now > sun.start ? Math.min(now, sun.end) : null;
-  const here = today && now > sun.start && now < sun.end ? { cx: sun.x(now), cy: sun.y(now), up: sun.y(now) <= sun.horizon } : null;
-  return <Svg width={width} height={SKY_HEIGHT} aria-hidden>
-    <Defs>
-      <LinearGradient id="daylight" x1="0" y1="0" x2="0" y2="1">
-        <Stop offset="0" stopColor={p.primary} stopOpacity={night ? 0.07 : 0.18} />
-        <Stop offset="1" stopColor={p.primary} stopOpacity={0} />
-      </LinearGradient>
-    </Defs>
-    {night && STARS.map(([share, top, size], i) => <Path key={i} d={star(width * share, top, 4, size, size * 0.38)} fill={withAlpha(p.ornament, 0.7)} />)}
-    <Path d={daylight} fill="url(#daylight)" />
-    <Line x1={2} y1={sun.horizon} x2={width - 2} y2={sun.horizon} stroke={p.border} strokeWidth={1} />
-    <Path d={sun.line(sun.start, sun.end, 64)} stroke={p.border} strokeWidth={1.5} fill="none" />
-    {passed && <Path d={sun.line(sun.start, passed, 64)} stroke={p.primary} strokeWidth={2.5} strokeLinecap="round" fill="none" />}
-    {PRAYERS.filter((prayer) => Number.isFinite(sun.at(prayer))).map((prayer) => {
-      const time = sun.at(prayer), done = today && time <= now, isNext = prayer === next;
-      return <Circle key={prayer} cx={sun.x(time)} cy={sun.y(time)} r={isNext ? 5.5 : 3.8}
-        fill={done ? p.primary : p.card} stroke={done || isNext ? p.primary : p.mutedForeground} strokeWidth={isNext ? 2.2 : 1.5} />;
-    })}
-    {/* Drawn in the SVG, whose coordinates the app's right-to-left layout does not mirror. */}
-    {here?.up && <Circle cx={here.cx} cy={here.cy} r={17} fill={p.ornament} opacity={0.2} />}
-    {here && (here.up
-      ? <Circle cx={here.cx} cy={here.cy} r={8} fill={p.ornament} stroke={p.card} strokeWidth={2} />
-      : <Circle cx={here.cx} cy={here.cy} r={5.5} fill={p.card} stroke={p.ornament} strokeWidth={2} />)}
-  </Svg>;
-});
 
 /** The next prayer, its time and the time left, to the second. After Isha, the next day's Fajr. */
 function useNextPrayer() {
@@ -165,8 +98,7 @@ function useNextPrayer() {
 }
 
 function NextPrayer() {
-  const { palette: p } = useReadingPreferences();
-  return p.gilding ? <NextInArch /> : <DayWindow />;
+  return <NextInArch />;
 }
 
 /** The width of the day's arch: the page's, as the mushaf's cover on «اليوم». */
@@ -196,42 +128,12 @@ function NextInArch() {
   </View>;
 }
 
-/**
- * The window: the sky with the sun's path in the arch, then the next prayer and its time, the time
- * left to the second. After Isha, the next day's.
- */
-function DayWindow() {
-  const { palette: p } = useReadingPreferences();
-  const { state } = usePrayers();
-  const [width, setWidth] = useState(0);
-  const coming = useNextPrayer();
-  if (!coming) return null;
-  const { now, next, name, time, left } = coming;
-  const today = next.day === dayOf(now);
-  return <ArchPanel palette={p} rise={RISE} contentStyle={s.window}>
-    <View onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
-      <Sky state={state} day={next.day} minute={Math.floor(now.getTime() / 60_000) * 60_000} today={today} next={next.prayer} width={width} p={p} />
-    </View>
-    <View accessible accessibilityLabel={t('prayers.next.spoken', { prayer: name, time, countdown: left })} style={s.next}>
-      <Text style={{ color: p.mutedForeground, fontSize: 13, textAlign: 'center' }}>{next.prayer === 'sunrise' ? t('prayers.next.sunriseLabel') : t('prayers.next.label')}</Text>
-      <View style={s.nextName}>
-        <Text numberOfLines={1} style={{ flexShrink: 1, color: p.foreground, fontSize: 34, lineHeight: 56, fontFamily: 'ReaderNaskhBold' }}>{name}</Text>
-        <Text style={{ color: p.foreground, fontSize: 34, lineHeight: 56, fontFamily: 'ReaderNaskhBold' }}>{time}</Text>
-      </View>
-      <View style={s.left}>
-        <Text style={{ color: p.mutedForeground, fontSize: 14 }}>{t('prayers.next.in')}</Text>
-        <Text style={{ color: p.primary, fontSize: 22, lineHeight: 30, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{left}</Text>
-      </View>
-    </View>
-  </ArchPanel>;
-}
 
 /** Before a place is chosen: the window's sky with the sun's path waiting, and the two ways to set the place. */
 function LocationSetup({ onChoose }: { onChoose: () => void }) {
   const { palette: p } = useReadingPreferences();
   const locate = useLocate();
   const arch = useArchWidth();
-  const [width, setWidth] = useState(0);
   const actions = <>
     <Text style={{ alignSelf: 'center', color: p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center', maxWidth: 300 }}>{t('prayers.location.emptyText')}</Text>
     <View style={s.setupActions}>
@@ -240,28 +142,13 @@ function LocationSetup({ onChoose }: { onChoose: () => void }) {
     </View>
     {!!locate.message && <Alert variant="destructive" palette={p}>{locate.message}</Alert>}
   </>;
-  if (p.gilding) return <View>
+  return <View>
     <View style={{ alignSelf: 'center' }}><DayArch width={arch} passed={0} share={0} palette={p}>
       <ReaderIcon name="map-pin" color={gild(p).foil} size={34} />
       <Text accessibilityRole="header" style={{ color: gild(p).hide, fontSize: 25, lineHeight: 42, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{t('prayers.location.emptyTitle')}</Text>
     </DayArch></View>
     <View style={[page.content, { paddingVertical: 8, gap: 8 }]}>{actions}</View>
   </View>;
-  return <ArchPanel palette={p} rise={RISE} contentStyle={s.setup}>
-    <View onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))} style={{ alignSelf: 'stretch', height: 96 }}>
-      {width > 0 && <Svg width={width} height={96} aria-hidden>
-        <Line x1={2} y1={84} x2={width - 2} y2={84} stroke={p.border} strokeWidth={1} />
-        <Path d={`M ${width * 0.08} 92 C ${width * 0.2} 88 ${width * 0.24} 18 ${width / 2} 18 C ${width * 0.76} 18 ${width * 0.8} 88 ${width * 0.92} 92`}
-          stroke={withAlpha(p.ornament, 0.7)} strokeWidth={1.5} strokeDasharray="1 6" strokeLinecap="round" fill="none" />
-      </Svg>}
-      {/* Where the sun would stand at noon; centred, so the same from either side. */}
-      {width > 0 && <View style={[s.pin, { left: width / 2 - 24, backgroundColor: p.card, borderColor: withAlpha(p.ornament, 0.7) }]}>
-        <ReaderIcon name="map-pin" color={p.ornament} size={22} />
-      </View>}
-    </View>
-    <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 22, lineHeight: 36, fontFamily: 'ReaderNaskhBold', textAlign: 'center', marginTop: 4 }}>{t('prayers.location.emptyTitle')}</Text>
-    {actions}
-  </ArchPanel>;
 }
 
 /**
@@ -359,14 +246,8 @@ function WeekArrow({ icon, label, disabled, onPress }: { icon: 'chevron' | 'chev
 }
 
 const s = StyleSheet.create({
-  place: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, alignSelf: 'flex-start' },
-  change: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: readerShape.pill, borderWidth: 1 },
-  window: { paddingTop: 16, paddingHorizontal: 14, paddingBottom: 18 },
   next: { alignItems: 'center', marginTop: -2 },
-  nextName: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 14 },
   left: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 6, marginTop: -6 },
-  setup: { alignItems: 'center', gap: 8, paddingTop: 32, paddingBottom: 22 },
-  pin: { position: 'absolute', top: 18 - 24, width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   setupActions: { alignSelf: 'stretch', gap: 8, marginTop: 10 },
   dayHeading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   week: { flexDirection: 'row', alignItems: 'center', marginHorizontal: -6 },

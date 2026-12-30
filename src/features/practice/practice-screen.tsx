@@ -14,14 +14,13 @@ import { readerLayout, readerShape, withAlpha } from '@/features/quran-reader/de
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { useQuranFont } from '@/features/quran-reader/hooks/use-quran-font';
-import { calligraphyStyle, surahNameGlyph } from '@/features/quran-reader/utils/reader-typography';
 import { RIWAYAT, type Riwayah } from '@/features/quran-reader/riwayat';
 import { usePlans } from '@/features/plans/provider';
 import { memoryFor, spanCount } from '@/features/plans/memorization';
 import { shortDate } from '@/features/plans/presentation';
 import type { PlanIndex } from '@/features/plans/engine';
 import type { AyahSpan } from '@/features/plans/types';
-import { formatList, formatNumber, t } from '@/i18n';
+import { formatList, t } from '@/i18n';
 import { ayahOf, chooseExam, choosePlaces, CUE_MODES, EXAM_COUNTS, EXAM_KINDS, examScore, PLACE_COUNTS, placesAt, REACHES, recites, surahQuestionFits, type CueMode, type PracticeOptions } from './engine';
 import { scopeLabel, usePracticeContent } from './content';
 import { MAX_PICKS, placesToReview, placeWeight, type ExamResult, type PracticePick, type PracticeSettings } from './progress';
@@ -301,40 +300,14 @@ function presetText(preset: Preset, index: PlanIndex, review: number) {
 function PresetCard({ preset, index, review, width, exam, helper, calligraphy, preparing, disabled, palette: p, onPress }: {
   preset: Preset; index: PlanIndex; review: number; width: number; exam: boolean; helper: boolean; calligraphy: boolean; preparing: boolean; disabled: boolean; palette: ReaderPalette; onPress: () => void;
 }) {
-  const height = Math.round(width * 1.42), rise = Math.round(width * 0.5);
-  const colors = artColors(p);
   const { title, detail } = presetText(preset, index, review);
   // The review recites its own places, whatever the board says.
   const verb = preset.kind === 'review' ? t('practice.presets.reviewStart') : action(exam, helper);
-  // The figure in the arch: the juz' number or the places waiting on a medallion, the surah's
-  // name in calligraphy in a surah title's frame; the other portions are their pattern alone.
-  const focus = Math.round(rise * 0.74 + 8), medallion = Math.round(width * 0.2);
   const number = preset.kind === 'juz' ? preset.number! : preset.kind === 'review' ? review : null;
   const surah = preset.kind === 'surah' && calligraphy;
-  const frame = { width: Math.round(width * 0.8), height: 46 };
-  if (p.gilding) return <Pressable accessibilityRole="button" accessibilityLabel={t('practice.presets.label', { action: verb, title, detail })} disabled={disabled} onPress={onPress}
+  return <Pressable accessibilityRole="button" accessibilityLabel={t('practice.presets.label', { action: verb, title, detail })} disabled={disabled} onPress={onPress}
     style={({ pressed }) => ({ opacity: disabled && !preparing ? 0.6 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
     <GildedPreset width={width} figure={surah ? { surah: preset.number! } : number !== null ? { number } : preset.kind === 'recent' ? 'star' : preset.kind === 'old' ? 'khatam' : 'bloom'} title={surah ? null : title} detail={detail} action={preparing ? t('practice.presets.preparing') : verb} busy={preparing} palette={p} />
-  </Pressable>;
-  return <Pressable accessibilityRole="button" accessibilityLabel={t('practice.presets.label', { action: verb, title, detail })} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [{ width, height, opacity: disabled && !preparing ? 0.6 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
-    <ArchTile w={width} h={height} rise={rise} motif={preset.motif} palette={p} focus={focus} medallion={number !== null ? medallion : undefined} cartouche={surah ? frame : undefined} />
-    {number !== null && <View style={[s.figure, { top: focus - medallion, height: medallion * 2 }]}>
-      <Text style={{ color: colors.gold, fontSize: number > 99 ? 24 : 32, lineHeight: medallion * 2, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{formatNumber(number)}</Text>
-    </View>}
-    {surah && <View style={[s.figure, { top: focus - frame.height / 2, height: frame.height }]}>
-      <Text style={[calligraphyStyle(Math.round(frame.height * 0.78)), { color: colors.gold, textAlign: 'center' }]}>{surahNameGlyph(preset.number!)}</Text>
-    </View>}
-    <View style={[StyleSheet.absoluteFill, s.cardBody]}>
-      <View style={{ flex: 1, justifyContent: 'flex-end', gap: 2 }}>
-        <Text numberOfLines={1} style={{ color: colors.ink, fontSize: 19, lineHeight: 32, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
-        <Text numberOfLines={2} style={{ color: colors.soft, fontSize: 12, lineHeight: 18 }}>{detail}</Text>
-        <View style={[s.pill, { borderColor: colors.edge }]}>
-          {preparing ? <ActivityIndicator size="small" color={colors.ink} /> : <ReaderIcon name="play" color={colors.ink} size={13} />}
-          <Text numberOfLines={1} style={{ color: colors.ink, fontSize: 13, fontWeight: '600' }}>{preparing ? t('practice.presets.preparing') : verb}</Text>
-        </View>
-      </View>
-    </View>
   </Pressable>;
 }
 
@@ -361,9 +334,9 @@ function PickRow({ pick, index, exam, helper, preparing, disabled, palette: p, o
           {pick.name ? `${label} · ${t('practice.scope.ayahs', { count: spanCount(pick.ranges) })}` : t('practice.scope.ayahs', { count: spanCount(pick.ranges) })}
         </Text>
       </View>
-      <View style={[s.play, { backgroundColor: roundColors(p).fill }]}>
+      <View style={[s.play, { backgroundColor: roundColors().fill }]}>
         <RoundFace size={42} palette={p} />
-        {preparing ? <ActivityIndicator size="small" color={roundColors(p).ink} /> : <ReaderIcon name="play" color={roundColors(p).ink} size={16} />}
+        {preparing ? <ActivityIndicator size="small" color={roundColors().ink} /> : <ReaderIcon name="play" color={roundColors().ink} size={16} />}
       </View>
     </Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel={t('practice.picks.editLabel', { name })} onPress={onEdit} hitSlop={6}
@@ -416,8 +389,6 @@ const s = StyleSheet.create({
   history: { flexDirection: 'row', alignItems: 'flex-end', gap: 7, height: 50, paddingHorizontal: 6, borderBottomWidth: 1.5 },
   bar: { width: 12, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
   legend: { flexDirection: 'row', justifyContent: 'space-around', alignSelf: 'stretch' },
-  cardBody: { paddingHorizontal: 14, paddingBottom: 14 },
-  figure: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
   pill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 12, height: 30, borderRadius: readerShape.pill, borderWidth: 1 },
   pick: { flexDirection: 'row', alignItems: 'center' },
   pickMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingStart: 12, paddingEnd: 6 },

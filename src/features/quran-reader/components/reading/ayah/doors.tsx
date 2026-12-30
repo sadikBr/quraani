@@ -11,7 +11,7 @@ import type { Science, ScienceGroup } from './sciences';
 /** The middle door is larger than those at its sides, as in the front of a mosque. */
 const MIDDLE = 1.1, GAP = 7, LARGEST = 132;
 
-/** The ayah's sciences in the gilding design: a door of tooled leather for each group, its name in gold under the arch and below it what it opens. Only what the ayah has is there. The counterpart of `Arcade`. */
+/** The ayah's sciences: a door of tooled leather for each group, its name in gold under the arch and below it what it opens. Only what the ayah has is there. */
 export function Doors({ groups, palette: p, onOpen }: {
   groups: { group: ScienceGroup; sciences: Science[] }[]; palette: ReaderPalette; onOpen: (science: Science) => void;
 }) {

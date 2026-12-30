@@ -23,10 +23,10 @@ type ItemId = typeof CREDIT_SECTIONS[number]['items'][number]['id'];
 export function CreditsScreen() {
   const { palette: p } = useReadingPreferences();
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar back={{ label: t('common.back'), onPress: () => { if (router.canGoBack()) router.back(); else router.replace('/settings'); } }} title={p.gilding ? t('credits.title') : undefined} palette={p} />
+    <PageBar back={{ label: t('common.back'), onPress: () => { if (router.canGoBack()) router.back(); else router.replace('/settings'); } }} title={t('credits.title')} palette={p} />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 30 }]}>
       <View style={s.head}>
-        {!p.gilding && <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 28, lineHeight: 46, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{t('credits.title')}</Text>}
+        
         <Text style={{ color: p.mutedForeground, fontSize: 16, lineHeight: 30, fontFamily: 'ReaderNaskhSemibold', textAlign: 'center', maxWidth: 330 }}>{t('credits.subtitle')}</Text>
       </View>
       {CREDIT_SECTIONS.map((section) => <View key={section.id} style={{ gap: 6 }}>

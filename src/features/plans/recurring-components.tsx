@@ -28,7 +28,7 @@ export function WeekdayPicker({ days, onChange, quickOptions = usualDays(), empt
 }) {
   const { palette: p } = useReadingPreferences();
   // What is chosen is said by the quick choice itself, when it is one of them.
-  const said = p.gilding && quickOptions.some(option => sameDays(option.value, days));
+  const said = quickOptions.some(option => sameDays(option.value, days));
   return <View style={{ gap: 12 }}>
     <WeekdayChips days={days} onChange={onChange} options={quickOptions} />
     <DayArcade days={days} onChange={onChange} palette={p} />

@@ -6,8 +6,6 @@ export default {
   /** On a button while a goal or progress is being saved; avoids «الحفظ», which reads as memorizing. */
   saving: 'جارٍ التسجيل…',
   startingFrom: 'تاريخ البدء',
-  /** Section with the goal's name and reminder. */
-  makeItYours: 'الاسم والتذكير',
   firstSchedule: 'المواعيد الأولى',
   viewCurrent: 'فتح هدفك الحالي',
   backToGoal: 'العودة إلى الهدف',

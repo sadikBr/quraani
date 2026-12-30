@@ -3,8 +3,7 @@ export default {
   tabs: { today: 'اليوم', prayers: 'الصلاة', goals: 'الأهداف', adhkar: 'الأذكار', practice: 'التسميع', halaqat: 'الحلقات' },
   /** The first card of «اليوم»: the mushaf, at one's place in the khatma or the daily wird (or where it was left). */
   reading: {
-    continue: 'تابع القراءة', begin: 'ابدأ القراءة',
-    juz: 'الجزء {{juz, number}}', page: 'الصفحة {{page, number}}', ayah: 'الآية {{ayah, number}}',
+    continue: 'تابع القراءة', begin: 'ابدأ القراءة', page: 'الصفحة {{page, number}}', ayah: 'الآية {{ayah, number}}',
     start: 'افتح المصحف وابدأ من أوله أو من السورة التي تختارها.',
     /** Under the cover: what today asks of that goal. */
     today: {

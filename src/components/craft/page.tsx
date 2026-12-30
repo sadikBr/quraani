@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, type Ref } from 'react';
+import { type ReactNode, type Ref } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Button } from '@/components/ui';
@@ -23,17 +23,11 @@ export interface Back { label: string; text?: string; onPress: () => void }
  * The bar at the top of a page: the way back at the start, the page's title beside it (in Naskh,
  * on one line), and the page's actions at the end. It stays in place while the page scrolls.
  */
-export function PageBar({ back, title, actions, palette: p, style, flush = false }: { back?: Back; title?: string; actions?: ReactNode; palette: ReaderPalette; style?: StyleProp<ViewStyle>; /** What follows lies right against it (the walnut of the gilding design). */ flush?: boolean }) {
-  if (p.gilding) return <OnLeather><GildedBar back={back} title={title} actions={actions} flush={flush} palette={p} /></OnLeather>;
-  return <View style={[s.bar, style]}>
-    {/* Beside a title the way back is the arrow alone (its name is still spoken): the title needs the room. */}
-    {back && <Button variant="ghost" icon="back" label={back.label} palette={p} onPress={back.onPress} style={{ marginStart: -10 }}>{title ? undefined : back.text}</Button>}
-    {title ? <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, minWidth: 0, color: p.foreground, fontSize: 22, lineHeight: 38, fontFamily: 'ReaderNaskhBold' }}>{title}</Text> : <View style={{ flex: 1 }} />}
-    {actions}
-  </View>;
+export function PageBar({ back, title, actions, palette: p, flush = false }: { back?: Back; title?: string; actions?: ReactNode; palette: ReaderPalette; /** What follows lies right against it (walnut). */ flush?: boolean }) {
+  return <OnLeather><GildedBar back={back} title={title} actions={actions} flush={flush} palette={p} /></OnLeather>;
 }
 
-/** The same bar on the leather that heads a page in the gilding design. */
+/** The same bar on the leather that heads a page. */
 function GildedBar({ back, title, actions, flush, palette }: { back?: Back; title?: string; actions?: ReactNode; flush: boolean; palette: ReaderPalette }) {
   const p = useGroundPalette(palette);
   return <View style={[s.bar, { minHeight: 62, marginBottom: flush ? 0 : 14, zIndex: 1 }]}>
@@ -61,11 +55,7 @@ export function PageTitle({ title, subtitle, palette: p, children }: { title?: s
 export function PageHeader({ back, actions, title, subtitle, palette: p, children }: {
   back?: Back; actions?: ReactNode; title: string; subtitle?: string; palette: ReaderPalette; children?: ReactNode;
 }) {
-  if (p.gilding) return <View style={{ zIndex: 1 }}><PageBar back={back} title={title} actions={actions} palette={p} />{(!!subtitle || !!children) && <View style={[s.header, { paddingTop: 0 }]}><PageTitle subtitle={subtitle} palette={p}>{children}</PageTitle></View>}</View>;
-  return <View style={s.header}>
-    <PageBar back={back} title={title} actions={actions} palette={p} style={{ paddingHorizontal: 0 }} />
-    <PageTitle subtitle={subtitle} palette={p}>{children}</PageTitle>
-  </View>;
+  return <View style={{ zIndex: 1 }}><PageBar back={back} title={title} actions={actions} palette={p} />{(!!subtitle || !!children) && <View style={[s.header, { paddingTop: 0 }]}><PageTitle subtitle={subtitle} palette={p}>{children}</PageTitle></View>}</View>;
 }
 
 /** A part of a page: its title in Naskh, a short note beside it, and what it holds. */
@@ -161,8 +151,8 @@ export function SheetTitle({ title, subtitle, palette: p, onClose, closeLabel, c
     </View>
     {actions}
     {onClose && <Pressable ref={closeRef} accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} hitSlop={4}
-      style={({ pressed }) => [s.close, p.gilding ? { borderWidth: 0, opacity: pressed ? 0.6 : 1 } : { borderColor: p.border, backgroundColor: pressed ? p.accent : p.background }]}>
-      <ReaderIcon name="close" color={p.foreground} size={p.gilding ? 21 : 18} />
+      style={({ pressed }) => [s.close, { borderWidth: 0, opacity: pressed ? 0.6 : 1 }]}>
+      <ReaderIcon name="close" color={p.foreground} size={21} />
     </Pressable>}
   </View>;
 }

@@ -29,11 +29,11 @@ export function ReaderFontSlider({ previewValue, onPreview, onCommit, palette }:
     `}</style>
     <input ref={input} className="qarani-font-slider" data-testid="reader-font-slider" type="range" min={0} max={6} step={1} value={previewValue} dir="rtl"
       aria-label={t('settings.fontSize.label')} aria-valuetext={t('settings.fontSize.value', { label: readerFontLabel(previewValue), step: previewValue + 1, total: 7 })}
-      style={{ ...(palette.gilding ? { opacity: 0 } : {}), '--font-accent': palette.primary, '--font-paper': palette.card, '--font-halo': withAlpha(palette.primary, 0.14),
+      style={{ opacity: 0, '--font-accent': palette.primary, '--font-paper': palette.card, '--font-halo': withAlpha(palette.primary, 0.14),
         '--font-track': `linear-gradient(to left, ${palette.primary} ${filled}%, ${withAlpha(palette.mutedForeground, 0.25)} ${filled}%)` } as CSSProperties}
       onChange={(event) => onPreview(Number(event.currentTarget.value))}
       onPointerUp={(event) => commit(event.currentTarget)} onPointerCancel={(event) => commit(event.currentTarget)}
       onKeyUp={(event) => commit(event.currentTarget)} onBlur={(event) => commit(event.currentTarget)} />
   </>;
-  return palette.gilding ? <SizeRail step={previewValue} palette={palette}>{control}</SizeRail> : control;
+  return <SizeRail step={previewValue} palette={palette}>{control}</SizeRail>;
 }

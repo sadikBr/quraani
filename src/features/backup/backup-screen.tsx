@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useBack } from '@/components/back';
-import { page, PageBar, PageTitle, Row, RowGroup, Section, ValueRow } from '@/components/craft/page';
+import { page, PageBar, Row, RowGroup, Section, ValueRow } from '@/components/craft/page';
 import { OpenPage, Surface } from '@/components/craft/surface';
 import { BoardWords, ClaspButton, LeatherBoard } from '@/components/gilding/boards';
 import { ON_GOLD } from '@/components/gilding/metal';
@@ -61,41 +61,34 @@ export function BackupScreen() {
     <PageBar back={back} title={t('backup.title')} palette={p} />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24, paddingTop: 14 }]}>
       <OpenPage palette={p}>
-      {!p.gilding && <PageTitle subtitle={t('backup.lead')} palette={p} />}
+      
       {!backupSupported ? <Surface palette={p}><Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t('backup.phoneOnly')}</Text></Surface> : ready && <>
         {note && <Alert variant={note.bad ? 'destructive' : 'default'} icon={note.bad ? undefined : 'done'} palette={p}>{note.text}</Alert>}
         {/* A star of leather that is gold once the copies are kept; while they are not, the clasp that starts them. */}
-        {p.gilding && <LeatherBoard palette={p} action={folder ? undefined : <ClaspButton palette={p} disabled={busy} label={t('backup.offer.accept')} onPress={() => void run(async () => { await turnOn(); })} />}>
+        <LeatherBoard palette={p} action={folder ? undefined : <ClaspButton palette={p} disabled={busy} label={t('backup.offer.accept')} onPress={() => void run(async () => { await turnOn(); })} />}>
           <View style={{ marginBottom: 6 }}><Seal size={84} on={!!folder && !failing} palette={p}><ReaderIcon name={folder && !failing ? 'done' : 'smartphone'} color={folder && !failing ? ON_GOLD : gild(p).foil} size={30} /></Seal></View>
           <BoardWords palette={p} title={t(folder ? failing ? 'backup.stopped' : 'backup.onTitle' : 'backup.offer.title')} detail={folder && savedAt ? savedWhen(savedAt) : t('backup.lead')} />
-        </LeatherBoard>}
-        {p.gilding && folder && <RowGroup palette={p}>
+        </LeatherBoard>
+        {folder && <RowGroup palette={p}>
           <ValueRow palette={p} title={t('backup.folder')} value={folderName(folder)} disabled={busy} onPress={() => void run(async () => { await turnOn(); })} />
           <SwitchRow label={t('backup.auto')} disabled={busy} checked onChange={() => turnOff()} />
         </RowGroup>}
-        {!p.gilding && <RowGroup palette={p}>
-          <SwitchRow icon="smartphone" label={t('backup.auto')} disabled={busy} checked={!!folder}
-            detail={folder ? savedAt ? savedWhen(savedAt) : t('backup.on') : t('backup.autoDetail')}
-            onChange={(on) => on ? void run(async () => { await turnOn(); }) : turnOff()} />
-          {folder && <Row key="folder" icon="archive" palette={p} title={t('backup.folder')} detail={folderName(folder)} disabled={busy} onPress={() => void run(async () => { await turnOn(); })} />}
-        </RowGroup>}
+        
         {folder ? failing && <Alert variant="destructive" palette={p}>{t(`backup.problems.${failing.issue}`)}</Alert>
-          : <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, marginTop: -12, textAlign: p.gilding ? 'center' : undefined }}>{t('backup.howTo')}</Text>}
+          : <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, marginTop: -12, textAlign: 'center' }}>{t('backup.howTo')}</Text>}
 
         <Section title={t('backup.restore.title')} palette={p}>
           <RowGroup palette={p}>
-            {undo && <Row key="undo" icon={p.gilding ? undefined : 'undo'} palette={p} title={t('backup.restore.undo')} detail={t('backup.restore.undoDetail')} chevron={false} disabled={busy}
+            {undo && <Row key="undo" palette={p} title={t('backup.restore.undo')} detail={t('backup.restore.undoDetail')} chevron={false} disabled={busy}
               onPress={() => void run(async () => { await undoRestore(!!user); setNote({ text: t('backup.restore.undone') }); })} />}
-            {list.slice(0, SHOWN).map((copy) => p.gilding ? <ValueRow key={copy.name} palette={p} title={shortDate(copy.day)} value={copy.time} hint={t('backup.restore.label', { date: shortDate(copy.day), time: copy.time })} disabled={busy} onPress={() => void run(async () => ask(readCopy(folder!, copy.name)))} />
-              : <Row key={copy.name} icon="restore" palette={p} title={shortDate(copy.day)} detail={t('backup.restore.at', { time: copy.time })} label={t('backup.restore.label', { date: shortDate(copy.day), time: copy.time })} disabled={busy}
-              onPress={() => void run(async () => ask(readCopy(folder!, copy.name)))} />)}
-            <Row key="file" icon={p.gilding ? undefined : 'note'} palette={p} title={t('backup.restore.file')} detail={t('backup.restore.fileDetail')} disabled={busy}
+            {list.slice(0, SHOWN).map((copy) => <ValueRow key={copy.name} palette={p} title={shortDate(copy.day)} value={copy.time} hint={t('backup.restore.label', { date: shortDate(copy.day), time: copy.time })} disabled={busy} onPress={() => void run(async () => ask(readCopy(folder!, copy.name)))} />)}
+            <Row key="file"  palette={p} title={t('backup.restore.file')} detail={t('backup.restore.fileDetail')} disabled={busy}
               onPress={() => void run(async () => { const text = await chooseFile(); if (text !== null) ask(text); })} />
           </RowGroup>
         </Section>
 
         {!needed && <Section title={t('backup.away.title')} palette={p}>
-          <RowGroup palette={p}><Row icon={p.gilding ? undefined : 'share'} palette={p} title={t('backup.away.send')} detail={t('backup.away.sendDetail')} disabled={busy} chevron={p.gilding}
+          <RowGroup palette={p}><Row palette={p} title={t('backup.away.send')} detail={t('backup.away.sendDetail')} disabled={busy} chevron
             onPress={() => void run(async () => { await Sharing.shareAsync(copyToSend(), { mimeType: 'application/json', dialogTitle: t('backup.away.send') }); })} /></RowGroup>
           <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{t('backup.away.note')}</Text>
         </Section>}

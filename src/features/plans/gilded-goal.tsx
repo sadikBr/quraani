@@ -28,7 +28,7 @@ function Title({ k, percent, surahs, palette: p }: { k: number; percent?: string
 const together = (text: string) => text.includes(' ← ') ? text.split(' ← ').map((end) => end.replaceAll(' ', '\u00a0')).join('\u00a0← ') : text;
 
 /**
- * A goal in the gilding design: its binding opened out across the page. Its front board is gilded as
+ * A goal: its binding opened out across the page. Its front board is gilded as
  * far along as the goal is; on its back board, within the frame, are its name, today's portion (and
  * a recurring reading's last days as rosettes), and the way into today's reading.
  */

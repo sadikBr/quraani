@@ -51,7 +51,7 @@ or offline, nothing changes.
   (`end_session`) or all of them (`/logout?scope=others`). A device signed out this way keeps
   its data, and stops syncing once its access token expires (within the hour).
 
-Screens: `/account` (what an account gives; or, signed in, the name and photo under an arch,
+Screens: `/account` (what an account gives; or, signed in, the name and photo on a leather board,
 the sync's state, a choice between copies, the devices, the password, signing out and deleting
 the account), `/account/profile` (the name and photo, changed together with «تسجيل التغييرات»),
 `/account/sign-in` (sign in, or a new account), `/account/callback` (where email links open the

@@ -26,7 +26,6 @@ export function usePalette(palette?: ReaderPalette) {
 
 export type ButtonVariant = 'default' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'link';
 export type ButtonSize = 'sm' | 'default' | 'lg';
-const heights: Record<ButtonSize, number> = { sm: 32, default: 40, lg: 48 };
 const gildedHeights: Record<ButtonSize, number> = { sm: 36, default: 44, lg: 54 };
 
 export function buttonColors(p: ReaderPalette, variant: ButtonVariant, pressed: boolean) {
@@ -49,16 +48,16 @@ export function Button({ children, onPress, variant = 'default', size = 'default
   selected?: boolean;
 }) {
   const p = usePalette(palette);
-  const height = p.gilding ? gildedHeights[size] : heights[size];
+  const height = gildedHeights[size];
   const iconOnly = !children;
-  // In the gilding design the main button is the binding's clasp, or a stone when it is only an icon.
-  const enamel = !p.gilding || (variant !== 'default' && variant !== 'destructive') ? undefined : variant === 'destructive' ? enamelOf(p.destructive) : gild(p).enamel;
+  // The main button is the binding's clasp, or a stone when it is only an icon.
+  const enamel = (variant !== 'default' && variant !== 'destructive') ? undefined : variant === 'destructive' ? enamelOf(p.destructive) : gild(p).enamel;
   return <Pressable ref={ref} accessibilityRole="button" accessibilityLabel={label ?? children} accessibilityState={selected === undefined ? { disabled } : { disabled, selected }} disabled={disabled} onPress={onPress}
     hitSlop={height < 48 ? Math.ceil((48 - height) / 2) : undefined}
     style={({ pressed }) => {
       const c = buttonColors(p, variant, pressed);
       return [ui.button, { minHeight: height, minWidth: iconOnly ? height : undefined, paddingHorizontal: iconOnly ? 0 : enamel ? claspTip(height, 999) + (size === 'sm' ? 4 : 8) : size === 'sm' ? 12 : 16,
-        backgroundColor: enamel ? 'transparent' : c.background, borderColor: enamel ? 'transparent' : p.gilding && variant === 'outline' ? withAlpha(p.ornament, 0.55) : c.border, opacity: disabled ? 0.5 : pressed && (variant === 'default' || variant === 'destructive') ? 0.9 : 1 },
+        backgroundColor: enamel ? 'transparent' : c.background, borderColor: enamel ? 'transparent' : variant === 'outline' ? withAlpha(p.ornament, 0.55) : c.border, opacity: disabled ? 0.5 : pressed && (variant === 'default' || variant === 'destructive') ? 0.9 : 1 },
         block && { alignSelf: 'stretch' }, variant === 'outline' && !disabled && readerElevation(1, p), style];
     }}>
     {({ pressed }) => {
@@ -112,30 +111,19 @@ export function Badge({ children, variant = 'secondary', palette, icon }: { chil
 /** Visual switch: checked track `primary`, unchecked `input`; the thumb sits at the reading start when off. */
 export function SwitchMark({ checked, palette }: { checked: boolean; palette?: ReaderPalette }) {
   const p = usePalette(palette);
-  if (p.gilding) {
-    const { enamel } = gild(p);
-    return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden {...(Platform.OS === 'web' ? { dir: 'ltr' } : {})}
-      style={[ui.track, { width: 50, height: 28, padding: 1, borderWidth: 1, borderColor: checked ? mixColor(enamel.base, enamel.dark, 0.4) : withAlpha(p.foreground, 0.25), backgroundColor: checked ? enamel.base : withAlpha(p.foreground, 0.12) }]}>
-      <View style={{ alignSelf: checked ? 'flex-start' : 'flex-end', opacity: checked ? 1 : 0.62 }}><Knob size={24} /></View>
-    </View>;
-  }
+  const { enamel } = gild(p);
   return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden {...(Platform.OS === 'web' ? { dir: 'ltr' } : {})}
-    style={[ui.track, { backgroundColor: checked ? p.primary : p.input }]}>
-    <View style={[ui.thumb, { backgroundColor: checked ? p.primaryForeground : p.background, alignSelf: checked ? 'flex-start' : 'flex-end' }, readerElevation(1, p)]} />
+    style={[ui.track, { width: 50, height: 28, padding: 1, borderWidth: 1, borderColor: checked ? mixColor(enamel.base, enamel.dark, 0.4) : withAlpha(p.foreground, 0.25), backgroundColor: checked ? enamel.base : withAlpha(p.foreground, 0.12) }]}>
+    <View style={{ alignSelf: checked ? 'flex-start' : 'flex-end', opacity: checked ? 1 : 0.62 }}><Knob size={24} /></View>
   </View>;
 }
 
 /** Checkbox (multi-choice) or radio (single-choice) mark. */
 export function CheckMark({ checked, palette, radio = false, size = 20 }: { checked: boolean; palette?: ReaderPalette; radio?: boolean; size?: number }) {
   const p = usePalette(palette);
-  if (p.gilding) return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden
+  return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden
     style={{ width: size + 2, height: size + 2, alignItems: 'center', justifyContent: 'center', borderRadius: radio ? size : 5, borderWidth: checked ? 0 : 1.2, borderColor: withAlpha(p.foreground, 0.4) }}>
     {checked && (radio ? <Knob size={size + 2} /> : <><Plate radius={5} line={false} /><ReaderIcon name="check" color={ON_GOLD} size={size - 5} /></>)}
-  </View>;
-  return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden
-    style={{ width: size, height: size, borderRadius: radio ? size / 2 : readerShape.detail, borderWidth: 1, alignItems: 'center', justifyContent: 'center',
-      borderColor: checked ? p.primary : p.input, backgroundColor: checked && !radio ? p.primary : radio ? 'transparent' : p.background }}>
-    {checked && (radio ? <View style={{ width: size / 2, height: size / 2, borderRadius: size / 4, backgroundColor: p.primary }} /> : <ReaderIcon name="check" color={p.primaryForeground} size={size - 6} />)}
   </View>;
 }
 
@@ -146,7 +134,7 @@ export function Progress({ value, palette, label, height = 8 }: { value: number;
   const v = Math.max(0, Math.min(1, value));
   const a11y = label ? { accessibilityRole: 'progressbar' as const, accessibilityLabel: label, accessibilityValue: { min: 0, max: 100, now: Math.round(v * 100) } }
     : { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
-  if (p.gilding && height >= 6) return <View {...a11y}><Rail value={v} palette={p} /></View>;
+  if (height >= 6) return <View {...a11y}><Rail value={v} palette={p} /></View>;
   return <View {...a11y}
     style={{ height, borderRadius: readerShape.pill, backgroundColor: withAlpha(p.primary, 0.2), overflow: 'hidden' }}>
     <View style={{ width: `${v * 100}%`, height: '100%', borderRadius: readerShape.pill, backgroundColor: p.primary }} />
@@ -190,17 +178,17 @@ export function Tabs<T extends string>({ options, value, onChange, palette, labe
   options: readonly { value: T; label: string; badge?: ReactNode; icon?: ReaderIconName; hint?: string }[]; value: T; onChange: (value: T) => void; palette?: ReaderPalette; label?: string; role?: 'tab' | 'button' | 'radio';
 }) {
   const p = usePalette(palette), within = useOnSurface();
-  return <View accessibilityRole={role === 'tab' ? 'tablist' : role === 'radio' ? 'radiogroup' : undefined} accessibilityLabel={label} style={[ui.tabs, { backgroundColor: within ? p.background : p.card }, p.gilding && { backgroundColor: mixColor(within ? p.card : p.background, '#000000', isDarkColor(p.background) ? 0.28 : 0.07), borderRadius: 9 }]}>
+  return <View accessibilityRole={role === 'tab' ? 'tablist' : role === 'radio' ? 'radiogroup' : undefined} accessibilityLabel={label} style={[ui.tabs, { backgroundColor: within ? p.background : p.card }, { backgroundColor: mixColor(within ? p.card : p.background, '#000000', isDarkColor(p.background) ? 0.28 : 0.07), borderRadius: 9 }]}>
     {options.map(option => {
       const selected = option.value === value;
       return <Pressable key={option.value} accessibilityRole={role} accessibilityLabel={option.label} accessibilityHint={option.hint} accessibilityState={role === 'radio' ? { checked: selected } : { selected }}
         aria-selected={role === 'tab' ? selected : undefined} aria-pressed={role === 'button' ? selected : undefined} aria-checked={role === 'radio' ? selected : undefined}
         onPress={() => onChange(option.value)} hitSlop={{ top: 5, bottom: 5 }}
-        style={({ pressed }) => [ui.trigger, { backgroundColor: selected && !p.gilding ? mixColor(within ? p.background : p.card, p.ornament, 0.24) : 'transparent', opacity: pressed && !selected ? 0.6 : 1 }]}>
-        {selected && p.gilding && <Plate />}
-        {option.icon && <ReaderIcon name={option.icon} color={selected ? p.gilding ? ON_GOLD : p.ornament : p.mutedForeground} size={16} />}
-        <Text numberOfLines={role === 'tab' ? 1 : undefined} style={{ color: selected ? p.gilding ? ON_GOLD : p.foreground : p.mutedForeground, fontSize: 14, lineHeight: 22, fontWeight: selected ? '700' : '500', textAlign: 'center' }}>{option.label}</Text>
-        {option.badge && (selected && p.gilding ? <GroundProvider value="gold">{option.badge}</GroundProvider> : option.badge)}
+        style={({ pressed }) => [ui.trigger, { backgroundColor: 'transparent', opacity: pressed && !selected ? 0.6 : 1 }]}>
+        {selected && <Plate />}
+        {option.icon && <ReaderIcon name={option.icon} color={selected ? ON_GOLD : p.mutedForeground} size={16} />}
+        <Text numberOfLines={role === 'tab' ? 1 : undefined} style={{ color: selected ? ON_GOLD : p.mutedForeground, fontSize: 14, lineHeight: 22, fontWeight: selected ? '700' : '500', textAlign: 'center' }}>{option.label}</Text>
+        {option.badge && (selected ? <GroundProvider value="gold">{option.badge}</GroundProvider> : option.badge)}
       </Pressable>;
     })}
   </View>;
@@ -211,9 +199,9 @@ export function Chip({ label, selected, onPress, palette, accessibilityRole = 'b
   const p = usePalette(palette);
   return <Pressable accessibilityRole={accessibilityRole} accessibilityLabel={label} accessibilityState={accessibilityRole === 'button' ? { selected } : { checked: selected }}
     aria-pressed={accessibilityRole === 'button' ? selected : undefined} aria-checked={accessibilityRole !== 'button' ? selected : undefined} onPress={onPress} hitSlop={4}
-    style={({ pressed }) => [ui.chip, flex && { flex: 1, minWidth: 0 }, { backgroundColor: selected && !p.gilding ? withAlpha(p.ornament, 0.16) : 'transparent', borderColor: selected ? p.gilding ? 'transparent' : p.ornament : withAlpha(p.ornament, 0.35), opacity: pressed ? 0.6 : 1 }]}>
-    {selected && p.gilding && <Plate radius={18} line={false} />}
-    <Text numberOfLines={1} style={{ color: selected ? p.gilding ? ON_GOLD : p.foreground : p.mutedForeground, fontSize: 14, fontWeight: selected ? '700' : '500', textAlign: 'center' }}>{label}</Text>
+    style={({ pressed }) => [ui.chip, flex && { flex: 1, minWidth: 0 }, { backgroundColor: 'transparent', borderColor: selected ? 'transparent' : withAlpha(p.ornament, 0.35), opacity: pressed ? 0.6 : 1 }]}>
+    {selected && <Plate radius={18} line={false} />}
+    <Text numberOfLines={1} style={{ color: selected ? ON_GOLD : p.mutedForeground, fontSize: 14, fontWeight: selected ? '700' : '500', textAlign: 'center' }}>{label}</Text>
   </Pressable>;
 }
 

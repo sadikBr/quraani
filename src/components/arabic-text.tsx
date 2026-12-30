@@ -3,7 +3,6 @@ import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
 
 import { rtlTextAlignment } from '@/lib/ui-text-alignment';
 import { localeInfo } from '@/i18n';
-import { useDesign } from '@/components/gilding/context';
 
 // Geist has Latin digits only; Arabic-Indic digits and ٪ stay in Plex Sans Arabic.
 const NUMERIC = /^[\s0-9.,:%+\-–/×]+$/;
@@ -31,7 +30,7 @@ export function ArabicText({ style, ...props }: TextProps) {
   const step = weight >= 700 ? 3 : weight >= 600 ? 2 : weight >= 500 ? 1 : 0;
   const size = resolved?.fontSize ?? 14;
   const numeric = isNumeric(props.children);
-  const face = useDesign() === 'gilding' ? gildedFaces[resolved?.fontFamily ?? families.sans[step]] : undefined;
+  const face = gildedFaces[resolved?.fontFamily ?? families.sans[step]];
   return <Text accessibilityLanguage={localeInfo().tag} {...props}
     style={[{ writingDirection: 'rtl', ...Platform.select({ native: { direction: 'rtl' as const } }) }, style,
       { textAlign: rtlTextAlignment(resolved?.textAlign ?? 'right', Platform.OS) },

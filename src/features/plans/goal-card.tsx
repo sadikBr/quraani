@@ -1,15 +1,12 @@
-import { Surface } from '@/components/craft/surface';
 import { GildedGoal, type VolumeSurahs } from './gilded-goal';
 import { Volume } from '@/components/gilding/pieces';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { ArchTile, artColors, Emblem, type EmblemName, type Motif } from '@/components/craft/art';
 import { Beads } from '@/components/craft/marks';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
-import { ReaderIcon } from '../quran-reader/components/ui/reader-chrome';
 import { withAlpha } from '../quran-reader/design';
 import type { ReaderPalette } from '../quran-reader/theme';
 import { t } from '@/i18n';
@@ -23,26 +20,11 @@ export type GoalKind = 'khatma' | 'wird' | 'memorization' | 'revision' | 'recurr
 export function goalKind(plan: ReadingPlan): GoalKind {
   return plan.goal.type;
 }
-/**
- * Each kind's pattern, as on the home screen's tiles: the khatam's stars for the khatma, the sun's
- * rosette for the daily wird, the mashrabiya's lattice for memorizing, arches within arches for
- * revision (the same ground walked again), ripples for the surahs one returns to.
- */
-export const goalMotifs: Record<GoalKind, Motif> = { khatma: 'khatam', wird: 'rosette', memorization: 'lattice', revision: 'arches', recurring: 'ripple' };
-/** Each kind's mark: the khatam star, the sun of each day, a leaf that grows, a knot that holds, a lantern lit again. */
-export const goalEmblems: Record<GoalKind, EmblemName> = { khatma: 'star', wird: 'sun', memorization: 'leaf', revision: 'knot', recurring: 'lantern' };
 
 /** A goal's mark on a small arch drawn with its kind's pattern. `muted` for a goal set aside (archived). */
 export function GoalMark({ kind, width = 46, muted = false }: { kind: GoalKind; width?: number; muted?: boolean }) {
   const { palette: p } = useReadingPreferences();
-  if (p.gilding) return <View style={{ opacity: muted ? 0.55 : 1 }} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Volume kind={kind} width={Math.round(width * 1.5)} palette={p} /></View>;
-  const height = Math.round(width * 1.22), rise = Math.round(width * 0.48);
-  return <View style={{ width, height, opacity: muted ? 0.55 : 1 }} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-    <ArchTile w={width} h={height} rise={rise} motif={goalMotifs[kind]} palette={p} faded={0.9} />
-    <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', paddingTop: Math.round(width * 0.22) }]}>
-      <Emblem name={goalEmblems[kind]} size={Math.round(width * 0.48)} color={artColors(p).ink} />
-    </View>
-  </View>;
+  return <View style={{ opacity: muted ? 0.55 : 1 }} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Volume kind={kind} width={Math.round(width * 1.5)} palette={p} /></View>;
 }
 
 /**
@@ -86,35 +68,8 @@ export function GoalCardFrame({ id, name, kind, summary, status, due, done = fal
   surahs?: VolumeSurahs;
 }) {
   const { palette: p } = useReadingPreferences();
-  if (p.gilding) return <GildedGoal name={name} kind={kind} surahs={surahs} detail={due && portion ? portion : status} done={done} progress={progress} start={start} muted={muted} palette={p}
+  return <GildedGoal name={name} kind={kind} surahs={surahs} detail={due && portion ? portion : status} done={done} progress={progress} start={start} muted={muted} palette={p}
     label={t('plans.card.openLabel', { name, status, detail: accessibilityDetail })} hint={portion ?? summary} onPress={() => router.push({ pathname: '/plans/[id]', params: { id } })} />;
-  return <Surface palette={p}>
-    <Pressable accessibilityRole="button" accessibilityLabel={t('plans.card.openLabel', { name, status, detail: accessibilityDetail })} accessibilityHint={portion}
-      onPress={() => router.push({ pathname: '/plans/[id]', params: { id } })}
-      style={({ pressed }) => [g.main, { opacity: pressed ? 0.65 : 1 }]}>
-      <View style={g.head}>
-        <GoalMark kind={kind} muted={muted} />
-        <View style={g.grow}>
-          <Text numberOfLines={2} style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{name}</Text>
-          <Text numberOfLines={2} style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18 }}>{summary}</Text>
-        </View>
-        {/* Room for the start button laid over the end. */}
-        {start && <View style={{ width: 44 }} />}
-      </View>
-      {progress && <GoalProgress {...progress} />}
-      <View style={g.foot}>
-        {due ? <View style={[g.dot, { backgroundColor: p.ornament }]} /> : done ? <ReaderIcon name="check" color={p.ornament} size={15} /> : <ReaderIcon name="calendar" color={p.mutedForeground} size={14} />}
-        <Text numberOfLines={1} style={{ color: due || done ? p.foreground : p.mutedForeground, fontSize: 13, fontWeight: due ? '700' : done ? '600' : '400', flexShrink: portion ? 0 : 1 }}>{status}</Text>
-        {!!portion && <Text numberOfLines={2} style={{ flex: 1, minWidth: 0, color: p.mutedForeground, fontSize: 13, paddingVertical: 4 }}>{portion}</Text>}
-        {!portion && <View style={{ flex: 1 }} />}
-        <ReaderIcon name="chevron" color={p.mutedForeground} size={15} />
-      </View>
-    </Pressable>
-    {start && <Pressable accessibilityRole="button" accessibilityLabel={start.label} disabled={!start.ready} onPress={start.onPress} hitSlop={4}
-      style={({ pressed }) => [g.play, { backgroundColor: p.primary, opacity: pressed ? 0.85 : 1 }]}>
-      {start.ready ? <ReaderIcon name="play" color={p.primaryForeground} size={17} /> : <ActivityIndicator size="small" color={p.primaryForeground} />}
-    </Pressable>}
-  </Surface>;
 }
 
 /**
@@ -179,11 +134,5 @@ export function Trail({ states, palette: p, size = 12, labels }: { states: Trail
 }
 
 const g = StyleSheet.create({
-  main: { gap: 12 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  foot: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-  play: { position: 'absolute', top: 20, end: 14, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  grow: { flex: 1, minWidth: 0 },
 });

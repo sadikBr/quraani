@@ -13,14 +13,13 @@ import { useGoalBack } from './use-goal-back';
 import { usePlanIndex } from './use-plan-index';
 import { isRecurringPlan, type ReadingWindow, type RecurringPlan } from './types';
 import { assertPlanIndex, nextPortion, recordProgress, setPlanPaused } from './engine';
-import { canUndoRecurringProgress, completedOccurrences, inWindow, occurrenceProgress, recurringMoment, scheduledOn, undoRecurringProgress, validWindow, weekdaysLabel, windowLabel } from './recurring';
-import { addDays, dateLabel, localDate, minuteOf, minuteText, textMinute } from './dates';
+import { canUndoRecurringProgress, completedOccurrences, inWindow, occurrenceProgress, recurringMoment, undoRecurringProgress, validWindow, weekdaysLabel, windowLabel } from './recurring';
+import { localDate, minuteOf, minuteText, textMinute } from './dates';
 import { shortDate, weekdayDateLabel } from './presentation';
 import { Facts, GoalHero, PastLine, SurahBoard } from './gilded-page';
 import { RIWAYAT } from '../quran-reader/riwayat';
-import { formatDate, formatList, t } from '@/i18n';
-import { DetailAction, DetailScreen, HeroPanel, PlanSettingsSheet, PortionHeading, ReadingBounds, SurahFrames, d } from './plan-detail-components';
-import { GoalMark, Trail, type TrailState } from './goal-card';
+import { formatList, t } from '@/i18n';
+import { DetailAction, DetailScreen, PlanSettingsSheet, d } from './plan-detail-components';
 import { Copy, PlanCard, PlanField, PlanLoading, PlanNotice, SwitchRow } from './components';
 import { recentAppointments, WeekdayPicker } from './recurring-components';
 import { timeInWindow, WindowFields } from './window-fields';
@@ -84,13 +83,8 @@ export function RecurringDetail({ plan, initialReminderIssue }: { plan: Recurrin
     } catch (e) { setMessage(e instanceof Error ? e.message : t('goals.errors.saveSettings')); }
     finally { saving.current = false; setBusy(false); }
   };
-  const week = Array.from({ length: 7 }, (_, i) => addDays(day, i - 6)).map(date => {
-    const state = occurrenceProgress(plan, date), scheduled = scheduledOn(plan, date);
-    const trail: TrailState = state.done ? 'done' : state.read ? 'partial' : !scheduled ? 'off' : date === day && phase !== 'after' ? 'today' : 'missed';
-    return { date, trail, label: t('recurring.detail.week.day', { date: dateLabel(date), state: state.done ? t('recurring.detail.week.done') : state.read ? t('recurring.detail.week.partial') : scheduled ? date === day && phase !== 'after' ? t('common.today') : t('recurring.detail.week.missed') : t('recurring.detail.week.notScheduled') }) };
-  });
   const clock = `${String(plan.reminder.hour).padStart(2, '0')}:${String(plan.reminder.minute).padStart(2, '0')}`;
-  const g = p.gilding, known = index && !mismatch ? index : undefined, begun = !!next && next.start > plan.ranges[next.slot].start;
+  const known = index && !mismatch ? index : undefined, begun = !!next && next.start > plan.ranges[next.slot].start;
   const several = known && next && plan.ranges.length > 1 && <View>{plan.ranges.map((range, slot) => <View key={range.surah} style={[d.row, { paddingVertical: 10 }]}>
         <Medallion value={slot + 1} size={30} palette={p} current={upcomingProgress.cursors[slot] === range.end} />
         <Text style={{ color: slot === next.slot ? p.foreground : p.mutedForeground, fontSize: 15, fontWeight: slot === next.slot ? '700' : '400', flex: 1 }}>{known.surahNames[range.surah]}</Text>
@@ -101,7 +95,7 @@ export function RecurringDetail({ plan, initialReminderIssue }: { plan: Recurrin
   // The last appointments: by their weekday for a daily reading, by their date for one that falls on some days.
   const recent = recentAppointments(plan, day, 7, phase !== 'after');
   const when = [weekdaysLabel(plan.weekdays), ...(plan.window ? [windowLabel(plan.window)] : [])].join(' · ');
-  const hero = g && <GoalHero board={<SurahBoard index={known} surahs={plan.ranges.map(range => range.surah)} name={plan.name} detail={when}
+  const hero = <GoalHero board={<SurahBoard index={known} surahs={plan.ranges.map(range => range.surah)} name={plan.name} detail={when}
       days={recent.map(({ date, state }) => ({ state, label: date === today ? t('common.today') : plan.weekdays.length === 7 ? t(`prayers.week.days.${DAYS[new Date(`${date}T12:00:00Z`).getUTCDay()]}`) : shortDate(date) }))}
       label={formatList([plan.name, when, t('recurring.detail.completedSinceStart', { count: completedOccurrences(plan) })])} />}
     action={known && next?.due ? { title: begun ? t('goals.continueReading') : t('goals.startReading'), onPress: openReading, disabled: busy } : undefined}
@@ -113,53 +107,30 @@ export function RecurringDetail({ plan, initialReminderIssue }: { plan: Recurrin
   </GoalHero>;
   return <DetailScreen plan={plan} onBack={back} onSettings={openSettings} hero={hero}>
     <PlanNotice message={message || mismatch || error} retry={error ? retry : undefined} /><PlanNotice message={reminderError} />
-    {!g && <HeroPanel figure={index ? <SurahFrames index={index} surahs={plan.ranges.map(range => range.surah)} /> : <GoalMark kind="recurring" width={56} />}
-      title={progress.done ? t('recurring.detail.title.done') : next?.due ? t('recurring.detail.title.dueToday') : t('recurring.detail.title.waiting')}
-      detail={[t('recurring.summary', { days: weekdaysLabel(plan.weekdays) }), ...(plan.window ? [windowLabel(plan.window)] : [])].join(' · ')}>
-      <Text style={{ color: p.mutedForeground, fontSize: 13, textAlign: 'center' }}>{t('recurring.detail.completedSinceStart', { count: completedOccurrences(plan) })}</Text>
-      <View accessible accessibilityLabel={formatList(week.map(day => day.label))} style={{ alignSelf: 'stretch', marginTop: 16, paddingHorizontal: 6 }}>
-        <Trail states={week.map(day => day.trail)} palette={p} size={18} labels={week.map(day => formatDate(day.date, { weekday: 'short' }))} />
-      </View>
-    </HeroPanel>}
+    
     {!index && !error && <PlanLoading />}
-    {!g && next && index && !mismatch && <PlanCard>
-      <PortionHeading due={next.due} title={next.due ? t('recurring.detail.next.today') : t('recurring.detail.next.upcoming')}
-        aside={<Text style={{ color: p.mutedForeground, fontSize: 13 }}>{shortDate(next.date)}</Text>} />
-      {several}
-      <ReadingBounds index={index} start={next.start} end={next.end} />
-      <View style={{ gap: 4 }}>
-        <DetailAction primary icon="book" label={next.due ? next.start > plan.ranges[next.slot].start ? t('goals.continueReading') : t('goals.startReading') : plan.window && next.date === today ? t('recurring.detail.next.availableAt', { time: minuteText(plan.window.from) }) : t('recurring.detail.next.availableOn', { date: shortDate(next.date) })} disabled={!next.due || busy} onPress={openReading} />
-        {finish}
-      </View>
-      <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>{next.due && plan.window ? t('recurring.detail.next.openUntil', { time: minuteText(plan.window.to) }) : plan.ranges.length > 1 ? t('recurring.detail.next.several') : t('recurring.detail.next.single')}</Text>
-    </PlanCard>}
+    
     {plan.status !== 'active' && <PlanCard>
       <View style={[d.row, { gap: 12 }]}><IconTile name={plan.status === 'paused' ? 'pause' : 'archive'} /><View style={d.grow}><Copy title>{plan.status === 'paused' ? t('recurring.detail.paused.title') : t('goals.archived.title')}</Copy></View></View>
       <Copy muted>{plan.status === 'paused' ? t('recurring.detail.paused.body') : archiveDeletionDate(plan) ? t('recurring.detail.archived.deletionOn', { date: shortDate(archiveDeletionDate(plan)!) }) : t('recurring.detail.archived.deletionLater')}</Copy>
       <DetailAction primary label={plan.status === 'paused' ? t('goals.actions.resume') : t('goals.actions.restore')} disabled={busy} onPress={() => void mutate(current => current.status === 'paused' ? setPlanPaused(current, false, localDate()) : restoreArchivedGoal(current))} />
       {plan.status === 'archived' && <DetailAction destructive icon="trash" label={t('goals.actions.delete')} onPress={() => setDeleting(true)} />}
     </PlanCard>}
-    {!g && undo}
+    
     <Section title={t('recurring.detail.history.title')} palette={p}>
       {plan.occurrences.length ? <View style={{ gap: 6 }}><RowGroup palette={p}>{[...plan.occurrences].reverse().slice(0, historyLimit).map(occurrence => {
         const state = occurrenceProgress(plan, occurrence.date);
-        if (g) return <PastLine key={occurrence.date} title={weekdayDateLabel(occurrence.date)} detail={state.done ? t('recurring.detail.history.completed') : t('recurring.detail.history.partial', { completed: state.completed, count: plan.ranges.length })} />;
-        return <Row key={occurrence.date} palette={p} icon={state.done ? 'check' : 'book'} tone={state.done ? undefined : p.mutedForeground}
-          title={dateLabel(occurrence.date)} detail={state.done ? t('recurring.detail.history.completed') : t('recurring.detail.history.partial', { completed: state.completed, count: plan.ranges.length })} />;
+        return <PastLine key={occurrence.date} title={weekdayDateLabel(occurrence.date)} detail={state.done ? t('recurring.detail.history.completed') : t('recurring.detail.history.partial', { completed: state.completed, count: plan.ranges.length })} />;
       })}</RowGroup>{plan.occurrences.length > historyLimit && <DetailAction label={t('recurring.detail.history.older')} onPress={() => setHistoryLimit(limit => limit + 14)} />}</View>
         : <Text style={{ color: p.mutedForeground, fontSize: 14 }}>{t('recurring.detail.history.empty')}</Text>}
     </Section>
     <Section title={t('plans.detail.settings')} palette={p}>
-      {g ? <Facts onEdit={openSettings} items={[
+      <Facts onEdit={openSettings} items={[
         { title: t('plans.detail.facts.days'), value: weekdaysLabel(plan.weekdays) },
         ...(plan.window ? [{ title: t('plans.detail.facts.time'), value: windowLabel(plan.window) }] : []),
         { title: t('plans.detail.facts.reminder'), value: plan.reminder.enabled ? clock : t('plans.detail.facts.noReminder') },
         { title: t('plans.detail.facts.riwayah'), value: RIWAYAT[plan.riwayah].label, fixed: true },
-      ]} /> : <RowGroup palette={p}>
-        <Row icon="calendar" palette={p} title={weekdaysLabel(plan.weekdays)} />
-        {plan.window && <Row icon="clock" palette={p} title={windowLabel(plan.window)} />}
-        <Row icon={plan.reminder.enabled ? 'bell' : 'bell-off'} palette={p} title={plan.reminder.enabled ? t('recurring.detail.reminderAt', { time: clock }) : t('recurring.detail.reminderOff')} />
-      </RowGroup>}
+      ]} />
     </Section>
     {editing && <PlanSettingsSheet onClose={() => { if (!busy) setEditing(false); }}>
       <PlanNotice message={message} />

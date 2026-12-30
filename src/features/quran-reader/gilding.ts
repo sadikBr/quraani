@@ -2,7 +2,7 @@ import { contrastRatio, isDarkColor, mixColor } from './colors';
 import type { ReaderPalette } from './theme';
 
 /**
- * The colours of the gilding design («التذهيب»): the app as a Quran bound in tooled leather. Gold
+ * The colours («التذهيب»): the app as a Quran bound in tooled leather. Gold
  * leaf (in some themes silver, or rose gold), walnut and mother-of-pearl are pictures; the leather,
  * the paper and the enamel take the theme's colours, worked out here.
  */
@@ -91,7 +91,7 @@ function materials(p: ReaderPalette, page: ReaderPalette, metal: Metal): Gilding
   };
 }
 
-/** Whether the head of a page is dark, so that the phone's clock is written on it in white: in the gilding design it is the leather, whatever the page. */
+/** Whether the head of a page is dark, so that the phone's clock is written on it in white: it is the leather, whatever the page. */
 export const darkHead = (p: ReaderPalette, dark: boolean) => p.gilding ? isDarkColor(gild(p).leather.base) : dark;
 
 /** Lets a palette made from a gilded one (for what lies on its leather) keep its materials. */
@@ -107,7 +107,7 @@ function surfaceOn(page: string, p: ReaderPalette): string {
 }
 
 const pages = new WeakMap<ReaderPalette, ReaderPalette>();
-/** The palette of the mushaf's own page: in the gilding design too it stays as its theme has it, so that the eye reads what it is used to; only what is laid over it is gilded. */
+/** The palette of the mushaf's own page: it stays as its theme has it, so that the eye reads what it is used to; only what is laid over it is gilded. */
 export function readingPalette(p: ReaderPalette): ReaderPalette {
   return pages.get(p) ?? p;
 }

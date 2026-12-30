@@ -17,7 +17,7 @@ export default {
   autoDetail: 'تختار مجلدًا مرة واحدة، ثم تُنسخ بياناتك تلقائيًا كلما تغيّرت.',
   /** Before the phone's own folder picker opens. */
   howTo: 'سيطلب منك هاتفك اختيار مجلد، مثل Documents. اضغط «استخدام هذا المجلد» ثم «السماح».',
-  /** On the board of the gilding design, once copies are kept. */
+  /** On the board, once copies are kept. */
   onTitle: 'لديك نسخة على هاتفك',
   folder: 'المجلد',
   restored: 'استُعيدت بياناتك من النسخة.',

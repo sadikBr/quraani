@@ -36,14 +36,10 @@ export default {
     label: 'طريقة عرض الآيات',
     ayah: 'آيات منفصلة',
     flowing: 'نص متصل',
-    ayahDetail: 'تبدأ كل آية في سطر جديد.',
-    flowingDetail: 'تظهر الآيات في نص متصل، وتُرتَّب السطور بحسب عرض الشاشة.',
   },
   /** Warsh only: the letters as in the Maghrib (the Warsh font) or the East (the Madinah mushaf's font). */
   warshScript: {
     title: 'شكل الحروف',
-    /** On the Maghribi choice: the letters Warsh's own mushafs are written in. */
-    recommended: 'موصى به',
     /** Under the choice, for the one chosen; the preview shows the dots of ق and ف. */
     maghribi: { label: 'مغاربي', detail: 'كما في مصاحف المغرب، وهو الموصى به لرواية ورش' },
     mashriqi: { label: 'مشرقي', detail: 'كما في مصحف المدينة. ويُوصى بالخط المغاربي لرواية ورش' },
@@ -65,13 +61,9 @@ export default {
     credits: 'المصادر والتراخيص',
   },
   textComfort: {
-    /** Labels at the two ends of the size slider. */
-    rangeSmall: 'صغير',
-    rangeLarge: 'كبير',
     lineSpacing: 'تباعد السطور',
     spacing: { normal: 'معتدل', spacious: 'واسع' },
     preview: {
-      live: 'معاينة مباشرة',
       /** Shown while the surah name of the preview (Al-Mulk 9) is not loaded yet. */
       fallbackSurah: 'سورة الملك',
       loading: 'جارٍ تحميل المعاينة…',
@@ -90,12 +82,7 @@ export default {
     steps: { smallest: 'الأصغر', small: 'صغير', normal: 'عادي', medium: 'مكبَّر', large: 'كبير', larger: 'أكبر', largest: 'الأكبر' },
   },
   /** How the app is drawn, whatever its colours. */
-  design: {
-    title: 'التصميم',
-    arches: { label: 'الأقواس', detail: 'أبواب المغرب وزخارفها' },
-    gilding: { label: 'التذهيب', detail: 'مصحف من جلد يُذهَّب كلما قرأت' },
-  },
-  /** What the ornament of the gilding design is laid in; the first choice leaves each theme its own. Names under round samples, one or two words. */
+  /** What the ornament is laid in; the first choice leaves each theme its own. Names under round samples, one or two words. */
   metal: {
     title: 'معدن الزخارف',
     theme: 'حسب الألوان',
