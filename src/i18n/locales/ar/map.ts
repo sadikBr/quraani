@@ -27,6 +27,13 @@ export default {
   pages_few: '{{count, number}} صفحات',
   pages_many: '{{count, number}} صفحة',
   pages_other: '{{count, number}} صفحة',
+  /** Under the number of pages, on the board: «٨٠» then «صفحة». */
+  unit_zero: 'صفحة',
+  unit_one: 'صفحة',
+  unit_two: 'صفحتان',
+  unit_few: 'صفحات',
+  unit_many: 'صفحة',
+  unit_other: 'صفحة',
   /** «تحفظ ٢٣ صفحة»: {{pages}} is «٢٣ صفحة». */
   known: 'المحفوظ: {{pages}}',
   /** What the garden has grown to, by whole juz' memorized. */

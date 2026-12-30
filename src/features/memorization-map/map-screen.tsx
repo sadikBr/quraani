@@ -1,11 +1,12 @@
-import { Surface } from '@/components/craft/surface';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Animated, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { type EmblemName } from '@/components/craft/art';
-import { page, PageBar } from '@/components/craft/page';
+import { page, PageBar, Row } from '@/components/craft/page';
+import { ClaspButton } from '@/components/gilding/boards';
+import { BoardName, sheetLine } from '@/components/gilding/sheet';
 import { Alert, Button, Empty } from '@/components/ui';
 import { hearingSupported } from '@/features/hearing/listener';
 import { shortDate } from '@/features/plans/presentation';
@@ -93,7 +94,7 @@ function GildedMap({ flowers, pages, only, onOnly, onOpen }: { flowers: Flower[]
     <MemorizedChest flowers={flowers} care={index ? x : null} careLabel={x && index ? formatList([t('map.page', { page: x.page }), index.surahNames[index.ayahs[x.start].surahNumber]]) : ''} careDetail={why}
       only={only} onOpen={onOpen} onCare={() => { if (index && x && !recite(x)) open(index, x.start); }} palette={p} />
     {index && !x && <Text style={{ color: p.foreground, fontSize: 16, lineHeight: 26, textAlign: 'center' }}>{t('map.gilded.none')}</Text>}
-    <Surface palette={p}><Legend pages={pages} only={only} onOnly={onOnly} /></Surface>
+    <Legend pages={pages} only={only} onOnly={onOnly} />
   </>;
 }
 
@@ -134,30 +135,23 @@ function JuzSheet({ flower, onClose }: { flower: Flower; onClose: () => void }) 
   useEffect(() => { Animated.spring(turned, { toValue: 1, speed: 6, bounciness: 8, useNativeDriver: nativeDriver }).start(); }, [turned]);
   if (!index) return null;
   const total = current.end - current.start, first = index.ayahs[current.start];
-  return <PrayerSheet title={t('map.juz', { juz: flower.juz })} subtitle={flower.complete ? t('map.complete') : flower.known ? t('map.known', { pages: t('map.pages', { count: flower.known }) }) : t('map.strength.none')} onClose={onClose}>
-    <JuzStars pages={pages} chosen={chosen} onChoose={(x) => { setChosen(x); setMessage(''); }} width={width} palette={p} />
-    <Surface palette={p} style={s.detail}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={[s.dot, { backgroundColor: petalColor(current.strength, p) }]} />
-        <Text style={{ color: p.foreground, fontSize: 17, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{t('map.page', { page: current.page })}</Text>
-        <Text numberOfLines={1} style={{ flex: 1, color: p.mutedForeground, fontSize: 13 }}>{formatList([index.surahNames[first.surahNumber], t(`map.strength.${current.strength}`)])}</Text>
-      </View>
-      {current.memorized > 0 && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{formatList([current.memorized === total ? t('map.whole') : t('map.partly', { known: current.memorized, total }), current.last ? t('map.last', { date: shortDate(current.last) }) : t('map.never')])}</Text>}
-      {current.mistakes.length > 0 && <Text style={{ color: p.foreground, fontSize: 13, lineHeight: 21 }}>{t('map.mistakes', { places: formatList(current.mistakes.slice(0, 4).map((m) => placeLabel(index, m.ordinal))) })}</Text>}
-    </Surface>
+  const line = (icon: 'book' | 'mic', title: string, onPress: () => void) => <View style={{ borderTopWidth: 1, borderColor: sheetLine(p) }}><Row icon={icon} title={title} palette={p} onPress={() => { onClose(); onPress(); }} /></View>;
+  const about = [index.surahNames[first.surahNumber], t(`map.strength.${current.strength}`), ...(current.memorized > 0 ? [current.memorized === total ? t('map.whole') : t('map.partly', { known: current.memorized, total }), current.last ? t('map.last', { date: shortDate(current.last) }) : t('map.never')] : [])];
+  return <PrayerSheet title={t('map.juz', { juz: flower.juz })} subtitle={flower.complete ? t('map.complete') : flower.known ? t('map.known', { pages: t('map.pages', { count: flower.known }) }) : t('map.strength.none')} onClose={onClose}
+    board={<View accessibilityLiveRegion="polite"><BoardName name={t('map.page', { page: current.page })} detail={formatList(about)} palette={p} /></View>}
+    action={<ClaspButton label={t('map.recite')} onPress={() => { if (recite(current)) onClose(); else setMessage(t('map.noPlaces')); }} palette={p} />}>
     {!!message && <Alert palette={p}>{message}</Alert>}
-    <View style={{ flexDirection: 'row', gap: 8 }}>
-      <View style={{ flex: 1 }}><Button icon="practice" palette={p} block onPress={() => { if (recite(current)) onClose(); else setMessage(t('map.noPlaces')); }}>{t('map.recite')}</Button></View>
-      <View style={{ flex: 1 }}><Button variant="outline" icon="book" palette={p} block onPress={() => { onClose(); open(index, current.start); }}>{t('map.open')}</Button></View>
+    <JuzStars pages={pages} chosen={chosen} onChoose={(x) => { setChosen(x); setMessage(''); }} width={width} palette={p} />
+    {current.mistakes.length > 0 && <Text style={{ color: p.foreground, fontSize: 14.5, lineHeight: 24, textAlign: 'center' }}>{t('map.mistakes', { places: formatList(current.mistakes.slice(0, 4).map((m) => placeLabel(index, m.ordinal))) })}</Text>}
+    <View>
+      {line('book', t('map.open'), () => open(index, current.start))}
+      {hearingSupported && line('mic', t('map.byVoice'), () => router.push({ pathname: '/hearing', params: { surah: first.surahNumber, ayah: first.ayahNumber, riwayah } }))}
     </View>
-    {hearingSupported && <Button variant="outline" icon="mic" palette={p} block onPress={() => { onClose(); router.push({ pathname: '/hearing', params: { surah: first.surahNumber, ayah: first.ayahNumber, riwayah } }); }}>{t('map.byVoice')}</Button>}
   </PrayerSheet>;
 }
-
 
 const s = StyleSheet.create({
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 },
   key: { flexBasis: '46%', flexGrow: 1, minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 13, height: 13, borderRadius: 7 },
-  detail: { gap: 4 },
 });

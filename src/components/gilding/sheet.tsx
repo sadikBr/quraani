@@ -1,10 +1,10 @@
 import type { ReactNode, Ref } from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { SheetGrabber, SheetTitle } from '@/components/craft/page';
 import { SurahName } from '@/features/quran-reader/components/ui/surah-name';
-import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-icon';
+import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-icon';
 import { readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
 import { gild } from '@/features/quran-reader/gilding';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
@@ -56,20 +56,25 @@ export function BoardName({ name, detail, palette }: { name?: string; detail?: s
   </>;
 }
 
-/** The foot, to the screen's edge: what is chosen so far in a line or two (`words`), and the clasp that takes it. */
-export function SheetFoot({ words, detail, label, disabled, onPress, palette: p }: { words?: string; detail?: string; label: string; disabled?: boolean; onPress: () => void; palette: ReaderPalette }) {
-  const { bottom } = useSafeAreaInsets(), { hide, hideMuted } = gild(p);
+/** A foot of leather, to the screen's edge, under a line of gold. */
+export function LeatherFoot({ palette: p, style, children }: { palette: ReaderPalette; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const { bottom } = useSafeAreaInsets();
   return <View>
     <Leather palette={p} style={{ bottom: -bottom - 2 }} />
     <View style={{ transform: [{ scaleY: -1 }] }}><GoldEdge palette={p} /></View>
-    <View style={s.foot}>
-      {!!words && <View accessibilityLiveRegion="polite" style={{ alignItems: 'center' }}>
-        <Text style={{ color: hide, fontSize: 17, lineHeight: 28, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{words}</Text>
-        {!!detail && <Text style={{ color: hideMuted, fontSize: 14, lineHeight: 21, textAlign: 'center' }}>{detail}</Text>}
-      </View>}
-      <ClaspButton label={label} disabled={disabled} onPress={onPress} palette={p} />
-    </View>
+    <View style={[s.foot, style]}><OnLeather>{children}</OnLeather></View>
   </View>;
+}
+/** The foot of a sheet or a page: what is chosen so far in a line or two (`words`), and the clasp that takes it. */
+export function SheetFoot({ words, detail, label, icon, disabled, onPress, palette: p }: { words?: string; detail?: string; label: string; icon?: ReaderIconName; disabled?: boolean; onPress: () => void; palette: ReaderPalette }) {
+  const { hide, hideMuted } = gild(p);
+  return <LeatherFoot palette={p}>
+    {!!words && <View accessibilityLiveRegion="polite" style={{ alignItems: 'center' }}>
+      <Text style={{ color: hide, fontSize: 17, lineHeight: 28, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{words}</Text>
+      {!!detail && <Text style={{ color: hideMuted, fontSize: 14, lineHeight: 21, textAlign: 'center' }}>{detail}</Text>}
+    </View>}
+    <ClaspButton label={label} icon={icon} disabled={disabled} onPress={onPress} palette={p} />
+  </LeatherFoot>;
 }
 
 /** A number on a star of leather, all gold once it is chosen. */

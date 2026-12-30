@@ -340,6 +340,12 @@ export function Seal({ size, on, palette: p, children }: { size: number; on: boo
   </View>;
 }
 
+/** A figure of solid gold lying on the leather, its shadow under it: a microphone, an open mushaf with a question, headphones. */
+export function Figure({ name, size, style }: { name: keyof typeof pictures.emblems; size: number; style?: StyleProp<ViewStyle> }) {
+  const { gold, shade } = pictures.emblems[name];
+  return <View {...hidden} style={[ltr, { width: size, height: size }, style]}><Picture source={shade} tint="#000000" /><Picture source={gold} /></View>;
+}
+
 /** The misbaha, as it was made: its size, how far down its loop lies in it, and how large a stone is. */
 export const MISBAHA = { width: 290, height: 446, down: 4, stone: 11.51 } as const;
 /**

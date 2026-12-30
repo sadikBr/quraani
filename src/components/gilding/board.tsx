@@ -1,6 +1,8 @@
 import { useRef } from 'react';
 import { View } from 'react-native';
 import { Image } from 'expo-image';
+import type { Metal } from '@/features/quran-reader/gilding';
+import { metalPictures } from './metal-pictures';
 import { Picture } from './pieces';
 import { pictures } from './pictures';
 
@@ -23,8 +25,8 @@ export function boardHeight(shape: BoardShape, width: number, height: number): n
 }
 
 /** The board itself, `width` by `height` (see `boardHeight`). `onDisplay` once every part of it shows. */
-export function Board({ shape, width, height, color, onDisplay, onError }: { shape: BoardShape; width: number; height: number; color: string; onDisplay?: () => void; onError?: () => void }) {
-  const board = BOARDS[shape], s = width / 360, whole = board.height * s;
+export function Board({ shape, width, height, color, metal = 'gold', onDisplay, onError }: { shape: BoardShape; width: number; height: number; color: string; /** What its patterns are laid in (the square one). */ metal?: Metal; onDisplay?: () => void; onError?: () => void }) {
+  const board = BOARDS[shape], s = width / 360, whole = board.height * s, source = metal === 'gold' ? board.source : metalPictures.get(board.source)?.[metal] ?? board.source;
   const end = whole / 2, middle = height - whole;
   // A length of the straight sides: whole strands of the cord, from the middle of the board.
   const length = board.strands * board.cord * s;
@@ -33,7 +35,7 @@ export function Board({ shape, width, height, color, onDisplay, onError }: { sha
   const shown = useRef(new Set<number>());
   return <View pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 0, top: 0, width, height, backgroundColor: color, direction: 'ltr' }}>
     {parts.map((part, i) => <View key={i} style={{ position: 'absolute', left: 0, top: part.top, width, height: part.height, overflow: 'hidden' }}>
-      <Image source={board.source} contentFit="fill" transition={0} loading="eager" cachePolicy="memory" style={{ position: 'absolute', left: 0, top: -part.from, width, height: whole }}
+      <Image source={source} contentFit="fill" transition={0} loading="eager" cachePolicy="memory" style={{ position: 'absolute', left: 0, top: -part.from, width, height: whole }}
         onDisplay={() => { shown.current.add(i); if (parts.every((_, n) => shown.current.has(n))) onDisplay?.(); }} onError={onError} />
     </View>)}
   </View>;

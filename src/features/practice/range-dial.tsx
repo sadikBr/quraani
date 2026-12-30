@@ -3,7 +3,9 @@ import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Path } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
+import { ON_GOLD } from '@/components/gilding/metal';
 import { withAlpha } from '@/features/quran-reader/colors';
+import { gild, METALS } from '@/features/quran-reader/gilding';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import type { AyahSpan } from '@/features/plans/types';
 import { formatList, formatNumber, t } from '@/i18n';
@@ -162,7 +164,7 @@ function createDial(at: number, count: number, focus: FocusStore) {
  * the one at the pointer on the left. Turning it brings the others round; a tap chooses a unit, or
  * takes it out; a long press then a drag chooses (or takes out) every unit it passes, the wheel
  * turning on its own when the finger nears the top or bottom. Around the edge, what is chosen is
- * marked in the primary colour, what is memorized (`memorized`) in dashed gold, and the juz
+ * marked by a band of gold, what is memorized (`memorized`) by a string of beads, and the juz
  * boundaries. For a screen reader the wheel is one adjustable control: swiping up or down moves
  * to the next unit, a double tap chooses it.
  *
@@ -320,7 +322,7 @@ function sectors() {
 const WheelFace = memo(function WheelFace({ units, kind, selected, memorized, juzStarts, radius, inner, palette: p }: {
   units: DialUnit[]; kind: DialKind; selected: AyahSpan[]; memorized: AyahSpan[]; juzStarts: number[]; radius: number; inner: number; palette: ReaderPalette;
 }) {
-  const n = units.length, c = radius + RING, step = stepOf(n);
+  const n = units.length, c = radius + RING, step = stepOf(n), leaf = METALS[gild(p).metal].flat;
   const length = radius - inner - 10, mid = inner + 4 + length / 2;
   const h = Math.max(14, (2 * Math.PI * mid) / n);
   const fontSize = n > 90 ? 16 : n > 40 ? 17 : 18;
@@ -380,16 +382,16 @@ const WheelFace = memo(function WheelFace({ units, kind, selected, memorized, ju
   }, [units, selected, memorized, radius]);
 
   return <>
-    <View style={[s.circle, { left: c - radius, top: c - radius, width: radius * 2, height: radius * 2, borderRadius: radius, backgroundColor: withAlpha(p.card, 0.86), borderColor: p.border }]} />
-    <View style={[s.circle, { left: c - inner, top: c - inner, width: inner * 2, height: inner * 2, borderRadius: inner, borderColor: withAlpha(p.ornament, 0.4) }]} />
-    {fills.map(({ k, f, full, part }) => <Tile key={`f${k}`} cx={c} cy={c} {...f} fill={full} fillColor={withAlpha(p.primary, 0.2)} soft={part} softColor={withAlpha(p.primary, 0.08)} />)}
-    <Dividers n={n} c={c} radius={radius} inner={inner} color={withAlpha(p.border, 0.9)} />
+    <View style={[s.circle, { left: c - radius, top: c - radius, width: radius * 2, height: radius * 2, borderRadius: radius, borderColor: withAlpha(p.ornament, 0.75) }]} />
+    <View style={[s.circle, { left: c - inner, top: c - inner, width: inner * 2, height: inner * 2, borderRadius: inner, borderColor: withAlpha(p.ornament, 0.6) }]} />
+    {fills.map(({ k, f, full, part }) => <Tile key={`f${k}`} cx={c} cy={c} {...f} fill={full} fillColor={leaf} soft={part} softColor={withAlpha(leaf, 0.35)} />)}
+    <Dividers n={n} c={c} radius={radius} inner={inner} color={withAlpha(p.ornament, 0.28)} />
     {units.map((u, i) => {
       const a = unitAngle(i, n);
       return <Spoke key={u.start} label={u.label} number={kind === 'surah' ? u.number : 0} chosen={states[i] === 'full'} angle={a}
         left={c + mid * Math.cos(rad(a)) - length / 2} top={c + mid * Math.sin(rad(a)) - h / 2} length={length} height={h} fontSize={fontSize} palette={p} />;
     })}
-    {rim.map(({ k, f, band, beads }) => <Tile key={`r${k}`} cx={c} cy={c} {...f} line={band} lineColor={p.primary} lineWidth={BAND.width} fill={beads} fillColor={withAlpha(p.ornament, 0.85)} />)}
+    {rim.map(({ k, f, band, beads }) => <Tile key={`r${k}`} cx={c} cy={c} {...f} line={band} lineColor={leaf} lineWidth={BAND.width} fill={beads} fillColor={withAlpha(p.ornament, 0.85)} />)}
     {juzMarks.map((m) => <View key={`t${m.juz}`} style={[s.tick, { left: c + (radius - 4) * Math.cos(rad(m.angle)) - 5, top: c + (radius - 4) * Math.sin(rad(m.angle)) - 0.75, backgroundColor: p.mutedForeground, transform: [{ rotate: `${m.angle - 180}deg` }] }]} />)}
     {juzMarks.filter((m) => m.shown).map((m) => {
       // The juz' number in a small round mark outside the beads.
@@ -428,15 +430,15 @@ const Dividers = memo(function Dividers({ n, c, radius, inner, color }: { n: num
 
 /**
  * One unit, along its radius: its number by the inner edge, its name ending at the outer one;
- * chosen, the name in the primary colour.
+ * chosen, in ink on the gold.
  */
 const Spoke = memo(function Spoke({ label, number, chosen, angle, left, top, length, height, fontSize, palette: p }: {
   label: string; number: number; chosen: boolean; angle: number; left: number; top: number; length: number; height: number; fontSize: number; palette: ReaderPalette;
 }) {
   const lineHeight = Math.min(height, 28);
   return <View style={[s.spoke, { left, top, width: length, height, transform: [{ rotate: `${angle - 180}deg` }] }]}>
-    {number > 0 && <Text style={{ color: p.mutedForeground, fontSize: 11, lineHeight }}>{formatNumber(number)}</Text>}
-    <Text numberOfLines={1} style={{ flex: 1, color: chosen ? p.primary : p.foreground, fontSize, lineHeight, fontFamily: chosen ? 'ReaderNaskhBold' : 'ReaderNaskhSemibold', textAlign: 'left' }}>{label}</Text>
+    {number > 0 && <Text style={{ color: chosen ? ON_GOLD : p.mutedForeground, fontSize: 11, lineHeight }}>{formatNumber(number)}</Text>}
+    <Text numberOfLines={1} style={{ flex: 1, color: chosen ? ON_GOLD : p.foreground, fontSize, lineHeight, fontFamily: chosen ? 'ReaderNaskhBold' : 'ReaderNaskhSemibold', textAlign: 'left' }}>{label}</Text>
   </View>;
 });
 

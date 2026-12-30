@@ -30,14 +30,14 @@ export function BoardTile({ w, h, palette: p, focus, medallion, cartouche }: { w
 }
 
 /** A leaf of the book: what the page has to show, in a gold fillet with a flower at each corner. The counterpart of `ArchPanel`. */
-export function LeafPanel({ palette: p, tone, style, contentStyle, children }: { palette: ReaderPalette; tone?: string; style?: StyleProp<ViewStyle>; contentStyle?: StyleProp<ViewStyle>; children: ReactNode }) {
+export function LeafPanel({ palette: p, tone, bare = false, style, contentStyle, children }: { palette: ReaderPalette; tone?: string; /** Drawn on the page itself, as a page of the mushaf is framed. */ bare?: boolean; style?: StyleProp<ViewStyle>; contentStyle?: StyleProp<ViewStyle>; children: ReactNode }) {
   const { size, onLayout } = useSize();
-  const color = tone ?? (isDarkColor(p.background) ? '#C99C47' : '#A87632');
+  const color = tone ?? (gild(p).metal === 'gold' ? isDarkColor(p.background) ? '#C99C47' : '#A87632' : withAlpha(p.ornament, 0.75)), ground = bare ? p.background : p.card;
   const at = 7, flower = 20;
-  return <View onLayout={onLayout} style={[{ borderRadius: 8, backgroundColor: p.card }, readerElevation(1, p), style]}>
+  return <View onLayout={onLayout} style={[{ borderRadius: 8, backgroundColor: ground }, !bare && readerElevation(1, p), style]}>
     {size && <View pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill, { direction: 'ltr' }]}>
       <Svg width={size.width} height={size.height} style={{ position: 'absolute', left: 0, top: 0 }}><Fillet w={size.width} h={size.height} radius={6} inset={9} color={color} /></Svg>
-      {[[at, at], [size.width - at - flower, at], [at, size.height - at - flower], [size.width - at - flower, size.height - at - flower]].map(([left, top], i) => <View key={i} style={{ position: 'absolute', left: left - 3.5, top: top - 3.5, width: flower, height: flower, borderRadius: flower / 2, backgroundColor: p.card }}>
+      {[[at, at], [size.width - at - flower, at], [at, size.height - at - flower], [size.width - at - flower, size.height - at - flower]].map(([left, top], i) => <View key={i} style={{ position: 'absolute', left: left - 3.5, top: top - 3.5, width: flower, height: flower, borderRadius: flower / 2, backgroundColor: ground }}>
         <Picture source={pictures.flower} />
       </View>)}
     </View>}
@@ -58,8 +58,8 @@ export function LeatherBoard({ palette: p, action, children }: { palette: Reader
   </View>;
 }
 /** A clasp to press, for `LeatherBoard`. */
-export function ClaspButton({ label, icon, disabled = false, onPress, palette }: { label: string; icon?: ReaderIconName; disabled?: boolean; onPress: () => void; palette: ReaderPalette }) {
-  return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ opacity: disabled ? 0.6 : pressed ? 0.85 : 1 })}><ClaspLabel icon={icon} palette={palette}>{label}</ClaspLabel></Pressable>;
+export function ClaspButton({ label, icon, compact, disabled = false, onPress, palette }: { label: string; icon?: ReaderIconName; /** No wider than its words, where it has others beside it. */ compact?: boolean; disabled?: boolean; onPress: () => void; palette: ReaderPalette }) {
+  return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ opacity: disabled ? 0.6 : pressed ? 0.85 : 1 })}><ClaspLabel icon={icon} compact={compact} palette={palette}>{label}</ClaspLabel></Pressable>;
 }
 /** What a board of leather says: a title in gold and a line or two under it. */
 export function BoardWords({ title, detail, palette: p }: { title: string; detail?: string; palette: ReaderPalette }) {
@@ -70,8 +70,8 @@ export function BoardWords({ title, detail, palette: p }: { title: string; detai
   </>;
 }
 /** The words on a clasp. */
-export function ClaspLabel({ children, icon, palette: p }: { children: string; icon?: ReaderIconName; palette: ReaderPalette }) {
-  return <View style={{ minWidth: 200, minHeight: 50, paddingHorizontal: 40, flexDirection: 'row', gap: 9, alignItems: 'center', justifyContent: 'center' }}>
+export function ClaspLabel({ children, icon, compact = false, palette: p }: { children: string; icon?: ReaderIconName; compact?: boolean; palette: ReaderPalette }) {
+  return <View style={{ minWidth: compact ? 0 : 200, minHeight: 50, paddingHorizontal: compact ? 30 : 40, flexDirection: 'row', gap: 9, alignItems: 'center', justifyContent: 'center' }}>
     <Clasp enamel={gild(p).enamel} />
     {icon && <ReaderIcon name={icon} color="#FFFFFF" size={18} />}
     <Text style={{ color: '#FFFFFF', fontSize: 17, lineHeight: 26, fontWeight: '600' }}>{children}</Text>
@@ -90,6 +90,23 @@ export function LeatherHead({ palette: p, gutter = 0 }: { palette: ReaderPalette
     <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 5 }}>
       <View style={{ height: 1.6, backgroundColor: withAlpha(gild(p).foil, 0.95) }} /><View style={{ height: 0.8, marginTop: 1.6, backgroundColor: withAlpha(gild(p).foil, 0.6) }} />
     </View>
+  </View>;
+}
+/** Something to do that is not the main thing, on the leather: its icon over a word. */
+export function LeatherTool({ icon, children, label, disabled = false, onPress, palette: p }: { icon: ReaderIconName; children: string; label?: string; disabled?: boolean; onPress: () => void; palette: ReaderPalette }) {
+  const { foil, hide } = gild(p);
+  return <Pressable accessibilityRole="button" accessibilityLabel={label ?? children} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+    style={({ pressed }) => ({ minWidth: 58, minHeight: 54, alignItems: 'center', justifyContent: 'center', gap: 3, opacity: disabled ? 0.35 : pressed ? 0.6 : 1 })}>
+    <ReaderIcon name={icon} color={foil} size={22} />
+    <Text numberOfLines={1} style={{ color: hide, fontSize: 13.5, lineHeight: 20, fontWeight: '600', textAlign: 'center' }}>{children}</Text>
+  </Pressable>;
+}
+/** More of the leather that heads a page, right under its bar and as wide as it, closed by a line of gold: what the page is set to. */
+export function LeatherBand({ palette: p, style, children }: { palette: ReaderPalette; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  return <View>
+    <Leather palette={p} />
+    <View style={[{ width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16 }, style]}><OnLeather>{children}</OnLeather></View>
+    <GoldEdge palette={p} />
   </View>;
 }
 export const OnLeather = ({ children }: { children: ReactNode }) => <GroundProvider value="leather">{children}</GroundProvider>;

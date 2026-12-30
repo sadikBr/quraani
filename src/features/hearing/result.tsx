@@ -1,55 +1,48 @@
-import { Surface } from '@/components/craft/surface';
-import { useEffect, useMemo, useState } from 'react';
-import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text as QuranText, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text as QuranText, View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { ArchPanel } from '@/components/craft/panels';
-import { page, Section, RowGroup } from '@/components/craft/page';
-import { Alert, Button, Empty } from '@/components/ui';
+import { Section } from '@/components/craft/page';
+import { sheetLine } from '@/components/gilding/sheet';
+import { Alert, Button } from '@/components/ui';
 import { refAt, shapeOf } from '@/features/halaqat/model';
 import type { PlanIndex } from '@/features/plans/engine';
 import type { Grade } from '@/features/practice/engine';
+import { BoardClasp, GradeStone, PlaceName, ScoreBoard } from '@/features/practice/pieces';
 import { usePractice } from '@/features/practice/provider';
 import { placeLabel, useOpenInMushaf } from '@/features/practice/session-screen';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
-import { withAlpha } from '@/features/quran-reader/design';
+import { readerLayout, withAlpha } from '@/features/quran-reader/design';
 import { useQuranFont } from '@/features/quran-reader/hooks/use-quran-font';
 import type { Riwayah } from '@/features/quran-reader/riwayat';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatClock } from '@/features/recitation/clock';
-import { t } from '@/i18n';
+import { formatList, formatNumber, t } from '@/i18n';
 import type { HeardWord } from './follow';
 import type { ListeningProblem } from './listener';
-import { byAyah, useStill } from './live';
+import { byAyah } from './live';
 import { summarize, type Spot } from './results';
-import { SessionFlower } from './session-flower';
 
 const told = (x: Spot) => x.kind === 'hint' ? t('hearing.result.hint') : x.kind === 'wrong' && x.heard ? t('hearing.result.wrong', { words: x.heard }) : t('hearing.result.missed');
 const outcome = (x: Spot) => x.kind === 'hint' ? '' : !x.fixed ? t('hearing.result.open') : x.hinted ? t('hearing.result.fixedWithHint') : x.tries ? t('hearing.result.fixed', { count: x.tries + 1 }) : t('hearing.result.fixedAtOnce');
 
-/** How the recitation went: its flower, its figures, each place it was held at, and adding it to the user's record. */
+/** How the recitation went: on its board what was right the first time, its figures, each place it was held at, and adding it to the user's record. */
 export function Result({ index, words, ms, problem, riwayah, palette: p, onAgain, onOther }: {
   index: PlanIndex; words: readonly HeardWord[]; ms: number; problem: ListeningProblem | null; riwayah: Riwayah; palette: ReaderPalette; onAgain: () => void; onOther: () => void;
 }) {
   const { record } = usePractice();
-  const font = useQuranFont(riwayah), still = useStill();
+  const font = useQuranFont(riwayah);
   const open = useOpenInMushaf(riwayah);
   const summary = useMemo(() => summarize(words), [words]);
   const [dismissed, setDismissed] = useState<Record<string, boolean>>({});
   const [saved, setSaved] = useState(false);
-  const [opened] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    if (still) { opened.setValue(1); return; }
-    const animation = Animated.spring(opened, { toValue: 1, speed: 5, bounciness: 10, useNativeDriver: Platform.OS !== 'web' });
-    animation.start();
-    return () => animation.stop();
-  }, [opened, still]);
   const ayahs = useMemo(() => new Map(byAyah(words).map((a) => [a.ayah, a.words.map((x) => x.word)])), [words]);
-  const actions = <View style={{ gap: 8 }}>
-    <Button size="lg" variant={summary.total && !saved ? 'outline' : 'default'} icon="mic" palette={p} block onPress={onAgain}>{t('hearing.result.again')}</Button>
-    <Button size="lg" variant="ghost" palette={p} block onPress={onOther}>{t('hearing.result.other')}</Button>
-  </View>;
   const notice = problem && <Alert palette={p}>{t(`hearing.problems.${problem}`)}</Alert>;
-  if (!summary.total) return <ScrollView contentContainerStyle={page.content}>{notice}<Empty icon="mic" palette={p} title={t('hearing.result.nothing')} description={t('hearing.result.nothingDetail')} />{actions}</ScrollView>;
+  const again = <Button variant="outline" size="lg" icon="mic" palette={p} block onPress={onAgain}>{t('hearing.result.again')}</Button>, other = <Button variant="ghost" palette={p} block onPress={onOther}>{t('hearing.result.other')}</Button>;
+  if (!summary.total) return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+    <ScoreBoard value={0} above={t('hearing.result.nothing')} palette={p} label={t('hearing.result.nothing')} />
+    <BoardClasp icon="mic" label={t('hearing.result.again')} onPress={onAgain} palette={p} />
+    <View style={s.body}>{notice}<Text style={{ color: p.foreground, fontSize: 15.5, lineHeight: 26, textAlign: 'center' }}>{t('hearing.result.nothingDetail')}</Text>{other}</View>
+  </ScrollView>;
 
   const shape = shapeOf(index);
   const key = (ayah: number) => { const ref = refAt(shape, ayah); return `${ref.surah}:${ref.ayah}`; };
@@ -66,60 +59,56 @@ export function Result({ index, words, ms, problem, riwayah, palette: p, onAgain
       return <QuranText key={i} style={marked ? { color: spot ? tone : p.foreground, backgroundColor: withAlpha(tone, 0.15) } : undefined}>{font.display(w.text)}</QuranText>;
     })}
   </QuranText>;
-  return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={page.content}>
-    {notice}
-    <ArchPanel palette={p} tone={clean ? p.success : undefined} contentStyle={{ alignItems: 'center', gap: 6 }}>
-      <Animated.View style={{ transform: [{ scale: opened.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }, { rotate: opened.interpolate({ inputRange: [0, 1], outputRange: ['-50deg', '0deg'] }) }] }}>
-        <SessionFlower states={summary.ayahs.map((a) => a.state)} size={156} palette={p} complete={summary.done} />
-      </Animated.View>
-      <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 24, lineHeight: 40, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{clean ? t('hearing.result.clean') : summary.done ? t('hearing.result.title') : t('hearing.result.partial')}</Text>
-      <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center' }}>{clean ? t('hearing.result.cleanDetail') : summary.done ? t('hearing.result.titleDetail') : t('hearing.result.reached', { at: whole, count: summary.ayahs.length })}</Text>
-      <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 19, textAlign: 'center' }}>{t('hearing.result.flower')}</Text>
-    </ArchPanel>
-    <Surface palette={p} style={s.figures}>
-      {([[t('hearing.result.percent', { value: Math.floor(100 * summary.first / summary.total) }), t('hearing.result.first')], [t('hearing.result.words', { count: summary.streak }), t('hearing.result.streak')],
-        [String(summary.spots.length), t('hearing.result.stops')], [formatClock(ms), t('hearing.result.time')]] as const).map(([value, label]) => <View key={label} accessible style={s.figure}>
-        <Text style={{ color: p.foreground, fontSize: 24, lineHeight: 38, fontFamily: 'ReaderNaskhBold' }}>{value}</Text>
-        <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 19, textAlign: 'center' }}>{label}</Text>
-      </View>)}
-    </Surface>
-    {summary.spots.length > 0 && <Section title={t('hearing.result.stops')} palette={p}>
-      {summary.spots.map((spot) => {
-        const off = !!dismissed[spot.id];
-        return <Surface key={spot.id} palette={p} style={{ gap: 8, opacity: off ? 0.6 : 1 }}>
-          <Pressable accessibilityRole="link" accessibilityHint={t('hearing.result.openInMushaf')} onPress={() => open(index, spot.ayah)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={{ flex: 1, color: p.mutedForeground, fontSize: 13 }}>{placeLabel(index, spot.ayah)}</Text>
-            <ReaderIcon name="chevron" color={p.mutedForeground} size={15} />
-          </Pressable>
-          {text(spot.ayah, spot)}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: spot.kind === 'hint' ? p.warning : p.destructive, fontSize: 13, lineHeight: 21, fontWeight: '600' }}>{told(spot)}</Text>
-              {!!outcome(spot) && <Text style={{ color: spot.fixed ? p.success : p.mutedForeground, fontSize: 12, lineHeight: 19 }}>{outcome(spot)}</Text>}
+  const saving = !saved && grades.length > 0, percent = Math.floor(100 * summary.first / summary.total);
+  return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+    <ScoreBoard value={summary.first / summary.total} figure={t('hearing.result.percent', { value: percent })} below={t('hearing.result.first')} palette={p} label={formatList([t('hearing.result.percent', { value: percent }), t('hearing.result.first')])} />
+    {saving ? <BoardClasp label={t('hearing.result.save')} onPress={() => { record(riwayah, grades); setSaved(true); }} palette={p} /> : <BoardClasp icon="mic" label={t('hearing.result.again')} onPress={onAgain} palette={p} />}
+    <View style={s.body}>
+      {(saved || saving) && <Text accessibilityLiveRegion="polite" style={{ marginTop: -8, color: saved ? p.ornament : p.mutedForeground, fontSize: saved ? 15 : 13.5, lineHeight: 22, fontWeight: saved ? '600' : '400', textAlign: 'center' }}>{saved ? t('hearing.result.saved') : t('hearing.result.saveDetail')}</Text>}
+      {notice}
+      <View>
+        <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 24, lineHeight: 40, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{clean ? t('hearing.result.clean') : summary.done ? t('hearing.result.title') : t('hearing.result.partial')}</Text>
+        {(clean || !summary.done) && <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 24, textAlign: 'center' }}>{clean ? t('hearing.result.cleanDetail') : t('hearing.result.reached', { at: whole, count: summary.ayahs.length })}</Text>}
+      </View>
+      <View style={{ flexDirection: 'row' }}>
+        {([[t('hearing.result.words', { count: summary.streak }), t('hearing.result.streak')], [formatNumber(summary.spots.length), t('hearing.result.stops')], [formatClock(ms), t('hearing.result.time')]] as const).map(([value, label], i) => <View key={label} accessible accessibilityLabel={`${label}: ${value}`} style={[s.figure, i > 0 && { borderStartWidth: 1, borderColor: sheetLine(p) }]}>
+          <Text style={{ color: p.ornament, fontSize: 21, lineHeight: 34, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{value}</Text>
+          <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20, textAlign: 'center' }}>{label}</Text>
+        </View>)}
+      </View>
+      {summary.spots.length > 0 && <Section title={t('hearing.result.stops')} palette={p}>
+        <View style={{ marginTop: -6 }}>{summary.spots.map((spot, i) => {
+          const off = !!dismissed[spot.id];
+          return <View key={spot.id} style={{ paddingVertical: 14, gap: 8, borderTopWidth: i ? 1 : 0, borderColor: sheetLine(p) }}>
+            <Pressable accessibilityRole="link" accessibilityLabel={placeLabel(index, spot.ayah)} accessibilityHint={t('hearing.result.openInMushaf')} onPress={() => open(index, spot.ayah)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: off ? 0.55 : 1 }}>
+              <GradeStone grade={spot.kind === 'hint' ? 'hesitant' : 'wrong'} size={30} />
+              <View style={{ flex: 1 }}><PlaceName index={index} ayah={spot.ayah} palette={p} /></View>
+              <ReaderIcon name="chevron" color={p.mutedForeground} size={16} />
+            </Pressable>
+            <View style={{ opacity: off ? 0.55 : 1 }}>{text(spot.ayah, spot)}</View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: p.foreground, fontSize: 14.5, lineHeight: 23, fontWeight: '600' }}>{told(spot)}</Text>
+                {!!outcome(spot) && <Text style={{ color: p.mutedForeground, fontSize: 13.5, lineHeight: 21 }}>{outcome(spot)}</Text>}
+              </View>
+              {!saved && spot.kind !== 'hint' && <Button size="sm" variant={off ? 'secondary' : 'outline'} selected={off} palette={p} onPress={() => setDismissed({ ...dismissed, [spot.id]: !off })}>{off ? t('hearing.result.dismissed') : t('hearing.result.dismiss')}</Button>}
             </View>
-            {!saved && spot.kind !== 'hint' && <Button size="sm" variant={off ? 'secondary' : 'outline'} selected={off} palette={p} onPress={() => setDismissed({ ...dismissed, [spot.id]: !off })}>{off ? t('hearing.result.dismissed') : t('hearing.result.dismiss')}</Button>}
-          </View>
-        </Surface>;
-      })}
-    </Section>}
-    {summary.unclear.length > 0 && <Section title={t('hearing.result.unclearTitle')} palette={p}>
-      <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21 }}>{t('hearing.result.unclearDetail')}</Text>
-      <RowGroup palette={p}>{summary.unclear.slice(0, 12).map((ayah) => <Pressable key={ayah} accessibilityRole="link" accessibilityLabel={placeLabel(index, ayah)} accessibilityHint={t('hearing.result.openInMushaf')} onPress={() => open(index, ayah)} style={s.spot}>
-        <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{placeLabel(index, ayah)}</Text>{text(ayah)}
-      </Pressable>)}</RowGroup>
-    </Section>}
-    {saved ? <Text accessibilityLiveRegion="polite" style={{ color: p.success, fontSize: 14, fontWeight: '600', textAlign: 'center' }}>{t('hearing.result.saved')}</Text>
-      : grades.length > 0 && <View style={{ gap: 8 }}>
-        <Button size="lg" icon="flower" palette={p} block onPress={() => { record(riwayah, grades); setSaved(true); }}>{t('hearing.result.save')}</Button>
-        <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 19, textAlign: 'center' }}>{t('hearing.result.saveDetail')}</Text>
-      </View>}
-    {actions}
+          </View>;
+        })}</View>
+      </Section>}
+      {summary.unclear.length > 0 && <Section title={t('hearing.result.unclearTitle')} palette={p}>
+        <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22, marginTop: -8 }}>{t('hearing.result.unclearDetail')}</Text>
+        <View>{summary.unclear.slice(0, 12).map((ayah, i) => <Pressable key={ayah} accessibilityRole="link" accessibilityLabel={placeLabel(index, ayah)} accessibilityHint={t('hearing.result.openInMushaf')} onPress={() => open(index, ayah)} style={({ pressed }) => ({ paddingVertical: 12, gap: 6, borderTopWidth: i ? 1 : 0, borderColor: sheetLine(p), opacity: pressed ? 0.6 : 1 })}>
+          <PlaceName index={index} ayah={ayah} palette={p} />{text(ayah)}
+        </Pressable>)}</View>
+      </Section>}
+      <View style={{ gap: 4 }}>{saving && again}{other}</View>
+    </View>
   </ScrollView>;
 }
 
 const s = StyleSheet.create({
-  ayah: { fontSize: 22, lineHeight: 46, textAlign: 'center', writingDirection: 'rtl' },
-  figures: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
-  figure: { flexBasis: '50%', alignItems: 'center', paddingHorizontal: 8 },
-  spot: { paddingVertical: 14, gap: 8 },
+  ayah: { fontSize: 23, lineHeight: 48, textAlign: 'center', writingDirection: 'rtl' },
+  body: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 20, gap: 24 },
+  figure: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 6 },
 });

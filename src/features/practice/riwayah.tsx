@@ -27,7 +27,7 @@ export function usePracticeRiwayah(opened?: unknown) {
   return { riwayah, choose, /** It is still the place the page was opened on. */ placed: place !== null };
 }
 
-/** Warsh or Hafs, as a setting on a surface. */
+/** Warsh or Hafs, as a line of settings. */
 export function RiwayahChoice({ value, palette: p, onChange }: { value: Riwayah; palette: ReaderPalette; onChange: (value: Riwayah) => void }) {
   return <Setting title={t('practice.riwayahChoice')} palette={p}>
     <Tabs role="radio" palette={p} label={t('practice.riwayahChoice')} value={value} onChange={onChange} options={(['warsh', 'hafs'] as const).map((id) => ({ value: id, label: RIWAYAT[id].name }))} />

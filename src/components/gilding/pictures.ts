@@ -22,6 +22,20 @@ export const pictures = {
       require('@/assets/gilding/rosette-6.webp'), require('@/assets/gilding/rosette-7.webp'), require('@/assets/gilding/rosette-8.webp'), require('@/assets/gilding/rosette-9.webp'), require('@/assets/gilding/rosette-10.webp'),
     ],
   },
+  /** The ways of the tasmee', as figures of solid gold, and the shadow each casts. */
+  emblems: {
+    voice: { gold: require('@/assets/gilding/emblem-mic-gold.webp'), shade: require('@/assets/gilding/emblem-mic-shade.webp') },
+    questions: { gold: require('@/assets/gilding/emblem-ask-gold.webp'), shade: require('@/assets/gilding/emblem-ask-shade.webp') },
+    talqin: { gold: require('@/assets/gilding/emblem-phones-gold.webp'), shade: require('@/assets/gilding/emblem-phones-shade.webp') },
+  },
+  /** The kinds of question as leaves of the mushaf: what is shown in ink, what is recited or chosen marked in gold. */
+  cues: {
+    complete: { ink: require('@/assets/gilding/cue-complete-ink.webp'), marks: require('@/assets/gilding/cue-complete-marks.webp') },
+    next: { ink: require('@/assets/gilding/cue-next-ink.webp'), marks: require('@/assets/gilding/cue-next-marks.webp') },
+    previous: { ink: require('@/assets/gilding/cue-previous-ink.webp'), marks: require('@/assets/gilding/cue-previous-marks.webp') },
+    surah: { ink: require('@/assets/gilding/cue-surah-ink.webp'), marks: require('@/assets/gilding/cue-surah-marks.webp') },
+    similar: { ink: require('@/assets/gilding/cue-similar-ink.webp'), marks: require('@/assets/gilding/cue-similar-marks.webp') },
+  },
   flower: require('@/assets/gilding/flower.webp'),
   bloom: require('@/assets/gilding/bloom.webp'),
   walnut: require('@/assets/gilding/walnut.webp'),

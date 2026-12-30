@@ -2,11 +2,16 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, ScrollView, StyleSheet, Text as QuranText, Vibration, View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { page } from '@/components/craft/page';
-import { Button, Progress } from '@/components/ui';
+import { LeatherBand, LeatherTool } from '@/components/gilding/boards';
+import { Stone } from '@/components/gilding/metal';
+import { LeatherFoot } from '@/components/gilding/sheet';
+import { Progress } from '@/components/ui';
 import type { PlanIndex } from '@/features/plans/engine';
+import { GradeStone } from '@/features/practice/pieces';
 import { placeLabel } from '@/features/practice/session-screen';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
-import { readerShape, withAlpha } from '@/features/quran-reader/design';
+import { withAlpha } from '@/features/quran-reader/design';
+import { gild } from '@/features/quran-reader/gilding';
 import { useQuranFont } from '@/features/quran-reader/hooks/use-quran-font';
 import type { Riwayah } from '@/features/quran-reader/riwayat';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
@@ -14,7 +19,6 @@ import { useKeepAwakeWhileShown } from '@/hooks/use-keep-awake-while-shown';
 import { t } from '@/i18n';
 import { lettersOf, type Followed, type HeardWord, type Stop } from './follow';
 import { streakAt } from './results';
-import { SessionFlower } from './session-flower';
 
 const nativeDriver = Platform.OS !== 'web';
 /** The words before a stop to take it up again from. */
@@ -27,21 +31,13 @@ export function useStill() {
   return still;
 }
 
-/** The microphone in rings that breathe while it waits, and grow with the voice (`level`) while it listens. */
-export function Rings({ level, size, palette: p, children }: { level: Animated.Value | null; size: number; palette: ReaderPalette; children: React.ReactNode }) {
-  const [breath] = useState(() => new Animated.Value(0));
-  const still = useStill();
-  useEffect(() => {
-    if (level || still) return;
-    const loop = Animated.loop(Animated.sequence([1, 0].map((toValue) => Animated.timing(breath, { toValue, duration: 1700, easing: Easing.inOut(Easing.sin), useNativeDriver: nativeDriver }))));
-    loop.start();
-    return () => loop.stop();
-  }, [breath, level, still]);
-  const by = still ? breath : level ?? breath, core = size * 0.46;
-  return <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    {[0.94, 0.72].map((share, i) => <Animated.View key={share} style={{ position: 'absolute', width: size * share, height: size * share, borderRadius: size, backgroundColor: withAlpha(p.ornament, i ? 0.2 : 0.1),
-      transform: [{ scale: by.interpolate({ inputRange: [0, 1], outputRange: [level ? 0.68 : 0.88, 1.04] }) }] }} />)}
-    <View style={{ width: core, height: core, borderRadius: core, alignItems: 'center', justifyContent: 'center', backgroundColor: p.primary }}>{children}</View>
+/** The microphone as a stone set in gold, in rings that grow with the voice (`level`). */
+function Voice({ level, size, palette: p }: { level: Animated.Value; size: number; palette: ReaderPalette }) {
+  const { foil, enamel } = gild(p), core = Math.round(size * 0.62);
+  return <View aria-hidden style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    {[1, 0.82].map((share, i) => <Animated.View key={share} style={{ position: 'absolute', width: size * share, height: size * share, borderRadius: size, borderWidth: 1.4, borderColor: withAlpha(foil, i ? 0.8 : 0.5), backgroundColor: withAlpha(foil, 0.1),
+      transform: [{ scale: level.interpolate({ inputRange: [0, 1], outputRange: [i ? 0.8 : 0.68, 1.04] }) }] }} />)}
+    <Stone size={core} enamel={enamel}><ReaderIcon name="mic" color="#FFFFFF" size={Math.round(core * 0.42)} /></Stone>
   </View>;
 }
 
@@ -67,8 +63,7 @@ const Cell = memo(function Cell({ text, length, state, marked, font, still, pale
     animation.start();
     return () => animation.stop();
   }, [come, still, visible]);
-  const tone = state === 'held' ? p.destructive : p.ornament;
-  if (!visible) return <View style={[s.blank, { width: 18 + length * 9, backgroundColor: withAlpha(tone, state === 'hidden' ? 0.12 : 0.2), borderColor: state === 'hidden' ? 'transparent' : tone }]} />;
+  if (!visible) return <View style={[s.blank, { width: 18 + length * 9, borderColor: state === 'held' ? p.destructive : withAlpha(p.ornament, state === 'next' ? 1 : 0.3), borderBottomWidth: state === 'hidden' ? 2 : 3.5 }]} />;
   return <Animated.View style={[s.word, state === 'shown' && { borderBottomWidth: 2, borderColor: p.ornament }, { opacity: come, transform: [{ scale: come.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }] }]}>
     <QuranText style={[s.text, { paddingHorizontal: 3, fontFamily: font, color: state === 'shown' ? p.ornament : marked ? p.warning : p.foreground }]}>{text}</QuranText>
   </Animated.View>;
@@ -76,7 +71,7 @@ const Cell = memo(function Cell({ text, length, state, marked, font, still, pale
 
 /**
  * Listening: each word comes as it is said and nothing before it; at a mistake the recitation is
- * held, as a teacher holds it, until the word is said right. A petal opens with every ayah.
+ * held, as a teacher holds it, until the word is said right.
  */
 export function Live({ index, followed, level, faint, finishing, riwayah, palette: p, onHint, onAccept, onFinish }: {
   index: PlanIndex; followed: Followed; level: Animated.Value; faint: boolean; finishing: boolean; riwayah: Riwayah; palette: ReaderPalette; onHint: () => void; onAccept: () => void; onFinish: () => void;
@@ -87,7 +82,6 @@ export function Live({ index, followed, level, faint, finishing, riwayah, palett
   const { words, at, stop } = followed;
   const ayahs = useMemo(() => byAyah(words), [words]);
   const now = words[Math.min(at, words.length - 1)].ayah, nth = ayahs.findIndex((a) => a.ayah === now);
-  const states = useMemo(() => ayahs.map((a) => a.words.some((x) => x.at >= at) ? 'open' as const : a.words.some((x) => x.word.slip || x.word.hinted) ? 'helped' as const : 'clean' as const), [ayahs, at]);
   const streak = streakAt(words, at);
   const follow = useCallback(() => { const y = tops.current.get(now); if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - height.current * 0.35), animated: !still }); }, [now, still]);
   useEffect(follow, [follow]);
@@ -108,16 +102,13 @@ export function Live({ index, followed, level, faint, finishing, riwayah, palett
   const message = followed.elsewhere !== undefined ? t('hearing.elsewhere', { place: placeLabel(index, followed.elsewhere) }) : followed.lost ? t('hearing.lost') : faint ? t('hearing.silent') : '';
   const marker = (ayah: number) => <QuranText style={{ color: p.ornament }}>{` ${(index.ayahs[ayah] as { marker?: string }).marker ?? ''}`}</QuranText>;
   return <View style={{ flex: 1 }}>
-    <View style={[s.head, { borderColor: p.border }]}>
-      <SessionFlower states={states} size={64} palette={p} complete={at >= words.length} />
-      <View style={{ flex: 1, gap: 7 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={{ flex: 1, color: p.foreground, fontSize: 14, fontWeight: '600' }}>{t('hearing.ayahOf', { at: nth + 1, count: ayahs.length })}</Text>
-          {streak >= 5 && <View style={[s.streak, { backgroundColor: withAlpha(p.success, 0.14) }]}><ReaderIcon name="sparkle" color={p.success} size={13} /><Text style={{ color: p.success, fontSize: 12, fontWeight: '600' }}>{t('hearing.streak', { count: streak })}</Text></View>}
-        </View>
-        <Progress value={at / words.length} palette={p} label={t('hearing.ayahOf', { at: nth + 1, count: ayahs.length })} />
+    <LeatherBand palette={p} style={{ paddingTop: 12, gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Text style={{ flex: 1, color: gild(p).hide, fontSize: 18, lineHeight: 29, fontFamily: 'ReaderNaskhBold' }}>{t('hearing.ayahOf', { at: nth + 1, count: ayahs.length })}</Text>
+        {streak >= 5 && <Text style={{ color: gild(p).foil, fontSize: 15, lineHeight: 23, fontWeight: '600' }}>{t('hearing.streak', { count: streak })}</Text>}
       </View>
-    </View>
+      <Progress value={at / words.length} palette={p} label={t('hearing.ayahOf', { at: nth + 1, count: ayahs.length })} />
+    </LeatherBand>
     <ScrollView ref={scroll} style={{ flex: 1 }} onLayout={(e) => { height.current = e.nativeEvent.layout.height; }} showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 6, paddingBottom: 40 }]}>
       {font.loaded && ayahs.slice(0, nth + 1).map((a) => a.ayah !== now || at >= words.length
         ? <QuranText key={a.ayah} style={[s.text, { textAlign: 'center', fontFamily: font.fontFamily, color: withAlpha(p.foreground, 0.72) }]}>
@@ -134,16 +125,16 @@ export function Live({ index, followed, level, faint, finishing, riwayah, palett
           })}
         </Animated.View>)}
     </ScrollView>
-    <View style={[s.foot, { backgroundColor: p.background, borderColor: stop && stop.kind !== 'unheard' ? p.destructive : p.border }]}>
+    <LeatherFoot palette={p} style={s.foot}>
       {stop && !finishing ? <Held stop={stop} words={words} level={level} font={font.fontFamily} display={font.display} palette={p} onHint={onHint} onAccept={onAccept} onFinish={onFinish} /> : <>
-        <Text accessibilityLiveRegion="polite" style={{ color: message ? p.warning : p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center', minHeight: 22, fontWeight: message ? '600' : '400' }}>{finishing ? t('hearing.finishing') : message || t('hearing.listening')}</Text>
+        <Text accessibilityLiveRegion="polite" style={{ color: message ? gild(p).foil : gild(p).hide, fontSize: 15.5, lineHeight: 24, textAlign: 'center', fontWeight: message ? '700' : '400' }}>{finishing ? t('hearing.finishing') : message || t('hearing.listening')}</Text>
         <View style={s.controls}>
-          <View style={{ flex: 1 }}><Button variant="outline" icon="eye" palette={p} block disabled={finishing} label={t('hearing.hintLabel')} onPress={onHint}>{t('hearing.hint')}</Button></View>
-          <Rings level={level} palette={p} size={104}><ReaderIcon name="mic" color={p.primaryForeground} size={24} /></Rings>
-          <View style={{ flex: 1 }}><Button variant="outline" icon="stop" palette={p} block disabled={finishing} onPress={onFinish}>{t('hearing.finish')}</Button></View>
+          <LeatherTool icon="eye" label={t('hearing.hintLabel')} disabled={finishing} onPress={onHint} palette={p}>{t('hearing.hint')}</LeatherTool>
+          <Voice level={level} palette={p} size={104} />
+          <LeatherTool icon="stop" disabled={finishing} onPress={onFinish} palette={p}>{t('hearing.finish')}</LeatherTool>
         </View>
       </>}
-    </View>
+    </LeatherFoot>
   </View>;
 }
 
@@ -151,37 +142,35 @@ export function Live({ index, followed, level, faint, finishing, riwayah, palett
 function Held({ stop, words, level, font, display, palette: p, onHint, onAccept, onFinish }: {
   stop: Stop; words: readonly HeardWord[]; level: Animated.Value; font: string | undefined; display: (text: string) => string; palette: ReaderPalette; onHint: () => void; onAccept: () => void; onFinish: () => void;
 }) {
-  const unheard = stop.kind === 'unheard', tone = unheard ? p.warning : p.destructive;
+  const unheard = stop.kind === 'unheard', { hide, hideMuted, foil } = gild(p);
   const first = words[stop.from], lead = words.slice(Math.max(0, stop.from - LEAD), stop.from).filter((w) => w.ayah === first.ayah);
   const title = stop.tries > 0 ? t('hearing.stop.again') : unheard ? t('hearing.stop.unheard') : stop.kind === 'wrong' ? t('hearing.stop.wrong', { words: stop.heard ?? '' }) : t('hearing.stop.missed', { count: stop.to - stop.from + 1 });
-  return <View style={{ gap: 10, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <Rings level={level} palette={p} size={68}><ReaderIcon name="mic" color={p.primaryForeground} size={17} /></Rings>
-      <View style={{ flex: 1 }}>
-        <Text accessibilityLiveRegion="assertive" style={{ color: tone, fontSize: 16, lineHeight: 26, fontWeight: '700' }}>{title}</Text>
-        {lead.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-          <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('hearing.stop.from')}</Text>
-          <QuranText style={{ color: p.foreground, fontSize: 19, lineHeight: 38, fontFamily: font, writingDirection: 'rtl' }}>{display(lead.map((w) => w.text.trim()).join(' '))}</QuranText>
-        </View> : <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 22 }}>{t('hearing.stop.start')}</Text>}
-      </View>
+  return <>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+      <GradeStone grade={unheard ? 'hesitant' : 'wrong'} size={30} />
+      <Text accessibilityLiveRegion="assertive" style={{ flexShrink: 1, color: hide, fontSize: 19, lineHeight: 31, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
     </View>
-    <View style={{ flexDirection: 'row', gap: 8 }}>
-      <View style={{ flex: 1 }}><Button icon="eye" palette={p} block label={t('hearing.hintLabel')} onPress={onHint}>{t('hearing.hint')}</Button></View>
-      <View style={{ flex: 1 }}><Button variant="outline" icon="check" palette={p} block onPress={onAccept}>{t('hearing.stop.right')}</Button></View>
+    {lead.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      <Text style={{ color: hideMuted, fontSize: 14.5 }}>{t('hearing.stop.from')}</Text>
+      <QuranText style={{ color: foil, fontSize: 22, lineHeight: 44, fontFamily: font, writingDirection: 'rtl' }}>{display(lead.map((w) => w.text.trim()).join(' '))}</QuranText>
+    </View> : <Text style={{ color: hideMuted, fontSize: 14.5, lineHeight: 23, textAlign: 'center' }}>{t('hearing.stop.start')}</Text>}
+    <View style={s.controls}>
+      <LeatherTool icon="eye" label={t('hearing.hintLabel')} onPress={onHint} palette={p}>{t('hearing.hint')}</LeatherTool>
+      <LeatherTool icon="check" onPress={onAccept} palette={p}>{t('hearing.stop.right')}</LeatherTool>
+      <LeatherTool icon="stop" onPress={onFinish} palette={p}>{t('hearing.finish')}</LeatherTool>
+      <Voice level={level} palette={p} size={66} />
     </View>
-    {stop.tries > 0 && <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 19, textAlign: 'center' }}>{t('hearing.stop.tip')}</Text>}
-    <Button variant="ghost" size="sm" palette={p} onPress={onFinish}>{t('hearing.finish')}</Button>
-  </View>;
+    {stop.tries > 0 && <Text style={{ color: hideMuted, fontSize: 13, lineHeight: 20, textAlign: 'center' }}>{t('hearing.stop.tip')}</Text>}
+  </>;
 }
 
 const s = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  streak: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 3, borderRadius: readerShape.pill },
   ayah: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 3 },
   text: { fontSize: 27, lineHeight: 56, writingDirection: 'rtl' },
   // Room at the sides: Android cuts off what of a letter reaches out of its text.
   word: { minHeight: 56, justifyContent: 'center' },
-  blank: { height: 30, marginVertical: 13, marginHorizontal: 2, borderRadius: readerShape.control, borderWidth: 1.5 },
-  foot: { borderTopWidth: 1, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 },
-  controls: { width: '100%', maxWidth: 520, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  // A line to write on, as long as the word.
+  blank: { height: 40, marginBottom: 16, marginHorizontal: 3 },
+  foot: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: 4, paddingTop: 10, paddingBottom: 10 },
+  controls: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });
