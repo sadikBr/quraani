@@ -1,6 +1,6 @@
 """lit reliefs -> the app's pictures. Gold, walnut and pearl are coloured here once; leather, enamel and silk become two
 alpha pictures each (what shades and what lights a flat colour), which the app tints with the theme."""
-import os, sys, json, numpy as np, cv2
+import os, re, sys, json, numpy as np, cv2
 from PIL import Image
 from grade import *
 OUT = '/home/claude/quraani/assets/gilding'; os.makedirs(OUT, exist_ok=True); T = 'NIGHT'
@@ -108,10 +108,10 @@ def month():
     x, y = Mo.place(3); r = 11; q = (x - r, y - r, x + r, y + r); d = crop(dict(a=a, c=c), *q); n = d['a'].shape[0]; e = np.hypot(*((np.mgrid[0:n, 0:n] + .5) / n * 2 * r - r)); save('month-day', d['c'], d['a'] * np.clip((Mo.RR + .9 - e) * 2, 0, 1), 2 * r, 2 * r, 3.)
     f = lambda v: f'{v:g}'; line = lambda n, q: f"{{ source: require('@/assets/gilding/{n}.webp'), x: {f(q[0])}, y: {f(q[1])}, w: {f(q[2])}, h: {f(q[3])} }}"
     open('/home/claude/quraani/src/components/gilding/month-slices.ts', 'w').write("import type { ImageProps } from 'expo-image';\n\ntype Piece = { source: ImageProps['source']; x: number; y: number; w: number; h: number };\n/**\n * The gold of Ramadan's ring (see `MONTH`), piece by piece from the right, its crescent, and one of its thirty\n * rosettes. Written by `gilding/source/export.py` in the `design-library` branch.\n */\nexport const monthSlices: readonly Piece[] = [\n" + ''.join('  ' + line(f'month-gold-{i}', q) + ',\n' for i, q in enumerate(out)) + '];\nexport const monthMoon: Piece = ' + line('month-moon', moon) + ";\nexport const monthDay: ImageProps['source'] = require('@/assets/gilding/month-day.webp');\n")
-def goals():
+def goals(names=('khatma', 'revision', 'memorization', 'surah')):
     """the goals' boards: each its skin, what shades and lights it, and its gold cut from the right"""
     rows = []
-    for name in ('khatma', 'revision', 'memorization', 'surah'):
+    for name in names:
         g = load(f'{name}_g'); b = load(f'{name}_b'); cx = np.load(f'/tmp/craft/out/p_{name}_g.map.npz')['cx'].astype(np.float32); H, W = b['L'].shape; k = 3.; Y0, Y1 = 46, 368; cut = np.s_[int(Y0 * k):int(Y1 * k)]; h = Y1 - Y0
         paper = np.clip(b['m2'][..., 2], 0, 1); skin = 1 - paper; ad, al = split(b['L'], 'leather'); yy = np.mgrid[0:H, 0:W][0] / k; sh = cast(skin, k) * np.clip((Y1 - 2 - yy) / 12, 0, 1)
         save(f'goal-{name}-shade', None, (ad * skin + sh * paper)[cut], 390, h, 2.5, aq=66); save(f'goal-{name}-skin', None, skin[cut], 390, h, 1.5); save(f'goal-{name}-light', None, (al * skin)[cut], 390, h, 2.5, aq=66)
@@ -121,6 +121,8 @@ def goals():
             save(f'goal-{name}-gold-{i}', c[y0:y1, x0:x1], ai[y0:y1, x0:x1], (x1 - x0) / k, (y1 - y0) / k, 2.5, q=80); out.append([x0 / k, y0 / k - Y0, (x1 - x0) / k, (y1 - y0) / k])
         f = lambda v: f'{v:g}'; req = lambda n: f"require('@/assets/gilding/goal-{name}-{n}.webp')"
         rows.append(f"  {name}: {{\n    pictures: {{ skin: {req('skin')}, shade: {req('shade')}, light: {req('light')} }},\n    slices: [\n" + ''.join(f"      {{ source: {req(f'gold-{i}')}, x: {f(x)}, y: {f(y)}, w: {f(w)}, h: {f(h_)} }},\n" for i, (x, y, w, h_) in enumerate(out)) + '    ],\n  },\n')
+    p = '/home/claude/quraani/src/components/gilding/goal-slices.ts'
+    if len(names) < 4: s = open(p).read(); s = re.sub(''.join(rf'(?s)  {n}: \{{\n    pictures.*?\n  \}},\n|' for n in names).strip('|'), '', s); open(p, 'w').write(s.replace('} satisfies', ''.join(rows) + '} satisfies')); return
     open('/home/claude/quraani/src/components/gilding/goal-slices.ts', 'w').write("import type { ImageProps } from 'expo-image';\n\ntype Source = ImageProps['source'];\ninterface Board { pictures: { skin: Source; shade: Source; light: Source }; slices: readonly { source: Source; x: number; y: number; w: number; h: number }[] }\n/** The goals' boards, one for each kind of goal, and the gold of each piece by piece from the right (see `GOAL`). Written by `gilding/source/export.py` in the `design-library` branch. */\nexport const goalBoards = {\n" + ''.join(rows) + '} satisfies Record<string, Board>;\n')
 def books(pre, src, x0, span, out_scale, extra, aq=80, N=10):
     """bindings of the five kinds: each its leather, what shades and lights it, its gold there from the first (or its gilt edges), and the rest cut from the right"""
