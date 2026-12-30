@@ -49,6 +49,7 @@ export const pictures = {
     frame: require('@/assets/gilding/chest-frame.webp'), skin: require('@/assets/gilding/chest-skin.webp'), shade: require('@/assets/gilding/chest-shade.webp'), light: require('@/assets/gilding/chest-light.webp'),
     gold: [require('@/assets/gilding/chest-gold-0.webp'), require('@/assets/gilding/chest-gold-1.webp'), require('@/assets/gilding/chest-gold-2.webp'), require('@/assets/gilding/chest-gold-3.webp'), require('@/assets/gilding/chest-gold-4.webp')],
   },
+  juz: { skin: require('@/assets/gilding/juz-skin.webp'), shade: require('@/assets/gilding/juz-shade.webp'), light: require('@/assets/gilding/juz-light.webp'), gold: require('@/assets/gilding/juz-gold.webp') },
   lens: { gold: require('@/assets/gilding/lens-gold.webp'), shade: require('@/assets/gilding/lens-shade.webp'), light: require('@/assets/gilding/lens-light.webp') },
   book: {
     skin: require('@/assets/gilding/book-skin.webp'), silk: require('@/assets/gilding/book-silk.webp'), shade: require('@/assets/gilding/book-shade.webp'), light: require('@/assets/gilding/book-light.webp'), gold: require('@/assets/gilding/book-gold.webp'),

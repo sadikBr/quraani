@@ -17,7 +17,8 @@ import { ATTENDANCE, attendanceOf, currentAssignment, historyOf, markCount, memo
 import type { PlanIndex } from '@/features/plans/engine';
 import { usePlans } from '@/features/plans/provider';
 import { LawhBoard } from './lawh';
-import { AttendanceGem, GradeMark, Line, Under, WordButton } from './pieces';
+import { AttendanceGem, GradeMark } from './pieces';
+import { Line, Under, WordButton } from '@/components/gilding/lines';
 import { portionLabel, useHalaqaIndex, displayName, useLinkedStudent } from './shared';
 import { PortionSheet } from './portion-sheet';
 

@@ -22,7 +22,7 @@ import { HalaqaReminderError, remindersSupported, requestHalaqaReminders } from 
 import { photoOf, type JoinedHalaqa } from './membership';
 import { useMembership } from './provider';
 import { LawhBoard } from './lawh';
-import { Under, WordButton } from './pieces';
+import { Under, WordButton } from '@/components/gilding/lines';
 import { Scoreboard } from './scoreboard';
 import { KhatmaCard } from './khatma-card';
 import { backOrHalaqat, halaqaFacts, useHalaqaIndex } from './shared';

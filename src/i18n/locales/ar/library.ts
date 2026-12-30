@@ -9,7 +9,6 @@ export default {
       /** A juz or hizb also matches the name of the surah it starts in. */
       placeholder: { surah: 'اسم السورة أو رقمها', juz: 'رقم الجزء أو اسم السورة', hizb: 'رقم الحزب أو اسم السورة' },
     },
-    prompt: 'اختر موضعًا وابدأ القراءة',
     /** Above the surahs: all of them, or the Meccan or the Medinan ones alone. */
     revelation: { label: 'السور المكية والمدنية', all: 'الكل', meccan: 'المكية', medinan: 'المدنية' },
     /** Number of listed items; {{count}} keeps Latin digits, like the numbers in the list. Zero only after a search. */
@@ -51,7 +50,6 @@ export default {
     title: 'البحث في القرآن',
     label: 'البحث في نص القرآن',
     placeholder: 'اكتب كلمة أو عبارة من الآية',
-    tip: 'يمكنك البحث بالتشكيل أو دونه في الرواية المختارة.',
     searching: 'جارٍ البحث…',
     /** {{count}} keeps Latin digits. */
     count_zero: 'لا نتائج',
@@ -65,7 +63,7 @@ export default {
     showMore: 'عرض المزيد من النتائج',
     empty: {
       title: 'ابحث بكلمة تتذكرها',
-      description: 'اكتب حرفين على الأقل، أو ابدأ بأحد هذه الاقتراحات.',
+      description: 'اكتب حرفين على الأقل، بالتشكيل أو دونه، أو ابدأ بإحدى هذه العبارات.',
       noMatchTitle: 'لم نعثر على هذه الكلمات',
       noMatchDescription: 'جرّب كلمات أقل، أو كلمات أخرى من الآية.',
     },
@@ -78,11 +76,6 @@ export default {
     undoLabel: 'التراجع عن إزالة العلامة',
     undo: 'تراجع',
     storageError: 'تعذّر تحميل العلامات أو حفظها على جهازك. ستبقى تغييراتك متوفرة إلى أن تُغلق التطبيق.',
-    summary: {
-      title: 'آيات تعود إليها',
-      /** {{bookmarks}} and {{surahs}} keep Latin digits. */
-      counts: 'العلامات: {{bookmarks}} · السور: {{surahs}}',
-    },
     /** Heading of the list: while searching, or in each sort order. */
     results: { filtered: 'العلامات المطابقة', recent: 'أحدث العلامات', quran: 'العلامات بترتيب المصحف' },
     /** {{count}} keeps Latin digits. */
@@ -112,12 +105,5 @@ export default {
     /** Bookmark button: "وضع علامة على الآية 5 من سورة البقرة". */
     saveLabel: 'وضع علامة على الآية {{ayah}} من {{surah}}',
     unsaveLabel: 'إزالة العلامة عن الآية {{ayah}} من {{surah}}',
-    /** On the bookmark button in the bookmarks list. */
-    unsave: 'إزالة العلامة',
-    /** On the bookmark button in search results once the ayah is bookmarked. */
-    saved: 'في العلامات',
-    save: 'وضع علامة',
-    openLabel: 'فتح الآية {{ayah}} من {{surah}}',
-    open: 'فتح في المصحف',
   },
 } as const;

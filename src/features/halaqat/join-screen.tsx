@@ -13,11 +13,10 @@ import { useAccount } from '@/features/account/provider';
 import { AccountError } from '@/features/account/auth-client';
 import type { InvitePreview } from '@/features/account/api';
 import { formatList, t } from '@/i18n';
-import { InkField } from './form-parts';
-import { clampName, type Halaqa } from './model';
+import { InkField, Under } from '@/components/gilding/lines';
+import { clampName, NAME_LIMIT, type Halaqa } from './model';
 import { cleanCode, formatCode } from './invite';
 import { useMembership } from './provider';
-import { Under } from './pieces';
 import { BoardCount, HalaqaBoard, type Seat } from './ring';
 import { halaqaFacts } from './shared';
 
@@ -121,7 +120,7 @@ export function JoinScreen() {
               <Under palette={p}>{found.role ? t('halaqat.sharing.already') : teacher ? t('halaqat.sharing.asTeacher') : t('halaqat.sharing.asMember')}</Under>
             </View>
             {found.role ? <ClaspRow><ClaspButton palette={p} onPress={() => router.replace({ pathname: '/halaqat/[id]', params: { id: found.halaqa } })} label={t('halaqat.sharing.open')} /></ClaspRow> : <>
-              {!teacher && <InkField label={t('halaqat.sharing.yourName')} hint={t('halaqat.sharing.yourNameHint')} value={shownName} onChange={setName} palette={p} autoComplete="name" onSubmit={() => { if (ready) void submit(); }} />}
+              {!teacher && <InkField label={t('halaqat.sharing.yourName')} hint={t('halaqat.sharing.yourNameHint')} value={shownName} onChange={setName} max={NAME_LIMIT} palette={p} autoComplete="name" onSubmit={() => { if (ready) void submit(); }} />}
               <ClaspRow><ClaspButton icon={teacher ? 'users' : 'user-plus'} palette={p} disabled={!ready} onPress={() => void submit()} label={busy === 'joining' ? t('halaqat.sharing.joining') : t('halaqat.sharing.join')} /></ClaspRow>
             </>}
           </>}

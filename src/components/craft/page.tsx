@@ -23,15 +23,15 @@ export interface Back { label: string; text?: string; onPress: () => void }
  * The bar at the top of a page: the way back at the start, the page's title beside it (in Naskh,
  * on one line), and the page's actions at the end. It stays in place while the page scrolls.
  */
-export function PageBar({ back, title, actions, palette: p, flush = false }: { back?: Back; title?: string; actions?: ReactNode; palette: ReaderPalette; /** What follows lies right against it (walnut). */ flush?: boolean }) {
-  return <OnLeather><GildedBar back={back} title={title} actions={actions} flush={flush} palette={p} /></OnLeather>;
+export function PageBar({ back, title, actions, palette: p, flush = false, open = false }: { back?: Back; title?: string; actions?: ReactNode; palette: ReaderPalette; /** What follows lies right against it (walnut). */ flush?: boolean; /** What follows is more of the same leather, and closes it. */ open?: boolean }) {
+  return <OnLeather><GildedBar back={back} title={title} actions={actions} flush={flush || open} open={open} palette={p} /></OnLeather>;
 }
 
 /** The same bar on the leather that heads a page. */
-function GildedBar({ back, title, actions, flush, palette }: { back?: Back; title?: string; actions?: ReactNode; flush: boolean; palette: ReaderPalette }) {
+function GildedBar({ back, title, actions, flush, open, palette }: { back?: Back; title?: string; actions?: ReactNode; flush: boolean; open: boolean; palette: ReaderPalette }) {
   const p = useGroundPalette(palette);
   return <View style={[s.bar, { minHeight: 62, marginBottom: flush ? 0 : 14, zIndex: 1 }]}>
-    <LeatherHead palette={palette} />
+    <LeatherHead open={open} palette={palette} />
     {back && <Button variant="ghost" icon="back" label={back.label} palette={palette} onPress={back.onPress} style={{ marginStart: -10 }}>{title ? undefined : back.text}</Button>}
     {title ? <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, minWidth: 0, color: p.foreground, fontSize: 25, lineHeight: 42, fontFamily: 'ReaderNaskhBold' }}>{title}</Text> : <View style={{ flex: 1 }} />}
     {actions}

@@ -1,34 +1,33 @@
-import { darkHead } from '@/features/quran-reader/gilding';
+import { darkHead, gild } from '@/features/quran-reader/gilding';
 import { memo, useMemo, useRef, useState } from 'react';
 import { router } from 'expo-router';
-import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text as NativeText, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import Svg, { Path } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { nichePath } from '@/components/craft/art';
-import { Lozenge } from '@/components/craft/lawh';
-import { Beads, Medallion } from '@/components/craft/marks';
+import { WordButton } from '@/components/gilding/lines';
+import { JuzVolume } from '@/components/gilding/pieces';
+import { NumberSeal, sheetLine } from '@/components/gilding/sheet';
+import { Beads } from '@/components/craft/marks';
 import { useReaderContent } from '../../hooks/use-reader-content';
 import { useQuranFont } from '../../hooks/use-quran-font';
 import { useReadingPlace } from '../../hooks/use-reading-place';
 import { useReadingPreferences } from '../../state/reading-preferences-provider';
 import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography';
 import { readerIndexItems, type IndexKind, type ReaderIndexItem, type RevelationFilter } from '../../utils/reader-index';
-import { readerLayout, withAlpha } from '../../design';
+import { readerLayout } from '../../design';
 import type { ReaderPalette } from '../../theme';
 import { ReaderButton } from '../reading/reader-button';
-import { LibraryEmpty, LibraryHeader, LibrarySearch, WordTabs, libraryStyles as l } from '../ui/library-chrome';
-import { RIWAYAT } from '../../riwayat';
-import { formatList, t } from '@/i18n';
+import { LibraryEmpty, LibraryHead, LibrarySearch, LibraryTabs, WordChoice, libraryStyles as l } from '../ui/library-chrome';
+import { formatList, formatNumber, t } from '@/i18n';
 
 const tabs = [{ value: 'surah', get label() { return t('library.index.tabs.surah'); } }, { value: 'juz', get label() { return t('library.index.tabs.juz'); } }, { value: 'hizb', get label() { return t('library.index.tabs.hizb'); } }] as const;
-/** The juz' are laid out three to a row, as niches in a wall. */
-const COLUMNS = 3, GAP = 10;
+/** The juz' are laid out three to a row, as the volumes they are bound in. */
+const COLUMNS = 3, GAP = 12;
 
 export function IndexScreen() {
   const { content, loading, error, refresh } = useReaderContent();
-  const { palette: p, dark, preferences } = useReadingPreferences();
+  const { palette: p, dark } = useReadingPreferences();
   const font = useQuranFont();
   const { width } = useWindowDimensions();
   const list = useRef<FlatList<ReaderIndexItem>>(null);
@@ -46,44 +45,27 @@ export function IndexScreen() {
   const calligraphy = font.loaded;
   return <SafeAreaView style={[l.root, { backgroundColor: p.background }]}>
     <StatusBar style={darkHead(p, dark) ? 'light' : 'dark'} />
-    <LibraryHeader title={t('library.index.title')} subtitle={t('common.riwayahOf', { riwayah: RIWAYAT[preferences.riwayah].label })} icon="index" palette={p} />
-    <View style={l.filters}>
-      <WordTabs options={tabs} value={kind} onChange={value => { setKind(value); changeQuery(''); }} label={t('library.index.tabs.label')} palette={p} />
+    <LibraryHead title={t('library.index.title')} palette={p}>
+      <LibraryTabs options={tabs} value={kind} onChange={value => { setKind(value); changeQuery(''); }} label={t('library.index.tabs.label')} palette={p} />
       <LibrarySearch value={query} onChange={changeQuery} label={t('library.index.search.label')} placeholder={placeholder} palette={p} />
-    </View>
+    </LibraryHead>
     {/* A grid and a list are two lists: the key gives each its own. */}
     <FlatList key={grid ? 'grid' : 'list'} ref={list} data={content ? items : []} keyExtractor={item => `${kind}:${item.number}`} style={l.list}
       contentContainerStyle={[l.content, { paddingTop: 10 }]} numColumns={grid ? COLUMNS : 1} columnWrapperStyle={grid ? s.columns : undefined}
       keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'} showsVerticalScrollIndicator={false} initialNumToRender={grid ? 15 : 12} windowSize={7}
-      ListHeaderComponent={content ? <View style={[l.results, { marginBottom: grid ? 14 : 4 }, kind === 'surah' && { alignItems: 'center', marginBottom: 8 }]}>
-        {kind === 'surah' ? <RevelationChoice value={revelation} onChange={changeRevelation} palette={p} />
-          : <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{query.trim() ? t('library.searchResults') : t('library.index.prompt')}</Text>}
-        <Text accessibilityLiveRegion="polite" style={{ color: p.mutedForeground, fontSize: 13 }}>{t(`library.index.count.${kind}`, { count: items.length })}</Text>
+      ListHeaderComponent={content && (kind === 'surah' || !!query.trim()) ? <View style={[l.results, { alignItems: 'center' }]}>
+        {kind === 'surah' ? <WordChoice options={revelations} value={revelation} onChange={changeRevelation} label={t('library.index.revelation.label')} palette={p} /> : <View />}
+        <Text accessibilityLiveRegion="polite" style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{t(`library.index.count.${kind}`, { count: items.length })}</Text>
       </View> : null}
       ListEmptyComponent={!content ? loading ? <View style={l.status}><ActivityIndicator accessibilityLabel={t('library.index.loading')} color={p.primary} /></View> : <LibraryEmpty title={t('library.index.error.title')} description={error ? t('common.checkConnection') : t('library.index.error.unavailable')} icon="book" palette={p}><ReaderButton palette={p} onPress={refresh}>{t('common.retry')}</ReaderButton></LibraryEmpty>
-        : <LibraryEmpty title={t('library.index.empty.title')} description={t('library.index.empty.description')} icon="search" palette={p}><ReaderButton palette={p} onPress={() => changeQuery('')}>{t('common.clearSearch')}</ReaderButton></LibraryEmpty>}
-      renderItem={({ item }) => kind === 'juz' ? <JuzTile item={item} width={tile} current={item.number === current} calligraphy={calligraphy} palette={p} onOpen={open} />
+        : <LibraryEmpty title={t('library.index.empty.title')} description={t('library.index.empty.description')} icon="search" palette={p}><WordButton icon="restore" palette={p} onPress={() => changeQuery('')}>{t('common.clearSearch')}</WordButton></LibraryEmpty>}
+      renderItem={({ item }) => kind === 'juz' ? <JuzPart item={item} width={tile} current={item.number === current} calligraphy={calligraphy} palette={p} onOpen={open} />
         : <IndexRow item={item} kind={kind} current={item.number === current} quarter={kind === 'hizb' && item.number === current ? place?.quarter ?? null : null} calligraphy={calligraphy} palette={p} onOpen={open} />} />
   </SafeAreaView>;
 }
 
-const revelations = ['all', 'meccan', 'medinan'] as const satisfies readonly RevelationFilter[];
-
-/**
- * Which surahs the index lists: all, the Meccan or the Medinan ones, as three words; the chosen
- * one on a wash of gold, ringed in gold.
- */
-function RevelationChoice({ value, onChange, palette: p }: { value: RevelationFilter; onChange: (value: RevelationFilter) => void; palette: ReaderPalette }) {
-  return <View accessibilityRole="radiogroup" accessibilityLabel={t('library.index.revelation.label')} style={s.choices}>
-    {revelations.map((option) => {
-      const on = option === value, label = t(`library.index.revelation.${option}`);
-      return <Pressable key={option} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => onChange(option)} hitSlop={{ top: 6, bottom: 6 }}
-        style={({ pressed }) => [s.choice, { borderColor: on ? withAlpha(p.ornament, 0.8) : p.border, backgroundColor: on ? withAlpha(p.ornament, 0.14) : pressed ? p.accent : 'transparent' }]}>
-        <Text numberOfLines={1} style={{ color: on ? p.foreground : p.mutedForeground, fontSize: 13, lineHeight: 20, fontWeight: on ? '600' : '500' }}>{label}</Text>
-      </Pressable>;
-    })}
-  </View>;
-}
+/** Which surahs the index lists: all, the Meccan or the Medinan ones. */
+const revelations = (['all', 'meccan', 'medinan'] as const satisfies readonly RevelationFilter[]).map((value) => ({ value, get label() { return t(`library.index.revelation.${value}`); } }));
 
 /** What a row says to a screen reader: the item, and that the reader is there. */
 function itemLabel(item: ReaderIndexItem, current: boolean) {
@@ -93,79 +75,53 @@ function itemLabel(item: ReaderIndexItem, current: boolean) {
 
 /**
  * A surah or a hizb, as in the index at the end of a printed mushaf: its number on the
- * eight-pointed star, its name (a surah's in the calligraphy of its title) and, at the end
- * of the line, its page; under the name its size or where it starts. The one being read is filled.
+ * eight-pointed star, its name (a surah's in the calligraphy of its title) over its size or where
+ * it starts and, at the end of the line, its page. The star of the one being read is gold all over.
  */
 const IndexRow = memo(function IndexRow({ item, kind, current, quarter, calligraphy, palette: p, onOpen }: {
   item: ReaderIndexItem; kind: IndexKind; current: boolean; quarter: number | null; calligraphy: boolean; palette: ReaderPalette; onOpen: (item: ReaderIndexItem) => void;
 }) {
-  const surah = kind === 'surah';
   return <Pressable accessibilityRole="button" accessibilityLabel={itemLabel(item, current)} accessibilityHint={t('library.index.item.hint')} onPress={() => onOpen(item)}
-    style={({ pressed }) => [s.row, { backgroundColor: pressed ? p.accent : current ? withAlpha(p.ornament, 0.08) : 'transparent' }]}>
-    <Medallion value={item.number} size={42} palette={p} current={current} />
+    style={({ pressed }) => [s.row, { borderColor: sheetLine(p), opacity: pressed ? 0.6 : 1 }]}>
+    <NumberSeal value={item.number} size={46} on={current} palette={p} />
     <View style={{ flex: 1, minWidth: 0 }}>
-      <View style={s.line}>
-        {surah && calligraphy
-          ? <Text accessibilityLabel={item.title} numberOfLines={1} style={[calligraphyStyle(34), { color: p.ornament, lineHeight: 42 }]}>{surahNameGlyph(item.number)}</Text>
-          : <Text numberOfLines={1} style={{ flexShrink: 1, color: p.foreground, fontSize: 17, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{item.title}</Text>}
-        <View style={{ flex: 1 }} />
-        <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('library.index.item.page', { page: item.pageNumber })}</Text>
-      </View>
-      <View style={s.detail}>
-        <Text numberOfLines={1} style={{ flexShrink: 1, color: p.mutedForeground, fontSize: 12, lineHeight: 18 }}>{item.detail}</Text>
-        {current && <Here palette={p} />}
-        {quarter !== null && <View style={{ width: 52 }}><Beads count={4} done={quarter} palette={p} size={7} label={t('reader.divisions.quarter', { hizb: item.number, rub: quarter })} /></View>}
-      </View>
+      {kind === 'surah' && calligraphy
+        ? <Text accessibilityLabel={item.title} numberOfLines={1} style={[calligraphyStyle(33), { color: current ? p.ornament : p.foreground, lineHeight: 42 }]}>{surahNameGlyph(item.number)}</Text>
+        : <Text numberOfLines={1} style={{ color: current ? p.ornament : p.foreground, fontSize: 19, lineHeight: 32, fontFamily: 'ReaderNaskhBold' }}>{item.title}</Text>}
+      <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{item.detail}</Text>
+    </View>
+    <View style={{ alignItems: 'flex-end', gap: 3 }}>
+      <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{t('library.index.item.page', { page: item.pageNumber })}</Text>
+      {current && <Text numberOfLines={1} style={{ color: p.ornament, fontSize: 14, lineHeight: 21, fontWeight: '700' }}>{t('library.index.current')}</Text>}
+      {quarter !== null && <View style={{ width: 56 }}><Beads count={4} done={quarter} palette={p} size={9} label={t('reader.divisions.quarter', { hizb: item.number, rub: quarter })} /></View>}
     </View>
   </Pressable>;
 });
 
-/** The mark of the place being read: a gold lozenge and its words. */
-function Here({ palette: p }: { palette: ReaderPalette }) {
-  return <View style={s.here}>
-    <Lozenge size={8} fill={p.ornament} />
-    <Text numberOfLines={1} style={{ color: p.ornament, fontSize: 12, lineHeight: 18, fontWeight: '600' }}>{t('library.index.current')}</Text>
-  </View>;
-}
-
 /**
- * A juz' as a niche in a wall of thirty: its number on the star in the arch, then the surah it
- * opens in, in calligraphy, the ayah it starts at and its page. The one being read is lit.
+ * A juz' as one of the thirty parts a mushaf is bound in to be read together: a small volume, its
+ * number in the star on its board, and under it the surah and the ayah it opens at. A ribbon is
+ * out of the one being read.
  */
-const JuzTile = memo(function JuzTile({ item, width, current, calligraphy, palette: p, onOpen }: {
+const JuzPart = memo(function JuzPart({ item, width, current, calligraphy, palette: p, onOpen }: {
   item: ReaderIndexItem; width: number; current: boolean; calligraphy: boolean; palette: ReaderPalette; onOpen: (item: ReaderIndexItem) => void;
 }) {
-  const rise = Math.round(width * 0.46), height = rise + 92;
   const surah = item.start.surahNumber;
   return <Pressable accessibilityRole="button" accessibilityLabel={itemLabel(item, current)} accessibilityHint={t('library.index.item.hint')} onPress={() => onOpen(item)}
-    style={({ pressed }) => [{ width, height, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
-    {({ pressed }) => <>
-      <Svg width={width} height={height} style={StyleSheet.absoluteFill} aria-hidden>
-        <Path d={nichePath(width - 2, height - 2, 1, 1, 12)} fill={current ? withAlpha(p.ornament, 0.14) : pressed ? p.accent : withAlpha(p.ornament, 0.04)}
-          stroke={withAlpha(p.ornament, current ? 0.95 : 0.55)} strokeWidth={current ? 1.4 : 1.1} />
-        <Path d={nichePath(width - 12, height - 12, 6, 6, 8)} fill="none" stroke={withAlpha(p.ornament, current ? 0.45 : 0.25)} strokeWidth={0.8} />
-      </Svg>
-      <View style={[s.niche, { paddingTop: Math.round(rise * 0.3) }]}>
-        <Medallion value={item.number} size={40} palette={p} current={current} />
-        {calligraphy
-          ? <Text numberOfLines={1} style={[calligraphyStyle(26), { color: p.ornament, lineHeight: 34, marginTop: 2 }]}>{surahNameGlyph(surah)}</Text>
-          : <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 13, lineHeight: 32, fontWeight: '600', marginTop: 4 }}>{item.detail}</Text>}
-        <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 11, lineHeight: 16 }}>{t('library.index.item.ayah', { ayah: item.start.ayahNumber })}</Text>
-        <Text numberOfLines={1} style={{ color: current ? p.ornament : p.mutedForeground, fontSize: 11, lineHeight: 16, fontWeight: current ? '600' : '400' }}>
-          {current ? t('library.index.current') : t('library.index.item.page', { page: item.pageNumber })}
-        </Text>
-      </View>
-    </>}
+    style={({ pressed }) => [s.part, { width, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
+    <JuzVolume width={width} marked={current} palette={p}>
+      <NativeText style={{ color: gild(p).foil, fontSize: Math.round(width * 0.25), lineHeight: Math.round(width * 0.3), fontFamily: 'MarkaziSemiBold', textAlign: 'center' }}>{formatNumber(item.number)}</NativeText>
+    </JuzVolume>
+    {calligraphy
+      ? <Text numberOfLines={1} style={[calligraphyStyle(Math.min(27, Math.round(width * 0.235))), { color: current ? p.ornament : p.foreground, lineHeight: 36, marginTop: 4 }]}>{surahNameGlyph(surah)}</Text>
+      : <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 14, lineHeight: 36, fontWeight: '600', marginTop: 4 }}>{item.detail}</Text>}
+    <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{t('library.index.item.ayah', { ayah: item.start.ayahNumber })}</Text>
+    <Text numberOfLines={1} style={{ color: current ? p.ornament : p.mutedForeground, fontSize: 14, lineHeight: 21, fontWeight: current ? '700' : '400' }}>{current ? t('library.index.current') : t('library.index.item.page', { page: item.pageNumber })}</Text>
   </Pressable>;
 });
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, paddingHorizontal: 4, minHeight: 72, borderRadius: 12 },
-  line: { flexDirection: 'row', alignItems: 'center' },
-  detail: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: -2 },
-  here: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  choices: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
-  choice: { minHeight: 32, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  columns: { gap: GAP, marginBottom: GAP },
-  niche: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 9, minHeight: 78, borderBottomWidth: 1 },
+  columns: { gap: GAP, marginBottom: 20 },
+  part: { alignItems: 'center' },
 });

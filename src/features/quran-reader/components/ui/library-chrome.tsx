@@ -2,9 +2,11 @@ import { useState, type PropsWithChildren, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import type { ReaderPalette } from '../../theme';
-import { fieldElevation, readerLayout, readerShape } from '../../design';
+import { readerLayout, withAlpha } from '../../design';
 import { Empty, Tabs } from '@/components/ui';
-import { PageHeader } from '@/components/craft/page';
+import { PageBar } from '@/components/craft/page';
+import { LeatherBand } from '@/components/gilding/boards';
+import { useGroundPalette } from '@/components/gilding/context';
 import { BrushStroke } from '@/components/craft/marks';
 import type { Motif } from '@/components/craft/art';
 import { ReaderIcon, type ReaderIconName } from './reader-chrome';
@@ -12,21 +14,24 @@ import { t } from '@/i18n';
 import { useBack } from '@/components/back';
 import { rtlInput } from '@/lib/ui-text-alignment';
 
-/** A library page's header: the way back to the mushaf, then the page's title in Naskh. */
-export function LibraryHeader({ title, subtitle, palette: p, actions }: { title: string; subtitle: string; icon?: ReaderIconName; palette: ReaderPalette; actions?: ReactNode }) {
+/** The head of a library page: its bar and, on the same leather, what the page is searched and sorted by (`children`). */
+export function LibraryHead({ title, actions, palette: p, children }: { title: string; actions?: ReactNode; palette: ReaderPalette; children?: ReactNode }) {
   // To the mushaf when opened from it; otherwise to the page it was opened from.
   const back = useBack();
-  return <PageHeader back={back} actions={actions} title={title} subtitle={subtitle} palette={p} />;
+  return <View style={{ zIndex: 1 }}>
+    <PageBar back={back} title={title} actions={actions} open={!!children} palette={p} />
+    {children && <LeatherBand palette={p} style={l.band}>{children}</LeatherBand>}
+  </View>;
 }
 
-/** Input with a leading search icon: `input` border, `radius-md`, shadow-xs; focus turns the border `ring`. */
-export function LibrarySearch({ value, onChange, label, placeholder, palette: p }: { value: string; onChange: (query: string) => void; label: string; placeholder: string; palette: ReaderPalette }) {
-  const [focused, setFocused] = useState(false);
+/** What is looked for, written on the page itself over a line of gold. */
+export function LibrarySearch({ value, onChange, label, placeholder, palette }: { value: string; onChange: (query: string) => void; label: string; placeholder: string; palette: ReaderPalette }) {
+  const p = useGroundPalette(palette), [focused, setFocused] = useState(false);
   // Its own native view whatever the style, so focusing never moves the input to another parent.
-  return <View collapsable={false} style={[l.search, { backgroundColor: p.background, borderColor: focused ? p.ring : p.input }, fieldElevation(focused, p)]}>
-    <ReaderIcon name="search" color={p.mutedForeground} size={18} />
+  return <View collapsable={false} style={[l.search, { borderColor: withAlpha(p.ornament, focused ? 1 : 0.6) }]}>
+    <ReaderIcon name="search" color={p.ornament} size={19} />
     <TextInput accessibilityLabel={label} placeholder={placeholder} placeholderTextColor={p.mutedForeground} value={value} onChangeText={onChange}
-      onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} autoCorrect={false} returnKeyType="search" selectionColor={p.primary} style={[l.input, { color: p.foreground }]} />
+      onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} autoCorrect={false} returnKeyType="search" selectionColor={p.ornament} style={[l.input, { color: p.foreground }]} />
     {!!value && <Pressable accessibilityRole="button" accessibilityLabel={t('common.clearSearch')} onPress={() => onChange('')} style={l.clear}><ReaderIcon name="close" color={p.mutedForeground} size={16} /></Pressable>}
   </View>;
 }
@@ -37,20 +42,18 @@ export function LibraryTabs<T extends string>({ options, value, onChange, label,
   return <Tabs options={options} value={value} onChange={onChange} label={label} palette={p} />;
 }
 
-/**
- * Tabs written as words in Naskh, the chosen one underlined with the brushed gold stroke, as the
- * home screen's sections and the lawh's two kinds of session.
- */
-export function WordTabs<T extends string>({ options, value, onChange, label, palette: p }: {
-  options: readonly { value: T; label: string }[]; value: T; onChange: (value: T) => void; label: string; palette: ReaderPalette;
+/** What a list shows, one of a few words in Naskh: the chosen one over the brushed gold stroke. */
+export function WordChoice<T extends string>({ options, value, onChange, label, size = 18, palette }: {
+  options: readonly { value: T; label: string }[]; value: T; onChange: (value: T) => void; label: string; size?: number; palette: ReaderPalette;
 }) {
-  return <View accessibilityRole="tablist" accessibilityLabel={label} style={l.words}>
+  const p = useGroundPalette(palette);
+  return <View accessibilityRole="radiogroup" accessibilityLabel={label} style={l.words}>
     {options.map((option) => {
       const on = option.value === value;
-      return <Pressable key={option.value} accessibilityRole="tab" accessibilityLabel={option.label} accessibilityState={{ selected: on }} aria-selected={on}
+      return <Pressable key={option.value} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{ checked: on }} aria-checked={on}
         onPress={() => onChange(option.value)} hitSlop={{ top: 4, bottom: 4, left: 10, right: 10 }} style={({ pressed }) => [l.word, { opacity: pressed && !on ? 0.6 : 1 }]}>
-        <Text numberOfLines={1} style={{ color: on ? p.foreground : p.mutedForeground, fontSize: 18, lineHeight: 31, fontFamily: on ? 'ReaderNaskhBold' : 'ReaderNaskhSemibold' }}>{option.label}</Text>
-        <BrushStroke on={on} width={44} color={p.ornament} />
+        <Text numberOfLines={1} style={{ color: on ? p.ornament : p.mutedForeground, fontSize: size, lineHeight: Math.round(size * 1.72), fontFamily: on ? 'ReaderNaskhBold' : 'ReaderNaskhSemibold' }}>{option.label}</Text>
+        <BrushStroke on={on} width={40} color={p.ornament} />
       </Pressable>;
     })}
   </View>;
@@ -62,16 +65,16 @@ export function LibraryEmpty({ title, description, icon, motif, palette: p, chil
 
 export const libraryStyles = StyleSheet.create({
   root: { flex: 1 },
-  filters: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: readerLayout.gutter, paddingTop: 6, gap: 12 },
   list: { flex: 1, width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center' },
   content: { padding: readerLayout.gutter, paddingTop: 14, paddingBottom: 40 },
   results: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 10 },
   status: { alignItems: 'center', gap: 14, paddingVertical: 32 },
 });
 const l = StyleSheet.create({
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, borderWidth: 1, borderRadius: readerShape.control },
-  input: { flex: 1, minWidth: 0, minHeight: 44, paddingVertical: 8, fontFamily: 'UiSans', fontSize: 16, ...rtlInput, ...Platform.select({ native: { direction: 'rtl' as const }, web: { outlineStyle: 'solid', outlineWidth: 0 } }) },
+  band: { gap: 12, paddingTop: 6, paddingBottom: 18 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1.4 },
+  input: { flex: 1, minWidth: 0, minHeight: 44, paddingVertical: 8, fontFamily: 'UiSans', fontSize: 17, ...rtlInput, ...Platform.select({ native: { direction: 'rtl' as const }, web: { outlineStyle: 'solid', outlineWidth: 0 } }) },
   clear: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  words: { flexDirection: 'row', alignItems: 'flex-end', gap: 28 },
+  words: { flexDirection: 'row', alignItems: 'flex-end', gap: 26 },
   word: { alignItems: 'center', minHeight: 44, justifyContent: 'flex-end' },
 });

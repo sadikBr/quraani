@@ -193,6 +193,7 @@ export const metalPictures = new Map<Source, { silver: Source; copper: Source }>
   [require('@/assets/gilding/goal-surah-gold-8.webp'), { silver: require('@/assets/gilding/silver/goal-surah-gold-8.webp'), copper: require('@/assets/gilding/copper/goal-surah-gold-8.webp') }],
   [require('@/assets/gilding/goal-surah-gold-9.webp'), { silver: require('@/assets/gilding/silver/goal-surah-gold-9.webp'), copper: require('@/assets/gilding/copper/goal-surah-gold-9.webp') }],
   [require('@/assets/gilding/gold-star.webp'), { silver: require('@/assets/gilding/silver/gold-star.webp'), copper: require('@/assets/gilding/copper/gold-star.webp') }],
+  [require('@/assets/gilding/juz-gold.webp'), { silver: require('@/assets/gilding/silver/juz-gold.webp'), copper: require('@/assets/gilding/copper/juz-gold.webp') }],
   [require('@/assets/gilding/khatam.webp'), { silver: require('@/assets/gilding/silver/khatam.webp'), copper: require('@/assets/gilding/copper/khatam.webp') }],
   [require('@/assets/gilding/lens-gold.webp'), { silver: require('@/assets/gilding/silver/lens-gold.webp'), copper: require('@/assets/gilding/copper/lens-gold.webp') }],
   [require('@/assets/gilding/misbaha-bead.webp'), { silver: require('@/assets/gilding/silver/misbaha-bead.webp'), copper: require('@/assets/gilding/copper/misbaha-bead.webp') }],

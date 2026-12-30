@@ -27,7 +27,8 @@ import {
   type Assignment, type Attendance, type Grade, type Halaqa, type Mark, type MarkKind, type Portion, type QuranShape, type Recitation, type RecitationKind, type Student,
 } from './model';
 import { LawhBoard } from './lawh';
-import { AttendancePicker, GradeGem, WordButton } from './pieces';
+import { AttendancePicker, GradeGem } from './pieces';
+import { WordButton } from '@/components/gilding/lines';
 import { useHalaqaIndex, useLinkedStudent, displayName } from './shared';
 import { usePlans } from '@/features/plans/provider';
 import { PortionSheet } from './portion-sheet';

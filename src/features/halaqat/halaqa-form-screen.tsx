@@ -20,7 +20,7 @@ import { HalaqaReminderError, remindersSupported, requestHalaqaReminders } from 
 import { ConfirmDialog } from './confirm-dialog';
 import { halaqaFacts, pastHalaqa } from './shared';
 import { DayArcade, LeadTrack, NameBoard } from './form-parts';
-import { Under, WordButton } from './pieces';
+import { Under, WordButton } from '@/components/gilding/lines';
 import { EMPTY_CIRCLE, seatsOf } from './ring';
 import { TimeField } from './time-field';
 

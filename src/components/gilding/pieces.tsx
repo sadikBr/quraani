@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Platform, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { Image, type ImageProps } from 'expo-image';
+import Svg, { Path } from 'react-native-svg';
 import { gild, type Material } from '@/features/quran-reader/gilding';
-import { isDarkColor, mixColor } from '@/features/quran-reader/colors';
+import { isDarkColor, mixColor, withAlpha } from '@/features/quran-reader/colors';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { coverSlices } from './cover-slices';
 import { daySlices } from './day-slices';
@@ -395,6 +396,26 @@ export function Lens({ size, palette: p }: { size: number; palette: ReaderPalett
     <View style={{ position: 'absolute', left: size / 2 - r, top: size / 2 - r, width: r * 2, height: r * 2, borderRadius: r, backgroundColor: leather.base }} />
     <Relief pair={pictures.lens} material={leather} /><Picture source={pictures.lens.gold} />
   </View>;
+}
+/** One of the thirty parts, bound on its own: its size as it was made, and the star its number lies in. */
+const JUZ = { width: 230, height: 298, star: { x: 105.5, y: 142, size: 84 }, foot: 276 } as const;
+/** A juz' as a mushaf is parted for reading together: a small volume with its number (`children`) in the star on its board. `marked`: a ribbon of silk is out at its foot. */
+export function JuzVolume({ width, marked, palette: p, children }: { width: number; marked: boolean; palette: ReaderPalette; children: ReactNode }) {
+  const k = width / JUZ.width, { leather } = gild(p), { star } = JUZ, box = star.size * k;
+  return <View {...hidden} style={[ltr, { width, height: JUZ.height * k }]}>
+    <Picture source={pictures.juz.skin} tint={leather.base} /><Relief pair={pictures.juz} material={leather} />
+    {marked && <View style={{ position: 'absolute', left: 36 * k, top: JUZ.foot * k }}><Ribbon width={26 * k} height={50 * k} palette={p} /></View>}
+    <Picture source={pictures.juz.gold} />
+    <View style={{ position: 'absolute', left: star.x * k - box / 2, top: star.y * k - box / 2, width: box, height: box, alignItems: 'center', justifyContent: 'center' }}>{children}</View>
+  </View>;
+}
+/** A ribbon of silk, its end cut to a swallow's tail; only its outline, in gold, while it marks nothing (`on` false). */
+export function Ribbon({ width: w, height: h, on = true, palette: p }: { width: number; height: number; on?: boolean; palette: ReaderPalette }) {
+  const { enamel } = gild(p), notch = h - w * 0.42;
+  return <Svg width={w} height={h} aria-hidden>
+    <Path d={`M 0.8 ${on ? 0 : -2} H ${w - 0.8} V ${h - 1} L ${w / 2} ${notch} L 0.8 ${h - 1} Z`} fill={on ? enamel.base : 'none'} stroke={on ? 'none' : withAlpha(p.ornament, 0.75)} strokeWidth={1.3} />
+    {on && <Path d={`M ${w * 0.22} 0 V ${h - w * 0.24} M ${w * 0.78} 0 V ${h - w * 0.24}`} stroke={enamel.light} strokeOpacity={0.4} strokeWidth={0.8} />}
+  </Svg>;
 }
 /** The finished mushaf, gilded whole, its ribbon out at the foot; it lies on the walnut. */
 export function Book({ width, palette: p }: { width: number; palette: ReaderPalette }) {
