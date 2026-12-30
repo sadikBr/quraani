@@ -3,13 +3,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useBack } from '@/components/back';
-import { OpenPage } from '@/components/craft/surface';
 import { BoardWords, ClaspButton, LeatherBoard } from '@/components/gilding/boards';
+import { Line, Under, WordButton } from '@/components/gilding/lines';
+import { IconSeal } from '@/components/gilding/sheet';
 import { gild } from '@/features/quran-reader/gilding';
-import { page, PageBar, Row, RowGroup, Section } from '@/components/craft/page';
-import { Alert, Button } from '@/components/ui';
+import { page, PageBar, Section } from '@/components/craft/page';
+import { Alert, SwitchMark } from '@/components/ui';
 import { crashReportsSupported, setCrashReports, useCrashReports } from '@/features/crash/reporter';
-import { SwitchRow } from '@/features/plans/components';
 import { shortDate } from '@/features/plans/presentation';
 import { localDate } from '@/features/plans/dates';
 import { QuranniLogo } from '@/features/quran-reader/components/ui/quranni-logo';
@@ -33,7 +33,6 @@ export function UpdatesScreen() {
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <PageBar back={back} title={t('updates.title')} palette={p} />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={page.content}>
-      <OpenPage palette={p}>
       <View style={{ gap: 12 }}>
         <LeatherBoard palette={p} action={!supported ? undefined : !update ? <ClaspButton palette={p} disabled={checking} label={checking ? t('updates.checking') : t('updates.check')} onPress={() => void check()} />
           : stage === 'idle' ? <ClaspButton palette={p} label={t('updates.download')} onPress={() => void download()} />
@@ -47,17 +46,16 @@ export function UpdatesScreen() {
         {!!issue && <Alert variant="destructive" palette={p}>{issue}</Alert>}
         {update && stage === 'downloading' && <>
           <DownloadProgress progress={progress} palette={p} />
-          <Button variant="ghost" palette={p} block onPress={cancel}>{t('updates.cancel')}</Button>
+          <WordButton icon="close" palette={p} onPress={cancel}>{t('updates.cancel')}</WordButton>
         </>}
-        {update && stage === 'ready' && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>{t('updates.installHint')}</Text>}
+        {update && stage === 'ready' && <Under palette={p}>{t('updates.installHint')}</Under>}
       </View>
       {!!changes.length && <Section title={t('updates.whatYouGet')} palette={p}><ChangeList versions={changes} headed={changes.length > 1} palette={p} /></Section>}
-      <RowGroup palette={p}>
-        {crashReportsSupported && <SwitchRow key="crash" icon="alert" label={t('updates.crash.title')} detail={t('updates.crash.detail')} checked={crashReports} onChange={setCrashReports} />}
-        <Row key="credits" icon="book" title={t('updates.credits')} palette={p} onPress={() => router.push('/credits')} />
-      </RowGroup>
+      <View>
+        {crashReportsSupported && <Line role="switch" leading={<IconSeal icon="alert" on={crashReports} palette={p} />} title={t('updates.crash.title')} detail={t('updates.crash.detail')} lines={4} checked={crashReports} end={<SwitchMark checked={crashReports} palette={p} />} onPress={() => setCrashReports(!crashReports)} palette={p} />}
+        <Line leading={<IconSeal icon="book" palette={p} />} title={t('updates.credits')} last palette={p} onPress={() => router.push('/credits')} />
+      </View>
       <Section title={t('updates.history')} palette={p}><ChangeHistory versions={changelog} palette={p} /></Section>
-      </OpenPage>
     </ScrollView>
   </SafeAreaView>;
 }

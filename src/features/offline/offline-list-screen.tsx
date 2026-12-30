@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { useBack } from '@/components/back';
-import { page, PageBar } from '@/components/craft/page';
+import { page } from '@/components/craft/page';
 import { Alert, Button } from '@/components/ui';
-import { LibrarySearch } from '@/features/quran-reader/components/ui/library-chrome';
+import { LibraryHead, LibrarySearch } from '@/features/quran-reader/components/ui/library-chrome';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { normalizeArabicSearch } from '@/features/quran-reader/utils/search';
 import { useKeepAwakeWhileShown } from '@/hooks/use-keep-awake-while-shown';
@@ -22,7 +21,7 @@ const FIRST_LANGUAGES = ['Français', 'English', 'Español'];
 
 /** A list to choose from: the tafsirs, the sciences of an ayah, or the translations; what is on the phone first. */
 export function OfflineListScreen() {
-  const { palette: p } = useReadingPreferences(), back = useBack();
+  const { palette: p } = useReadingPreferences();
   const asked = useLocalSearchParams<{ list?: string }>().list, list: ListId = LISTS.find((id) => id === asked) ?? 'tafsir';
   const { saved, jobs, items, list: status } = useOffline();
   const [query, setQuery] = useState('');
@@ -53,12 +52,11 @@ export function OfflineListScreen() {
     return found;
   }, [items, saved, jobs, list, query, top]);
   return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar back={back} title={t(`offline.more.${list}`)} palette={p} />
-    {list !== 'sciences' && <View style={s.search}><LibrarySearch value={query} onChange={setQuery} palette={p}
-      label={t(list === 'tafsir' ? 'offline.list.searchBook' : 'offline.list.searchLanguage')} placeholder={t(list === 'tafsir' ? 'offline.list.searchBook' : 'offline.list.searchLanguage')} /></View>}
-    <FlatList data={lines} keyExtractor={(line) => line.id} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, s.list]}
-      renderItem={({ item: line }) => 'item' in line ? <OfflineRow item={line.item} palette={p} />
-        : <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 20, lineHeight: 34, fontFamily: 'ReaderNaskhBold', paddingTop: 14 }}>{line.heading}</Text>}
+    <LibraryHead title={t(`offline.more.${list}`)} palette={p}>{list !== 'sciences' ? <LibrarySearch value={query} onChange={setQuery} palette={p}
+      label={t(list === 'tafsir' ? 'offline.list.searchBook' : 'offline.list.searchLanguage')} placeholder={t(list === 'tafsir' ? 'offline.list.searchBook' : 'offline.list.searchLanguage')} /> : null}</LibraryHead>
+    <FlatList data={lines} initialNumToRender={12} windowSize={7} keyExtractor={(line) => line.id} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, s.list]}
+      renderItem={({ item: line }) => 'item' in line ? <OfflineRow item={line.item} lined palette={p} />
+        : <Text accessibilityRole="header" style={{ color: p.ornament, fontSize: 22, lineHeight: 37, fontFamily: 'ReaderNaskhBold', paddingTop: 14 }}>{line.heading}</Text>}
       ListFooterComponent={status === 'failed' ? <Alert variant="destructive" palette={p} action={<Button size="sm" variant="outline" icon="sync" palette={p} onPress={() => void loadList(true)}>{t('common.retry')}</Button>}>{t('offline.list.failed')}</Alert>
         : status === 'loading' ? <ActivityIndicator color={p.mutedForeground} accessibilityLabel={t('offline.list.loading')} style={{ marginVertical: 32 }} />
           : !lines.length ? <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center', paddingVertical: 24 }}>{t('offline.list.none')}</Text> : null} />
@@ -66,6 +64,5 @@ export function OfflineListScreen() {
 }
 
 const s = StyleSheet.create({
-  search: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 12 },
   list: { gap: 0, paddingTop: 4 },
 });

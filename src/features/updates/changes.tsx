@@ -3,8 +3,8 @@ import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, StyleSheet, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Rule } from '@/components/craft/marks';
-import { RowGroup } from '@/components/craft/page';
-import { Badge, Button } from '@/components/ui';
+import { IconSeal, sheetLine } from '@/components/gilding/sheet';
+import { Button } from '@/components/ui';
 import { readerElevation, readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
 import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-icon';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
@@ -24,14 +24,14 @@ export function ChangeList({ versions, headed, palette: p }: { versions: readonl
     {versions.map((v) => <View key={v.version} style={{ gap: 16 }}>
       {headed && <View style={s.head}>
         <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{t('updates.version', { version: versionText(v.version) })}</Text>
-        <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{shortDate(v.date)}</Text>
+        <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{shortDate(v.date)}</Text>
       </View>}
       {v.changes.map((change) => <View key={change.title} accessible accessibilityLabel={formatList([t(`updates.kinds.${change.kind}`), change.title, ...(change.detail ? [change.detail] : [])])} style={s.change}>
-        <View style={s.icon}><ReaderIcon name={icons[change.kind]} color={p.ornament} size={21} /></View>
+        <IconSeal icon={icons[change.kind]} size={40} palette={p} />
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <View style={s.title}>
-            <Text style={{ flexShrink: 1, color: p.foreground, fontSize: 16, lineHeight: 25, fontWeight: '600' }}>{change.title}</Text>
-            <Badge palette={p} variant={change.kind === 'fixed' ? 'outline' : 'secondary'}>{t(`updates.kinds.${change.kind}`)}</Badge>
+            <Text style={{ flexShrink: 1, color: p.foreground, fontSize: 18, lineHeight: 29, fontFamily: 'ReaderNaskhBold' }}>{change.title}</Text>
+            <Text style={{ color: p.ornament, fontSize: 14, lineHeight: 21, fontWeight: '600' }}>{t(`updates.kinds.${change.kind}`)}</Text>
           </View>
           {!!change.detail && <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 23 }}>{change.detail}</Text>}
         </View>
@@ -43,21 +43,21 @@ export function ChangeList({ versions, headed, palette: p }: { versions: readonl
 /** Every version, the latest open and the others a tap away. */
 export function ChangeHistory({ versions, palette: p }: { versions: readonly VersionChanges[]; palette: ReaderPalette }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(versions.slice(0, 1).map((v) => v.version)));
-  return <RowGroup palette={p}>
-    {versions.map((v) => {
+  return <View>
+    {versions.map((v, i) => {
       const shown = open.has(v.version);
-      return <View key={v.version}>
+      return <View key={v.version} style={{ borderColor: sheetLine(p), borderBottomWidth: i === versions.length - 1 ? 0 : 1 }}>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: shown }} aria-expanded={shown} accessibilityLabel={formatList([t('updates.version', { version: versionText(v.version) }), shortDate(v.date)])}
           onPress={() => setOpen((old) => { const next = new Set(old); if (!next.delete(v.version)) next.add(v.version); return next; })}
-          style={({ pressed }) => [s.version, { backgroundColor: pressed ? p.accent : 'transparent' }]}>
-          <Text style={{ flex: 1, color: p.foreground, fontSize: 17, lineHeight: 28, fontFamily: 'ReaderNaskhBold' }}>{t('updates.version', { version: versionText(v.version) })}</Text>
-          <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{shortDate(v.date)}</Text>
+          style={({ pressed }) => [s.version, { opacity: pressed ? 0.6 : 1 }]}>
+          <Text style={{ flex: 1, color: p.foreground, fontSize: 19, lineHeight: 31, fontFamily: 'ReaderNaskhBold' }}>{t('updates.version', { version: versionText(v.version) })}</Text>
+          <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{shortDate(v.date)}</Text>
           <View style={{ transform: [{ rotate: shown ? '90deg' : '-90deg' }] }}><ReaderIcon name="chevron" color={p.mutedForeground} size={16} /></View>
         </Pressable>
         {shown && <View style={{ paddingBottom: 18, paddingTop: 4 }}><ChangeList versions={[v]} headed={false} palette={p} /></View>}
       </View>;
     })}
-  </RowGroup>;
+  </View>;
 }
 
 /** A notice over the page, with the way on at its foot; `onClose` is also what the phone's back button does. */
@@ -91,10 +91,9 @@ export function WhatsNew() {
 }
 
 const s = StyleSheet.create({
-  version: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 },
+  version: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 58 },
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 },
   change: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  icon: { width: 34, height: 34, borderRadius: readerShape.lg, alignItems: 'center', justifyContent: 'center' },
   title: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   dialog: { width: '100%', maxWidth: Math.min(440, readerLayout.maxWidth), maxHeight: '90%', borderRadius: readerShape.sheet, borderWidth: 1, overflow: 'hidden' },

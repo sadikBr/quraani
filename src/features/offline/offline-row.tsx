@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Button, Progress } from '@/components/ui';
 import { Volume, type VolumeKind } from '@/components/gilding/pieces';
+import { IconSeal, sheetLine } from '@/components/gilding/sheet';
 import { readerShape } from '@/features/quran-reader/design';
 import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-icon';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
@@ -30,7 +31,7 @@ const about = (item: OfflineItem) => item.kind === 'book' ? formatList([item.aut
  * can be done with it. A tap downloads it (or goes on with it, or brings its corrected copy); once
  * there, it can be removed, after a question.
  */
-export function OfflineRow({ item, palette: p }: { item: OfflineItem; palette: ReaderPalette }) {
+export function OfflineRow({ item, lined = false, palette: p }: { item: OfflineItem; /** One of a long list: a star at its head, and a hairline under it. */ lined?: boolean; palette: ReaderPalette }) {
   const { saved, jobs, renewed } = useOffline();
   const [asking, setAsking] = useState(false);
   const have = saved.get(item.id), job = jobs.find((entry) => entry.item.id === item.id), name = itemName(item);
@@ -43,14 +44,15 @@ export function OfflineRow({ item, palette: p }: { item: OfflineItem; palette: R
   const press = job ? job.state === 'paused' ? start : undefined : !have || newer ? start : undefined;
   const label = job ? t('offline.item.resume', { name }) : newer ? t('offline.item.update', { name }) : t('offline.item.download', { name });
   const body = <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-    <Text style={{ color: p.foreground, fontSize: 16, fontWeight: '600', lineHeight: 25 }}>{name}</Text>
-    {!!about(item) && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{about(item)}</Text>}
-    <Text accessibilityLiveRegion={job?.problem ? 'polite' : 'none'} style={{ color: job?.problem ? p.destructive : have || job ? p.ornament : p.mutedForeground, fontSize: 13, lineHeight: 20, fontWeight: have || job ? '600' : '400' }}>{line}</Text>
+    <Text style={{ color: p.foreground, fontSize: 18, lineHeight: 29, fontFamily: 'ReaderNaskhBold' }}>{name}</Text>
+    {!!about(item) && <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{about(item)}</Text>}
+    <Text accessibilityLiveRegion={job?.problem ? 'polite' : 'none'} style={{ color: job?.problem ? p.destructive : have || job ? p.ornament : p.mutedForeground, fontSize: 14, lineHeight: 21, fontWeight: have || job ? '600' : '400' }}>{line}</Text>
   </View>;
-  return <View style={s.item}>
+  return <View style={[s.item, lined && { borderBottomWidth: 1, borderColor: sheetLine(p) }]}>
     <View style={s.row}>
       {/* Gilded once it is on the phone. */}
       {(item.kind === 'mushaf') && <View style={{ marginEnd: 10 }}><Volume key={String(!!have)} kind={COVERS[item.mushaf]} width={46} value={have ? 1 : 0} palette={p} /></View>}
+      {lined && <View style={{ marginEnd: 10 }}><IconSeal icon={item.kind === 'book' ? 'book' : item.kind === 'translation' ? 'translate' : 'layers'} on={!!have} size={42} palette={p} /></View>}
       {press ? <Pressable accessibilityRole="button" accessibilityLabel={formatList([label, about(item), line].filter(Boolean))} onPress={press} style={({ pressed }) => [s.main, { opacity: pressed ? 0.6 : 1 }]}>
         {body}
         <Mark name={newer ? 'sync' : job ? 'play' : 'download'} color={p.ornament} />
