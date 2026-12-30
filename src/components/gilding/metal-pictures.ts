@@ -107,6 +107,7 @@ export const metalPictures = new Map<Source, { silver: Source; copper: Source }>
   [require('@/assets/gilding/cover-gold-7.webp'), { silver: require('@/assets/gilding/silver/cover-gold-7.webp'), copper: require('@/assets/gilding/copper/cover-gold-7.webp') }],
   [require('@/assets/gilding/cover-gold-8.webp'), { silver: require('@/assets/gilding/silver/cover-gold-8.webp'), copper: require('@/assets/gilding/copper/cover-gold-8.webp') }],
   [require('@/assets/gilding/cover-gold-9.webp'), { silver: require('@/assets/gilding/silver/cover-gold-9.webp'), copper: require('@/assets/gilding/copper/cover-gold-9.webp') }],
+  [require('@/assets/gilding/cover-half-gold.webp'), { silver: require('@/assets/gilding/silver/cover-half-gold.webp'), copper: require('@/assets/gilding/copper/cover-half-gold.webp') }],
   [require('@/assets/gilding/day-gold-0.webp'), { silver: require('@/assets/gilding/silver/day-gold-0.webp'), copper: require('@/assets/gilding/copper/day-gold-0.webp') }],
   [require('@/assets/gilding/day-gold-1.webp'), { silver: require('@/assets/gilding/silver/day-gold-1.webp'), copper: require('@/assets/gilding/copper/day-gold-1.webp') }],
   [require('@/assets/gilding/day-gold-10.webp'), { silver: require('@/assets/gilding/silver/day-gold-10.webp'), copper: require('@/assets/gilding/copper/day-gold-10.webp') }],
