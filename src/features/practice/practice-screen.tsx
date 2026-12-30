@@ -11,7 +11,7 @@ import { LeatherBand } from '@/components/gilding/boards';
 import { Channel, GoldBar } from '@/components/gilding/metal';
 import { Seal } from '@/components/gilding/pieces';
 import { RoundFace, roundColors } from '@/components/gilding/round';
-import { sheetLine } from '@/components/gilding/sheet';
+import { IconSeal, sheetLine } from '@/components/gilding/sheet';
 import { HorizontalControl } from '@/components/swipe-tabs';
 import { Alert, Button, Tabs } from '@/components/ui';
 import type { PlanIndex } from '@/features/plans/engine';
@@ -320,7 +320,7 @@ function PickRow({ pick, index, exam, helper, preparing, disabled, palette: p, o
 function NewPick({ detail, full, palette: p, onPress }: { detail?: string; full: boolean; palette: ReaderPalette; onPress: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={t('practice.picks.new')} accessibilityHint={detail} accessibilityState={{ disabled: full }} disabled={full} onPress={onPress}
     style={({ pressed }) => [s.pickMain, { opacity: full ? 0.55 : pressed ? 0.6 : 1 }]}>
-    <Seal size={52} on={false} palette={p}><ReaderIcon name="plus" color={gild(p).foil} size={20} /></Seal>
+    <IconSeal icon="plus" size={52} palette={p} />
     <View style={{ flex: 1, minWidth: 0 }}>
       <Text style={{ color: p.foreground, fontSize: 17.5, lineHeight: 28, fontFamily: 'ReaderNaskhBold' }}>{t('practice.picks.new')}</Text>
       {!!detail && <Text style={{ color: p.mutedForeground, fontSize: 13.5, lineHeight: 21 }}>{detail}</Text>}

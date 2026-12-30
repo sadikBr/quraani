@@ -1,36 +1,33 @@
-import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { ActivityIndicator, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { ON_GOLD } from '@/components/gilding/metal';
-import { Seal } from '@/components/gilding/pieces';
+import { SHAMSA, Shamsa } from '@/components/gilding/pieces';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { withAlpha } from '@/features/quran-reader/design';
+import { gild } from '@/features/quran-reader/gilding';
 
 /**
- * The account's portrait: the photo in a circle set in an eight-pointed star of gold, as the app
- * numbers a surah or a participant — or, without a photo, the name's first letter in its place.
- * `busy` veils it while a new photo goes up.
+ * Whose account it is, in the medallion a mushaf bears on its first leaf with its owner's name: the
+ * photo in its window or, without one, `children` (the name's first letter). All gold, or bare
+ * leather while there is nobody (`empty`). `busy` veils the photo while a new one goes up.
  */
-export function Avatar({ size, photo, cacheKey, initial, palette: p, busy = false, label }: {
-  size: number; photo?: string; cacheKey?: string; initial: string; palette: ReaderPalette; busy?: boolean; label?: string;
+export function Portrait({ width, photo, cacheKey, empty = false, busy = false, label, palette: p, children }: {
+  width: number; photo?: string; cacheKey?: string; empty?: boolean; busy?: boolean; label?: string; palette: ReaderPalette; children: ReactNode;
 }) {
   // A link that no longer loads (offline, expired) shows the letter instead.
   const [failed, setFailed] = useState<string | undefined>(undefined);
-  // The star's squares reach `a` from the centre on their sides and `a·√2` at their points: the
-  // photo covers the octagon where they cross, so only the eight points show around it.
-  const shown = photo && failed !== photo ? photo : undefined;
-  const spoken = { accessible: !!label, accessibilityRole: label ? 'image' as const : undefined, accessibilityLabel: label, importantForAccessibility: label ? 'yes' as const : 'no-hide-descendants' as const };
-  // The star is of gold: the letter is struck on it, or the photo set in it.
-  const inner = Math.round(size * 0.66);
-  return <View {...spoken}><Seal size={size} on palette={p}>
-    <View style={{ width: inner, height: inner, borderRadius: inner / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-      {shown ? <Image source={{ uri: shown, cacheKey }} style={{ width: inner, height: inner }} contentFit="cover" transition={160} onError={() => setFailed(shown)} accessible={false} />
-        : <Text style={{ color: ON_GOLD, fontSize: Math.round(size * 0.32), lineHeight: Math.round(size * 0.5), fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{initial}</Text>}
-      {busy && <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: withAlpha(p.background, 0.55) }]}><ActivityIndicator color={p.foreground} /></View>}
-    </View>
-  </Seal></View>;
+  const shown = photo && failed !== photo ? photo : undefined, window = Math.round(SHAMSA.window * width / SHAMSA.size);
+  return <View accessible={!!label} accessibilityRole={label ? 'image' : undefined} accessibilityLabel={label} style={{ marginBottom: (SHAMSA.foot - SHAMSA.size) * width / SHAMSA.size }}><Shamsa width={width} value={empty ? 0 : 1} palette={p}>
+    {shown ? <Image source={{ uri: shown, cacheKey }} style={{ width: window, height: window, borderRadius: window / 2 }} contentFit="cover" transition={160} onError={() => setFailed(shown)} accessible={false} /> : children}
+    {busy && <View style={[StyleSheet.absoluteFill, { borderRadius: window / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: withAlpha(p.background, 0.55) }]}><ActivityIndicator color={p.foreground} /></View>}
+  </Shamsa></View>;
 }
+/** The first letter of the name, for a portrait without a photo. */
+export function Initial({ children, width, palette: p }: { children: string; width: number; palette: ReaderPalette }) {
+  return <Text style={{ color: gild(p).foil, fontSize: Math.round(width * 0.23), lineHeight: Math.round(width * 0.37), fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{children}</Text>;
+}
+export const usePortraitWidth = () => { const { width, height } = useWindowDimensions(); return Math.round(Math.min(300, width * 0.72, height * 0.33)); };
 
 /** A person in a list: their photo in a small circle with a gold rim, or their name's first letter. */
 export function PersonPhoto({ size = 36, photo, cacheKey, initial, palette: p }: {

@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { Row, RowGroup, Section } from '@/components/craft/page';
-import { Alert, Badge, Button } from '@/components/ui';
+import { ArabicText as Text } from '@/components/arabic-text';
+import { Section } from '@/components/craft/page';
+import { Line, WordButton } from '@/components/gilding/lines';
+import { IconSeal } from '@/components/gilding/sheet';
+import { Alert, Button } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { ConfirmDialog } from '@/features/halaqat/confirm-dialog';
 import { shortDate } from '@/features/plans/presentation';
@@ -60,19 +63,16 @@ export function DevicesSection() {
   };
 
   const others = list?.filter((d) => !d.current).length ?? 0;
-  return <Section title={t('account.devices.title')} detail={t('account.devices.detail')} palette={p}>
+  return <Section title={t('account.devices.title')} palette={p}>
     {failed && <Alert variant="destructive" palette={p} action={<Button size="sm" variant="outline" icon="sync" palette={p} onPress={retry}>{t('common.retry')}</Button>}>
       {t('account.devices.failed')}
     </Alert>}
-    {list === undefined ? !failed && <RowGroup palette={p}><View style={{ minHeight: 64, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={p.mutedForeground} /></View></RowGroup>
-      : <RowGroup palette={p}>
-          {list.map((device) => <Row key={device.id} icon={device.platform === 'web' ? 'monitor' : 'smartphone'} title={nameOf(device)} detail={lineOf(device)} palette={p}
-            trailing={device.current ? <Badge variant="outline" icon="check" palette={p}>{t('account.devices.thisDevice')}</Badge>
-              : <Button size="sm" variant="outline" palette={p} disabled={busy} label={t('account.devices.endLabel', { name: nameOf(device) })}
-                  onPress={() => { setMessage(''); setEnding(device); }}>{t('account.devices.end')}</Button>} />)}
-        </RowGroup>}
+    {list === undefined ? !failed && <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 20 }} />
+      : <View>{list.map((device, i) => <Line key={device.id} leading={<IconSeal icon={device.platform === 'web' ? 'monitor' : 'smartphone'} on={device.current} palette={p} />} title={nameOf(device)} detail={lineOf(device)} last={i === list.length - 1} palette={p}
+          end={device.current ? <Text style={{ color: p.ornament, fontSize: 14.5, lineHeight: 22, fontWeight: '600' }}>{t('account.devices.thisDevice')}</Text>
+            : <WordButton palette={p} disabled={busy} label={t('account.devices.endLabel', { name: nameOf(device) })} onPress={() => { setMessage(''); setEnding(device); }}>{t('account.devices.end')}</WordButton>} />)}</View>}
     {others > 1 && <View style={{ alignItems: 'flex-start' }}>
-      <Button variant="ghost" icon="log-out" palette={p} disabled={busy} onPress={() => { setMessage(''); setEnding('others'); }}>{t('account.devices.endOthers')}</Button>
+      <WordButton icon="log-out" palette={p} disabled={busy} onPress={() => { setMessage(''); setEnding('others'); }}>{t('account.devices.endOthers')}</WordButton>
     </View>}
     {!!message && <Alert variant="destructive" palette={p}>{message}</Alert>}
     {ending && <ConfirmDialog icon="log-out" onClose={() => setEnding(undefined)} onConfirm={() => void end(ending)}

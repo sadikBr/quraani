@@ -1,15 +1,19 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { PageBar, PageTitle, page } from '@/components/craft/page';
-import { Alert, Button } from '@/components/ui';
+import { PageBar, page } from '@/components/craft/page';
+import { ClaspButton, LeatherBand, LeatherBoard } from '@/components/gilding/boards';
+import { Under, WordButton } from '@/components/gilding/lines';
+import { Alert, Button, Tabs } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
-import { ReaderIcon, Segments } from '@/features/quran-reader/components/ui/reader-chrome';
-import { fieldElevation, readerShape } from '@/features/quran-reader/design';
+import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
+import { withAlpha } from '@/features/quran-reader/design';
+import { gild } from '@/features/quran-reader/gilding';
 import { t } from '@/i18n';
 import { AccountError, normalizeEmail, PASSWORD_MIN, plausibleEmail } from './auth-client';
+import { Portrait } from './avatar';
 import { useAccount } from './provider';
 
 /** Links can be asked for again after this long (the account allows one a minute). */
@@ -21,7 +25,7 @@ export const problemText = (error: unknown) => t(`account.signIn.errors.${error 
  * a link that opens the app signed in; a forgotten password is reset by an emailed link too.
  */
 export function SignInScreen() {
-  const { palette: p } = useReadingPreferences();
+  const { palette: p } = useReadingPreferences(), { height } = useWindowDimensions();
   const { signIn, signUp, resendConfirmation, requestReset } = useAccount();
   const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn');
   const [email, setEmail] = useState('');
@@ -64,24 +68,28 @@ export function SignInScreen() {
   const ready = plausibleEmail(email) && password.length >= (mode === 'signUp' ? PASSWORD_MIN : 1) && !busy;
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <PageBar title={confirming ? t('account.signIn.confirmTitle') : mode === 'signIn' ? t('account.signIn.title') : t('account.signIn.newTitle')} back={{ label: t('common.back'), onPress: () => router.back() }} palette={p} />
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 20 }]}>
+      <PageBar title={confirming ? t('account.signIn.confirmTitle') : mode === 'signIn' ? t('account.signIn.title') : t('account.signIn.newTitle')} open={!confirming} back={{ label: t('common.back'), onPress: () => router.back() }} palette={p} />
+      {!confirming && <LeatherBand palette={p} style={{ paddingTop: 6 }}>
+        <Tabs palette={p} role="button" value={mode} onChange={(value) => { setMode(value); setError(undefined); setNote(''); }}
+          options={[{ value: 'signIn', label: t('account.signIn.modes.signIn') }, { value: 'signUp', label: t('account.signIn.modes.signUp') }]} />
+      </LeatherBand>}
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24, paddingTop: confirming ? 8 : 22 }]}>
         {confirming ? <>
-          <PageTitle subtitle={t('account.signIn.confirmLead', { email: confirming })} palette={p} />
-          <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t('account.signIn.confirmElsewhere')}</Text>
+          <LeatherBoard palette={p} action={<ClaspButton icon="user" palette={p} label={t('account.signIn.toSignIn')} onPress={() => { setConfirming(undefined); setMode('signIn'); setPassword(''); setError(undefined); setNote(''); }} />}>
+            <ReaderIcon name="mail" color={gild(p).foil} size={44} />
+            <Text style={{ marginTop: 10, color: gild(p).hide, fontSize: 18, lineHeight: 32, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{t('account.signIn.confirmLead', { email: confirming })}</Text>
+          </LeatherBoard>
+          <Under palette={p}>{t('account.signIn.confirmElsewhere')}</Under>
           {!!error && <Alert variant="destructive" palette={p}>{error.text}</Alert>}
           {!!note && !error && <Alert icon="check" palette={p}>{note}</Alert>}
-          <Button size="lg" icon="user" palette={p} block onPress={() => { setConfirming(undefined); setMode('signIn'); setPassword(''); setError(undefined); setNote(''); }}>
-            {t('account.signIn.toSignIn')}
-          </Button>
-          <View style={s.links}>
-            <Link label={wait ? t('account.signIn.resendIn', { count: wait }) : t('account.signIn.resendConfirm')} disabled={!!wait || busy} onPress={() => void resend(confirming)} />
+          <View style={{ alignItems: 'center' }}>
+            <WordButton icon="mail" palette={p} disabled={!!wait || busy} onPress={() => void resend(confirming)}>{wait ? t('account.signIn.resendIn', { count: wait }) : t('account.signIn.resendConfirm')}</WordButton>
           </View>
-          <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>{t('account.signIn.spam')}</Text>
+          <Under palette={p}>{t('account.signIn.spam')}</Under>
         </> : <>
-          <PageTitle subtitle={mode === 'signIn' ? t('account.signIn.lead') : t('account.signIn.newLead')} palette={p} />
-          <Segments palette={p} value={mode} onChange={(value) => { setMode(value); setError(undefined); setNote(''); }}
-            options={[{ value: 'signIn', label: t('account.signIn.modes.signIn') }, { value: 'signUp', label: t('account.signIn.modes.signUp') }]} />
+          {/* On a phone with room for it over the keyboard. */}
+          {height >= 760 && <View style={{ alignItems: 'center' }}><Portrait width={164} empty palette={p}><ReaderIcon name={mode === 'signIn' ? 'user' : 'user-plus'} color={gild(p).foil} size={38} /></Portrait></View>}
+          <Text style={{ color: p.foreground, fontSize: 19, lineHeight: 33, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{mode === 'signIn' ? t('account.signIn.lead') : t('account.signIn.newLead')}</Text>
           <Field label={t('account.signIn.email')}>
             {(field) => <TextInput {...field} value={email} onChangeText={setEmail} placeholder="name@example.com"
               keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email"
@@ -93,10 +101,11 @@ export function SignInScreen() {
             {error.text}
           </Alert>}
           {!!note && !error && <Alert icon="mail" palette={p}>{note}</Alert>}
-          <Button size="lg" icon={mode === 'signIn' ? 'user' : 'user-plus'} palette={p} block disabled={!ready} onPress={() => void submit()}>
-            {mode === 'signIn' ? (busy ? t('account.signIn.submitting') : t('account.signIn.submit')) : (busy ? t('account.signIn.creating') : t('account.signIn.create'))}
-          </Button>
-          {mode === 'signIn' && <View style={s.links}><Link label={t('account.signIn.forgot')} disabled={busy} onPress={forgot} /></View>}
+          <View style={{ alignItems: 'center', gap: 14, marginTop: 6 }}>
+            <ClaspButton icon={mode === 'signIn' ? 'user' : 'user-plus'} palette={p} disabled={!ready} onPress={() => void submit()}
+              label={mode === 'signIn' ? (busy ? t('account.signIn.submitting') : t('account.signIn.submit')) : (busy ? t('account.signIn.creating') : t('account.signIn.create'))} />
+            {mode === 'signIn' && <WordButton palette={p} disabled={busy} onPress={forgot}>{t('account.signIn.forgot')}</WordButton>}
+          </View>
         </>}
       </ScrollView>
     </KeyboardAvoidingView>
@@ -104,17 +113,17 @@ export function SignInScreen() {
 }
 
 type FieldProps = Pick<ComponentProps<typeof TextInput>, 'accessibilityLabel' | 'onFocus' | 'onBlur' | 'style' | 'placeholderTextColor' | 'selectionColor'>;
-/** A labelled text field: at the right as every field is, its characters left to right (emails, passwords). */
-export function Field({ label, children, hint }: { label: string; hint?: string; children: (field: FieldProps) => ReactNode }) {
+/** A labelled text field, written over a line of gold: at the right as every field is, its characters left to right (emails, passwords). */
+function Field({ label, children, hint }: { label: string; hint?: string; children: (field: FieldProps) => ReactNode }) {
   const { palette: p } = useReadingPreferences();
   const [focused, setFocused] = useState(false);
-  return <View style={{ gap: 8 }}>
-    <Text style={{ color: p.foreground, fontSize: 14, fontWeight: '600' }}>{label}</Text>
+  return <View style={{ gap: 2 }}>
+    <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 23, fontWeight: '600' }}>{label}</Text>
     {children({
-      accessibilityLabel: label, onFocus: () => setFocused(true), onBlur: () => setFocused(false), placeholderTextColor: p.mutedForeground, selectionColor: p.primary,
-      style: [s.input, { color: p.foreground, backgroundColor: p.background, borderColor: focused ? p.ring : p.input }, fieldElevation(focused, p)],
+      accessibilityLabel: label, onFocus: () => setFocused(true), onBlur: () => setFocused(false), placeholderTextColor: withAlpha(p.mutedForeground, 0.6), selectionColor: p.primary,
+      style: [s.input, { color: p.foreground, borderColor: withAlpha(p.ornament, focused ? 1 : 0.6) }],
     })}
-    {!!hint && <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{hint}</Text>}
+    {!!hint && <Text style={{ marginTop: 4, color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{hint}</Text>}
   </View>;
 }
 
@@ -137,17 +146,9 @@ export function PasswordField({ value, onChange, isNew, onSubmit, label = t('acc
   </Field>;
 }
 
-export function Link({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
-  const { palette: p } = useReadingPreferences();
-  return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={8}
-    style={({ pressed }) => ({ opacity: disabled ? 0.5 : pressed ? 0.6 : 1, paddingVertical: 6 })}>
-    <Text style={{ color: disabled ? p.mutedForeground : p.primary, fontSize: 14, fontWeight: '600' }}>{label}</Text>
-  </Pressable>;
-}
-
 const s = StyleSheet.create({
-  input: { minHeight: 48, borderWidth: 1, borderRadius: readerShape.control, paddingHorizontal: 14, fontSize: 16, fontFamily: 'UiSans', textAlign: 'right', writingDirection: 'ltr' },
-  password: { paddingHorizontal: 48 },
+  input: { minHeight: 50, borderBottomWidth: 1.4, paddingHorizontal: 0, paddingVertical: 4, fontSize: 19, fontFamily: 'UiSans', textAlign: 'right', writingDirection: 'ltr' },
+  // Room for the eye: on a phone the field's own side is the page's, in a browser it follows the text.
+  password: Platform.OS === 'web' ? { paddingLeft: 48 } : { paddingEnd: 48 },
   eye: { position: 'absolute', end: 4, top: 0, bottom: 0, width: 40, alignItems: 'center', justifyContent: 'center' },
-  links: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 16 },
 });

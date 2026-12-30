@@ -155,7 +155,6 @@ export default {
   },
   devices: {
     title: 'الأجهزة',
-    detail: 'الأجهزة المسجّلة في حسابك',
     thisDevice: 'هذا الجهاز',
     unnamed: 'جهاز آخر',
     browser: 'متصفح',
