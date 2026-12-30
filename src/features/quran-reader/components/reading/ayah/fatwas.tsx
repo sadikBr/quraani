@@ -19,7 +19,7 @@ export function FatwasView({ ayah, palette: p }: ScienceProps) {
   const list = fatwas.data ?? [];
   if (fatwas.status !== 'ready' || !list.length) return <Status loaded={fatwas} empty={!list.length} palette={p} />;
   return <View style={{ gap: 22 }}>
-    {list.map((fatwa, i) => <Fragment key={fatwa.id}>
+    {list.map((fatwa) => <Fragment key={fatwa.id}>
       <View style={{ gap: 14 }}>
         <View style={s.line}>
           <Seal letter={t('reader.sciences.fatwa.question')} palette={p} />

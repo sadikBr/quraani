@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Button } from '@/components/ui';
 import { PageBar, PageTitle } from '@/components/craft/page';
 import { Misbaha } from '@/components/gilding/pieces';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
-import { isDarkColor, mixColor, readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
+import { readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { formatList, formatNumber, t } from '@/i18n';
 import { useAdhkar } from './provider';
@@ -50,12 +50,6 @@ const tasbih = (() => {
   const thread = `M ${samples.map((s) => `${s.x.toFixed(1)} ${s.y.toFixed(1)}`).join(' L ')} Z`;
   return { beads, spacers, thread, radius: step * 0.43 };
 })();
-const TIP = CY + B;
-/** The tassel's strands, fanning out a little under the knot. */
-const strands = Array.from({ length: 13 }, (_, i) => {
-  const k = i / 12 - 0.5, top = TIP + 60, bottom = TIP + 134;
-  return `M ${CX + k * 11} ${top} C ${CX + k * 16} ${top + 26} ${CX + k * 34} ${bottom - 26} ${CX + k * 42} ${bottom - Math.abs(k) * 8}`;
-});
 
 /** A tasbih counter: tap anywhere to count; each round of 33 beads closes with a firmer buzz. */
 export function MisbahaScreen() {
@@ -118,7 +112,7 @@ export function MisbahaScreen() {
     <Pressable accessibilityRole="button" accessibilityLabel={t('adhkar.misbaha.label', { round: inRound, beads: BEADS, count })} accessibilityHint={t('adhkar.misbaha.tapHint')}
       onPress={press} style={s.surface} onLayout={(e) => setArea({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
       {scale > 0 && <Animated.View style={{ width: W * scale, height: H * scale, transform: [{ scale: pulse }] }}>
-        {p.gilding ? <Misbaha width={W * scale} beads={tasbih.beads} counted={inRound} palette={p} /> : <Tasbih inRound={inRound} scale={scale} palette={p} />}
+        <Misbaha width={W * scale} beads={tasbih.beads} counted={inRound} palette={p} />
         {glowing && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: glow }]}>
           <Svg width={W * scale} height={H * scale} viewBox={`0 0 ${W} ${H}`} aria-hidden>
             <Path d={tasbih.thread} fill="none" stroke={withAlpha(p.ornament, 0.35)} strokeWidth={tasbih.radius * 2 + 12} strokeLinejoin="round" />
@@ -153,38 +147,6 @@ function Stat({ label, value, palette: p }: { label: string; value: number; pale
   </View>;
 }
 
-/**
- * The tasbih: its thread, the beads counted in this round in gold (the last with a halo) and
- * the rest still to count, the two spacers, the imam bead, and the tassel.
- */
-function Tasbih({ inRound, scale, palette: p }: { inRound: number; scale: number; palette: ReaderPalette }) {
-  const r = tasbih.radius;
-  const shine = isDarkColor(p.background) ? p.foreground : p.card;
-  const gold = p.ornament;
-  const deep = mixColor(gold, p.foreground, 0.25);
-  const empty = mixColor(p.card, gold, 0.06);
-  return <Svg width={W * scale} height={H * scale} viewBox={`0 0 ${W} ${H}`} style={StyleSheet.absoluteFill} aria-hidden>
-    <Path d={tasbih.thread} fill="none" stroke={withAlpha(gold, 0.55)} strokeWidth={1.2} />
-    {tasbih.spacers.map((x, i) => <G key={`s${i}`} transform={`rotate(${x.angle.toFixed(1)} ${x.x.toFixed(1)} ${x.y.toFixed(1)})`}>
-      <Ellipse cx={x.x} cy={x.y} rx={2.6} ry={r * 0.78} fill={deep} stroke={deep} strokeWidth={0.8} />
-    </G>)}
-    {tasbih.beads.map((b, i) => {
-      const on = i < inRound, last = i === inRound - 1;
-      return <G key={i}>
-        {last && <Circle cx={b.x} cy={b.y} r={r + 5} fill={withAlpha(gold, 0.22)} />}
-        <Circle cx={b.x} cy={b.y} r={r} fill={on ? gold : empty} stroke={on ? deep : withAlpha(gold, 0.6)} strokeWidth={1.2} />
-        {on && <Circle cx={b.x - r * 0.32} cy={b.y - r * 0.34} r={r * 0.28} fill={withAlpha(shine, 0.55)} />}
-      </G>;
-    })}
-    {/* The imam bead, long, where the loop meets; a cap; then the knot and the tassel. */}
-    <Ellipse cx={CX} cy={TIP + 16} rx={9.5} ry={17} fill={gold} stroke={deep} strokeWidth={1.2} />
-    <Ellipse cx={CX - 3} cy={TIP + 9} rx={2.6} ry={6} fill={withAlpha(shine, 0.5)} />
-    <Path d={`M ${CX - 7} ${TIP + 36} H ${CX + 7} L ${CX + 4} ${TIP + 42} H ${CX - 4} Z`} fill={deep} />
-    <Circle cx={CX} cy={TIP + 49} r={6} fill={gold} stroke={deep} strokeWidth={1.1} />
-    <Path d={`M ${CX - 7} ${TIP + 55} H ${CX + 7} V ${TIP + 63} H ${CX - 7} Z`} fill={deep} />
-    {strands.map((d, i) => <Path key={`t${i}`} d={d} stroke={i % 2 ? deep : gold} strokeWidth={1.6} strokeLinecap="round" fill="none" />)}
-  </Svg>;
-}
 
 const s = StyleSheet.create({
   title: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16 },

@@ -18,7 +18,7 @@ import type { ReadingPlace } from '../../hooks/use-reading-place';
 import { ReaderIcon } from '../ui/reader-chrome';
 import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography';
 
-/** The parts of the home screen in the gilding design: a leather head, the mushaf's cover hanging from it, and the sections along the foot. */
+/** The parts of the home screen: a leather head, the mushaf's cover hanging from it, and the sections along the foot. */
 
 /** The head: what the page is, a line under it in gold, and the way to the account and the settings. */
 export function GildedHead({ title, under, over = false, actions, palette }: { title: string; /** A line under it in gold, which opens something. */ under?: ReactNode; /** What hangs from it has been drawn up under it. */ over?: boolean; actions: ReactNode; palette: ReaderPalette }) {

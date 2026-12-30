@@ -12,7 +12,7 @@ import { gild, METALS } from '@/features/quran-reader/gilding';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatNumber, t } from '@/i18n';
 
-/** The adhkar's pages in the gilding design. */
+/** The adhkar's pages. */
 
 /**
  * A collection as the adhkar's medallion: gilded round as far as it is said, its name and how far

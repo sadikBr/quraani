@@ -65,10 +65,10 @@ test('both Warsh text layouts keep markers and practice visibility with colors',
   const page = { mushafId: 4, number: 1, ayahs: surah.ayahs };
   const practice = createPagePractice(page);
   for (const layout of ['ayah', 'flowing']) {
-    const html = tajweedTextDocument(page.ayahs, layout, 'data:font/ttf;base64,AA==', 36, false, readerThemes.midnight);
+    const html = tajweedTextDocument(page.ayahs, layout, 'data:font/ttf;base64,AA==', 36, false, readerThemes.lapis);
     for (const ayah of page.ayahs) expect(html.split(ayah.marker).length - 1).toBe(1);
     expect(html).not.toContain('\u200d');
-    const hidden = JSON.parse(tajweedTextState(page.ayahs, runs, true, readerThemes.midnight, null, practiceVisibility(practice, 0)));
+    const hidden = JSON.parse(tajweedTextState(page.ayahs, runs, true, readerThemes.lapis, null, practiceVisibility(practice, 0)));
     for (let i = 0; i < hidden.length; i++) {
       expect(hidden[i].visible).toBe(0);
       expect(hidden[i].words.join('').replace(/<[^>]+>/g, '')).toBe(page.ayahs[i].text);

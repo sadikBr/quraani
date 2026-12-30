@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
-import { mixColor, withAlpha } from '@/features/quran-reader/design';
+import { withAlpha } from '@/features/quran-reader/design';
 
 /** Height of the lawh's head, the rounded handle above the board. */
 const HEAD = 30;
@@ -34,7 +34,7 @@ function lawhPath(width: number, height: number) {
 
 /** The board's colours: the card warmed by the theme's gold, as clay-washed wood. */
 export function lawhColors(p: ReaderPalette) {
-  return { board: p.gilding ? p.card : mixColor(p.card, p.ornament, 0.07), edge: withAlpha(p.ornament, 0.55), ink: p.foreground, rule: withAlpha(p.ornament, 0.45) };
+  return { board: p.card, edge: withAlpha(p.ornament, 0.55), ink: p.foreground, rule: withAlpha(p.ornament, 0.45) };
 }
 
 /**

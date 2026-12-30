@@ -1,10 +1,12 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, type ReactNode, type RefObject } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { AnimatedSafeAreaView, GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { SheetGrabber, SheetTitle } from '@/components/craft/page';
+import { GoldEdge, OnLeather } from '@/components/gilding/boards';
+import { Leather } from '@/components/gilding/pieces';
 import { CheckMark } from '@/components/ui';
 import { readerElevation, readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
@@ -15,12 +17,13 @@ import type { DayTimes, PrayerId } from './times';
 type Swipe = ReturnType<typeof useSwipeToClose>;
 
 /**
- * A bottom sheet of the prayer screens: the grabber, a title in Naskh with the close button, an
- * optional `header` under it (a search field), then `body` (given the drag bindings for its list),
- * or `children` in a scroll view. Dragged down or tapped outside, it closes.
+ * A bottom sheet of the prayer screens: its head is a strip of leather, with the grabber, a title in
+ * Naskh and the close button; or with what is chosen as `board`, and hanging from its foot the clasp
+ * that sets it (`action`). Then an optional `header` (a search field) and `body` (given the drag
+ * bindings for its list), or `children` in a scroll view. Dragged down or tapped outside, it closes.
  */
-export function PrayerSheet({ title, subtitle, onClose, header, body, children, tall = false }: {
-  title: string; subtitle?: string; onClose: () => void; header?: ReactNode;
+export function PrayerSheet({ title, subtitle, onClose, board, action, header, body, children, tall = false }: {
+  title: string; subtitle?: string; onClose: () => void; board?: ReactNode; action?: ReactNode; header?: ReactNode;
   body?: (swipe: Swipe) => ReactNode; children?: ReactNode; tall?: boolean;
 }) {
   const { palette: p } = useReadingPreferences();
@@ -33,11 +36,18 @@ export function PrayerSheet({ title, subtitle, onClose, header, body, children, 
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.frame}>
           <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onClose} />
           <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onAccessibilityEscape={onClose} onLayout={swipe.onSheetLayout}
-            style={[s.sheet, tall && s.tall, { backgroundColor: p.background, borderColor: p.border }, readerElevation(4, p), swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
-            <SheetGrabber palette={p} />
-            <View onLayout={swipe.onHeaderLayout} style={s.header}>
-              <SheetTitle title={title} subtitle={subtitle} palette={p} onClose={onClose} closeLabel={t('common.close')} closeRef={close} />
-              {header}
+            style={[s.sheet, tall && s.tall, { backgroundColor: p.background }, readerElevation(4, p), swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
+            <View onLayout={swipe.onHeaderLayout}>
+              <View style={s.head}>
+                <Leather palette={p} />
+                <OnLeather>
+                  <Head title={title} subtitle={subtitle} onClose={onClose} closeRef={close} />
+                  {board && <View style={[s.board, !!action && { paddingBottom: 40 }]}>{board}</View>}
+                </OnLeather>
+                <GoldEdge palette={p} />
+              </View>
+              {action && <View style={{ alignItems: 'center', marginTop: -29 }}>{action}</View>}
+              {header && <View style={s.header}>{header}</View>}
             </View>
             {body ? body(swipe) : <GestureDetector gesture={swipe.scrollGesture}>
               <ScrollView {...swipe.scrollProps} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>{children}</ScrollView>
@@ -49,19 +59,24 @@ export function PrayerSheet({ title, subtitle, onClose, header, body, children, 
   </Modal>;
 }
 
-/**
- * A choice in a sheet: a radio mark, a title and a line of detail, on one card with the choices
- * around it. Each option draws its own part of the card (its sides, the top of the first, the foot
- * of the last, a hairline above the others), so a virtualised list still reads as one card.
- */
-export function SheetOption({ title, detail, checked, onPress, first, last, trailing }: {
-  title: string; detail?: string; checked: boolean; onPress: () => void; first: boolean; last: boolean; trailing?: ReactNode;
+/** The title and the close button, on the leather. */
+function Head({ title, subtitle, onClose, closeRef }: { title: string; subtitle?: string; onClose: () => void; closeRef: RefObject<View | null> }) {
+  const { palette: p } = useReadingPreferences();
+  return <>
+    <SheetGrabber palette={p} />
+    <View style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 8 }}><SheetTitle title={title} subtitle={subtitle} palette={p} onClose={onClose} closeLabel={t('common.close')} closeRef={closeRef} /></View>
+  </>;
+}
+
+/** A choice in a sheet: a radio mark, a title and a line of detail, on the sheet itself, a hairline between it and the one before. */
+export function SheetOption({ title, detail, checked, onPress, first, trailing }: {
+  title: string; detail?: string; checked: boolean; onPress: () => void; first: boolean; trailing?: ReactNode;
 }) {
   const { palette: p } = useReadingPreferences();
-  return <View style={[s.option, { borderColor: p.border, backgroundColor: checked ? withAlpha(p.primary, 0.06) : p.card }, first && s.optionFirst, last && s.optionLast]}>
-    {!first && <View style={[s.separator, { backgroundColor: p.border }]} />}
+  return <View style={s.option}>
+    {!first && <View style={[s.separator, { backgroundColor: withAlpha(p.ornament, 0.22) }]} />}
     <Pressable accessibilityRole="radio" accessibilityLabel={title} accessibilityHint={detail} accessibilityState={{ checked }} aria-checked={checked} onPress={onPress}
-      style={({ pressed }) => [s.optionPress, { backgroundColor: pressed ? p.accent : 'transparent' }]}>
+      style={({ pressed }) => [s.optionPress, { opacity: pressed ? 0.6 : 1 }]}>
       <CheckMark checked={checked} palette={p} radio />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text style={{ color: p.foreground, fontSize: 16, lineHeight: 24, fontWeight: checked ? '600' : '500' }}>{title}</Text>
@@ -91,7 +106,7 @@ const DIP = 0.45;
  * Isha, `arc` high at noon (its top at `top`) and under the horizon at night, each time at its
  * place in the day, right to left like the times. Null when the sun does not rise and set.
  */
-export function sunPath(times: DayTimes, { width, top, arc, side }: { width: number; top: number; arc: number; side: number }) {
+function sunPath(times: DayTimes, { width, top, arc, side }: { width: number; top: number; arc: number; side: number }) {
   const at = (prayer: PrayerId) => times[prayer].getTime();
   const sunrise = at('sunrise'), sunset = at('maghrib');
   if (!width || !Number.isFinite(sunrise) || !Number.isFinite(sunset) || sunset <= sunrise) return null;
@@ -140,14 +155,14 @@ export function SunMark({ times, prayer, palette: p, tone }: { times: DayTimes; 
 
 const s = StyleSheet.create({
   frame: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
-  sheet: { width: '100%', maxWidth: readerLayout.maxWidth, maxHeight: '90%', borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet, borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0, overflow: 'hidden' },
+  sheet: { width: '100%', maxWidth: readerLayout.maxWidth, maxHeight: '90%', borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet, overflow: 'hidden' },
   tall: { height: '88%' },
-  header: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 14, gap: 14 },
-  content: { paddingHorizontal: 16, paddingBottom: 24, gap: 16 },
-  option: { flexDirection: 'row', alignItems: 'center', paddingEnd: 8, borderEndWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  optionFirst: { borderTopStartRadius: readerShape.card, borderTopEndRadius: readerShape.card },
-  optionLast: { borderBottomStartRadius: readerShape.card, borderBottomEndRadius: readerShape.card },
-  separator: { position: 'absolute', top: 0, start: 50, end: 0, height: StyleSheet.hairlineWidth },
-  optionPress: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 14, paddingStart: 16, paddingEnd: 8, paddingVertical: 10, minHeight: 54 },
-  listHeading: { fontSize: 16, lineHeight: 28, fontFamily: 'ReaderNaskhBold', paddingTop: 14, paddingBottom: 8 },
+  header: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6, gap: 14 },
+  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 16 },
+  head: { borderTopLeftRadius: readerShape.sheet, borderTopRightRadius: readerShape.sheet, overflow: 'hidden' },
+  board: { alignItems: 'center', paddingHorizontal: 24, paddingBottom: 18 },
+  option: { flexDirection: 'row', alignItems: 'center' },
+  separator: { position: 'absolute', top: 0, start: 38, end: 0, height: 1 },
+  optionPress: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, minHeight: 56 },
+  listHeading: { fontSize: 20, lineHeight: 34, fontFamily: 'ReaderNaskhBold', paddingTop: 14, paddingBottom: 4 },
 });

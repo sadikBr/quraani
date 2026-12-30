@@ -3,7 +3,7 @@ import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, View } from 'reac
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { PageTitle, Row, RowGroup, Section } from '@/components/craft/page';
+import { RowGroup, Section } from '@/components/craft/page';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { Segments } from '../quran-reader/components/ui/reader-chrome';
 import { ReaderButton } from '../quran-reader/components/reading/reader-button';
@@ -13,15 +13,14 @@ import { usePlans } from './provider';
 import { usePlanIndex } from './use-plan-index';
 import { memoryFor, quarterLabel, spanCount } from './memorization';
 import { createRevisionPlan, remainingPassDays, REVISION_MAX_QUARTERS, revisionPassLength } from './revision';
-import { ayahRangeLabel } from './engine';
 import { dateLabel, localDate } from './dates';
 import { t } from '@/i18n';
 import { PlanField, PlanLoading, PlanNotice, SwitchRow } from './components';
-import { AmountPicker, BoardLabel, CreationBar, CreationBoard, CreationFooter, CreationSection, CreationSteps, MemoryPicker, ScheduleRow, c } from './goal-creation-components';
+import { CreationBar, CreationFooter, c } from './goal-creation-components';
 import { PlanDateField } from './plan-date-field';
 import { WeekdayPicker } from './recurring-components';
 import { MemorizedSelectionSheet } from './memorized-selection-sheet';
-import { RevisionHero, revisionDaysLabel, passFigures } from './revision-components';
+import { revisionDaysLabel, passFigures } from './revision-components';
 import { saveWithReminder } from './save-with-reminder';
 import { remindersSupported, requestPlanReminders } from './notifications';
 import { currentRevisionGoal, isCurrentGoal } from './goal-limit';
@@ -77,7 +76,6 @@ export function RevisionCreationScreen() {
     } catch (e) { setMessage(e instanceof Error ? e.message : t('goals.errors.saveGoal')); }
     finally { saving.current = false; setBusy(false); }
   };
-  const memoryTitle = ranges.length ? t('revision.creation.memory.count', { count: spanCount(ranges) }) : t('revision.creation.memory.none');
   const choose = () => { if (index) { Keyboard.dismiss(); setChoosing(true); } };
   const yours = <>
     <PlanField label={t('goals.name')} value={name} onChange={setName} placeholder={t('revision.defaultName')} />
@@ -93,8 +91,8 @@ export function RevisionCreationScreen() {
   </View>;
   const figures = preview.plan && index ? passFigures(preview.plan, index) : undefined, held = index ? memorizedFigures(index, ranges).shares : [];
   const reading = <Setting title={t('khatma.create.timing.riwayah')} under palette={p}><Segments palette={p} value={riwayah} onChange={setRiwayah} options={[{ value: 'warsh', label: t('common.riwayah.warsh.name') }, { value: 'hafs', label: t('common.riwayah.hafs.name') }]} /></Setting>;
-  // In the gilding design the goal's own board opens each step, as it will on the goal's page.
-  const gilded = p.gilding && <OnSurface>{step === 0 ? <>
+  // The goal's own board opens each step, as it will on the goal's page.
+  const gilded = <OnSurface>{step === 0 ? <>
     {running ? <>{reading}{running}</> : <>
       <AmountBoard kind="revision" held={held} title={t('revision.creation.amount.title')} label={t('revision.amount.label')} value={amount} onChange={setAmount}
         unit={t('revision.amount.unit')} presets={['1', '2', '4', '8']} presetLabel={quarterLabel} words minimum={1} maximum={REVISION_MAX_QUARTERS} parse={value => Number(normalizeArabicSearch(value))} />
@@ -119,45 +117,12 @@ export function RevisionCreationScreen() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <CreationBar kind="revision" label={t('revision.title')} back={{ label: step ? t('revision.creation.backToSetup') : t('goals.backToGoalTypes'), onPress: () => { if (step) changeStep(0); else router.back(); } }} disabled={busy} />
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={c.content}>
-        {!p.gilding && <><PageTitle title={step ? t('revision.creation.heading.review') : t('revision.creation.heading.setup')} subtitle={step ? t('revision.creation.intro.review') : t('revision.creation.intro.setup')} palette={p} />
-        <CreationSteps step={step} canReview={!!preview.plan && !busy && !existing} onChange={changeStep} /></>}
+        
         {/* Always a native view: blocking touches while saving makes it one, and unblocking
             would flatten it away again, which, with the content changing at the same time,
             crashed Android's renderer (a view inserted while it still had a parent). */}
         <View collapsable={false} pointerEvents={busy ? 'none' : 'auto'} style={{ gap: 24 }}>
-          {gilded ? gilded : step === 0 ? <>
-            <CreationSection title={t('revision.creation.memory.title')} description={t('revision.creation.memory.description')}>
-              <Segments palette={p} value={riwayah} onChange={setRiwayah} options={[{ value: 'warsh', label: t('common.riwayah.warsh.name') }, { value: 'hafs', label: t('common.riwayah.hafs.name') }]} />
-              {running ? running : owner ? <MemoryPicker title={memoryTitle} detail={t('revision.creation.memory.followedBy', { name: owner.name })} />
-                : <MemoryPicker title={memoryTitle} detail={t('revision.creation.memory.kinds')} action={ranges.length ? t('revision.creation.memory.edit') : t('revision.chooseMemorized')}
-                  label={t('revision.creation.memory.chooseLabel')} disabled={!index} onPress={choose} />}
-            </CreationSection>
-            {!existing && <>
-              <CreationBoard>
-                <BoardLabel center>{t('revision.creation.amount.title')}</BoardLabel>
-                <AmountPicker label={t('revision.amount.label')} value={amount} onChange={setAmount} unit={t('revision.amount.unit')} presets={['1', '2', '4', '8']} presetLabel={quarterLabel} words minimum={1} maximum={REVISION_MAX_QUARTERS} parse={value => Number(normalizeArabicSearch(value))} />
-                {Number.isInteger(dailyQuarters) && dailyQuarters > 0 && <Text style={{ color: p.foreground, fontSize: 15, fontWeight: '700', textAlign: 'center' }}>{t('revision.dailyAmount', { amount: quarterLabel(dailyQuarters) })}</Text>}
-                <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>{t('revision.creation.amount.description')}</Text>
-              </CreationBoard>
-              <CreationSection title={t('revision.creation.days.title')} description={t('revision.creation.days.description')}>
-                {weekdays}
-                <PlanDateField label={t('goals.startingFrom')} mode="date" value={startDate} onChange={setStartDate} minimum={today} />
-              </CreationSection>
-            </>}
-          </> : preview.plan && index ? <>
-            <RevisionHero plan={preview.plan} index={index} compact />
-            <Section title={t('goals.firstSchedule')} palette={p}>
-              <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, marginTop: -4 }}>{t('revision.creation.schedule.description', { amount: quarterLabel(dailyQuarters), count: days.length })}</Text>
-              {firstPass.length ? <RowGroup palette={p}>
-                {firstPass.slice(0, Math.min(days.length, 7)).map(session => <ScheduleRow key={session.date} date={session.date} count={t('revision.ayahCount', { count: spanCount(session.spans) })}
-                  lines={[...session.spans.slice(0, 3).map(r => ayahRangeLabel(index, r.start, r.end)), ...(session.spans.length > 3 ? [t('revision.creation.schedule.moreSpans', { count: session.spans.length - 3 })] : [])]} />)}
-                <Row icon="loop" palette={p} title={t('revision.creation.schedule.sessions', { count: firstPass.length })} detail={t('revision.creation.schedule.expectedEnd', { date: dateLabel(firstPass.at(-1)!.date) })} />
-              </RowGroup> : <Text style={{ color: p.foreground, fontSize: 15, lineHeight: 25 }}>{owner ? t('revision.creation.schedule.ownerEmpty', { name: owner.name }) : t('revision.creation.schedule.chooseFirst')}</Text>}
-            </Section>
-            <Section title={t('goals.makeItYours')} palette={p}>
-              {yours}
-            </Section>
-          </> : null}
+          {gilded}
         </View>
         <PlanNotice message={error} retry={retry} />{!index && !error && <PlanLoading />}
       </ScrollView>

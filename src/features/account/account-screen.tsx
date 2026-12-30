@@ -1,10 +1,11 @@
-import { Surface } from '@/components/craft/surface';
+import { OpenPage, Surface } from '@/components/craft/surface';
+import { BoardWords, ClaspButton, LeatherBoard } from '@/components/gilding/boards';
+import { groundPalette } from '@/components/gilding/context';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { ArchPanel } from '@/components/craft/panels';
 import { PageBar, PageTitle, Row, RowGroup, Section, page } from '@/components/craft/page';
 import { Alert, Button } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
@@ -44,8 +45,10 @@ export function AccountScreen() {
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <PageBar title={t('account.title')} back={{ label: t('common.back'), onPress: () => router.back() }} palette={p} />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24 }]}>
-      {user === undefined ? null : user ? <SignedIn email={user.email} /> : <SignedOut />}
-      <BackupRow />
+      <OpenPage palette={p}>
+        {user === undefined ? null : user ? <SignedIn email={user.email} /> : <SignedOut />}
+        <BackupRow />
+      </OpenPage>
     </ScrollView>
   </SafeAreaView>;
 }
@@ -125,18 +128,11 @@ function ProfileHero({ email }: { email: string }) {
   const name = profile?.fullName.trim() ?? '';
   const edit = () => router.push('/account/profile');
   const empty = profile !== undefined && !name && !profile.avatar;
-  return <ArchPanel palette={p} rise={46} contentStyle={s.hero}>
-    <Pressable accessibilityRole="button" accessibilityLabel={t('account.profile.edit')} onPress={edit} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-      <Avatar size={128} photo={profile?.photo?.url} cacheKey={profile?.avatar ?? undefined} initial={initialOf(name, email)} palette={p} />
-    </Pressable>
-    <Text accessibilityRole="header" numberOfLines={2} style={{ color: p.foreground, fontSize: 26, lineHeight: 42, fontFamily: 'ReaderNaskhBold', textAlign: 'center', marginTop: 8 }}>
-      {name || t('account.title')}
-    </Text>
-    <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center' }}>{`⁦${email}⁩`}</Text>
-    <Button variant="outline" size="sm" icon={empty ? 'user-plus' : 'pencil'} palette={p} onPress={edit} style={{ marginTop: 14 }}>
-      {empty ? t('account.profile.addName') : t('account.profile.edit')}
-    </Button>
-  </ArchPanel>;
+  return <LeatherBoard palette={p} action={<ClaspButton palette={p} label={empty ? t('account.profile.addName') : t('account.profile.edit')} onPress={edit} />}>
+    <Avatar size={112} photo={profile?.photo?.url} cacheKey={profile?.avatar ?? undefined} initial={initialOf(name, email)} palette={groundPalette(p, 'leather')} />
+    <View style={{ height: 6 }} />
+    <BoardWords palette={p} title={name || t('account.title')} detail={`\u2066${email}\u2069`} />
+  </LeatherBoard>;
 }
 
 /** One dataset changed both here and in the account: the user keeps one copy, for it alone. */
@@ -163,5 +159,4 @@ function Choice({ icon, title, detail, palette: p, onPress }: { icon: ReaderIcon
 
 const s = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 },
-  hero: { alignItems: 'center', gap: 2, paddingTop: 54, paddingHorizontal: 18, paddingBottom: 20 },
 });

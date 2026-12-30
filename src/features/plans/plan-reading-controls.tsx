@@ -113,5 +113,4 @@ const styles = StyleSheet.create({
   opening: { gap: 2, paddingVertical: 12, paddingHorizontal: 10, marginBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   end: { marginHorizontal: 10, marginTop: 26, marginBottom: 12, padding: 24, gap: 10, alignItems: 'center', borderRadius: readerShape.card, borderWidth: StyleSheet.hairlineWidth },
-  seal: { width: 48, height: 48, borderRadius: readerShape.control, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
 });

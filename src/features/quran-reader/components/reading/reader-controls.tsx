@@ -47,8 +47,8 @@ interface Props {
 
 /** Both edges use the same animation, over a reading surface that never resizes. */
 export function ReaderControls(props: Props) {
-  // In the gilding design the two bars are leather, whatever the page between them.
-  return props.palette.gilding ? <OnLeather><Controls {...props} palette={groundPalette(props.palette, 'leather')} /></OnLeather> : <Controls {...props} />;
+  // The two bars are leather, whatever the page between them.
+  return <OnLeather><Controls {...props} palette={groundPalette(props.palette, 'leather')} /></OnLeather>;
 }
 function Controls({ page, totalPages, previous, next, surahName, palette, visible, progress,
   topInset, toolbarHeight, onToolbarHeight, bottomInset, practiceActive, practiceComplete, onNavigate, onJump, onMenu, onPractice, onRevealWord, onRevealAyah, onDismiss, planControls, pageLabel, pageName, listening, onListen, recitation }: Props) {
@@ -77,10 +77,10 @@ function Controls({ page, totalPages, previous, next, surahName, palette, visibl
       {/* Also fade the surface so a fractional-pixel border cannot remain at the clipped edge. */}
       <Animated.View style={{ backgroundColor: palette.card, opacity: progress, paddingTop: topInset,
         transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [-(topInset + toolbarHeight), 0] }) }] }}>
-        {palette.gilding && <Leather palette={palette} />}
+        <Leather palette={palette} />
         <View {...hiddenProps} pointerEvents={visible ? 'auto' : 'none'}
           onLayout={(event) => onToolbarHeight(event.nativeEvent.layout.height)}
-          style={{ borderBottomWidth: palette.gilding ? 1.5 : StyleSheet.hairlineWidth, borderColor: palette.gilding ? palette.ornament : palette.border }}>
+          style={{ borderBottomWidth: 1.5, borderColor: palette.ornament }}>
           <View style={styles.content}>
             <ReaderQuickActions page={page} surahName={surahName} palette={palette} onMenu={onMenu} />
           </View>
@@ -89,9 +89,9 @@ function Controls({ page, totalPages, previous, next, surahName, palette, visibl
     </View>
     <View {...hiddenProps} pointerEvents={visible ? 'box-none' : 'none'} style={[styles.edge, styles.bottom]}>
       <Animated.View accessibilityLabel={t('reader.controls.navigation')} onLayout={(event) => setBottomHeight(event.nativeEvent.layout.height)}
-        style={{ backgroundColor: palette.card, opacity: progress, paddingBottom: bottomInset, borderTopWidth: palette.gilding ? 1.5 : StyleSheet.hairlineWidth,
-          borderColor: palette.gilding ? palette.ornament : palette.border, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [bottomHeight, 0] }) }] }}>
-        {palette.gilding && <Leather palette={palette} />}
+        style={{ backgroundColor: palette.card, opacity: progress, paddingBottom: bottomInset, borderTopWidth: 1.5,
+          borderColor: palette.ornament, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [bottomHeight, 0] }) }] }}>
+        <Leather palette={palette} />
         {planControls && <View style={styles.content}>{planControls}</View>}
         {practiceActive && <View style={[styles.content, styles.practice]} accessibilityLabel={t('reader.controls.practiceTools')}>
           {practiceButton('eye', t('reader.controls.showAll'), t('reader.controls.showAllLabel'), onPractice)}

@@ -3,10 +3,10 @@
 The five prayers and sunrise at the user's place, the next one with a countdown, and alerts at
 each time: a notification, the takbir, or the whole athan. Route: `/prayers`.
 
-The screen (`prayers-screen.tsx`) keeps to the times: the place (tapped to change it; in the gilding
-design it is in the page's head), then the next prayer with a ticking countdown. In the gilding design
-it is in the day's arch (`DayArch`), whose gold goes round with the day, a rosette for each of its six
-times, all of it gilded from Isha to midnight; in the other, a window on the sun's road over the day.
+The screen (`prayers-screen.tsx`) keeps to the times: the place (in the page's head,
+tapped to change it), then the next prayer with a ticking countdown, in the day's arch (`DayArch`),
+whose gold goes round with the day, a rosette for each of its six times, all of it gilded from Isha
+to midnight.
 Then any day's times: its two dates, a strip of its week (Monday to Sunday, as Morocco's calendars; the
 chosen day underlined) with arrows to the previous and next week, up to 52 weeks either way, and its six
 times in rows, each with its alert's bell and opening it; the next one is in gold, and on today those

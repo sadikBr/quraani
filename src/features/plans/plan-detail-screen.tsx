@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
-import { ArabicText as Text } from '@/components/arabic-text';
 import { IconTile } from '@/components/ui';
 import { Medallion } from '@/components/craft/marks';
 import { Row, RowGroup, Section } from '@/components/craft/page';
@@ -9,14 +8,14 @@ import { useReadingPreferences } from '../quran-reader/state/reading-preferences
 import { ReaderButton } from '../quran-reader/components/reading/reader-button';
 import { usePlans } from './provider';
 import { useGoalBack } from './use-goal-back';
-import { DetailAction, DetailScreen, PlanSettingsSheet, PortionHeading, ProgressHero, roundFigures, ReadingBounds, d } from './plan-detail-components';
+import { DetailAction, DetailScreen, PlanSettingsSheet, roundFigures, d } from './plan-detail-components';
 import { Facts, GoalHero, MushafBoard } from './gilded-page';
 import { todayOf } from '../quran-reader/components/home/use-cover-place';
 import { RIWAYAT } from '../quran-reader/riwayat';
 import { shortDate } from './presentation';
 import { t } from '@/i18n';
 import { PlanSchedule } from './plan-schedule';
-import { assertPlanIndex, canUndoProgress, finishesGoal, nextPortion, rangeLabel, recordProgress, reschedulePlan, setPlanPaused, undoProgress } from './engine';
+import { assertPlanIndex, canUndoProgress, finishesGoal, nextPortion, recordProgress, reschedulePlan, setPlanPaused, undoProgress } from './engine';
 import { FinishGoalDialog } from './finish-goal-dialog';
 import { dateLabel } from './dates';
 import { usePlanIndex } from './use-plan-index';
@@ -130,11 +129,11 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
           <ReaderButton palette={palette} disabled={busy || plan.cycle.sessions.at(-1)!.date < today} onPress={() => setRescheduling('redistribute')}>{t('khatma.detail.catchUp.redistribute')}</ReaderButton>
         </View>}
       </View>;
-  const known = index && !mismatch ? index : undefined, g = palette.gilding;
+  const known = index && !mismatch ? index : undefined;
   const startLabel = partial ? t('goals.continueReading') : t('goals.startReading'), finish = () => { if (next) { if (finishesGoal(plan, next.end)) setFinishing(true); else markDone(); } };
   const undo = canUndoProgress(plan, today) && <DetailAction icon="undo" label={t('khatma.detail.undo')} disabled={busy} onPress={() => { const count = plan.cycle.progress.length; void mutate(p => p.cycle.progress.length === count ? undoProgress(p, today) : p); }} />;
   const round = roundFigures(plan, known);
-  const hero = g && <GoalHero board={<MushafBoard kind="khatma" percent={round.percent} juzs={round.read} held={round.held} current={round.current} label={round.label}
+  const hero = <GoalHero board={<MushafBoard kind="khatma" percent={round.percent} juzs={round.read} held={round.held} current={round.current} label={round.label}
       above={plan.goal.type === 'khatma' ? t('plans.detail.hero.cycle', { cycle: plan.cycle.number }) : t('goals.types.wird')} below={t('plans.progress.ofTotal', { completed: round.finished, count: round.total })} />}
     action={known && next?.due ? { title: startLabel, onPress: openReading, disabled: busy } : undefined} today={known && plan.status === 'active' ? todayOf(plan, known, today, minute) : undefined}>
     {known && next?.due && <DetailAction icon="check" label={t('khatma.detail.next.markDone')} disabled={busy} onPress={finish} />}
@@ -145,22 +144,9 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
     <PlanNotice message={message || mismatch || error} retry={error ? retry : undefined} />
     {!!conflictId && !editing && <DetailAction label={t('goals.viewCurrent')} onPress={openConflict} />}
     <PlanNotice message={reminderError} />
-    {!g && <ProgressHero plan={plan} index={known} />}
+    
     {!index && !error && <PlanLoading />}
-    {!g && index && !mismatch && next && <PlanCard>
-      <PortionHeading due={next.due} title={next.due ? next.date < today ? t('khatma.detail.next.overdue') : t('khatma.detail.next.today') : t('khatma.detail.next.upcoming')}
-        aside={<Medallion value={next.slot + 1} size={42} palette={palette} current={next.due} label={t('khatma.detail.next.number', { number: next.slot + 1 })} />} />
-      <View style={{ gap: 2, marginTop: -8 }}>
-        <Text style={{ color: palette.foreground, fontSize: 26, lineHeight: 42, fontFamily: 'ReaderNaskhBold' }}>{rangeLabel(index, next.start, next.end)}</Text>
-        <Text style={{ color: palette.mutedForeground, fontSize: 13 }}>{shortDate(next.date)}{partial ? ` · ${t('khatma.detail.next.resume')}` : ''}</Text>
-      </View>
-      <ReadingBounds index={index} start={next.start} end={next.end} />
-      <View style={{ gap: 4 }}>
-        <DetailAction primary icon="book" label={partial || next.due ? startLabel : t('khatma.detail.next.availableOn', { date: shortDate(next.date) })} disabled={!next.due || busy} onPress={openReading} />
-        {next.due && <DetailAction icon="check" label={t('khatma.detail.next.markDone')} disabled={busy} onPress={finish} />}
-      </View>
-      {catchUp}
-    </PlanCard>}
+    
     {plan.status !== 'active' && <PlanCard>
       <View style={[d.row, { gap: 12 }]}><IconTile name={plan.status === 'completed' ? 'check' : plan.status === 'paused' ? 'pause' : 'archive'} />
         <View style={d.grow}><Copy title>{plan.status === 'completed' ? t('khatma.detail.status.completedTitle') : plan.status === 'paused' ? t('khatma.detail.status.pausedTitle') : t('goals.archived.title')}</Copy></View></View>
@@ -170,21 +156,16 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
       {plan.status === 'archived' && <><DetailAction primary label={t('goals.actions.restore')} icon="restore" disabled={busy} onPress={() => void archive()} />
         <DetailAction destructive label={t('goals.actions.delete')} icon="trash" disabled={busy} onPress={() => setDeleting(true)} /></>}
     </PlanCard>}
-    {!g && undo}
+    
     {index && !mismatch && <PlanSchedule plan={plan} index={index} today={today} />}
     <Section title={t('plans.detail.settings')} palette={palette}>
-      {g ? <Facts onEdit={openSettings} items={[
+      <Facts onEdit={openSettings} items={[
         plan.goal.type === 'khatma' ? { title: t('plans.detail.hero.duration'), value: t('plans.units.weeks', { count: plan.goal.weeks }), fixed: true } : { title: t('plans.detail.hero.dailyWird'), value: t(`plans.units.${plan.unit}`, { count: plan.goal.amount }), fixed: true },
         ...(plan.cycle.completedOn ? [{ title: t('plans.detail.hero.completedOn'), value: shortDate(plan.cycle.completedOn), fixed: true }] : plan.goal.type === 'khatma' ? [{ title: t('plans.detail.hero.completionDate'), value: shortDate(plan.cycle.sessions.at(-1)!.date), fixed: true }] : []),
         { title: t('plans.detail.facts.riwayah'), value: RIWAYAT[plan.riwayah].label, fixed: true },
         { title: t('plans.detail.facts.repeat'), value: plan.repeat ? t('plans.detail.facts.repeats') : t('plans.detail.facts.once') },
         { title: t('plans.detail.facts.reminder'), value: plan.reminder.enabled ? clock : t('plans.detail.facts.noReminder') },
-      ]} /> : <RowGroup palette={palette}>
-        <Row icon="lines" palette={palette} title={plan.goal.type === 'khatma' ? t(`khatma.detail.info.dividedBy.${plan.unit}`) : t(`khatma.detail.info.dailyAmount.${plan.unit}`, { count: plan.goal.amount })} />
-        <Row icon="loop" palette={palette} title={plan.repeat ? t('khatma.detail.info.repeats') : t('khatma.detail.info.once')} />
-        <Row icon="calendar" palette={palette} title={t('khatma.detail.info.cycleStart', { date: dateLabel(plan.cycle.sessions[0].date) })} />
-        <Row icon={plan.reminder.enabled ? 'bell' : 'bell-off'} palette={palette} title={plan.reminder.enabled ? t('khatma.detail.info.reminderAt', { time: clock }) : t('khatma.detail.info.reminderOff')} />
-      </RowGroup>}
+      ]} />
     </Section>
     {!!plan.history.length && <Section title={t('khatma.detail.history.title')} palette={palette}>
       <RowGroup palette={palette}>{plan.history.map(h => <Row key={h.number} palette={palette} leading={<Medallion value={h.number} size={36} palette={palette} current />}

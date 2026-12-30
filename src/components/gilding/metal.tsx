@@ -6,7 +6,7 @@ import { METALS, type Material } from '@/features/quran-reader/gilding';
 import { useMetal } from './context';
 
 /**
- * What is pressed or chosen in the gilding design, drawn at any size: the enamel clasp of a
+ * What is pressed or chosen, drawn at any size: the enamel clasp of a
  * binding, a round stone, a plate of gold leaf. Light falls from the upper left on all of them,
  * as in the pictures of the pieces.
  */
@@ -91,6 +91,20 @@ export function Channel({ width: w, height: h, rim, ground }: { width: number; h
     <Rect {...floor(0)} fill={`url(#rim${id})`} />
     <Rect {...floor(rim)} fill={mixColor(ground.base, '#000000', 0.75)} />
     <Rect {...floor(rim + 0.7)} fill={`url(#floor${id})`} />
+  </Svg>;
+}
+
+/** A rod of polished gold with round ends, the light along its upper side. */
+export function GoldBar({ width: w, height: h }: { width: number; height: number }) {
+  const id = useSvgId(), metal = useMetal(), { dome, rim, glint } = METALS[metal], r = h / 2;
+  return <Svg width={w} height={h} aria-hidden>
+    <Defs>
+      <LinearGradient id={`rod${id}`} x1="0" y1="0" x2="0" y2="1">
+        <Stop offset="0" stopColor={rim[1][1]} /><Stop offset="0.3" stopColor={dome[0][1]} /><Stop offset="0.52" stopColor={dome[1][1]} /><Stop offset="1" stopColor={rim[2][1]} />
+      </LinearGradient>
+    </Defs>
+    <Rect x={0} y={0} width={w} height={h} rx={r} fill={`url(#rod${id})`} />
+    {w > h * 1.6 && <Rect x={r} y={h * 0.2} width={w - h} height={h * 0.13} rx={h * 0.065} fill={glint} fillOpacity={0.85} />}
   </Svg>;
 }
 

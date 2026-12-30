@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { RowGroup, Row } from '@/components/craft/page';
 import { GestureDetector } from '@/components/swipe-to-close';
 import { Alert, Button } from '@/components/ui';
 import { withAlpha } from '@/features/quran-reader/design';
@@ -9,8 +8,12 @@ import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome'
 import { LibrarySearch } from '@/features/quran-reader/components/ui/library-chrome';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { normalizeArabicSearch } from '@/features/quran-reader/utils/search';
-import { t } from '@/i18n';
-import { CITIES, type City } from './cities';
+import type { ReaderPalette } from '@/features/quran-reader/theme';
+import { ClaspButton } from '@/components/gilding/boards';
+import { Picture } from '@/components/gilding/pieces';
+import { pictures } from '@/components/gilding/pictures';
+import { formatList, t } from '@/i18n';
+import { CITIES, cityById, type City } from './cities';
 import { LocateError, locate } from './location';
 import { athanSoundsSupported, fullAthanSupported } from './notifications';
 import { ensureVoice, useVoiceStates } from './athan-voices';
@@ -41,52 +44,70 @@ export function useLocate(onDone?: () => void) {
   return { busy, message, run };
 }
 
+type CityLine = { key: string; title: string } | { key: string; cities: City[] };
+/** The cities as lines of two under their headings, Morocco's first. */
+const cityLines = (cities: readonly City[]): CityLine[] => ([['morocco', cities.filter((city) => city.country === 'MA')], ['others', cities.filter((city) => city.country !== 'MA')]] as const)
+  .flatMap(([key, group]) => group.length ? [{ key, title: t(`prayers.location.${key}`) }, ...Array.from({ length: Math.ceil(group.length / 2) }, (_, i) => ({ key: group[i * 2].id, cities: group.slice(i * 2, i * 2 + 2) }))] : []);
+
 /**
- * The place: the phone's position at the top (as a row, with the place it found), the search,
- * then the bundled cities, Morocco's first.
+ * The place: its name on the sheet's leather with the clasp that takes it from the phone's position,
+ * then the search and the bundled cities, two to a line, Morocco's first.
  */
 export function LocationSheet({ onClose }: { onClose: () => void }) {
   const { palette: p } = useReadingPreferences();
   const { state, update } = usePrayers();
   const [query, setQuery] = useState('');
   const locating = useLocate(onClose);
-  const cities = useMemo(() => {
+  const lines = useMemo(() => {
     const q = normalizeArabicSearch(query.trim()), latin = query.trim().toLowerCase();
-    if (!q && !latin) return CITIES;
-    return CITIES.filter((city) => normalizeArabicSearch(`${cityName(city.id)} ${countryName(city.id)}`).includes(q) || (!!latin && city.id.toLowerCase().includes(latin)));
+    if (!q && !latin) return cityLines(CITIES);
+    return cityLines(CITIES.filter((city) => normalizeArabicSearch(`${cityName(city.id)} ${countryName(city.id)}`).includes(q) || (!!latin && city.id.toLowerCase().includes(latin))));
   }, [query]);
   const choose = (city: City) => {
     update({ location: { source: 'city', city: city.id, latitude: city.latitude, longitude: city.longitude, updated: new Date().toISOString() } });
     onClose();
   };
-  const selected = state.location?.source === 'city' ? state.location.city : undefined;
-  const gps = state.location?.source === 'gps' ? state.location : null;
-  return <PrayerSheet tall title={t('prayers.location.sheetTitle')} subtitle={t('prayers.location.sheetSubtitle')} onClose={onClose}
-    header={<View style={{ gap: 12 }}>
-      <RowGroup palette={p}>
-        <Row palette={p} icon="locate" title={locating.busy ? t('prayers.location.locating') : t('prayers.location.useMine')} disabled={locating.busy}
-          detail={gps && !locating.busy ? t('prayers.location.gpsDetail', { place: placeName(gps) }) : undefined}
-          trailing={gps && !locating.busy ? <ReaderIcon name="done" color={p.primary} size={18} /> : undefined} chevron={false}
-          onPress={() => void locating.run()} />
-      </RowGroup>
+  const place = state.location, selected = place?.source === 'city' ? place.city : undefined, gps = place?.source === 'gps';
+  return <PrayerSheet tall title={t('prayers.location.sheetTitle')} onClose={onClose}
+    board={<Place name={place ? placeName(place) : undefined} detail={!place ? t('prayers.location.sheetSubtitle') : gps ? t('prayers.location.fromPhone') : place.city && cityById(place.city).country !== 'MA' ? countryName(place.city) : undefined} />}
+    action={<ClaspButton palette={p} icon="locate" disabled={locating.busy} label={locating.busy ? t('prayers.location.locating') : gps ? t('prayers.location.renew') : t('prayers.location.useMine')} onPress={() => void locating.run()} />}
+    header={<>
       {!!locating.message && <Alert variant="destructive" palette={p}>{locating.message}</Alert>}
       <LibrarySearch palette={p} value={query} onChange={setQuery} label={t('prayers.location.searchLabel')} placeholder={t('prayers.location.searchPlaceholder')} />
-    </View>}
-    body={(swipe) => <GestureDetector gesture={swipe.scrollGesture}><FlatList {...swipe.scrollProps} data={cities} keyExtractor={(city) => city.id} extraData={selected}
-      keyboardShouldPersistTaps="handled" initialNumToRender={16} windowSize={7} contentContainerStyle={sheetStyles.list}
+    </>}
+    body={(swipe) => <GestureDetector gesture={swipe.scrollGesture}><FlatList {...swipe.scrollProps} data={lines} keyExtractor={(line) => line.key} extraData={selected}
+      keyboardShouldPersistTaps="handled" initialNumToRender={14} windowSize={7} contentContainerStyle={sheetStyles.list}
       accessibilityRole="radiogroup" accessibilityLabel={t('prayers.location.sheetTitle')}
       ListEmptyComponent={<View style={s.empty}>
         <ReaderIcon name="map-pin" color={p.ornament} size={22} />
-        <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center' }}>{t('prayers.location.empty')}</Text>
+        <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 24, textAlign: 'center' }}>{t('prayers.location.empty')}</Text>
       </View>}
-      renderItem={({ item, index }) => {
-        const section = index === 0 || cities[index - 1].country === 'MA' !== (item.country === 'MA');
-        return <View>
-          {section && <SheetListHeading title={item.country === 'MA' ? t('prayers.location.morocco') : t('prayers.location.others')} />}
-          <SheetOption title={cityName(item.id)} detail={item.country === 'MA' ? undefined : countryName(item.id)} checked={item.id === selected}
-            first={section} last={index === cities.length - 1 || (cities[index + 1].country === 'MA') !== (item.country === 'MA')} onPress={() => choose(item)} />
-        </View>;
-      }} /></GestureDetector>} />;
+      renderItem={({ item }) => 'title' in item ? <SheetListHeading title={item.title} />
+        : <View style={[s.cities, { borderColor: withAlpha(p.ornament, 0.22) }]}>
+          {item.cities.map((city) => <CityName key={city.id} name={cityName(city.id)} country={city.country === 'MA' ? undefined : countryName(city.id)} chosen={city.id === selected} palette={p} onPress={() => choose(city)} />)}
+          {item.cities.length === 1 && <View style={{ flex: 1 }} />}
+        </View>} /></GestureDetector>} />;
+}
+
+/** The place the times are for, in gold on the leather. */
+function Place({ name, detail }: { name?: string; detail?: string }) {
+  const { palette: p } = useReadingPreferences();
+  return <>
+    {name && <Text accessibilityRole="header" numberOfLines={2} style={{ color: p.ornament, fontSize: 32, lineHeight: 54, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{name}</Text>}
+    {!!detail && <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 23, textAlign: 'center' }}>{detail}</Text>}
+  </>;
+}
+
+/** A city to choose; the one chosen is in gold, a gilded flower before it. */
+function CityName({ name, country, chosen, onPress, palette: p }: { name: string; country?: string; chosen: boolean; onPress: () => void; palette: ReaderPalette }) {
+  return <Pressable accessibilityRole="radio" accessibilityLabel={country ? formatList([name, country]) : name} accessibilityState={{ checked: chosen }} aria-checked={chosen} onPress={onPress}
+    style={({ pressed }) => [s.city, { opacity: pressed ? 0.6 : 1 }]}>
+    {chosen && <View aria-hidden style={{ width: 20, height: 20 }}><Picture source={pictures.flower} /></View>}
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Text numberOfLines={1} style={{ color: chosen ? p.ornament : p.foreground, fontSize: 17, lineHeight: 26, fontWeight: chosen ? '700' : '500' }}>{name}</Text>
+      {!!country && <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 19 }}>{country}</Text>}
+    </View>
+  </Pressable>;
 }
 
 const ALERT_ORDER: AlertKind[] = ['off', 'notify', 'takbir', 'full'];
@@ -106,7 +127,7 @@ export function AlertSheet({ prayer, onClose }: { prayer: PrayerId; onClose: () 
   return <PrayerSheet title={t('prayers.alerts.sheetTitle', { prayer: t(`prayers.prayerOf.${prayer}`) })} onClose={onClose}>
     {!state.enabled && <Alert palette={p} icon="bell-off">{t('prayers.alerts.offNote')}</Alert>}
     <View accessibilityRole="radiogroup">
-      {kinds.map((kind, i) => <SheetOption key={kind} title={t(`prayers.alerts.kinds.${kind}`)} checked={current === kind} first={i === 0} last={i === kinds.length - 1}
+      {kinds.map((kind, i) => <SheetOption key={kind} title={t(`prayers.alerts.kinds.${kind}`)} checked={current === kind} first={i === 0}
         detail={kind === 'full' && !fullAthanSupported ? t('prayers.alerts.details.fullFallback') : t(`prayers.alerts.details.${kind}`)} onPress={() => void choose(kind)}
         trailing={<View style={s.kind}><ReaderIcon name={alertIcons[kind]} color={current === kind ? p.ornament : p.mutedForeground} size={19} /></View>} />)}
     </View>
@@ -143,7 +164,7 @@ function SoundChoices<Id extends VoiceId | TakbirId>({ groups, chosen, name, det
       {!!group.title && <SheetListHeading title={group.title} />}
       {group.ids.map((id, i) => {
         const title = name(id), key = previewKey(id), playing = preview.playing === key;
-        return <SheetOption key={id} title={title} detail={detail(id)} checked={chosen === id} first={i === 0} last={i === group.ids.length - 1}
+        return <SheetOption key={id} title={title} detail={detail(id)} checked={chosen === id} first={i === 0}
           onPress={() => onChoose(id)}
           trailing={<ListenButton name={title} playing={playing} onPress={() => { if (playing) stopPreview(); else void playPreview(key); }} />} />;
       })}
@@ -193,7 +214,7 @@ export function MethodSheet({ onClose }: { onClose: () => void }) {
   return <PrayerSheet tall title={t('prayers.calculation.methodsTitle')} onClose={onClose}>
     <View accessibilityRole="radiogroup">
       {METHOD_IDS.map((method, i) => <SheetOption key={method} title={t(`prayers.methods.${method}.name`)} detail={t(`prayers.methods.${method}.detail`)}
-        checked={state.method === method} first={i === 0} last={i === METHOD_IDS.length - 1} onPress={() => { update({ method }); onClose(); }} />)}
+        checked={state.method === method} first={i === 0} onPress={() => { update({ method }); onClose(); }} />)}
     </View>
   </PrayerSheet>;
 }
@@ -207,7 +228,7 @@ export function AdjustmentsSheet({ onClose }: { onClose: () => void }) {
   // The sun's place at each time, at the chosen place (or Mecca's, before one is chosen).
   const times = dayTimes(state.location ?? MECCA, dayOf(new Date()), state);
   return <PrayerSheet title={t('prayers.calculation.adjustmentsTitle')} subtitle={t('prayers.calculation.adjustmentsSubtitle')} onClose={onClose}>
-    <RowGroup palette={p}>
+    <View>
       {PRAYERS.map((prayer) => {
         const value = state.adjustments[prayer], name = t(`prayers.names.${prayer}`);
         return <View key={prayer} style={s.stepper}>
@@ -220,7 +241,7 @@ export function AdjustmentsSheet({ onClose }: { onClose: () => void }) {
           <Button size="sm" variant="outline" palette={p} icon="plus" label={t('prayers.calculation.later', { prayer: name })} disabled={value >= ADJUSTMENT_LIMIT} onPress={() => set(prayer, value + 1)} />
         </View>;
       })}
-    </RowGroup>
+    </View>
     {changed && <Button variant="ghost" palette={p} icon="restore" onPress={() => update({ adjustments: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 } })}>{t('prayers.calculation.reset')}</Button>}
   </PrayerSheet>;
 }
@@ -231,6 +252,8 @@ export const MECCA = { latitude: 21.4225, longitude: 39.8262 };
 const s = StyleSheet.create({
   play: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   kind: { width: 36, alignItems: 'center' },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10, minHeight: 60 },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, minHeight: 58 },
+  cities: { flexDirection: 'row', gap: 16, borderBottomWidth: 1 },
+  city: { flex: 1, minWidth: 0, minHeight: 52, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 8 },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 32, paddingHorizontal: 24 },
 });

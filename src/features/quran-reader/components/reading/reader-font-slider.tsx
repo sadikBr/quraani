@@ -5,7 +5,6 @@ import Slider from '@react-native-community/slider';
 import { HorizontalControl } from '@/components/swipe-tabs';
 import type { ReaderPalette } from '../../theme';
 import { readerFontLabel } from '../../utils/reader-typography';
-import { withAlpha } from '../../design';
 import { t } from '@/i18n';
 
 export interface ReaderFontSliderProps {
@@ -25,7 +24,7 @@ export function ReaderFontSlider({ value, previewValue, onPreview, onCommit, pal
     accessibilityValue={{ min: 0, max: 6, now: previewValue, text: t('settings.fontSize.value', { label: readerFontLabel(previewValue), step: previewValue + 1, total: 7 }) }}
     minimumValue={0} maximumValue={6} step={1} value={value} tapToSeek
     inverted style={{ width: '100%', height: 44, direction: 'ltr' }}
-    minimumTrackTintColor={palette.gilding ? 'transparent' : palette.primary} maximumTrackTintColor={palette.gilding ? 'transparent' : withAlpha(palette.mutedForeground, 0.35)} thumbTintColor={palette.gilding ? 'transparent' : palette.primary}
+    minimumTrackTintColor={'transparent'} maximumTrackTintColor={'transparent'} thumbTintColor={'transparent'}
     onSlidingStart={() => { dragging.current = true; }}
     onValueChange={(step) => {
       onPreview(step);
@@ -33,5 +32,5 @@ export function ReaderFontSlider({ value, previewValue, onPreview, onCommit, pal
       if (!dragging.current) onCommit(step);
     }}
     onSlidingComplete={(step) => { dragging.current = false; onPreview(step); onCommit(step); }} />;
-  return <HorizontalControl><View collapsable={false}>{palette.gilding ? <SizeRail step={previewValue} palette={palette}>{slider}</SizeRail> : slider}</View></HorizontalControl>;
+  return <HorizontalControl><View collapsable={false}><SizeRail step={previewValue} palette={palette}>{slider}</SizeRail></View></HorizontalControl>;
 }

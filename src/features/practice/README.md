@@ -95,12 +95,9 @@ which also turns back to reciting oneself).
 
 - Shapes carry meaning: the **lawh** (`lawh.tsx`), the kuttab's wooden board, is how one is
   tested: the page's settings, each exam question (its edge takes the grade's colour once
-  graded), and the score; hidden words are dotted rules on it (`GhostLines`). **Arches**
-  (`art.tsx`), as the doors and niches of the Maghrib, are what one recites: each suggestion an
-  arched tile with a geometric pattern (eight-pointed stars, a rosette, a mashrabiya lattice, a
-  crescent among stars, ripples, nested arches) fading into its title, a juz' number on a
-  medallion, a surah's name in calligraphy in a surah title's frame; a saved selection's mark on
-  a small arch. The **wheel** is the whole Quran, chosen from.
+  graded), and the score; hidden words are dotted rules on it (`GhostLines`). **Volumes**
+  (`gilded-preset.tsx`) are what one recites: each suggestion a small binding with its figure,
+  name and start on its board. The **wheel** is the whole Quran, chosen from.
 - Lines are drawn a line's width inside their drawing, never on its edge: a fraction of a pixel
   past it is cut off on dense screens.
 - **Kinds as diagrams** (`mode-diagram.tsx`): each kind is drawn as two lines of a page, solid
@@ -108,9 +105,8 @@ which also turns back to reciting oneself).
   empty surah frame.
 - **Surah choices**: the surah-name calligraphy in the pointed frame of a surah title
   (`cartouchePath`); the right one turns green, a wrong choice red.
-- Colours are the theme's roles only: the board is the card warmed by `ornament`; the arches are
-  the primary colour deepened with the ink on a light page (written in the page's paper), the
-  card warmed by the gold on a dark one, patterns in gold (`artColors`).
+- Colours are the theme's roles only: the leather, the enamel and the metal are each theme's own
+  (`quran-reader/gilding.ts`).
 
 ## Records (`progress.ts`)
 

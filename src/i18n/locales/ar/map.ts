@@ -2,7 +2,7 @@
 export default {
   title: 'روضة المحفوظ',
   detail: 'لكل جزء زهرة، ولكل صفحة تحفظها بتلة تتفتح',
-  /** In the gilding design the page is the Quran in its thirty volumes, gilded as they are memorized. */
+  /** The page is the Quran in its thirty volumes, gilded as they are memorized. */
   gilded: {
     title: 'محفوظك',
     whole_zero: 'لم يكتمل جزء بعد',

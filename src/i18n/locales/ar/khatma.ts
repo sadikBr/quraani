@@ -139,7 +139,7 @@ export default {
     lead: 'ادعُ عند ختم القرآن بما تيسّر لك. ومما يُدعى به:',
     text: 'اللَّهُمَّ ارْحَمْنِي بِالْقُرْآنِ، وَاجْعَلْهُ لِي إِمَامًا وَنُورًا وَهُدًى وَرَحْمَةً. اللَّهُمَّ ذَكِّرْنِي مِنْهُ مَا نُسِّيتُ، وَعَلِّمْنِي مِنْهُ مَا جَهِلْتُ، وَارْزُقْنِي تِلَاوَتَهُ آنَاءَ اللَّيْلِ وَأَطْرَافَ النَّهَارِ، وَاجْعَلْهُ لِي حُجَّةً يَا رَبَّ الْعَالَمِينَ.',
     close: 'آمين',
-    /** The title of the page in the gilding design. */
+    /** The title of the page. */
     gilded: 'أتممت الختمة',
   },
   detail: {
@@ -147,15 +147,6 @@ export default {
     title: 'الهدف',
     notFound: 'هذا الهدف غير موجود.',
     next: {
-      overdue: 'ورد فائت',
-      today: 'ورد اليوم',
-      upcoming: 'وردك القادم',
-      /** Position of the session in the schedule: "الورد ٣". */
-      number: 'الورد {{number, number}}',
-      /** After the date, when part of the portion is already read. */
-      resume: 'تابع من حيث توقفت',
-      /** Disabled reading button of a portion that is not due yet; {{date}} is "١٢ أكتوبر". */
-      availableOn: 'يُتاح يوم {{date}}',
       markDone: 'أتممت هذا الورد',
     },
     catchUp: {
@@ -182,39 +173,6 @@ export default {
       archivedKept: 'تذكيرات هذا الهدف متوقفة. يبقى في الأرشيف لأن فيه ختمة مكتملة، ويمكنك استعادته متى شئت.',
     },
     undo: 'التراجع عن آخر قراءة سجّلتها اليوم',
-    /** One line of facts under the schedule, joined with "·". */
-    info: {
-      /** Khatma: the unit its portions follow. */
-      dividedBy: { pages: 'التقسيم بالصفحات', hizbs: 'التقسيم بالأحزاب', juzs: 'التقسيم بالأجزاء' },
-      /** Daily wird: its amount by unit; count may be a decimal such as 0.25 (_other). */
-      dailyAmount: {
-        pages_zero: '{{count, number}} صفحة يوميًا',
-        pages_one: 'صفحة واحدة يوميًا',
-        pages_two: 'صفحتان يوميًا',
-        pages_few: '{{count, number}} صفحات يوميًا',
-        pages_many: '{{count, number}} صفحة يوميًا',
-        pages_other: '{{count, number}} صفحة يوميًا',
-        hizbs_zero: '{{count, number}} حزب يوميًا',
-        hizbs_one: 'حزب واحد يوميًا',
-        hizbs_two: 'حزبان يوميًا',
-        hizbs_few: '{{count, number}} أحزاب يوميًا',
-        hizbs_many: '{{count, number}} حزبًا يوميًا',
-        hizbs_other: '{{count, number}} حزب يوميًا',
-        juzs_zero: '{{count, number}} جزء يوميًا',
-        juzs_one: 'جزء واحد يوميًا',
-        juzs_two: 'جزءان يوميًا',
-        juzs_few: '{{count, number}} أجزاء يوميًا',
-        juzs_many: '{{count, number}} جزءًا يوميًا',
-        juzs_other: '{{count, number}} جزء يوميًا',
-      },
-      /** Repeat on / off. */
-      repeats: 'ختمة بعد ختمة',
-      once: 'ختمة واحدة',
-      cycleStart: 'بداية الختمة: {{date}}',
-      /** {{time}} is HH:MM in Latin digits. */
-      reminderAt: 'التذكير الساعة {{time}}',
-      reminderOff: 'بلا تذكير',
-    },
     history: {
       title: 'الختمات السابقة',
       /** {{date}} is a full date: "١٠ أكتوبر ٢٠٢٦". */
@@ -246,7 +204,6 @@ export default {
         numbered: 'الصفحة {{number, number}}',
         /** {{position}}: the chosen position, or "اختر موضع البداية". */
         change: 'تغيير الصفحة: {{position}}',
-        pick: 'اختيار الصفحة',
         title: 'اختر الصفحة',
         search: 'البحث عن الصفحة',
         searchPlaceholder: 'رقم الصفحة أو اسم السورة',
@@ -261,7 +218,6 @@ export default {
       surah: {
         numbered: 'السورة {{number, number}}',
         change: 'تغيير السورة: {{position}}',
-        pick: 'اختيار السورة',
         title: 'اختر السورة',
         search: 'البحث عن السورة',
         searchPlaceholder: 'اسم السورة أو رقمها',
@@ -275,7 +231,6 @@ export default {
       hizb: {
         numbered: 'الحزب {{number, number}}',
         change: 'تغيير الحزب: {{position}}',
-        pick: 'اختيار الحزب',
         title: 'اختر الحزب',
         search: 'البحث عن الحزب',
         searchPlaceholder: 'رقم الحزب أو اسم السورة',
@@ -290,7 +245,6 @@ export default {
     /** Screen reader label; page and ayah are in Latin digits. */
     position: '{{surah}}، الصفحة {{page}}، الآية {{ayah}}',
     choosePosition: 'اختر موضع البداية',
-    startsHere: 'تبدأ من هنا',
     chooseStart: 'اختر بداية القراءة',
     ayahPage: 'الآية {{ayah, number}} · الصفحة {{page, number}}',
     /** Screen reader label of continueSaved: start from the last position read in the mushaf. */

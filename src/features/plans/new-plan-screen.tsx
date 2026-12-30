@@ -116,7 +116,7 @@ function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: Seque
   const unitOptions = [{ value: 'pages', label: t('khatma.create.units.pages') }, { value: 'hizbs', label: t('khatma.create.units.hizbs') }, { value: 'juzs', label: t('khatma.create.units.juzs') }] as const;
   const increment = unit === 'pages' ? 1 : unit === 'hizbs' ? 0.25 : 0.125;
   const startAyah = preview.plan && index ? index.ayahs[preview.plan.cycle.start] : undefined;
-  const g = p.gilding && !blocked, known = preview.plan && index ? { plan: preview.plan, index } : undefined;
+  const g = !blocked, known = preview.plan && index ? { plan: preview.plan, index } : undefined;
   const weekly = kind === 'khatma', quantity = parsePlanNumber(weekly ? weeks : amount), round = known && roundFigures(known.plan, known.index);
   // The ajza' it goes through, ringed on the board: all of them, or from where it begins.
   const way = round?.held ?? Array.from({ length: 30 }, () => 1);
@@ -132,7 +132,7 @@ function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: Seque
     </RowGroup>
     {reminder && <PlanDateField label={t('goals.reminder.time')} value={time} onChange={setTime} mode="time" />}
   </>;
-  // In the gilding design the goal's own board opens each step, as it will on the goal's page.
+  // The goal's own board opens each step, as it will on the goal's page.
   const gilded = g && <OnSurface>{step === 0 ? <>
     <AmountBoard kind="khatma" title={weekly ? t('khatma.create.amount.khatmaTitle') : t('khatma.create.amount.wirdTitle')} held={way} current={round?.current} {...picker} />
     <Setting title={t('khatma.create.amount.divideBy')} under palette={p}><Segments palette={p} value={unit} onChange={value => { setUnit(value); if (!weekly) setAmount(value === 'pages' ? '5' : '1'); }} options={unitOptions} /></Setting>

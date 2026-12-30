@@ -16,4 +16,4 @@ with the shift the user set in the prayer settings, so it follows the announced 
 
 `log.ts` keeps each day's fast, wird and tarawih by calendar date (shifting the Hijri date loses nothing), and the days made up since, by Hijri year. The wird also counts from a khatma's or daily wird's goal. The home card shows from `PREPARE_DAYS` before the month, during it, and after it while days are left to make up. Synced as `ramadan:v1`.
 
-In the gilding design the page opens with `MonthRing` (`components/gilding/pieces.tsx`): thirty rosettes round a crescent, the leather gilded over the `PREPARE_DAYS` before the month, then a rosette for each of its days as it comes. Each day of the log is a rosette too, a third of it gilded for each of the fast, the wird and tarawih.
+The page opens with `MonthRing` (`components/gilding/pieces.tsx`): thirty rosettes round a crescent, the leather gilded over the `PREPARE_DAYS` before the month, then a rosette for each of its days as it comes. Each day of the log is a rosette too, a third of it gilded for each of the fast, the wird and tarawih.

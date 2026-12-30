@@ -62,7 +62,7 @@ export default {
     nothing: 'لم يُسجَّل شيء',
     future: 'لم يأتِ بعد',
     key: 'لون اليوم للصيام، والنقطتان للورد والتراويح.',
-    /** Under the days as rosettes, in the gilding design. */
+    /** Under the days as rosettes. */
     rosetteKey: 'يُذهَّب ثلث النجمة لكل من الصيام والورد والتراويح.',
     /** Under a day to be made up. */
     owed: 'قضاء',

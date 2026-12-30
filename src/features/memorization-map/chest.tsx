@@ -16,7 +16,7 @@ import { petalColor } from './flower';
 const shareOf = (flower: Flower) => flower.complete ? 1 : Math.min(0.99, flower.pages.reduce((n, x) => n + x.memorized / (x.end - x.start), 0) / flower.pages.length);
 
 /**
- * «محفوظك» in the gilding design: the Quran bound in its thirty volumes, in their inlaid chest,
+ * «محفوظك»: the Quran bound in its thirty volumes, in their inlaid chest,
  * each gilded as far as it is memorized. The page to look after today is shown close, tied to its
  * place on its volume as a detail on a museum's plate.
  */

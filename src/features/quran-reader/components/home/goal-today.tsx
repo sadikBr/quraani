@@ -1,13 +1,11 @@
 import { View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { khatam } from '@/components/craft/art';
 import { useSize, useSvgId } from '@/components/gilding/metal';
 import { Picture } from '@/components/gilding/pieces';
 import { pictures } from '@/components/gilding/pictures';
 import { t } from '@/i18n';
 import type { ReaderPalette } from '../../theme';
-import { ReaderIcon } from '../ui/reader-chrome';
 import { surahNameWidth } from '../../utils/reader-typography';
 import { SurahName } from '../ui/surah-name';
 import type { CoverGoal, Way } from './use-cover-place';
@@ -25,7 +23,7 @@ export function GoalName({ goal, color, gold, width, size }: { goal: CoverGoal; 
 /** Under the way back to the mushaf: what today asks of the goal; once it is done, between two flowers of gold. */
 export function GoalToday({ goal, palette: p, style }: { goal: Pick<CoverGoal, 'today'>; palette: ReaderPalette; style?: StyleProp<ViewStyle> }) {
   const { today } = goal, done = today?.done;
-  const mark = done && (p.gilding ? <View style={{ width: 22, height: 22 }}><Picture source={pictures.flower} /></View> : <ReaderIcon name="sparkle" color={p.ornament} size={17} />);
+  const mark = done && <View style={{ width: 22, height: 22 }}><Picture source={pictures.flower} /></View>;
   // It keeps its height while the goal is being read, so that nothing under it moves.
   return <View style={[{ minHeight: 78, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }, style]}>
     {today?.way ? <TodayWay way={today.way} title={today.title} detail={today.detail} palette={p} /> : today && <>
@@ -77,12 +75,12 @@ function Road({ read, palette: p }: { read: number; palette: ReaderPalette }) {
     {w > 0 && <>
       <Svg width={w} height={ROAD} style={{ position: 'absolute', left: 0, top: 0 }}>
         <Defs><LinearGradient id={`gold${id}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#F6DC96" /><Stop offset="0.5" stopColor="#D9A94B" /><Stop offset="1" stopColor="#8F6420" /></LinearGradient></Defs>
-        {read > 0 && <Rect x={at} y={y - 1.5} width={w - at} height={3} rx={1.5} fill={p.gilding ? `url(#gold${id})` : p.ornament} />}
+        {read > 0 && <Rect x={at} y={y - 1.5} width={w - at} height={3} rx={1.5} fill={`url(#gold${id})`} />}
         {Array.from({ length: points }, (_, i) => <Circle key={i} cx={end * 2 + (i + 1) * ahead / (points + 1)} cy={y} r={1.35} fill={p.ornament} fillOpacity={0.6} />)}
         {ahead > 3 && <Path d={`M ${end} ${y - end} L ${end * 2} ${y} L ${end} ${y + end} L 0 ${y} Z`} fill={p.ornament} fillOpacity={0.75} />}
-        {!p.gilding && <Path d={khatam(at, y, 6)} fill={p.ornament} />}
+        
       </Svg>
-      {p.gilding && <View style={{ position: 'absolute', left: at - r, top: 0, width: ROAD, height: ROAD }}><Picture source={pictures.flower} /></View>}
+      <View style={{ position: 'absolute', left: at - r, top: 0, width: ROAD, height: ROAD }}><Picture source={pictures.flower} /></View>
     </>}
   </View>;
 }

@@ -9,18 +9,15 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Embedded } from '@/components/embedded';
-import { HorizontalControl, SwipePages, useSwipeTabs } from '@/components/swipe-tabs';
-import { ArchTile, artColors, type Motif } from '@/components/craft/art';
-import { Beads, BrushStroke } from '@/components/craft/marks';
+import { SwipePages, useSwipeTabs } from '@/components/swipe-tabs';
+import { artColors, type Motif } from '@/components/craft/art';
+import { Beads } from '@/components/craft/marks';
 import { page } from '@/components/craft/page';
 import { useGroundPalette } from '@/components/gilding/context';
 import { readerLayout, readerShape } from '../../design';
 import type { ReaderPalette } from '../../theme';
 import { useReadingPreferences } from '../../state/reading-preferences-provider';
-import { useQuranFont } from '../../hooks/use-quran-font';
-import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography';
 import { IconButton, ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
-import { QuranniLogo } from '../ui/quranni-logo';
 import { usePlans } from '@/features/plans/provider';
 import { usePlanIndex } from '@/features/plans/use-plan-index';
 import { useMistakes } from '@/features/plans/use-mistakes';
@@ -63,7 +60,6 @@ type Tab = typeof TABS[number];
 export function HomeScreen() {
   const { palette: p } = useReadingPreferences();
   const { plans, today } = usePlans();
-  const narrow = useWindowDimensions().width < 385;
   // The tab a link asks for («الأهداف» from the widget), today otherwise.
   const asked = useLocalSearchParams<{ tab?: string }>().tab;
   const { tab, open, pages } = useSwipeTabs(TABS, TABS.find((id) => id === asked) ?? 'today');
@@ -79,43 +75,16 @@ export function HomeScreen() {
   const hasGoals = plans.some((plan) => plan.status !== 'archived');
   const actions = <>
     {/* Without goals, the page itself offers the first. */}
-    {!p.gilding && tab === 'goals' && hasGoals && <IconButton name="plus" label={t('plans.list.createLabel')} palette={p} onPress={newGoal} />}
+    
     <AccountButton />
     <IconButton name="settings" label={t('common.settings')} palette={p} onPress={() => router.push('/settings')} />
   </>;
-  if (p.gilding) return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
+  return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
     <GildedHead title={tab === 'today' ? weekdayDateLabel(today) : t(`home.tabs.${tab}`)} under={tab === 'today' ? <StreakLink streak={streak} size={15} palette={p} /> : tab === 'prayers' && prayers.location ? <PlaceLink location={prayers.location} onPress={() => setPlacing(true)} palette={p} /> : tab === 'goals' && hasGoals ? <NewGoalLink palette={p} /> : undefined}
       over={!!scrolled[tab]} actions={actions} palette={p} />
     {sections}
     <GildedNav tabs={TABS} tab={tab} onOpen={open} palette={p} />
     {placing && <LocationSheet onClose={() => setPlacing(false)} />}
-  </SafeAreaView></GestureHandlerRootView>;
-  // The pager's gesture needs a gesture root; the app's stack screens have none of their own.
-  return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <View style={s.header}>
-      <QuranniLogo color={p.ornament} size={36} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 24, lineHeight: 38, fontFamily: 'ReaderNaskhBold' }}>{t('common.appName')}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 13 }}>{shortDate(today)}</Text>
-          <StreakLink streak={streak} size={13} palette={p} />
-        </View>
-      </View>
-      {actions}
-    </View>
-    <View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={s.tabs}>
-        {TABS.map((id) => {
-          const active = id === tab;
-          return <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: active }} aria-selected={active} onPress={() => open(id)}
-            style={({ pressed }) => [s.tab, { opacity: pressed && !active ? 0.6 : 1 }]}>
-            <Text style={{ color: active ? p.foreground : p.mutedForeground, fontSize: narrow ? 15.5 : 17, lineHeight: 30, fontFamily: active ? 'ReaderNaskhBold' : 'ReaderNaskhSemibold' }}>{t(`home.tabs.${id}`)}</Text>
-            <BrushStroke on={active} width={44} color={p.ornament} />
-          </Pressable>;
-        })}
-      </ScrollView>
-    </View>
-    {sections}
   </SafeAreaView></GestureHandlerRootView>;
 }
 
@@ -147,10 +116,9 @@ function AccountButton() {
  * The prayer times have their own tab; the reader's tools (index, bookmarks, search) its own toolbar.
  */
 function TodayTab({ onTab, onScrolled }: { onTab: (tab: Tab) => void; onScrolled: (scrolled: boolean) => void }) {
-  const { palette: p } = useReadingPreferences();
   const cover = useCoverPlace();
   // The cover hangs from the head of the page, the width of the screen.
-  if (p.gilding) return <ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={(event) => onScrolled(event.nativeEvent.contentOffset.y > 3)}>
+  return <ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={(event) => onScrolled(event.nativeEvent.contentOffset.y > 3)}>
     <ContinueCard cover={cover} />
     <View style={[page.content, { paddingTop: 14, gap: 26 }]}>
       <UpdateCard />
@@ -158,13 +126,6 @@ function TodayTab({ onTab, onScrolled }: { onTab: (tab: Tab) => void; onScrolled
       <NowTiles covered={cover.goal?.plan.id} onTab={onTab} />
       <RamadanCard />
     </View>
-  </ScrollView>;
-  return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { paddingTop: 18 }]}>
-    <UpdateCard />
-    <BackupCard />
-    <ContinueCard cover={cover} />
-    <NowTiles covered={cover.goal?.plan.id} onTab={onTab} />
-    <RamadanCard />
   </ScrollView>;
 }
 
@@ -174,7 +135,6 @@ function TodayTab({ onTab, onScrolled }: { onTab: (tab: Tab) => void; onScrolled
  * A swipe that starts on the row scrolls the row, not the tabs.
  */
 function NowTiles({ covered, onTab }: { /** The goal the cover above already tells of. */ covered?: string; onTab: (tab: Tab) => void }) {
-  const { palette: p } = useReadingPreferences();
   const { width } = useWindowDimensions();
   const { plans, ready, today, minute } = usePlans();
   const { state: prayers } = usePrayers();
@@ -199,9 +159,7 @@ function NowTiles({ covered, onTab }: { /** The goal the cover above already tel
     ...(ready ? [...overview.due, ...finished].map((plan) => <GoalTile key={plan.id} plan={plan} today={today} width={tile} />) : []),
     ...(noGoal ? [<NoGoalTile key="none" width={tile} hasGoals={!!overview.all.length} later={later} onTab={onTab} />] : []),
   ];
-  if (p.gilding) return <View>{tiles}</View>;
-  return <HorizontalControl><ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={tile + 12} decelerationRate="fast"
-    style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>{tiles}</ScrollView></HorizontalControl>;
+  return <View>{tiles}</View>;
 }
 
 /** What an arched tile holds in its arch: an icon on a medallion, or a surah's name in calligraphy in its frame. */
@@ -211,34 +169,13 @@ type Figure = { icon: ReaderIconName } | { surah: number };
  * An arched tile, as the suggestions of the tasmee': a pattern for its kind, a figure in the
  * arch, then its title, a line or two, and at its foot what to do (or how far along it is).
  */
-function NowTile({ width, motif, figure, title, detail, footer, label, share = 0, done = false, action, onPress }: {
+function NowTile({ title, detail, label, share = 0, done = false, action, onPress }: {
   width: number; motif: Motif; figure: Figure; title: string; detail: string; footer: ReactNode; label: string; onPress: () => void;
   /** Where it is a row and not a tile: how far along it is, whether today's part is done, and what a tap does (nothing, for something only told). */
   share?: number; done?: boolean; action?: string;
 }) {
   const { palette: p } = useReadingPreferences();
-  const { loaded: calligraphy } = useQuranFont();
-  if (p.gilding) return <TodayRow title={title} detail={detail.split('\n').at(-1)!} share={share} done={done} action={action} label={label} onPress={onPress} palette={p} />;
-  const height = Math.round(width * 1.46), rise = Math.round(width * 0.5);
-  const colors = artColors(p);
-  const focus = Math.round(rise * 0.74 + 8), medallion = Math.round(width * 0.19);
-  const surah = 'surah' in figure && calligraphy ? figure.surah : null;
-  const frame = { width: Math.round(width * 0.8), height: 46 };
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-    style={({ pressed }) => [{ width, height, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
-    <ArchTile w={width} h={height} rise={rise} motif={motif} palette={p} focus={focus} medallion={'icon' in figure ? medallion : undefined} cartouche={surah ? frame : undefined} />
-    {'icon' in figure && <View style={[s.figure, { top: focus - medallion, height: medallion * 2 }]}><ReaderIcon name={figure.icon} color={colors.gold} size={Math.round(medallion * 0.95)} /></View>}
-    {surah !== null && <View style={[s.figure, { top: focus - frame.height / 2, height: frame.height }]}>
-      <Text style={[calligraphyStyle(Math.round(frame.height * 0.78)), { color: colors.gold, textAlign: 'center' }]}>{surahNameGlyph(surah)}</Text>
-    </View>}
-    <View style={[StyleSheet.absoluteFill, s.tileBody]}>
-      <View style={{ flex: 1, justifyContent: 'flex-end', gap: 2 }}>
-        <Text numberOfLines={1} style={{ color: colors.ink, fontSize: 19, lineHeight: 32, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
-        <Text numberOfLines={2} style={{ color: colors.soft, fontSize: 12, lineHeight: 18 }}>{detail}</Text>
-        <View style={{ marginTop: 10 }}>{footer}</View>
-      </View>
-    </View>
-  </Pressable>;
+  return <TodayRow title={title} detail={detail.split('\n').at(-1)!} share={share} done={done} action={action} label={label} onPress={onPress} palette={p} />;
 }
 
 /** The foot of a tile: what a tap does, in a pill. */
@@ -349,12 +286,8 @@ export function describePortion(plan: ReadingPlan, index: PlanIndex, start: numb
 const s = StyleSheet.create({
   newGoal: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start' },
   dot: { position: 'absolute', top: 2, end: 2, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
-  header: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 2 },
   // All six on the screen: spread over it, and closer together on a narrow one.
   tabs: { minWidth: '100%', justifyContent: 'space-between', paddingHorizontal: 14, gap: 10 },
-  tab: { paddingTop: 6, alignItems: 'center', minHeight: 44 },
-  figure: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
-  tileBody: { paddingHorizontal: 14, paddingBottom: 14 },
   pill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 12, height: 30, borderRadius: readerShape.pill, borderWidth: 1 },
   done: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30 },
 });

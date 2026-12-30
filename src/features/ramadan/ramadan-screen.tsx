@@ -5,7 +5,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { BrushStroke } from '@/components/craft/marks';
-import { ArchPanel } from '@/components/craft/panels';
 import { Clasp } from '@/components/gilding/metal';
 import { MONTH, MonthRing, Rosette } from '@/components/gilding/pieces';
 import { page, PageBar, Row, RowGroup, Section } from '@/components/craft/page';
@@ -14,7 +13,7 @@ import { currentGoal } from '@/features/plans/goal-limit';
 import { shortDate, weekdayDateLabel } from '@/features/plans/presentation';
 import { usePlans } from '@/features/plans/provider';
 import { usePrayers } from '@/features/prayers/provider';
-import { mixColor, readerShape, withAlpha } from '@/features/quran-reader/design';
+import { mixColor, readerShape } from '@/features/quran-reader/design';
 import { gild } from '@/features/quran-reader/gilding';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
@@ -54,29 +53,15 @@ export function RamadanScreen() {
     </>}
   </>;
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar flush={p.gilding} title={t('ramadan.log.open')} back={{ label: t('common.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/home') }} palette={p} />
-    {p.gilding ? <ScrollView showsVerticalScrollIndicator={false}>
+    <PageBar flush title={t('ramadan.log.open')} back={{ label: t('common.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/home') }} palette={p} />
+    <ScrollView showsVerticalScrollIndicator={false}>
       <Ring month={month} today={today} action={month.phase === 'before' ? khatma : undefined} />
       <View style={[page.content, { paddingTop: month.phase === 'before' ? 14 : 0, gap: 26 }]}>
         {error && <Alert variant="destructive" palette={p}>{t('ramadan.log.storageError')}</Alert>}
         {month.phase === 'before' && <View style={{ gap: 8, alignItems: 'center' }}>{[starts, t('ramadan.before.logDetail')].map((line) => <Text key={line} style={s.line(p)}>{line}</Text>)}</View>}
         <OnSurface>{rest}</OnSurface>
       </View>
-    </ScrollView> : <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={page.content}>
-      {error && <Alert variant="destructive" palette={p}>{t('ramadan.log.storageError')}</Alert>}
-      <ArchPanel palette={p} contentStyle={{ alignItems: 'center', gap: 4 }}>
-        <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 28, lineHeight: 46, fontFamily: 'ReaderNaskhBold' }}>{t('ramadan.before.title', { year: yearText(month.year) })}</Text>
-        <Text style={{ color: p.ornament, fontSize: 16, lineHeight: 26, fontWeight: '600', textAlign: 'center' }}>{month.phase === 'during' ? t('ramadan.day', { day: month.days.indexOf(today) + 1 }) : t('ramadan.before.left', { count: month.until })}</Text>
-        {month.phase === 'before' && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>{starts}</Text>}
-      </ArchPanel>
-      {month.phase === 'before' && <Section title={t('ramadan.before.prepare')} palette={p}>
-        <RowGroup palette={p}>
-          <Row icon="book" title={khatma.title} detail={goal ? goal.name : t('ramadan.before.khatmaDetail')} palette={p} onPress={khatma.open} />
-          <Row icon="calendar" title={t('ramadan.log.title')} detail={t('ramadan.before.logDetail')} palette={p} />
-        </RowGroup>
-      </Section>}
-      {rest}
-    </ScrollView>}
+    </ScrollView>
   </SafeAreaView>;
 }
 
@@ -119,7 +104,7 @@ function Month({ month, today }: { month: RamadanMonth; today: string }) {
   const title = date === today ? t('ramadan.log.today') : t('ramadan.log.dayLabel', { day: month.days.indexOf(date) + 1 });
   // A day's part of its rosette: the fast, the wird and the tarawih, a third each.
   const done = (day: string) => { const x = log.days[day]; return [x?.fast === 'kept', x?.wird ?? read.has(day), !!x?.tarawih].filter(Boolean).length / 3; };
-  if (p.gilding) return <>
+  return <>
     <View style={{ gap: 6 }}>
       <View style={s.head}>
         <Rosette value={done(date)} size={52} palette={p} />
@@ -145,28 +130,6 @@ function Month({ month, today }: { month: RamadanMonth; today: string }) {
         })}
       </View>
       <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t('ramadan.log.rosetteKey')}</Text>
-      <Totals totals={ramadanTotals(log, month, read)} />
-    </Section>
-  </>;
-  return <>
-    <Section title={title} detail={weekdayDateLabel(date)} palette={p}>
-      <DayForm date={date} />
-    </Section>
-    <Section title={t('ramadan.log.title')} palette={p}>
-      <View style={s.days}>
-        {month.days.map((day, i) => {
-          const x = log.days[day], on = day === date, future = day > today;
-          const fill = x?.fast === 'kept' ? withAlpha(p.success, 0.22) : x?.fast === 'missed' ? withAlpha(p.warning, 0.24) : p.card;
-          const label = formatList([t('ramadan.log.dayLabel', { day: i + 1 }), ...(future ? [t('ramadan.log.future')] : spoken(day).length ? spoken(day) : [t('ramadan.log.nothing')])]);
-          const dot = (filled: boolean) => <View style={[s.dot, { backgroundColor: filled ? p.ornament : 'transparent', borderColor: filled ? p.ornament : withAlpha(p.mutedForeground, 0.4) }]} />;
-          return <Pressable key={day} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: future }} aria-checked={on} accessibilityLabel={label} disabled={future} onPress={() => setChosen(day)}
-            style={[s.day, { backgroundColor: fill, borderColor: on ? p.primary : day === today ? withAlpha(p.ornament, 0.8) : p.border, borderWidth: on ? 2 : 1, opacity: future ? 0.45 : 1 }]}>
-            <Text style={{ color: p.foreground, fontSize: 16, lineHeight: 24, fontFamily: 'ReaderNaskhBold' }}>{formatNumber(i + 1)}</Text>
-            <View style={{ flexDirection: 'row', gap: 4 }}>{dot(x?.wird ?? read.has(day))}{dot(!!x?.tarawih)}</View>
-          </Pressable>;
-        })}
-      </View>
-      <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18 }}>{t('ramadan.log.key')}</Text>
       <Totals totals={ramadanTotals(log, month, read)} />
     </Section>
   </>;
@@ -210,7 +173,7 @@ function MakeUp({ month, dated = false }: { month: RamadanMonth; /** Say which y
   const { missed, left } = ramadanTotals(log, month);
   const made = Math.min(missed, log.made[month.year]?.count ?? 0);
   if (!missed) return null;
-  if (p.gilding) return <View style={s.head}>
+  return <View style={s.head}>
     <Rosette value={made / missed} palette={p} />
     <View style={{ flex: 1, minWidth: 0 }}>
       <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 20, lineHeight: 32, fontFamily: 'ReaderNaskhBold' }}>{t('ramadan.makeUp.title')}</Text>
@@ -221,13 +184,6 @@ function MakeUp({ month, dated = false }: { month: RamadanMonth; /** Say which y
       <Text style={{ color: p.ornament, fontSize: 18, lineHeight: 30, fontWeight: '600' }}>{t('ramadan.makeUp.done')}</Text>
     </Pressable>}
   </View>;
-  return <Section title={t('ramadan.makeUp.title')} detail={t('ramadan.makeUp.of', { year: yearText(month.year) })} palette={p}>
-    <Surface palette={p} style={s.makeUp}>
-      <Text accessibilityLiveRegion="polite" style={{ flex: 1, color: p.foreground, fontSize: 15, lineHeight: 24, fontWeight: '600' }}>{t('ramadan.makeUp.left', { count: left })}</Text>
-      {made > 0 && <Button variant="ghost" size="sm" icon="undo" palette={p} onPress={() => setMade(month.year, made - 1)}>{t('ramadan.makeUp.undo')}</Button>}
-      {left > 0 && <Button size="sm" icon="check" palette={p} onPress={() => setMade(month.year, made + 1)}>{t('ramadan.makeUp.done')}</Button>}
-    </Surface>
-  </Section>;
 }
 
 const s = {

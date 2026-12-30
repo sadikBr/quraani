@@ -1,4 +1,4 @@
-import { Surface } from '@/components/craft/surface';
+import { OpenPage, Surface } from '@/components/craft/surface';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -23,15 +23,15 @@ type ItemId = typeof CREDIT_SECTIONS[number]['items'][number]['id'];
 export function CreditsScreen() {
   const { palette: p } = useReadingPreferences();
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar back={{ label: t('common.back'), onPress: () => { if (router.canGoBack()) router.back(); else router.replace('/settings'); } }} palette={p} />
+    <PageBar back={{ label: t('common.back'), onPress: () => { if (router.canGoBack()) router.back(); else router.replace('/settings'); } }} title={t('credits.title')} palette={p} />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 30 }]}>
       <View style={s.head}>
-        <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 28, lineHeight: 46, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{t('credits.title')}</Text>
+        
         <Text style={{ color: p.mutedForeground, fontSize: 16, lineHeight: 30, fontFamily: 'ReaderNaskhSemibold', textAlign: 'center', maxWidth: 330 }}>{t('credits.subtitle')}</Text>
       </View>
       {CREDIT_SECTIONS.map((section) => <View key={section.id} style={{ gap: 6 }}>
         <Heading title={t(`credits.sections.${section.id as SectionId}`)} palette={p} />
-        <Surface palette={p}>{section.items.map((item) => {
+        <OpenPage palette={p}><Surface palette={p}>{section.items.map((item) => {
           const title = t(`credits.items.${item.id as ItemId}.title`);
           return <View key={item.id} style={s.item}>
             <View style={s.title}>
@@ -49,7 +49,7 @@ export function CreditsScreen() {
               </View>
             </View>
           </View>;
-        })}</Surface>
+        })}</Surface></OpenPage>
       </View>)}
       {/* The seal at the end of the book. */}
       <View style={s.seal}>

@@ -54,7 +54,7 @@ export function ReciterStar({ name, size = 44, current = false, palette: p }: { 
   return <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size }}>
     <Medallion value="" size={size} palette={p} current={current} />
     <View style={[StyleSheet.absoluteFill, styles.initial]}>
-      <Text style={{ color: current ? p.gilding ? ON_GOLD : p.card : p.foreground, fontSize: Math.round(size * (initial.length > 1 ? 0.32 : 0.4)), lineHeight: Math.round(size * 0.66), fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{initial}</Text>
+      <Text style={{ color: current ? ON_GOLD : p.foreground, fontSize: Math.round(size * (initial.length > 1 ? 0.32 : 0.4)), lineHeight: Math.round(size * 0.66), fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{initial}</Text>
     </View>
   </View>;
 }

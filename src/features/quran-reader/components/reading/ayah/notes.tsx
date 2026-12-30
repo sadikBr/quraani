@@ -70,7 +70,7 @@ export function SayingsView({ ayah, palette: p }: ScienceProps) {
       {[null, ...kinds].map((option) => <Pill key={option ?? ''} label={option ?? t('reader.sciences.sayings.all')} selected={option === (kind && kinds.includes(kind) ? kind : null)} palette={p}
         onPress={() => { setKind(option); setShown(PAGE); }} />)}
     </View>}
-    {chosen.slice(0, shown).map((saying, i) => <Fragment key={saying.id}>
+    {chosen.slice(0, shown).map((saying) => <Fragment key={saying.id}>
       <Narration saying={saying} showKind={kinds.length > 1 && !kind} palette={p} />
     </Fragment>)}
     {chosen.length > shown && <Button variant="outline" palette={p} onPress={() => setShown(shown + PAGE)}>{t('reader.sciences.notes.more')}</Button>}

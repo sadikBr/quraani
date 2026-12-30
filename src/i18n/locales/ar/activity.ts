@@ -4,7 +4,6 @@
  */
 export default {
   title: 'مواظبتك',
-  subtitle: 'الأيام التي قرأت فيها أو حفظت أو راجعت.',
   /** Spoken on the run of days in the head of the home screen, after what it says. */
   open: 'فتح سجلّ الأيام',
   /** The run of days, as a count beside the flame. */
@@ -14,6 +13,13 @@ export default {
   run_few: '{{count, number}} أيام متتالية',
   run_many: '{{count, number}} يومًا متتاليًا',
   run_other: '{{count, number}} يوم متتالٍ',
+  /** The same on the board, under the number itself. */
+  unit_zero: 'يوم',
+  unit_one: 'يوم',
+  unit_two: 'يومان متتاليان',
+  unit_few: 'أيام متتالية',
+  unit_many: 'يومًا متتاليًا',
+  unit_other: 'يوم متتالٍ',
   /** The run that today's reading reaches, after «لتبلغ»: «لتبلغ ٥ أيام متتالية». */
   reach_zero: 'يومك الأول',
   reach_one: 'يومك الأول',

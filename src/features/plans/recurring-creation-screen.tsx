@@ -1,26 +1,23 @@
 import { useMemo, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { Medallion } from '@/components/craft/marks';
-import { PageTitle, Row, RowGroup, Section } from '@/components/craft/page';
-import { withAlpha } from '../quran-reader/design';
+import { RowGroup } from '@/components/craft/page';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
-import { ReaderIcon, Segments } from '../quran-reader/components/ui/reader-chrome';
+import { Segments } from '../quran-reader/components/ui/reader-chrome';
 import { ReaderButton } from '../quran-reader/components/reading/reader-button';
-import { RIWAYAT, type Riwayah } from '../quran-reader/riwayat';
+import { type Riwayah } from '../quran-reader/riwayat';
 import { usePlans } from './provider';
 import { usePlanIndex } from './use-plan-index';
 import { createRecurringPlan, nextScheduledDate, RECURRING_PRESETS, weekdaysLabel, windowLabel, type RecurringPreset } from './recurring';
 import { addDays, dateLabel, localDate } from './dates';
 import { formatList, t } from '@/i18n';
 import { PlanField, PlanLoading, PlanNotice, SwitchRow } from './components';
-import { BoardLabel, CreationBar, CreationBoard, CreationFooter, CreationSection, CreationSteps, c } from './goal-creation-components';
-import { HeroPanel, SurahFrames } from './plan-detail-components';
+import { CreationBar, CreationFooter, c } from './goal-creation-components';
 import { PlanDateField } from './plan-date-field';
 import { SurahSelectionSheet } from './surah-selection-sheet';
-import { WeekdayPicker, WeekdayChips } from './recurring-components';
+import { WeekdayChips } from './recurring-components';
 import type { ReadingWindow } from './types';
 import { timeInWindow, WindowFields } from './window-fields';
 import { saveWithReminder } from './save-with-reminder';
@@ -81,8 +78,8 @@ export function RecurringCreationScreen({ preset }: { preset?: RecurringPreset }
     </RowGroup>
     {reminder && <PlanDateField label={t('goals.reminder.time')} mode="time" value={time} onChange={setTime} />}
   </>;
-  // In the gilding design the goal's own board opens each step, as it will on the goal's page.
-  const gilded = p.gilding && <OnSurface>{step === 0 ? <>
+  // The goal's own board opens each step, as it will on the goal's page.
+  const gilded = <OnSurface>{step === 0 ? <>
     <SurahsBoard index={index} surahs={surahs} days={days} onDays={setDays} onChoose={() => { Keyboard.dismiss(); setChoosing(true); }} />
     <WeekdayChips days={days} onChange={setDays} />
     <WindowFields window={window} usualHour={initial?.hour ?? 20} onChange={changeWindow} />
@@ -98,41 +95,12 @@ export function RecurringCreationScreen({ preset }: { preset?: RecurringPreset }
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <CreationBar kind="recurring" label={t('goals.types.recurring')} back={{ label: step ? t('recurring.creation.backToSetup') : t('goals.backToGoalTypes'), onPress: () => { if (step) changeStep(0); else router.back(); } }} disabled={busy} />
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={c.content}>
-        {!p.gilding && <><PageTitle title={step ? t('recurring.creation.review.title') : preset ? initial!.name : t('recurring.creation.setup.title')} subtitle={step ? t('recurring.creation.review.subtitle') : t('recurring.creation.setup.subtitle')} palette={p} />
-        <CreationSteps step={step} canReview={!!preview.plan && !busy} onChange={changeStep} /></>}
+        
         {/* Always a native view: blocking touches while saving makes it one, and unblocking
             would flatten it away again, which, with the content changing at the same time,
             crashed Android's renderer (a view inserted while it still had a parent). */}
         <View collapsable={false} pointerEvents={busy ? 'none' : 'auto'} style={{ gap: 24 }}>
-          {gilded ? gilded : step === 0 ? <>
-            <CreationBoard>
-              <BoardLabel center>{t('recurring.creation.what.title')}</BoardLabel>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('recurring.creation.what.chooseSurahs')} accessibilityHint={surahs.length && index ? formatList(surahs.map(n => index.surahNames[n])) : undefined} disabled={!index}
-                onPress={() => { Keyboard.dismiss(); setChoosing(true); }} style={({ pressed }) => ({ alignItems: 'center', gap: 10, opacity: !index ? 0.5 : pressed ? 0.7 : 1, minHeight: 72, justifyContent: 'center' })}>
-                {surahs.length && index ? <SurahFrames index={index} surahs={surahs} />
-                  : <View style={[c.row, { gap: 10 }]}><ReaderIcon name="book" color={p.ornament} size={20} /><Text style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{t('recurring.creation.what.placeholder')}</Text></View>}
-                <View style={[c.row, { gap: 6 }]}><ReaderIcon name={surahs.length ? 'pencil' : 'search'} size={14} color={p.primary} /><Text style={{ color: p.primary, fontSize: 14, fontWeight: '600' }}>{surahs.length ? t('recurring.creation.what.change') : t('recurring.creation.what.browse')}</Text></View>
-              </Pressable>
-              <View style={{ borderColor: withAlpha(p.ornament, 0.35), paddingTop: 14, gap: 8 }}>
-                <Text style={{ color: p.mutedForeground, fontSize: 13, fontWeight: '600' }}>{t('recurring.creation.what.riwayah')}</Text>
-                <Segments palette={p} value={riwayah} onChange={setRiwayah} options={[{ value: 'warsh', label: t('common.riwayah.warsh.name') }, { value: 'hafs', label: t('common.riwayah.hafs.name') }]} />
-              </View>
-            </CreationBoard>
-            <CreationSection title={t('recurring.creation.when.title')} description={t('recurring.creation.when.description')}>
-              <WeekdayPicker days={days} onChange={setDays} /><WindowFields window={window} usualHour={initial?.hour ?? 20} onChange={changeWindow} /><PlanDateField label={t('goals.startingFrom')} mode="date" value={startDate} onChange={setStartDate} minimum={today} />
-            </CreationSection>
-          </> : <>
-            {preview.plan && index && <HeroPanel figure={<SurahFrames index={index} surahs={surahs} />} title={when} detail={manner}>
-              <Text style={{ color: p.mutedForeground, fontSize: 12, marginTop: 6 }}>{t('common.riwayahOf', { riwayah: RIWAYAT[riwayah].label })}</Text>
-            </HeroPanel>}
-            <Section title={t('recurring.creation.firstDates')} palette={p}>
-              <RowGroup palette={p}>{upcoming.map(date => <Row key={date} palette={p} leading={<Medallion value={Number(date.slice(8))} size={38} palette={p} />} title={dateLabel(date)} />)}</RowGroup>
-            </Section>
-            <Section title={t('goals.makeItYours')} palette={p}>
-              {yours}
-            </Section>
-            <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, paddingHorizontal: 2 }}>{t('recurring.creation.alongside')}</Text>
-          </>}
+          {gilded}
         </View>
         <PlanNotice message={error} retry={retry} />{!index && !error && <PlanLoading />}
       </ScrollView>

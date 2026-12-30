@@ -163,8 +163,8 @@ function TakeSheet({ juz, students, onTake, onClose }: { juz: number; students: 
   const others = students.filter((x) => !x.me);
   return <PrayerSheet tall={others.length > 6} title={t('halaqat.khatma.takeTitle', { juz })} onClose={onClose}>
     <View accessibilityRole="radiogroup">
-      <SheetOption title={t('halaqat.khatma.takeSelf')} checked={false} first last={!others.length} onPress={() => onTake()} />
-      {others.map((student, i) => <SheetOption key={student.id} title={displayName(student)} checked={false} first={false} last={i === others.length - 1} onPress={() => onTake(student.id)} />)}
+      <SheetOption title={t('halaqat.khatma.takeSelf')} checked={false} first onPress={() => onTake()} />
+      {others.map((student, i) => <SheetOption key={student.id} title={displayName(student)} checked={false} first={false} onPress={() => onTake(student.id)} />)}
     </View>
   </PrayerSheet>;
 }

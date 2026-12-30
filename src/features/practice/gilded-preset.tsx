@@ -13,7 +13,7 @@ import { formatNumber } from '@/i18n';
 /** What a suggestion bears: a juz' number or the places waiting in the ring of twelve, a surah's name, or a flower for what is one's own: open for all of it, a star for the new, a knot for the old. */
 type Figure = { number: number } | { surah: number } | 'bloom' | 'star' | 'khatam';
 
-/** A suggestion of the tasmee' in the gilding design: a small volume, its figure, name and start one under the other on its board. */
+/** A suggestion of the tasmee': a small volume, its figure, name and start one under the other on its board. */
 export function GildedPreset({ width, figure, title, detail, action, busy, palette: p }: { width: number; figure: Figure; title: string | null; detail: string; action: string; busy: boolean; palette: ReaderPalette }) {
   const { leather, hide, hideMuted, foil } = gild(p), s = width / 360;
   const height = boardHeight('square', width, 540 * s), size = Math.round(width * 0.38);

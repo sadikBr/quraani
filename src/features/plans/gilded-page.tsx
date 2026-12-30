@@ -21,7 +21,7 @@ import type { PlanIndex } from './engine';
 import type { TrailState } from './goal-card';
 
 /**
- * A goal's page in the gilding design, laid out as «اليوم»: its board hangs from the head of the
+ * A goal's page, laid out as «اليوم»: its board hangs from the head of the
  * page with the way into today's reading as its clasp, then what today asks as a road, and the rest
  * as open lines under their titles.
  */

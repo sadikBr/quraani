@@ -6,7 +6,7 @@ import { RoundFace, roundColors } from '@/components/gilding/round';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { ArchPanel } from '@/components/craft/panels';
 import { Beads } from '@/components/craft/marks';
-import { page, PageBar, PageTitle, Row, RowGroup, Section, ValueRow } from '@/components/craft/page';
+import { page, PageBar, Row, RowGroup, Section, ValueRow } from '@/components/craft/page';
 import { Setting, Surface } from '@/components/craft/surface';
 import { Alert, Button, SwitchMark, Tabs } from '@/components/ui';
 import { useKeepAwakeWhileShown } from '@/hooks/use-keep-awake-while-shown';
@@ -26,7 +26,6 @@ import { dismissError, playFrom, step, stop, toggle, useRecitation } from './pla
 import { ReciterChip, ReciterPicker, useReciterChoice } from './reciter-choice';
 import { resolveReciter } from './reciter-source';
 import { InlaidSteps } from './inlaid-steps';
-import { StepsDrawing } from './steps-drawing';
 
 /** Ayahs taken in one talqin at most (each is heard again in every run after it). */
 const MAX_AYAHS = 20;
@@ -83,7 +82,7 @@ export function TalqinScreen() {
       {!loaded ? !error && <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 40 }} />
         : live ? <Live ayahs={index.ayahs.slice(ordinal(shape, refOf(recitation.build!.from)), ordinal(shape, refOf(recitation.build!.to)) + 1)} riwayah={riwayah} onReciter={() => setChanging(true)} palette={p} />
         : !setting ? <ActivityIndicator color={p.mutedForeground} style={{ marginVertical: 40 }} /> : <>
-          {p.gilding ? <InlaidSteps count={count || FIRST_AYAHS} window={Number(window)} pause={pause} palette={p} /> : <PageTitle subtitle={t('talqin.subtitle')} palette={p} />}
+          <InlaidSteps count={count || FIRST_AYAHS} window={Number(window)} pause={pause} palette={p} />
           <Section title={t('talqin.what')} palette={p}>
             <RowGroup palette={p}>
               <ValueRow title={t('talqin.portion')} value={portion ? portionLabel(index, shape, portion) : t('talqin.choose')} hint={t('talqin.change')} palette={p} onPress={() => setChoosing(true)} />
@@ -94,7 +93,7 @@ export function TalqinScreen() {
           </Section>
           <Section title={t('talqin.how')} palette={p}>
             <Surface palette={p}>
-              {count > 0 && !p.gilding && <StepsDrawing count={count} window={Number(window)} pause={pause} palette={p} />}
+              
               <Setting under title={t('talqin.times.title')} palette={p}>
                 <Tabs role="radio" palette={p} label={t('talqin.times.title')} value={times} onChange={setTimes} options={TIMES.map((value) => ({ value, label: t('recitation.repeat.times', { count: Number(value) }) }))} />
               </Setting>
@@ -145,9 +144,9 @@ function Live({ ayahs, riwayah, onReciter, palette: p }: { ayahs: readonly { sur
     </ArchPanel>
     <View style={s.controls}>
       {control('skip-forward', t('talqin.previous'), () => step(-1), build.step <= 1)}
-      <Pressable accessibilityRole="button" accessibilityLabel={playing ? t('recitation.pause') : t('recitation.play')} onPress={toggle} style={({ pressed }) => [s.play, { backgroundColor: roundColors(p).fill, opacity: pressed ? 0.85 : 1 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={playing ? t('recitation.pause') : t('recitation.play')} onPress={toggle} style={({ pressed }) => [s.play, { backgroundColor: roundColors().fill, opacity: pressed ? 0.85 : 1 }]}>
         <RoundFace size={66} palette={p} />
-        {status === 'loading' ? <ActivityIndicator color={roundColors(p).ink} /> : <ReaderIcon name={playing ? 'pause' : 'play'} color={roundColors(p).ink} size={26} />}
+        {status === 'loading' ? <ActivityIndicator color={roundColors().ink} /> : <ReaderIcon name={playing ? 'pause' : 'play'} color={roundColors().ink} size={26} />}
       </Pressable>
       {control('skip-back', t('talqin.next'), () => step(1), build.step >= build.steps)}
     </View>

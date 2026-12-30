@@ -1,7 +1,6 @@
-import { useId, type ReactNode } from 'react';
-import { View } from 'react-native';
-import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { contrastRatio, isDarkColor, mixColor, withAlpha } from '@/features/quran-reader/colors';
+import { type ReactNode } from 'react';
+import Svg, { Path } from 'react-native-svg';
+import { withAlpha } from '@/features/quran-reader/colors';
 import { gild } from '@/features/quran-reader/gilding';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { BoardTile } from '@/components/gilding/boards';
@@ -25,28 +24,15 @@ export type EmblemName = 'star' | 'crescent' | 'arch' | 'lantern' | 'drop' | 'le
  * patterns are drawn in the gold.
  */
 export function artColors(p: ReaderPalette) {
-  if (p.gilding) {
-    const { leather, hide, hideMuted, foil } = gild(p);
-    return { surface: leather.base, ink: hide, gold: foil, soft: hideMuted, line: withAlpha(foil, 0.45), edge: withAlpha(foil, 0.8) };
-  }
-  const dark = isDarkColor(p.background);
-  const surface = dark ? mixColor(p.card, p.ornament, 0.03) : mixColor(p.primary, p.foreground, 0.42);
-  const ink = dark ? p.foreground : p.card;
-  // The theme's gold, lightened toward the ink where it would sink into the tile (a brown on brown).
-  let gold = p.ornament;
-  for (let share = 0.15; contrastRatio(gold, surface) < 3.4 && share < 1; share += 0.15) gold = mixColor(p.ornament, ink, share);
-  return {
-    surface, ink, gold, soft: withAlpha(ink, 0.74),
-    line: withAlpha(mixColor(gold, ink, dark ? 0.15 : 0.35), dark ? 0.42 : 0.5),
-    edge: withAlpha(gold, dark ? 0.6 : 0.7),
-  };
+  const { leather, hide, hideMuted, foil } = gild(p);
+  return { surface: leather.base, ink: hide, gold: foil, soft: hideMuted, line: withAlpha(foil, 0.45), edge: withAlpha(foil, 0.8) };
 }
 
 /**
  * A pointed arch over a panel, as the doors and niches of the Maghrib: straight sides rising to
  * `rise`, two curves meeting at a point at the top, and rounded corners at the foot.
  */
-export function archPath(w: number, h: number, rise: number, x = 0, y = 0, corner = 16) {
+function archPath(w: number, h: number, rise: number, x = 0, y = 0, corner = 16) {
   const r = Math.min(corner, w / 4, (h - rise) / 2);
   return [
     `M ${x} ${y + h - r}`, `V ${y + rise}`,
@@ -56,9 +42,8 @@ export function archPath(w: number, h: number, rise: number, x = 0, y = 0, corne
   ].join(' ');
 }
 
-/** The outline of what stands in an arch, as a board of the binding in the gilding design. */
-export function nichePath(p: ReaderPalette, w: number, h: number, rise: number, x = 0, y = 0, corner = 16) {
-  if (!p.gilding) return archPath(w, h, rise, x, y, corner);
+/** The outline of what stands in an arch, as a board of the binding. */
+export function nichePath(w: number, h: number, x = 0, y = 0, corner = 16) {
   const r = Math.min(corner, 5);
   return `M ${x + r} ${y} H ${x + w - r} Q ${x + w} ${y} ${x + w} ${y + r} V ${y + h - r} Q ${x + w} ${y + h} ${x + w - r} ${y + h} H ${x + r} Q ${x} ${y + h} ${x} ${y + h - r} V ${y + r} Q ${x} ${y} ${x + r} ${y} Z`;
 }
@@ -76,84 +61,12 @@ export function star(cx: number, cy: number, n: number, outer: number, inner: nu
   });
   return `M ${points.join(' L ')} Z`;
 }
-/**
- * A pattern for an arched card, drawn in `color` over `w`×`h` (the arch's top at `rise`): tiles of
- * eight-pointed stars, a rosette, a lattice as of a mashrabiya, a crescent among stars, ripples,
- * arches nested in one another, or circles of seats (a halaqa).
- */
-export function Pattern({ motif, w, h, rise, color, focus = rise * 0.95 }: { motif: Motif; w: number; h: number; rise: number; color: string; focus?: number }) {
-  const lines = { stroke: color, strokeWidth: 1, fill: 'none' } as const;
-  if (motif === 'khatam') {
-    const s = 30, paths: string[] = [];
-    for (let y = -s / 2; y < h; y += s) for (let x = (y / s) % 2 ? 0 : s / 2; x < w + s; x += s) paths.push(khatam(x, y, s * 0.3));
-    return <Path d={paths.join(' ')} {...lines} />;
-  }
-  if (motif === 'rosette') {
-    const cx = w / 2, cy = focus, r = w * 0.34;
-    return <G>
-      <Path d={star(cx, cy, 16, r, r * 0.8)} {...lines} />
-      <Path d={star(cx, cy, 8, r * 0.52, r * 0.36, Math.PI / 8)} {...lines} />
-      <Circle cx={cx} cy={cy} r={r * 1.22} {...lines} />
-      <Circle cx={cx} cy={cy} r={r * 1.48} {...lines} strokeDasharray="2 5" />
-      <Circle cx={cx} cy={cy} r={r * 0.16} {...lines} />
-      {Array.from({ length: 16 }, (_, i) => {
-        const a = (Math.PI * i) / 8;
-        return <Path key={i} d={`M ${cx + r * 0.52 * Math.cos(a)} ${cy + r * 0.52 * Math.sin(a)} L ${cx + r * 0.8 * Math.cos(a)} ${cy + r * 0.8 * Math.sin(a)}`} {...lines} />;
-      })}
-    </G>;
-  }
-  if (motif === 'lattice') {
-    const s = 18, r = 2.2, paths: string[] = [], dots: string[] = [];
-    for (let i = -h; i < w + h; i += s) paths.push(`M ${i} 0 L ${i + h} ${h}`, `M ${i} 0 L ${i - h} ${h}`);
-    // The dots where the lines cross, as one path (one drawing, not hundreds).
-    for (let y = 0; y < h; y += s / 2) for (let x = ((y / (s / 2)) % 2) * (s / 2); x < w; x += s) dots.push(`M ${x - r} ${y} a ${r} ${r} 0 1 0 ${r * 2} 0 a ${r} ${r} 0 1 0 ${-r * 2} 0`);
-    return <G>
-      <Path d={paths.join(' ')} {...lines} />
-      <Path d={dots.join(' ')} fill={color} />
-    </G>;
-  }
-  if (motif === 'crescent') {
-    // A crescent high in the arch, stars about it, and a dotted orbit round the centre.
-    const r = w * 0.085, mx = w * 0.3, my = rise * 0.42, d = r * 0.6, hh = Math.sqrt(r * r - (d / 2) ** 2);
-    const stars = [[0.72, 0.3, 4.5], [0.84, 0.58, 3], [0.18, 0.78, 3], [0.62, 0.14, 2.5], [0.88, 0.95, 3.5], [0.12, 1.1, 2.5]] as const;
-    return <G>
-      <Path d={`M ${mx + d / 2} ${my - hh} A ${r} ${r} 0 1 0 ${mx + d / 2} ${my + hh} A ${r} ${r} 0 0 1 ${mx + d / 2} ${my - hh} Z`} fill={color} />
-      {stars.map(([x, y, size], i) => <Path key={i} d={star(w * x, rise * y + 8, 4, size, size * 0.35)} fill={color} />)}
-      <Circle cx={w / 2} cy={focus} r={w * 0.36} {...lines} strokeDasharray="1 6" strokeLinecap="round" />
-    </G>;
-  }
-  if (motif === 'circle') {
-    // Rows of people seated in circles round the one in the middle, as a halaqa in a mosque: rings
-    // of dots about the centre, each row a little further out, every other one turned half a seat.
-    const cx = w / 2, cy = focus, d = 1.6, dots: string[] = [];
-    for (let k = 1; k <= 10; k++) {
-      const r = 16 + k * 15, n = Math.max(8, Math.round((2 * Math.PI * r) / 14));
-      for (let i = 0; i < n; i++) {
-        const a = (2 * Math.PI * (i + (k % 2 ? 0.5 : 0))) / n, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a);
-        if (x > -4 && x < w + 4 && y > -4 && y < h + 4) dots.push(`M ${x - d} ${y} a ${d} ${d} 0 1 0 ${d * 2} 0 a ${d} ${d} 0 1 0 ${-d * 2} 0`);
-      }
-    }
-    return <G>
-      {[1, 4, 7, 10].map((k) => <Circle key={k} cx={cx} cy={cy} r={16 + k * 15} {...lines} strokeDasharray="1 5" strokeLinecap="round" />)}
-      <Path d={dots.join(' ')} fill={color} />
-    </G>;
-  }
-  if (motif === 'ripple') {
-    const cx = w / 2, cy = focus;
-    return <G>{Array.from({ length: 9 }, (_, i) => <Circle key={i} cx={cx} cy={cy} r={10 + i * 13} {...lines} strokeDasharray={i % 2 ? '3 5' : undefined} />)}</G>;
-  }
-  // Arches nested in one another, as a doorway seen through doorways.
-  return <G>{Array.from({ length: 6 }, (_, i) => {
-    const inset = 10 + i * 13;
-    return <Path key={i} d={archPath(w - inset * 2, h, Math.max(8, rise - inset * 0.6), inset, inset, 0)} {...lines} />;
-  })}</G>;
-}
 
 /**
  * An arched tile: the arch filled with `surface`, its pattern fading out towards the foot, and a
  * line of gold just inside its edge. `children` are laid over it by the caller.
  */
-export function ArchTile({ w, h, rise, motif, palette: p, faded = 0.62, focus, medallion, cartouche }: {
+export function ArchTile({ w, h, palette: p, focus, medallion, cartouche }: {
   w: number; h: number; rise: number; motif: Motif; palette: ReaderPalette; faded?: number;
   /** Where the arch's figure is centred, for the patterns drawn round it. */
   focus?: number;
@@ -162,34 +75,8 @@ export function ArchTile({ w, h, rise, motif, palette: p, faded = 0.62, focus, m
   /** A surah title's frame at `focus`, of this size. */
   cartouche?: { width: number; height: number };
 }) {
-  const id = useId().replace(/[^\w-]/g, '');
-  if (p.gilding) return <BoardTile w={w} h={h} palette={p} focus={focus} medallion={medallion} cartouche={cartouche} />;
-  const colors = artColors(p);
-  return <Svg width={w} height={h} aria-hidden>
-    <Defs>
-      <ClipPath id={`clip${id}`}><Path d={archPath(w, h, rise)} /></ClipPath>
-      <LinearGradient id={`fade${id}`} x1="0" y1="0" x2="0" y2="1">
-        <Stop offset="0" stopColor={colors.surface} stopOpacity={0} />
-        <Stop offset={String(faded * 0.62)} stopColor={colors.surface} stopOpacity={0} />
-        <Stop offset={String(faded)} stopColor={colors.surface} stopOpacity={1} />
-      </LinearGradient>
-    </Defs>
-    <Path d={archPath(w, h, rise)} fill={colors.surface} />
-    <G clipPath={`url(#clip${id})`}>
-      <Pattern motif={motif} w={w} h={h} rise={rise} color={colors.line} focus={focus} />
-      <Rect x={0} y={0} width={w} height={h} fill={`url(#fade${id})`} />
-    </G>
-    {medallion && focus !== undefined && <G>
-      <Circle cx={w / 2} cy={focus} r={medallion} fill={colors.surface} stroke={colors.edge} strokeWidth={1.25} />
-      <Circle cx={w / 2} cy={focus} r={medallion - 5} fill="none" stroke={colors.line} strokeWidth={1} strokeDasharray="1 4" strokeLinecap="round" />
-    </G>}
-    {cartouche && focus !== undefined && <Path d={cartoucheFrame(cartouche.width, cartouche.height)} transform={`translate(${(w - cartouche.width) / 2} ${focus - cartouche.height / 2})`}
-      fill={colors.surface} stroke={colors.edge} strokeWidth={1.25} />}
-  </Svg>;
+  return <BoardTile w={w} h={h} palette={p} focus={focus} medallion={medallion} cartouche={cartouche} />;
 }
-
-/** The frame of a surah's title in the mushaf: a band with pointed ends. */
-export const cartoucheFrame = (w: number, h: number) => { const tip = Math.min(16, h / 2); return `M ${tip} 0 H ${w - tip} L ${w} ${h / 2} L ${w - tip} ${h} H ${tip} L 0 ${h / 2} Z`; };
 
 /** The marks a saved selection is drawn with, in a 24-unit square. */
 const emblems: Record<EmblemName, string> = {
@@ -220,27 +107,6 @@ export function Emblem({ name, size = 24, color }: { name: EmblemName; size?: nu
  * light counterpart to `ArchTile`, for what waits to be filled (an empty list) or a quiet figure.
  * `children` (an icon) sit in its middle.
  */
-export function Niche({ w = 64, h = 78, motif = 'khatam', palette: p, children }: { w?: number; h?: number; motif?: Motif; palette: ReaderPalette; children?: ReactNode }) {
-  const id = useId().replace(/[^\w-]/g, '');
-  const rise = Math.round(w * 0.5);
-  if (p.gilding) return <Stamp name="ring" on size={Math.round(Math.max(w, h) * 1.25)} palette={p}>{children}</Stamp>;
-  return <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
-    <Svg width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }} aria-hidden>
-      <Defs>
-        <ClipPath id={`niche${id}`}><Path d={archPath(w - 2, h - 2, rise, 1, 1, 10)} /></ClipPath>
-        <LinearGradient id={`nfade${id}`} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={p.background} stopOpacity={0} />
-          <Stop offset="0.75" stopColor={p.background} stopOpacity={1} />
-        </LinearGradient>
-      </Defs>
-      <Path d={archPath(w - 2, h - 2, rise, 1, 1, 10)} fill={withAlpha(p.ornament, 0.07)} />
-      <G clipPath={`url(#niche${id})`}>
-        <Pattern motif={motif} w={w} h={h} rise={rise} color={withAlpha(p.ornament, 0.3)} />
-        <Rect x={0} y={0} width={w} height={h} fill={`url(#nfade${id})`} />
-      </G>
-      <Path d={archPath(w - 2, h - 2, rise, 1, 1, 10)} stroke={withAlpha(p.ornament, 0.75)} strokeWidth={1.2} fill="none" />
-      <Path d={archPath(w - 12, h - 12, rise - 5, 6, 6, 6)} stroke={withAlpha(p.ornament, 0.35)} strokeWidth={0.8} fill="none" />
-    </Svg>
-    <View style={{ paddingTop: rise * 0.35 }}>{children}</View>
-  </View>;
+export function Niche({ w = 64, h = 78, palette: p, children }: { w?: number; h?: number; motif?: Motif; palette: ReaderPalette; children?: ReactNode }) {
+  return <Stamp name="ring" on size={Math.round(Math.max(w, h) * 1.25)} palette={p}>{children}</Stamp>;
 }

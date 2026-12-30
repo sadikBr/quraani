@@ -1,11 +1,7 @@
 import { createContext, useContext } from 'react';
 import { contrastRatio } from '@/features/quran-reader/colors';
 import { gild, METALS, shareGilding, type Metal } from '@/features/quran-reader/gilding';
-import type { AppDesign, ReaderPalette } from '@/features/quran-reader/theme';
-
-/** The design the app is drawn in, for what has no palette at hand (text). */
-export const DesignContext = createContext<AppDesign>('arches');
-export const useDesign = () => useContext(DesignContext);
+import type { ReaderPalette } from '@/features/quran-reader/theme';
 
 /** The metal the patterns are laid in, for what has no palette at hand. */
 export const MetalContext = createContext<Metal>('gold');

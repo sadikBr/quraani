@@ -141,9 +141,9 @@ const JuzTile = memo(function JuzTile({ item, width, current, calligraphy, palet
     style={({ pressed }) => [{ width, height, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
     {({ pressed }) => <>
       <Svg width={width} height={height} style={StyleSheet.absoluteFill} aria-hidden>
-        <Path d={nichePath(p, width - 2, height - 2, rise, 1, 1, 12)} fill={current ? withAlpha(p.ornament, 0.14) : pressed ? p.accent : withAlpha(p.ornament, 0.04)}
+        <Path d={nichePath(width - 2, height - 2, 1, 1, 12)} fill={current ? withAlpha(p.ornament, 0.14) : pressed ? p.accent : withAlpha(p.ornament, 0.04)}
           stroke={withAlpha(p.ornament, current ? 0.95 : 0.55)} strokeWidth={current ? 1.4 : 1.1} />
-        <Path d={nichePath(p, width - 12, height - 12, rise - 5, 6, 6, 8)} fill="none" stroke={withAlpha(p.ornament, current ? 0.45 : 0.25)} strokeWidth={0.8} />
+        <Path d={nichePath(width - 12, height - 12, 6, 6, 8)} fill="none" stroke={withAlpha(p.ornament, current ? 0.45 : 0.25)} strokeWidth={0.8} />
       </Svg>
       <View style={[s.niche, { paddingTop: Math.round(rise * 0.3) }]}>
         <Medallion value={item.number} size={40} palette={p} current={current} />
