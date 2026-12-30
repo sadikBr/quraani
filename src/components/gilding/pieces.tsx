@@ -317,6 +317,36 @@ export function Shamsa({ width, value, palette: p, children }: { width: number; 
   </View>;
 }
 
+/** A door, as it was made: its size without the shadow round it, that shadow's room, and the opening of its arch under the flower at the crown. */
+export const DOOR = { width: 200, height: 430, shadow: 14, opening: { x: 31, y: 104, width: 138, height: 290 } } as const;
+/** A tall door of tooled leather: a lobed arch, a flower at its crown, the corners over it filled with gilded strapwork, a cord of gold round it all. `children` stand in its opening. */
+export function Door({ width, palette: p, children }: { width: number; palette: ReaderPalette; children: ReactNode }) {
+  const k = width / DOOR.width, { leather } = gild(p), { opening, shadow } = DOOR;
+  return <View style={[ltr, { width, height: DOOR.height * k }]}>
+    <View {...hidden} style={{ position: 'absolute', left: -shadow * k, right: -shadow * k, top: -shadow * k, bottom: -shadow * k }}>
+      <Picture source={pictures.door.skin} tint={leather.base} />
+      <Relief pair={pictures.door} material={leather} />
+      <Picture source={pictures.door.gold} />
+    </View>
+    <View style={{ position: 'absolute', left: opening.x * k, top: opening.y * k, width: opening.width * k, height: opening.height * k, direction: 'rtl' }}>{children}</View>
+  </View>;
+}
+
+/** How much of its picture the star of a seal takes. */
+const SEAL = 108 / 130;
+/** An eight-pointed star struck in leather with a gilded edge, gold all over once it is `on`; `size` from point to point. */
+export function Seal({ size, on, palette: p, children }: { size: number; on: boolean; palette: ReaderPalette; children: ReactNode }) {
+  const { leather } = gild(p), out = -(size / SEAL - size) / 2;
+  return <View style={[ltr, { width: size, height: size, alignItems: 'center', justifyContent: 'center' }]}>
+    <View {...hidden} style={{ position: 'absolute', left: out, right: out, top: out, bottom: out }}>
+      <Picture source={pictures.seal.skin} tint={leather.base} />
+      <Relief pair={pictures.seal} material={leather} />
+      <Picture source={on ? pictures.seal.full : pictures.seal.gold} />
+    </View>
+    {children}
+  </View>;
+}
+
 /** The misbaha, as it was made: its size, how far down its loop lies in it, and how large a stone is. */
 export const MISBAHA = { width: 290, height: 446, down: 4, stone: 11.51 } as const;
 /**

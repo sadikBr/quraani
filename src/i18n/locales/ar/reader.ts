@@ -179,6 +179,9 @@ export default {
     bookmark: 'وضع علامة',
     removeBookmark: 'إزالة العلامة',
     copy: 'نسخ الآية',
+    /** The same two in one word, under a star of the ayah's sheet. */
+    copyShort: 'نسخ',
+    bookmarkShort: 'علامة',
     share: 'مشاركة',
     /** Short labels under the icons; what each does is spoken from the recitation's keys. */
     listen: 'استماع',
