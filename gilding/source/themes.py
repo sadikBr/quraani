@@ -32,14 +32,14 @@ LIGHT=dict(
  sand=('#FBF0DE','#913A14','#0A6068','gold','كهرمان'),
 )
 DARK=dict(
- emerald=('#07150F','#08633F','#12925F','gold','زمرد','#EBCF7E'),
- lapis=('#090F2A','#1E3FA6','#3160D0','gold','لازورد','#F0D27E'),
- garnet=('#190709','#8E1230','#C42645','gold','ياقوت','#FFB9B4'),
- turquoise=('#041518','#00646C','#C74A31','copper','فيروز','#8FE3DC'),
- mauve=('#120A22','#5527A0','#B5348A','silver','جمشت','#D9BDFB'),
- roseNight=('#1C0A14','#9E2A60','#7A2A9A','gold','ورد','#FFB4CE'),
- copper=('#1A0F07','#8A3914','#0D6E76','copper','نحاس','#FFC38A'),
- silver=('#101318','#38424F','#2E78B8','silver','فضة','#BFD8F0'),
+ emerald=('#06251A','#065A39','#1D58C2','gold','زمرد','#EBCF7E'),
+ lapis=('#0B1542','#1A38A8','#B91E42','gold','لازورد','#F0D27E'),
+ garnet=('#2B0911','#8C0A2A','#0D6674','gold','ياقوت','#FFB9B4'),
+ turquoise=('#04292F','#005962','#D24A2E','copper','فيروز','#8FE3DC'),
+ mauve=('#1D103B','#4F229F','#CC2F8E','silver','جمشت','#D9BDFB'),
+ roseNight=('#2E0D24','#8F1657','#6A35C4','gold','ورد','#FFB4CE'),
+ copper=('#29170C','#642C14','#0A7F86','copper','نحاس','#FFC38A'),
+ silver=('#14181F','#2C343F','#1C6FD0','silver','فضة','#BFD8F0'),
 )
 def light(pg,le,en,me):
     L,C,h=lch(pg); lL,lC,lh=lch(le); pale=lL>.8
@@ -48,7 +48,7 @@ def light(pg,le,en,me):
     return dict(background=pg,paper=hx(min(.995,L+.018),C*.5,h),text=hx(.26,tc,th),muted=shade(.48,tc*.9,th,hx(L-.05,C2,h),4.9),accent=acc,accentSoft=hx(L-.05,C2*1.5,h),border=hx(L-.1,C2*1.6,h),ornament=ON_PAPER[me],selected=hx(L-.065,C2*2.1,h),warning='#A3382B',leather=le if pale else shade(lL,lC,lh,'#FFFFFF',6.3),enamel=en,metal=me)
 def dark(pg,le,en,me,ac):
     L,C,h=lch(pg)
-    return dict(background=pg,paper=hx(L+.055,C*1.2,h),text=hx(.955,.012,lch(ac)[2]),muted=hx(.78,.022,h),accent=ac,accentSoft=hx(L+.12,C*1.4+.006,h),border=hx(L+.19,C*1.4+.008,h),ornament=FOIL[me],selected=hx(L+.17,C*1.6+.008,h),warning='#F2B18C',leather=shade(*lch(le),'#FFFFFF',6.3),enamel=en,metal=me)
+    return dict(background=pg,paper=hx(L+.045,C*1.08,h),text=hx(.965,.016,85 if me=='gold' else lch(ac)[2]),muted=hx(.8,.03,h),accent=ac,accentSoft=hx(L+.11,C*1.15,h),border=hx(L+.18,C*1.1,h),ornament=FOIL[me],selected=hx(L+.155,C*1.25,h),warning='#F2B18C',leather=shade(*lch(le),'#FFFFFF',5.6),enamel=en,metal=me)
 def rows():
     for i,(p,l,e,m,n) in LIGHT.items(): yield i,n,False,light(p,l,e,m)
     for i,(p,l,e,m,n,a) in DARK.items(): yield i,n,True,dark(p,l,e,m,a)
