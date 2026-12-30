@@ -1,4 +1,5 @@
 import { isDarkColor, mixColor } from './colors';
+import { seedOf, type CustomTheme, type CustomThemeId } from './custom-theme';
 import { boundIn, gildedPalette, metals, type Metal } from './gilding';
 import { t } from '@/i18n';
 
@@ -23,7 +24,7 @@ export interface ReaderPalette {
 }
 
 /** The palette each colour theme was designed with; roles are derived from it. */
-interface ThemeSeed {
+export interface ThemeSeed {
   background: string; paper: string; text: string; muted: string;
   accent: string; accentSoft: string; border: string; ornament: string;
   selected: string; warning: string;
@@ -192,7 +193,28 @@ export const readerThemes = {
 
 
 export type ReaderThemeId = keyof typeof readerThemes;
-export type ReaderAppearance = 'system' | ReaderThemeId;
+/** A theme of the app's, or one the user made. */
+export type ThemeId = ReaderThemeId | CustomThemeId;
+export type ReaderAppearance = 'system' | ThemeId;
+
+const custom = new Map<string, ReaderPalette>();
+/** The palette worked out for a theme, afresh: while it is being made, each step is one of its own. */
+export function themePalette(theme: Omit<CustomTheme, 'id' | 'name'>): ReaderPalette { const seed = seedOf(theme); return boundIn(fromSeed(seed), seed); }
+/** The palette of a theme the user made: the same one for the same colours, as what is worked out from it is kept by it. */
+export function customPalette(theme: Omit<CustomTheme, 'id' | 'name'>): ReaderPalette {
+  const key = [theme.page, theme.leather, theme.clasp, theme.metal].join();
+  let palette = custom.get(key);
+  if (!palette) {
+    custom.set(key, palette = themePalette(theme));
+  }
+  return palette;
+}
+/** A theme by its id, in its colours; nothing when it was one of the user's and is gone. */
+export function paletteOf(id: ThemeId, made: readonly CustomTheme[] = []): ReaderPalette | undefined {
+  if (Object.hasOwn(readerThemes, id)) return readerThemes[id as ReaderThemeId];
+  const theme = made.find((x) => x.id === id);
+  return theme && customPalette(theme);
+}
 
 export const readerThemeOptions = [
   { id: 'system', get label() { return t('themes.system'); }, dark: false },
@@ -222,10 +244,11 @@ const formerThemes: Record<string, ReaderThemeId> = {
   forest: 'emerald', ruby: 'garnet', midnight: 'lapis', glacierNight: 'lapis', amber: 'copper', saffron: 'copper', andalus: 'copper', dunes: 'copper', pearl: 'turquoise', aurora: 'mauve', fig: 'mauve', coralMintNight: 'roseNight', kohl: 'silver',
 };
 /** A saved theme as it is named now, or nothing when there never was one of that name. */
-export const themeOf = (value: unknown): ReaderAppearance | undefined => isReaderAppearance(value) ? value
-  : typeof value === 'string' && Object.hasOwn(formerThemes, value) ? formerThemes[value] : undefined;
+export const themeOf = (value: unknown, made: readonly CustomTheme[] = []): ReaderAppearance | undefined => isReaderAppearance(value) ? value
+  : made.find((theme) => theme.id === value)?.id
+  ?? (typeof value === 'string' && Object.hasOwn(formerThemes, value) ? formerThemes[value] : undefined);
 
-function isReaderAppearance(value: unknown): value is ReaderAppearance {
+function isReaderAppearance(value: unknown): value is 'system' | ReaderThemeId {
   return value === 'system' || (typeof value === 'string' && Object.hasOwn(readerThemes, value));
 }
 
@@ -235,15 +258,15 @@ export type MetalChoice = typeof metalChoices[number];
 export const isMetalChoice = (value: unknown): value is MetalChoice => (metalChoices as readonly unknown[]).includes(value);
 
 /** The themes the app moves between when it follows the device: one for its light setting, one for its dark. */
-export interface AutoThemes { light: ReaderThemeId; dark: ReaderThemeId }
+export interface AutoThemes { light: ThemeId; dark: ThemeId }
 export const defaultAutoThemes: AutoThemes = { light: 'light', dark: 'dark' };
-export const isDarkTheme = (id: ReaderThemeId) => readerThemeOptions.some((option) => option.id === id && option.dark);
+export const isDarkTheme = (id: ThemeId, made: readonly CustomTheme[] = []) => readerThemeOptions.some((option) => option.id === id && option.dark) || made.some((theme) => theme.id === id && isDarkColor(theme.page));
 /** The theme shown for what was chosen. */
-export const shownTheme = (appearance: ReaderAppearance, systemTheme: string | null | undefined, auto: AutoThemes): ReaderThemeId => appearance === 'system' ? auto[systemTheme === 'dark' ? 'dark' : 'light'] : appearance;
+export const shownTheme = (appearance: ReaderAppearance, systemTheme: string | null | undefined, auto: AutoThemes): ThemeId => appearance === 'system' ? auto[systemTheme === 'dark' ? 'dark' : 'light'] : appearance;
 
-export function resolveReaderTheme(appearance: ReaderAppearance, systemTheme: string | null | undefined, metal: MetalChoice = 'theme', auto: AutoThemes = defaultAutoThemes) {
-  const id = shownTheme(appearance, systemTheme, auto);
-  return { palette: gildedPalette(readerThemes[id], metal === 'theme' ? undefined : metal), dark: isDarkTheme(id) };
+export function resolveReaderTheme(appearance: ReaderAppearance, systemTheme: string | null | undefined, metal: MetalChoice = 'theme', auto: AutoThemes = defaultAutoThemes, made: readonly CustomTheme[] = []) {
+  const wanted = shownTheme(appearance, systemTheme, auto), id = paletteOf(wanted, made) ? wanted : systemTheme === 'dark' ? 'dark' : 'light';
+  return { palette: gildedPalette(paletteOf(id, made)!, metal === 'theme' ? undefined : metal), dark: isDarkTheme(id, made) };
 }
 
 export const READER_FONT_MIN = 24;

@@ -96,7 +96,7 @@ function SettingsPage({ tab }: { tab: SettingsTab }) {
     {tab === 'offline' && <OpenPage palette={p}><OfflineSettings /></OpenPage>}
     {tab === 'appearance' && <>
       <Section title={t('settings.metal.title')} palette={p}><MetalPicker metal={preferences.metal} onChange={(metal) => update({ metal })} palette={p} /></Section>
-      <Section title={t('settings.appearance.title')} palette={p}><ReaderThemePicker appearance={preferences.appearance} auto={preferences.auto} metal={preferences.metal} onChange={update} palette={p} /></Section>
+      <Section title={t('settings.appearance.title')} palette={p}><ReaderThemePicker appearance={preferences.appearance} auto={preferences.auto} metal={preferences.metal} themes={preferences.themes} onChange={update} palette={p} /></Section>
     </>}
     <Colophon palette={p} />
   </ScrollView>;

@@ -11,10 +11,10 @@ import { metalChoices, type MetalChoice, type ReaderPalette } from '../../theme'
 const DISC = 68, ROSETTE = 50;
 
 /** What the gilding is laid in: as each theme has it, or gold, silver or rose gold in them all. Each is shown as a gilded rosette on the leather; the first has petals of all three. */
-export function MetalPicker({ metal, onChange, palette: p }: { metal: MetalChoice; onChange: (metal: MetalChoice) => void; palette: ReaderPalette }) {
+export function MetalPicker<T extends MetalChoice = MetalChoice>({ metal, choices = metalChoices as readonly MetalChoice[] as readonly T[], onChange, palette: p }: { metal: T; choices?: readonly T[]; onChange: (metal: T) => void; palette: ReaderPalette }) {
   return <View accessibilityRole="radiogroup" accessibilityLabel={t('settings.metal.title')} style={{ flexDirection: 'row', justifyContent: 'space-between', maxWidth: 420, width: '100%', alignSelf: 'center' }}>
-    {metalChoices.map((id) => {
-      const on = id === metal, label = t(`settings.metal.${id}`);
+    {choices.map((id) => {
+      const on = id === metal, label = t(`settings.metal.${id as MetalChoice}`);
       return <Pressable key={id} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => onChange(id)}
         style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 6, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
         <View pointerEvents="none" style={{ padding: 3, borderRadius: DISC, borderWidth: 2, borderColor: on ? p.ornament : 'transparent' }}>
