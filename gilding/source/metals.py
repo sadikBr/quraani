@@ -5,7 +5,7 @@ hexes = lambda *a: np.array([[int(x[i:i + 2], 16) for i in (0, 2, 4)] for x in a
 # by the brightness of the gold: its shadow, its body, its lights
 AT = np.array([0, .16, .36, .56, .74, .9, 1.])
 TONES = dict(silver=hexes('0B0E12', '333B45', '6E7986', 'A3AEBA', 'D3DAE1', 'F6F9FC', 'FFFFFF'), copper=hexes('180704', '55210F', '9A4B2D', 'CC7B58', 'EFAC90', 'FFE0D0', 'FFF6F0'))
-GOLD = re.compile(r'-gold(-\d+)?\.webp$|^(seal-full|rope|twist|star|khatam|ring|gold-star|flower|bloom)\.webp$|^misbaha-(gold|bead)\.webp$|^month-(moon|day)\.webp$|^rosette-\d+\.webp$|-(fixed|edges)\.webp$')
+GOLD = re.compile(r'-gold(-\d+)?\.webp$|^(seal-full|rope|star|khatam|ring|gold-star|flower|bloom)\.webp$|^misbaha-(gold|bead)\.webp$|^month-(moon|day)\.webp$|^rosette-\d+\.webp$|-(fixed|edges)\.webp$')
 # the chest's frame is gold wire among mother-of-pearl and dark wood: only what is as yellow as gold is turned
 INLAID = re.compile(r'^chest-frame\.webp$')
 def turn(a, tones):

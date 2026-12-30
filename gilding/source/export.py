@@ -33,9 +33,8 @@ def relief(name, d, w, h, scale, kind='leather', mask=None):
     ad, al = split(d['L'], kind); m = 1. if mask is None else mask; save(name + '-shade', None, ad * m, w, h, scale); save(name + '-light', None, al * m, w, h, scale)
 def leaf(name, d, w, h, scale, mask=None, boost=1.): c, a = gold(d, boost); a = a if mask is None else a * mask; save(name, bleed(c, a), a, w, h, scale)
 def cord():
-    """after bands(): the gold of the cord had worn off in places, so one sound length of its turns is laid all along it; and the twist alone, a length of which meets itself, for the bar of a progress"""
+    """after bands(): the gold of the cord had worn off in places, so one sound length of its turns is laid all along it"""
     p = f'{OUT}/rope.webp'; a = np.asarray(Image.open(p).convert('RGBA')); a = a[:, 740 + (np.arange(a.shape[1]) - 740) % 285]; Image.fromarray(a, 'RGBA').save(p, quality=86, alpha_quality=88, method=6, exact=True)
-    b = a[11:38, 740:740 + 285]; Image.fromarray(b, 'RGBA').save(f'{OUT}/twist.webp', quality=90, alpha_quality=92, method=6, exact=True)
 def bands():
     g = load('bands_g'); b = load('bands_b')
     for i, n in enumerate(('khatma', 'revision', 'memorization', 'wird')):
