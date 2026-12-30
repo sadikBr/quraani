@@ -5,7 +5,7 @@ import { SwitchMark, Tabs } from '@/components/ui';
 import { Row, RowGroup } from '@/components/craft/page';
 import { isDarkTheme, readerThemeOptions, readerThemes, shownTheme, type AutoThemes, type MetalChoice, type ReaderAppearance, type ReaderPalette, type ReaderThemeId } from '../../theme';
 import { readerLayout, withAlpha } from '../../design';
-import { gildedPalette } from '../../gilding';
+import { gild } from '../../gilding';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { t } from '@/i18n';
 import { ThemeCard } from './theme-card';
@@ -25,6 +25,8 @@ const GAP = 8;
 const RING = 5;
 type Shade = keyof AutoThemes;
 const SHADES: readonly { value: Shade; label: string }[] = [{ value: 'light', get label() { return t('settings.appearance.lightShades'); } }, { value: 'dark', get label() { return t('settings.appearance.darkShades'); } }];
+/** What a theme's patterns are laid in: its own metal, or the one chosen for them all. */
+const metalOf = (id: ReaderThemeId, metal: MetalChoice) => metal === 'theme' ? gild(readerThemes[id]).metal : metal;
 const nameOf = (id: ReaderThemeId) => readerThemeOptions.find((option) => option.id === id)!.label;
 
 /**
@@ -46,7 +48,7 @@ export function ReaderThemePicker({ appearance, auto, metal, onChange, palette: 
   return <View style={{ gap: 18 }}>
     <RowGroup palette={p}>
       <Row title={t('themes.system')} detail={system ? t('settings.appearance.systemThemes', { light: nameOf(auto.light), dark: nameOf(auto.dark) }) : t('settings.appearance.systemDetail')} label={t('themes.system')} role="switch" selected={system} onPress={follow}
-        leading={<DeviceCard light={gildedPalette(readerThemes[auto.light], metal === 'theme' ? undefined : metal)} dark={gildedPalette(readerThemes[auto.dark], metal === 'theme' ? undefined : metal)} palette={p} />} trailing={<SwitchMark checked={system} palette={p} />} palette={p} />
+        leading={<DeviceCard light={auto.light} dark={auto.dark} metal={metal} palette={p} />} trailing={<SwitchMark checked={system} palette={p} />} palette={p} />
     </RowGroup>
     <Tabs label={t('settings.appearance.label')} value={shade} onChange={setShade} options={SHADES} palette={p} />
     <View accessibilityRole="radiogroup" accessibilityLabel={t(shade === 'dark' ? 'settings.appearance.darkShades' : 'settings.appearance.lightShades')} style={[styles.grid, { columnGap: GAP }]}>
@@ -65,18 +67,18 @@ const ThemeTile = memo(function ThemeTile({ id, label, width: w, selected, ring,
     accessibilityState={{ checked: selected }} aria-checked={selected} onPress={() => onChange(id)}
     style={({ pressed }) => [styles.theme, { width: w, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
     <View style={[styles.ring, { borderColor: selected ? ring : 'transparent' }]}>
-      <View style={[styles.card, { borderColor: withAlpha(ink, 0.2) }]}><ThemeCard width={w - 2 * (RING + 1)} palette={gildedPalette(readerThemes[id], metal === 'theme' ? undefined : metal)} /></View>
+      <View style={[styles.card, { borderColor: withAlpha(ink, 0.2) }]}><ThemeCard width={w - 2 * (RING + 1)} id={id} metal={metalOf(id, metal)} /></View>
     </View>
     <Text numberOfLines={2} style={{ color: selected ? ink : muted, fontSize: 14, lineHeight: 20, fontWeight: selected ? '700' : '500', textAlign: 'center' }}>{label}</Text>
   </Pressable>;
 });
 
 /** Following the device: one card, half in its light theme and half in its dark. */
-function DeviceCard({ light, dark, palette: p }: { light: ReaderPalette; dark: ReaderPalette; palette: ReaderPalette }) {
+function DeviceCard({ light, dark, metal, palette: p }: { light: ReaderThemeId; dark: ReaderThemeId; metal: MetalChoice; palette: ReaderPalette }) {
   const w = 40;
   return <View style={[styles.device, { borderColor: withAlpha(p.ornament, 0.7) }]}>
-    <ThemeCard width={w} palette={light} />
-    <View style={styles.night}><ThemeCard width={w} palette={dark} /></View>
+    <ThemeCard width={w} id={light} metal={metalOf(light, metal)} />
+    <View style={styles.night}><ThemeCard width={w} id={dark} metal={metalOf(dark, metal)} /></View>
   </View>;
 }
 
@@ -84,7 +86,8 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
   theme: { alignItems: 'center', gap: 5 },
   ring: { padding: RING - 2, borderWidth: 2, borderRadius: 13 },
-  card: { borderWidth: 1, borderRadius: 9, overflow: 'hidden' },
-  device: { borderWidth: 1, borderRadius: 6, overflow: 'hidden', direction: 'ltr' },
+  // The picture's own corners are cut to these: nothing is clipped, which costs as the page scrolls.
+  card: { borderWidth: 1, borderRadius: 9 },
+  device: { borderWidth: 1, borderRadius: 4, direction: 'ltr' },
   night: { position: 'absolute', left: 0, top: 0, bottom: 0, width: '50%', overflow: 'hidden' },
 });

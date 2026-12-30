@@ -11,7 +11,7 @@ import { ClaspButton, LeafPanel, LeatherHead, LeatherTool, OnLeather } from '@/c
 import { groundPalette } from '@/components/gilding/context';
 import { PageStatusBar } from '@/components/gilding/page-status-bar';
 import { LeatherFoot } from '@/components/gilding/sheet';
-import { createPager, useRecentre } from '@/components/pager';
+import { besideStyle, createPager, useRecentre } from '@/components/pager';
 import { Alert, Button } from '@/components/ui';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { mixColor, readerLayout, readerShape, withAlpha } from '@/features/quran-reader/design';
@@ -212,7 +212,7 @@ function SessionPages({ session }: { session: PracticeSession }) {
           const offset = page - position;
           return <Animated.View key={page} pointerEvents={offset ? 'none' : 'auto'} accessibilityElementsHidden={!!offset} importantForAccessibility={offset ? 'no-hide-descendants' : 'auto'}
             {...(Platform.OS === 'web' && offset ? { 'aria-hidden': true, inert: true } : {})}
-            style={[StyleSheet.absoluteFill, { transform: [{ translateX: Animated.add(translation, -offset * (width || 360)) }] }]}>
+            style={[StyleSheet.absoluteFill, besideStyle(translation, offset, width || 360)]}>
             {page < last
               ? <PlacePage index={index} place={places[page]} position={page} total={last} revealed={seen(page)} complete={seen(page) >= (words[page]?.total ?? 0)} helped={helped[page]}
                 hinted={hinted[page]} grade={grades[page]} answered={answers[page] !== null} exam={exam} helper={helper} reach={exam ? 'ayah' : session.options.reach} riwayah={session.riwayah} font={font} tajweed={tajweed} palette={p}

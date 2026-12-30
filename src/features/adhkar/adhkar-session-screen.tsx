@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useKeepAwakeWhileShown } from '@/hooks/use-keep-awake-while-shown';
 import Svg, { Circle, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import { createPager, useRecentre } from '@/components/pager';
+import { besideStyle, createPager, useRecentre } from '@/components/pager';
 import { useGroundPalette, useMetal } from '@/components/gilding/context';
 import { useSvgId } from '@/components/gilding/metal';
 import { gild, METALS } from '@/features/quran-reader/gilding';
@@ -135,7 +135,7 @@ function Session({ id }: { id: CollectionId }) {
           const offset = page - index;
           return <Animated.View key={page} pointerEvents={offset ? 'none' : 'auto'} accessibilityElementsHidden={!!offset} importantForAccessibility={offset ? 'no-hide-descendants' : 'auto'}
             {...(Platform.OS === 'web' && offset ? { 'aria-hidden': true, inert: true } : {})}
-            style={[StyleSheet.absoluteFill, { transform: [{ translateX: Animated.add(translation, -offset * (width || 360)) }] }]}>
+            style={[StyleSheet.absoluteFill, besideStyle(translation, offset, width || 360)]}>
             {page < last
               ? <DhikrPage dhikr={items[page]} position={page + 1} total={items.length} said={counts[items[page].key] ?? 0} palette={p} scale={scale} mushaf={mushaf} />
               : <ClosingPage id={id} title={title} left={items.length - progress.done} total={items.length} palette={p}

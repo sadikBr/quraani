@@ -1,7 +1,9 @@
 /** The pictures of the gilded pieces. `*-shade` and `*-light` are what shades and lights a flat colour (tinted with the theme); the rest are gold leaf, walnut and pearl as they are. Made by `gilding/source` in the `design-library` branch. */
 export const pictures = {
   leather: { shade: require('@/assets/gilding/leather-shade.webp'), light: require('@/assets/gilding/leather-light.webp') },
-  cover: { skin: require('@/assets/gilding/cover-skin.webp'), shade: require('@/assets/gilding/cover-shade.webp'), light: require('@/assets/gilding/cover-light.webp'), half: require('@/assets/gilding/cover-half-gold.webp') },
+  /** The same leather as a small round, cut already. */
+  disc: { shade: require('@/assets/gilding/disc-shade.webp'), light: require('@/assets/gilding/disc-light.webp') },
+  cover: { skin: require('@/assets/gilding/cover-skin.webp'), shade: require('@/assets/gilding/cover-shade.webp'), light: require('@/assets/gilding/cover-light.webp') },
   day: { skin: require('@/assets/gilding/day-skin.webp'), shade: require('@/assets/gilding/day-shade.webp'), light: require('@/assets/gilding/day-light.webp') },
   adhkar: { skin: require('@/assets/gilding/adhkar-skin.webp'), shade: require('@/assets/gilding/adhkar-shade.webp'), light: require('@/assets/gilding/adhkar-light.webp') },
   misbaha: {
