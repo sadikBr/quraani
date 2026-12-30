@@ -210,7 +210,6 @@ export const metalPictures = new Map<Source, { silver: Source; copper: Source }>
   [require('@/assets/gilding/seal-full.webp'), { silver: require('@/assets/gilding/silver/seal-full.webp'), copper: require('@/assets/gilding/copper/seal-full.webp') }],
   [require('@/assets/gilding/seal-gold.webp'), { silver: require('@/assets/gilding/silver/seal-gold.webp'), copper: require('@/assets/gilding/copper/seal-gold.webp') }],
   [require('@/assets/gilding/star.webp'), { silver: require('@/assets/gilding/silver/star.webp'), copper: require('@/assets/gilding/copper/star.webp') }],
-  [require('@/assets/gilding/twist.webp'), { silver: require('@/assets/gilding/silver/twist.webp'), copper: require('@/assets/gilding/copper/twist.webp') }],
   [require('@/assets/gilding/volume-khatma-edges.webp'), { silver: require('@/assets/gilding/silver/volume-khatma-edges.webp'), copper: require('@/assets/gilding/copper/volume-khatma-edges.webp') }],
   [require('@/assets/gilding/volume-khatma-gold-0.webp'), { silver: require('@/assets/gilding/silver/volume-khatma-gold-0.webp'), copper: require('@/assets/gilding/copper/volume-khatma-gold-0.webp') }],
   [require('@/assets/gilding/volume-memorization-edges.webp'), { silver: require('@/assets/gilding/silver/volume-memorization-edges.webp'), copper: require('@/assets/gilding/copper/volume-memorization-edges.webp') }],

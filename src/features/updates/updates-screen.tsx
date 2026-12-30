@@ -8,7 +8,7 @@ import { OpenPage } from '@/components/craft/surface';
 import { BoardWords, ClaspButton, LeatherBoard } from '@/components/gilding/boards';
 import { gild } from '@/features/quran-reader/gilding';
 import { page, PageBar, Row, RowGroup, Section } from '@/components/craft/page';
-import { Alert, Button, Progress } from '@/components/ui';
+import { Alert, Button } from '@/components/ui';
 import { crashReportsSupported, setCrashReports, useCrashReports } from '@/features/crash/reporter';
 import { SwitchRow } from '@/features/plans/components';
 import { shortDate } from '@/features/plans/presentation';
@@ -18,6 +18,7 @@ import { useReadingPreferences } from '@/features/quran-reader/state/reading-pre
 import changelog from '@/i18n/locales/ar/changelog';
 import { t } from '@/i18n';
 import { ChangeHistory, ChangeList, versionText } from './changes';
+import { DownloadProgress } from './download-progress';
 import { useUpdates } from './provider';
 
 /**
@@ -46,8 +47,7 @@ export function UpdatesScreen() {
         </LeatherBoard>
         {!!issue && <Alert variant="destructive" palette={p}>{issue}</Alert>}
         {update && stage === 'downloading' && <>
-          <Text accessibilityLiveRegion="polite" style={{ color: p.foreground, fontSize: 14, textAlign: 'center' }}>{t('updates.downloading', { percent: Math.round(progress * 100) })}</Text>
-          <Progress value={progress} palette={p} label={t('updates.downloading', { percent: Math.round(progress * 100) })} />
+          <DownloadProgress progress={progress} palette={p} />
           <Button variant="ghost" palette={p} block onPress={cancel}>{t('updates.cancel')}</Button>
         </>}
         {update && stage === 'ready' && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>{t('updates.installHint')}</Text>}
@@ -62,8 +62,7 @@ export function UpdatesScreen() {
           {!!issue && <Alert variant="destructive" palette={p}>{issue}</Alert>}
           {update && stage === 'idle' && <Button size="lg" icon="download" palette={p} block onPress={() => void download()}>{t('updates.download')}</Button>}
           {update && stage === 'downloading' && <>
-            <Text accessibilityLiveRegion="polite" style={{ color: p.foreground, fontSize: 14, textAlign: 'center' }}>{t('updates.downloading', { percent: Math.round(progress * 100) })}</Text>
-            <Progress value={progress} palette={p} label={t('updates.downloading', { percent: Math.round(progress * 100) })} />
+            <DownloadProgress progress={progress} palette={p} />
             <Button variant="ghost" palette={p} block onPress={cancel}>{t('updates.cancel')}</Button>
           </>}
           {update && stage === 'ready' && <>

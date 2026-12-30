@@ -12,7 +12,7 @@ import { bindings } from './binding-slices';
 import { adhkarCord, adhkarSlices } from './adhkar-slices';
 import { monthDay, monthMoon, monthSlices } from './month-slices';
 import { useMetal } from './context';
-import { Channel, Stone, useSize } from './metal';
+import { Channel, GoldBar, Stone, useSize } from './metal';
 import { metalPictures } from './metal-pictures';
 import { pictures } from './pictures';
 
@@ -104,33 +104,26 @@ function Strip({ pictures: set, value, height, length = STRIP, palette: p, style
 /** A twisted cord: a small progress. */
 export const Cord = (props: { value: number; palette: ReaderPalette; style?: StyleProp<ViewStyle> }) => <Strip pictures={pictures.rope} height={20} {...props} style={[{ borderRadius: 4 }, props.style]} />;
 
-/** The channel of a progress, the twist of gold wire laid in it, and how long one length of the twist is at that height. */
-const RAIL = { height: 18, rim: 1.8, wire: 12, length: 126.5 } as const;
+/** The channel of a progress, and the stone that slides in it when it is something set. */
+const RAIL = { height: 14, rim: 1.4, stone: 23 } as const;
 /**
- * A progress: a channel in a gold setting, cut into the leather, and a twist of gold wire laid along
- * it from the right as far as `value`, a stone of the theme's jewel at its head. With `stops` (for
- * something set, not something under way) small pins of gold stand where the stone can rest, and it
- * follows the finger at once.
+ * A progress: a channel cut in the leather, filled from the right with polished gold as far as
+ * `value`. The gold is always drawn where the value is, never on its way there: values that come
+ * fast (a download's) would leave an animation behind them. With `stops`, something set: a stone of
+ * the theme's jewel stands at its head, and small pins of gold where else it can rest.
  */
 export function Rail({ value, stops = 0, palette: p }: { value: number; stops?: number; palette: ReaderPalette }) {
-  const { size, onLayout } = useSize(), { leather, enamel, foil } = gild(p), { height, rim, wire, length } = RAIL;
-  const width = size?.width ?? 0, share = Math.max(0, Math.min(1, value)), stone = height + 4;
-  // The stone rests within the channel's ends, and the wire runs from the right to under it.
-  const [laid] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    const animation = Animated.timing(laid, { toValue: share, duration: stops ? 120 : 600, useNativeDriver: false });
-    animation.start();
-    return () => animation.stop();
-  }, [laid, share, stops]);
-  const way = laid.interpolate({ inputRange: [0, 1], outputRange: [stone / 2, Math.max(stone / 2, width - stone / 2)] });
-  return <View {...hidden} onLayout={onLayout} style={[ltr, { height: stone + 3, justifyContent: 'center' }]}>
+  const { size, onLayout } = useSize(), { leather, enamel, foil } = gild(p), { height, rim, stone } = RAIL;
+  const width = size?.width ?? 0, share = Math.max(0, Math.min(1, value)), box = stops ? stone + 3 : height + 2, top = (box - height) / 2;
+  // The stone rests within the channel's ends; without one the gold fills the channel from end to end.
+  const at = stone / 2 + share * (width - stone), inside = width - rim * 2;
+  const filled = stops ? at - rim : share > 0 ? Math.max(height - rim * 2, share * inside) : 0;
+  return <View {...hidden} onLayout={onLayout} style={[ltr, { height: box }]}>
     {width > 0 && <>
-      <Channel width={width} height={height} rim={rim} ground={leather} />
-      {Array.from({ length: stops }, (_, i) => <View key={i} style={{ position: 'absolute', right: stone / 2 + (i / (stops - 1)) * (width - stone) - 2, top: (stone + 3) / 2 - 2, width: 4, height: 4, borderRadius: 2, backgroundColor: foil, opacity: 0.75 }} />)}
-      <Animated.View style={{ position: 'absolute', right: rim + 1, top: (stone + 3 - wire) / 2, height: wire, width: way, borderRadius: wire / 2, overflow: 'hidden' }}>
-        {Array.from({ length: Math.ceil(width / length) }, (_, i) => <View key={i} style={{ position: 'absolute', right: i * length, top: 0, width: length + 0.5, height: wire }}><Picture source={pictures.twist} /></View>)}
-      </Animated.View>
-      <Animated.View style={{ position: 'absolute', right: 0, top: 1.5, width: stone, height: stone, transform: [{ translateX: Animated.multiply(Animated.subtract(way, stone / 2), -1) }] }}><Stone size={stone} enamel={enamel} /></Animated.View>
+      <View style={{ position: 'absolute', left: 0, top }}><Channel width={width} height={height} rim={rim} ground={leather} /></View>
+      {Array.from({ length: stops }, (_, i) => <View key={i} style={{ position: 'absolute', right: stone / 2 + (i / (stops - 1)) * (width - stone) - 1.75, top: box / 2 - 1.75, width: 3.5, height: 3.5, borderRadius: 2, backgroundColor: foil, opacity: 0.75 }} />)}
+      {filled > 0 && <View style={{ position: 'absolute', right: rim, top: top + rim }}><GoldBar width={filled} height={height - rim * 2} /></View>}
+      {stops > 0 && <View style={{ position: 'absolute', right: at - stone / 2, top: (box - stone - 1) / 2 }}><Stone size={stone} enamel={enamel} /></View>}
     </>}
   </View>;
 }

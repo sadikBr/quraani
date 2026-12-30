@@ -94,6 +94,20 @@ export function Channel({ width: w, height: h, rim, ground }: { width: number; h
   </Svg>;
 }
 
+/** A rod of polished gold with round ends, the light along its upper side. */
+export function GoldBar({ width: w, height: h }: { width: number; height: number }) {
+  const id = useSvgId(), metal = useMetal(), { dome, rim, glint } = METALS[metal], r = h / 2;
+  return <Svg width={w} height={h} aria-hidden>
+    <Defs>
+      <LinearGradient id={`rod${id}`} x1="0" y1="0" x2="0" y2="1">
+        <Stop offset="0" stopColor={rim[1][1]} /><Stop offset="0.3" stopColor={dome[0][1]} /><Stop offset="0.52" stopColor={dome[1][1]} /><Stop offset="1" stopColor={rim[2][1]} />
+      </LinearGradient>
+    </Defs>
+    <Rect x={0} y={0} width={w} height={h} rx={r} fill={`url(#rod${id})`} />
+    {w > h * 1.6 && <Rect x={r} y={h * 0.2} width={w - h} height={h * 0.13} rx={h * 0.065} fill={glint} fillOpacity={0.85} />}
+  </Svg>;
+}
+
 /** A plate of gold leaf behind what is chosen, an incised line just inside its edge. */
 export function Plate({ radius = 7, line = true, style }: { radius?: number; line?: boolean; style?: StyleProp<ViewStyle> }) {
   const id = useSvgId(), metal = useMetal();

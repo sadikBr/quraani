@@ -15,6 +15,8 @@ export default {
   size: '{{size, number}} م.ب',
   download: 'تنزيل التحديث',
   downloading: 'جارٍ التنزيل… {{percent, number}}٪',
+  /** Over the bar at its start, the percentage alone at its end. */
+  coming: 'جارٍ التنزيل',
   cancel: 'إيقاف التنزيل',
   install: 'تثبيت التحديث',
   installHint: 'يطلب منك أندرويد تأكيد التثبيت. وفي المرة الأولى يطلب السماح لـ«قرآني» بتثبيت التطبيقات: اسمح به، ثم عد واضغط «تثبيت التحديث». تبقى بياناتك كما هي.',
