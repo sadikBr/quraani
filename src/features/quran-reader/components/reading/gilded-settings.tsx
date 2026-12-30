@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { claspPath, Fillet, useSize, useSvgId } from '@/components/gilding/metal';
-import { Leather, Picture, Volume, type VolumeKind } from '@/components/gilding/pieces';
+import { Leather, Picture, Ribbon, Volume, type VolumeKind } from '@/components/gilding/pieces';
 import { leaves } from '@/components/gilding/pictures';
 import { t } from '@/i18n';
 import { readerElevation, withAlpha } from '../../design';
@@ -18,15 +18,10 @@ import { SurahName } from '../ui/surah-name';
 /** Each riwayah's mushaf, by the pattern on its cover. */
 export const RIWAYAH_VOLUMES: Record<Riwayah, VolumeKind> = { warsh: 'khatma', hafs: 'revision' };
 
-/** The ribbon that marks what is read in, out of its foot. */
-function Ribbon({ palette: p }: { palette: ReaderPalette }) {
-  const { enamel } = gild(p);
-  return <Svg width={12} height={22} aria-hidden><Path d="M 1 0 H 11 V 21 L 6 16 L 1 21 Z" fill={enamel.base} /><Path d="M 3 0 V 18 M 9 0 V 18" stroke={enamel.light} strokeOpacity={0.35} strokeWidth={0.7} /></Svg>;
-}
 /** Under each thing to choose, always as high: the ribbon of the one chosen, then its name and a line on it. */
 function Caption({ label, detail, foot = 0, selected, palette: p }: { label: string; detail?: string; /** The shadow under the thing, which the ribbon lies on. */ foot?: number; selected: boolean; palette: ReaderPalette }) {
   return <View style={{ alignItems: 'center' }}>
-    <View style={{ height: 26, marginTop: -foot - 2 }}>{selected && <Ribbon palette={p} />}</View>
+    <View style={{ height: 26, marginTop: -foot - 2 }}>{selected && <Ribbon width={12} height={22} palette={p} />}</View>
     <Text style={{ color: selected ? p.ornament : p.foreground, fontSize: 18, lineHeight: 32, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{label}</Text>
     {!!detail && <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21, textAlign: 'center' }}>{detail}</Text>}
   </View>;

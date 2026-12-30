@@ -1,4 +1,4 @@
-import { darkHead } from '@/features/quran-reader/gilding';
+import { darkHead, gild } from '@/features/quran-reader/gilding';
 import { useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -6,9 +6,13 @@ import * as Sharing from 'expo-sharing';
 import { ActivityIndicator, Image, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { Button, SwitchMark, Tabs } from '@/components/ui';
+import { SwitchMark } from '@/components/ui';
+import { ClaspButton } from '@/components/gilding/boards';
+import { Line } from '@/components/gilding/lines';
+import { Plate } from '@/components/gilding/metal';
+import { LeatherFoot } from '@/components/gilding/sheet';
 import { boardHeight, SmallBoard } from '@/components/gilding/board';
-import { page, PageBar, Row, RowGroup, Section } from '@/components/craft/page';
+import { page, PageBar, Section } from '@/components/craft/page';
 import type { Ayah } from '@/lib/quranpedia/types';
 import { useReaderContent } from '../../hooks/use-reader-content';
 import { useQuranFont } from '../../hooks/use-quran-font';
@@ -17,7 +21,7 @@ import { quranpedia } from '../../services/reader-service';
 import { prepareAyahCard, type PreparedAyahCard } from '../../services/ayah-card-export';
 import { parallelAyahs } from '../../utils/ayah-actions';
 import { ayahCardThemes, cardColors, cardTranslation, type AyahCardFormat, type AyahCardTheme, type CardTranslation } from '../../utils/ayah-card';
-import { ReaderIcon, Segments } from '../ui/reader-chrome';
+import { Segments } from '../ui/reader-chrome';
 import { ReaderButton } from '../reading/reader-button';
 import { AyahShareCard } from './ayah-share-card';
 import { readerElevation, readerLayout } from '../../design';
@@ -55,6 +59,7 @@ export function ShareAyahScreen() {
 
 function CardDesigner({ ayah, surahName, palette }: { ayah: Ayah; surahName: string; palette: ReaderPalette }) {
   const { width: windowWidth } = useWindowDimensions();
+  const { hide } = gild(palette), leather = Math.min(62, Math.floor((Math.min(windowWidth, readerLayout.maxWidth) - 32) / 5) - EDGE * 2 - 4);
   const [theme, setTheme] = useState<AyahCardTheme>('app');
   const [format, setFormat] = useState<AyahCardFormat>('status');
   const [showBrand, setShowBrand] = useState(true);
@@ -147,62 +152,62 @@ function CardDesigner({ ayah, surahName, palette }: { ayah: Ayah; surahName: str
             </View>
             {ready && <View pointerEvents="none" style={StyleSheet.absoluteFill}><Image testID="exported-ayah-card" source={{ uri: prepared.image.uri }} resizeMode="contain" accessible={false} style={StyleSheet.absoluteFill} /></View>}
           </View>
-          {height > boardHeight(format, width, 0) + 2 && <Text style={{ color: palette.mutedForeground, fontSize: 12, textAlign: 'center' }}>{t('share.preview.extended')}</Text>}
+          {height > boardHeight(format, width, 0) + 2 && <Text style={{ color: palette.mutedForeground, fontSize: 14, lineHeight: 21, textAlign: 'center' }}>{t('share.preview.extended')}</Text>}
         </View>
 
         <Section title={t('share.color.title')} palette={palette}>
-          <View accessibilityRole="radiogroup" accessibilityLabel={t('share.color.title')} style={styles.leathers}>
-            {leathers.map(({ id, label }) => <LeatherChoice key={id} label={label} color={cardColors(id, palette).base} format={format} selected={theme === id} palette={palette} onPress={() => setTheme(id)} />)}
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('share.color.title')} style={styles.choices}>
+            {leathers.map(({ id, label }) => <BoardChoice key={id} label={label} color={cardColors(id, palette).base} format={format} width={leather} selected={theme === id} palette={palette} onPress={() => setTheme(id)} />)}
           </View>
         </Section>
 
         <Section title={t('share.format.title')} palette={palette}>
-          <Tabs role="radio" palette={palette} label={t('share.format.title')} value={format} onChange={setFormat}
-            options={(['status', 'square'] as const).map((value) => ({ value, label: t(`share.format.${value}`) }))} />
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('share.format.title')} style={[styles.choices, { alignItems: 'flex-end' }]}>
+            {(['status', 'square'] as const).map((value) => <BoardChoice key={value} label={t(`share.format.${value}`)} color={cardColors(theme, palette).base} format={value} width={value === 'status' ? 66 : 104} selected={format === value} palette={palette} onPress={() => setFormat(value)} />)}
+          </View>
         </Section>
 
-        <RowGroup palette={palette}>
-          <Row title={t('share.showBrand')} role="switch" selected={showBrand} palette={palette} trailing={<SwitchMark checked={showBrand} palette={palette} />}
+        <View>
+          <Line title={t('share.showBrand')} role="switch" checked={showBrand} palette={palette} end={<SwitchMark checked={showBrand} palette={palette} />}
             onPress={() => { setBrandReady(false); setShowBrand(!showBrand); }} />
-          <Row title={t('share.translation.add')} role="switch" selected={language !== 'none'} palette={palette} trailing={<SwitchMark checked={language !== 'none'} palette={palette} />}
+          <Line title={t('share.translation.add')} role="switch" checked={language !== 'none'} last palette={palette} end={<SwitchMark checked={language !== 'none'} palette={palette} />}
             onPress={() => setLanguage(language === 'none' ? 'fr' : 'none')} />
           {language !== 'none' && <View style={styles.translation}>
             <Segments palette={palette} value={language} onChange={setLanguage} options={[{ value: 'fr', label: t('common.languages.french') }, { value: 'en', label: t('common.languages.english') }]} />
             {translating ? <ActivityIndicator color={palette.primary} accessibilityLabel={t('share.translation.loading')} />
-              : translationError ? <><Text accessibilityRole="alert" style={{ color: palette.destructive, fontSize: 12, lineHeight: 18 }}>{t('share.translation.error')}</Text><ReaderButton palette={palette} onPress={() => setRevision((value) => value + 1)}>{t('share.translation.reload')}</ReaderButton></>
-              : <Text style={{ color: palette.mutedForeground, fontSize: 12, lineHeight: 18 }}>{t('share.translation.source', { source: displayedTranslation?.source ?? '' })} · {t('share.translation.parallel', { refs: formatList(parallelAyahs(ayah).map((n) => `${ayah.surahNumber}:${n}`)) })}</Text>}
+              : translationError ? <><Text accessibilityRole="alert" style={{ color: palette.destructive, fontSize: 14, lineHeight: 21 }}>{t('share.translation.error')}</Text><ReaderButton palette={palette} onPress={() => setRevision((value) => value + 1)}>{t('share.translation.reload')}</ReaderButton></>
+              : <Text style={{ color: palette.mutedForeground, fontSize: 14, lineHeight: 21 }}>{t('share.translation.source', { source: displayedTranslation?.source ?? '' })} · {t('share.translation.parallel', { refs: formatList(parallelAyahs(ayah).map((n) => `${ayah.surahNumber}:${n}`)) })}</Text>}
           </View>}
-        </RowGroup>
+        </View>
       </View>
     </ScrollView>
-    <View style={[styles.footer, { backgroundColor: palette.background }]}>
-      {!!message && <Text accessibilityLiveRegion="polite" style={{ color: palette.foreground, fontSize: 13, textAlign: 'center' }}>{message}</Text>}
-      {exportError ? <><Text accessibilityRole="alert" style={{ color: palette.destructive, fontSize: 13, textAlign: 'center' }}>{exportError.message}</Text>{exportError.retry && <ReaderButton palette={palette} onPress={() => setExportRevision((value) => value + 1)}>{t('share.retryImage')}</ReaderButton>}</>
-        : <Button size="lg" block icon="share" palette={palette} disabled={!ready || sharing} onPress={() => void share()}>
-          {sharing ? t('share.sharing') : !ready && !translationError ? t('share.preparingImage') : prepared?.image.action === 'download' ? t('share.downloadImage') : t('share.shareImage')}
-        </Button>}
-    </View>
+    <LeatherFoot palette={palette}>
+      {!!message && <Text accessibilityLiveRegion="polite" style={{ color: hide, fontSize: 15, lineHeight: 23, textAlign: 'center' }}>{message}</Text>}
+      {exportError && <Text accessibilityRole="alert" style={{ color: hide, fontSize: 15, lineHeight: 23, textAlign: 'center' }}>{exportError.message}</Text>}
+      {exportError ? exportError.retry && <ClaspButton icon="sync" palette={palette} onPress={() => setExportRevision((value) => value + 1)} label={t('share.retryImage')} />
+        : <ClaspButton icon="share" palette={palette} disabled={!ready || sharing} onPress={() => void share()}
+          label={sharing ? t('share.sharing') : !ready && !translationError ? t('share.preparingImage') : prepared?.image.action === 'download' ? t('share.downloadImage') : t('share.shareImage')} />}
+    </LeatherFoot>
   </>;
 }
 
-/** A leather to bind the card in, shown as a small copy of it. */
-function LeatherChoice({ label, color, format, selected, palette: p, onPress }: { label: string; color: string; format: AyahCardFormat; selected: boolean; palette: ReaderPalette; onPress: () => void }) {
+/** A leather to bind the card in or a shape to cut it to, shown as a small copy of it: the one chosen lies on a plate of gold. */
+function BoardChoice({ label, color, format, width, selected, palette: p, onPress }: { label: string; color: string; format: AyahCardFormat; width: number; selected: boolean; palette: ReaderPalette; onPress: () => void }) {
   return <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: selected }} aria-checked={selected} onPress={onPress}
-    style={({ pressed }) => [styles.leather, { opacity: pressed && !selected ? 0.75 : 1 }]}>
-    <View style={[styles.ring, { borderColor: selected ? p.primary : 'transparent' }]}>
-      <SmallBoard shape={format} width={52} color={color} />
-      {selected && <View style={[styles.check, { backgroundColor: p.primary, borderColor: p.background }]}><ReaderIcon name="check" color={p.primaryForeground} size={11} /></View>}
+    style={({ pressed }) => [styles.choice, { opacity: pressed && !selected ? 0.75 : 1 }]}>
+    <View style={{ padding: EDGE }}>
+      {selected && <Plate radius={7} line={false} />}
+      <View style={!selected && readerElevation(1, p)}><SmallBoard shape={format} width={width} color={color} /></View>
     </View>
-    <Text numberOfLines={2} style={{ color: selected ? p.foreground : p.mutedForeground, fontSize: 12, lineHeight: 17, fontWeight: selected ? '600' : '400', textAlign: 'center' }}>{label}</Text>
+    <Text numberOfLines={2} style={{ color: selected ? p.ornament : p.mutedForeground, fontSize: 14, lineHeight: 20, fontWeight: selected ? '700' : '400', textAlign: 'center' }}>{label}</Text>
   </Pressable>;
 }
+/** How much of the plate shows round the copy on it. */
+const EDGE = 5;
 
 const styles = StyleSheet.create({
   root: { flex: 1 }, center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  leathers: { flexDirection: 'row', justifyContent: 'space-between', gap: 4 },
-  leather: { flex: 1, minWidth: 0, alignItems: 'center', gap: 6 },
-  ring: { padding: 3, borderWidth: 2, borderRadius: 7 },
-  check: { position: 'absolute', top: -8, end: -8, width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  translation: { gap: 10, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 14 },
-  footer: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
+  choices: { flexDirection: 'row', justifyContent: 'space-between' },
+  choice: { flex: 1, minWidth: 0, alignItems: 'center', gap: 6 },
+  translation: { gap: 10, paddingTop: 4, paddingBottom: 14 },
 });

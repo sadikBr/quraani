@@ -16,9 +16,8 @@ import { memoryFor, mergeSpans, spanCount } from '@/features/plans/memorization'
 import { t } from '@/i18n';
 import { useHalaqat, useMembership } from './provider';
 import { memorizedBy, NAME_LIMIT, newId, portionOf, spanOf, validPortion, type Direction, type Portion, type Student } from './model';
-import { InkField } from './form-parts';
+import { InkField , WordButton } from '@/components/gilding/lines';
 import { LawhBoard } from './lawh';
-import { WordButton } from './pieces';
 import { useHalaqaIndex } from './shared';
 import { PortionSheet } from './portion-sheet';
 import { ConfirmDialog } from './confirm-dialog';
@@ -85,7 +84,7 @@ export function StudentFormScreen() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <PageBar title={existing ? t('halaqat.studentForm.editTitle') : t('halaqat.studentForm.newTitle')} back={back} palette={p} />
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}><OpenPage palette={p}><View style={[page.content, { paddingTop: 8, gap: 26 }]}>
-        <InkField label={t('halaqat.studentForm.name')} value={name} onChange={setName} placeholder={t('halaqat.studentForm.namePlaceholder')} palette={p} />
+        <InkField label={t('halaqat.studentForm.name')} value={name} onChange={setName} placeholder={t('halaqat.studentForm.namePlaceholder')} max={NAME_LIMIT} palette={p} />
         <Section title={t('halaqat.studentForm.direction')} palette={p}>
           <Tabs role="radio" palette={p} label={t('halaqat.studentForm.direction')} value={direction} onChange={setDirection}
             options={[{ value: 'backward', label: t('halaqat.directions.backward') }, { value: 'forward', label: t('halaqat.directions.forward') }] as const} />

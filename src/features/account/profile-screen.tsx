@@ -1,23 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { ArchPanel } from '@/components/craft/panels';
-import { PageBar, PageTitle, page } from '@/components/craft/page';
-import { Alert, Button } from '@/components/ui';
+import { PageBar, page } from '@/components/craft/page';
+import { InkField, Under, WordButton } from '@/components/gilding/lines';
+import { SheetFoot } from '@/components/gilding/sheet';
+import { Alert } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { withAlpha } from '@/features/quran-reader/design';
-import { CreationFooter } from '@/features/plans/goal-creation-components';
 import { t } from '@/i18n';
 import type { PhotoBody } from './api';
-import { Avatar } from './avatar';
+import { Initial, Portrait, usePortraitWidth } from './avatar';
 import { pickPhoto } from './photo-picker';
 import { initialOf, NAME_LIMIT } from './profile';
 import { AccountError } from './auth-client';
 import { useAccount } from './provider';
-import { Field } from './sign-in-screen';
-import { rtlInput } from '@/lib/ui-text-alignment';
 
 /** A photo chosen here and not yet in the account; null when the photo is to be removed. */
 type Choice = { body: PhotoBody; preview: string } | null;
@@ -27,7 +25,7 @@ type Choice = { body: PhotoBody; preview: string } | null;
  * together with «تسجيل التغييرات» (nothing reaches the account before).
  */
 export function ProfileScreen() {
-  const { palette: p } = useReadingPreferences();
+  const { palette: p } = useReadingPreferences(), width = usePortraitWidth();
   const { user, profile: { profile }, refreshProfile, setName, setPhoto, removePhoto } = useAccount();
   // Undefined while unchanged here.
   const [name, setNameText] = useState<string | undefined>(undefined);
@@ -86,47 +84,32 @@ export function ProfileScreen() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <PageBar title={t('account.profile.title')} back={{ label: t('common.back'), onPress: leave }} palette={p} />
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 22 }]}>
-        <PageTitle subtitle={t('account.profile.lead')} palette={p} />
-        <ArchPanel palette={p} rise={40} contentStyle={s.portrait}>
-          <Avatar size={152} photo={preview} cacheKey={photo === undefined ? profile?.avatar ?? undefined : undefined} initial={initialOf(shownName, email)} palette={p}
-            busy={busy === 'photo'} label={hasPhoto ? t('account.profile.photoLabel', { name: shownName.trim() || email }) : t('account.profile.noPhotoLabel')} />
+        <View style={s.portrait}>
+          <Portrait width={width} photo={preview} cacheKey={photo === undefined ? profile?.avatar ?? undefined : undefined} busy={busy === 'photo'} palette={p}
+            label={hasPhoto ? t('account.profile.photoLabel', { name: shownName.trim() || email }) : t('account.profile.noPhotoLabel')}><Initial width={width} palette={p}>{initialOf(shownName, email)}</Initial></Portrait>
           <View style={s.actions}>
-            <Button variant="outline" icon="image" palette={p} disabled={!!busy} onPress={() => void choose()}>
-              {hasPhoto ? t('account.profile.changePhoto') : t('account.profile.addPhoto')}
-            </Button>
-            {hasPhoto && <Button variant="ghost" icon="trash" tone={p.destructive} palette={p} disabled={!!busy} onPress={() => { setError(''); choosePhoto(null); }}>
-              {t('account.profile.removePhoto')}
-            </Button>}
+            <WordButton icon="image" palette={p} disabled={!!busy} onPress={() => void choose()}>{hasPhoto ? t('account.profile.changePhoto') : t('account.profile.addPhoto')}</WordButton>
+            {hasPhoto && <WordButton icon="trash" tone={p.destructive} palette={p} disabled={!!busy} onPress={() => { setError(''); choosePhoto(null); }}>{t('account.profile.removePhoto')}</WordButton>}
           </View>
-          <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20, textAlign: 'center' }}>
-            {photo === undefined ? t('account.profile.photoHint') : photo ? t('account.profile.photoPending') : t('account.profile.removePending')}
-          </Text>
-        </ArchPanel>
-        <Field label={t('account.profile.name')}>
-          {(field) => <TextInput {...field} style={[field.style, s.name]} value={shownName} onChangeText={setNameText} maxLength={NAME_LIMIT}
-            placeholder={t('account.profile.namePlaceholder')} autoCapitalize="words" autoCorrect={false} autoComplete="name" textContentType="name"
-            returnKeyType="done" editable={!busy} onSubmitEditing={() => { if (changed && !busy) void submit(); }} />}
-        </Field>
-        <View style={{ gap: 4 }}>
-          <Text style={{ color: p.foreground, fontSize: 14, fontWeight: '600' }}>{t('account.signIn.email')}</Text>
-          <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 24 }}>{`⁦${email}⁩`}</Text>
+          <Under palette={p}>{photo === undefined ? t('account.profile.photoHint') : photo ? t('account.profile.photoPending') : t('account.profile.removePending')}</Under>
+        </View>
+        <InkField label={t('account.profile.name')} hint={t('account.profile.lead')} value={shownName} onChange={setNameText} max={NAME_LIMIT} placeholder={t('account.profile.namePlaceholder')} autoComplete="name" editable={!busy}
+          onSubmit={() => { if (changed && !busy) void submit(); }} palette={p} />
+        <View style={{ gap: 2 }}>
+          <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 23, fontWeight: '600' }}>{t('account.signIn.email')}</Text>
+          <Text style={{ color: p.foreground, fontSize: 18, lineHeight: 30 }}>{`\u2066${email}\u2069`}</Text>
         </View>
         {!!error && <Alert variant="destructive" palette={p}>
           <Text accessibilityRole="alert" style={{ color: withAlpha(p.destructive, 0.9), fontSize: 14, lineHeight: 22 }}>{error}</Text>
           {!!reason && <Text selectable style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 18, writingDirection: 'ltr', marginTop: 4 }}>{reason}</Text>}
         </Alert>}
       </ScrollView>
-      <CreationFooter>
-        <Button size="lg" icon="check" palette={p} block disabled={!changed || !!busy} onPress={() => void submit()}>
-          {busy ? t('account.profile.submitting') : t('account.profile.submit')}
-        </Button>
-      </CreationFooter>
+      <SheetFoot icon="check" palette={p} disabled={!changed || !!busy} onPress={() => void submit()} label={busy ? t('account.profile.submitting') : t('account.profile.submit')} />
     </KeyboardAvoidingView>
   </SafeAreaView>;
 }
 
 const s = StyleSheet.create({
-  portrait: { alignItems: 'center', gap: 12, paddingTop: 52, paddingHorizontal: 18, paddingBottom: 20 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 4 },
-  name: rtlInput,
+  portrait: { alignItems: 'center', gap: 4 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 26 },
 });

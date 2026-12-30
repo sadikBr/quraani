@@ -1,9 +1,6 @@
-import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Stone } from '@/components/gilding/metal';
-import { sheetLine } from '@/components/gilding/sheet';
-import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-icon';
 import type { Material } from '@/features/quran-reader/gilding';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { t } from '@/i18n';
@@ -38,40 +35,8 @@ export function AttendancePicker({ value, onChange, palette: p, name }: { value:
   </View>;
 }
 
-/** A line of a list, on the page itself: what marks it, its name in Naskh and a line under it, and what stands at its end. A hairline under it, unless it is the last. */
-export function Line({ leading, title, detail, children, end, action, last, label, hint, role = 'button', disabled, onPress, palette: p }: {
-  leading?: ReactNode; title: string; detail?: string; /** More under the detail. */ children?: ReactNode; end?: ReactNode; /** What a tap does, in gold, in place of the chevron. */ action?: string; last?: boolean;
-  label?: string; hint?: string; role?: 'button' | 'link'; disabled?: boolean; onPress?: () => void; palette: ReaderPalette;
-}) {
-  const body = <>
-    {leading}
-    <View style={{ flex: 1, minWidth: 0 }}>
-      <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 19, lineHeight: 31, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
-      {!!detail && <Text numberOfLines={2} style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{detail}</Text>}
-      {children}
-    </View>
-    {end}
-    {action ? <Text style={{ color: p.ornament, fontSize: 15.5, lineHeight: 24, fontWeight: '700' }}>{action}</Text> : onPress && <ReaderIcon name="chevron" color={p.mutedForeground} size={16} />}
-  </>;
-  const style = [s.line, { borderColor: sheetLine(p), borderBottomWidth: last ? 0 : 1 }];
-  return onPress ? <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [style, { opacity: disabled ? 0.5 : pressed ? 0.6 : 1 }]}>{body}</Pressable>
-    : <View style={style}>{body}</View>;
-}
-
-/** Something to do beside the main thing: an icon and a word, in gold. */
-export function WordButton({ icon, children, label, tone, disabled, onPress, palette: p }: { icon?: ReaderIconName; children: string; label?: string; tone?: string; disabled?: boolean; onPress: () => void; palette: ReaderPalette }) {
-  const color = tone ?? p.ornament;
-  return <Pressable accessibilityRole="button" accessibilityLabel={label ?? children} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={6} style={({ pressed }) => [s.word, { opacity: disabled ? 0.45 : pressed ? 0.6 : 1 }]}>
-    {icon && <ReaderIcon name={icon} color={color} size={16} />}<Text style={{ color, fontSize: 15.5, lineHeight: 24, fontWeight: '600' }}>{children}</Text>
-  </Pressable>;
-}
-/** A line of words under what hangs from a page's head. */
-export const Under = ({ children, palette: p }: { children: string; palette: ReaderPalette }) => <Text style={{ color: p.mutedForeground, fontSize: 14.5, lineHeight: 23, textAlign: 'center' }}>{children}</Text>;
-
 const s = StyleSheet.create({
   mark: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36 },
   socket: { width: 16, height: 16, margin: 1, borderRadius: 8, borderWidth: 1.2, opacity: 0.55 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, paddingVertical: 10 },
-  word: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 40 },
 });

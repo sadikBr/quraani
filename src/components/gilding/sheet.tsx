@@ -84,6 +84,11 @@ export function NumberSeal({ value, on = false, size = 42, palette: p }: { value
   </Seal></View>;
 }
 
+/** The same star with a figure on it, at the head of a line. */
+export function IconSeal({ icon, on = false, size = 46, palette: p }: { icon: ReaderIconName; on?: boolean; size?: number; palette: ReaderPalette }) {
+  return <Seal size={size} on={on} palette={p}><ReaderIcon name={icon} color={on ? ON_GOLD : gild(p).foil} size={Math.round(size * 0.4)} /></Seal>;
+}
+
 /** Things to choose, two to a line of a list. */
 export const pairs = <T,>(items: readonly T[]): T[][] => Array.from({ length: Math.ceil(items.length / 2) }, (_, i) => items.slice(i * 2, i * 2 + 2));
 

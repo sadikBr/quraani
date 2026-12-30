@@ -9,7 +9,6 @@ import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { useBoardWidth } from '@/features/practice/pieces';
 import { withAlpha } from '@/features/quran-reader/design';
 import { gild } from '@/features/quran-reader/gilding';
-import { rtlInput } from '@/lib/ui-text-alignment';
 import { WEEKDAYS } from '@/features/plans/recurring';
 import { t } from '@/i18n';
 import { NAME_LIMIT, REMINDER_LEADS, type ReminderLead } from './model';
@@ -23,16 +22,6 @@ export function NameBoard({ seats, value, onChange, palette: p }: { seats: Seat[
     <TextInput accessibilityLabel={t('halaqat.form.name')} value={value} onChangeText={(text) => onChange(text.replace(/\n/g, ' '))} placeholder={t('halaqat.form.namePlaceholder')} placeholderTextColor={withAlpha(hideMuted, 0.6)} maxLength={NAME_LIMIT} multiline numberOfLines={3} submitBehavior="blurAndSubmit" returnKeyType="done" selectionColor={foil}
       style={{ width: 144 * k, minHeight: 44 * k, maxHeight: 96 * k, padding: 0, color: foil, fontSize: long ? 20 : 25, lineHeight: long ? 31 : 39, fontFamily: 'ReaderNaskhBold', textAlign: 'center', textAlignVertical: 'center', writingDirection: 'rtl' }} />
   </HalaqaBoard>;
-}
-
-/** A name written on the page itself, over a line of gold. */
-export function InkField({ label, hint, value, onChange, placeholder, autoComplete, onSubmit, palette: p }: { label: string; hint?: string; value: string; onChange: (value: string) => void; placeholder?: string; autoComplete?: 'name'; onSubmit?: () => void; palette: ReaderPalette }) {
-  return <View style={{ gap: 2 }}>
-    <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 23, fontWeight: '600' }}>{label}</Text>
-    <TextInput accessibilityLabel={label} accessibilityHint={hint} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={withAlpha(p.mutedForeground, 0.6)} maxLength={NAME_LIMIT} selectionColor={p.primary} returnKeyType="done"
-      autoCapitalize="words" autoComplete={autoComplete} textContentType={autoComplete} onSubmitEditing={onSubmit} style={[s.name, { color: p.foreground, borderColor: withAlpha(p.ornament, 0.7) }]} />
-    {!!hint && <Text style={{ marginTop: 4, color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{hint}</Text>}
-  </View>;
 }
 
 /**
@@ -81,7 +70,6 @@ export function LeadTrack({ value, onChange, palette: p }: { value: ReminderLead
 }
 
 const s = StyleSheet.create({
-  name: { minHeight: 52, borderBottomWidth: 1.4, paddingHorizontal: 0, paddingVertical: 4, fontSize: 23, fontFamily: 'ReaderNaskhBold', ...rtlInput },
   stars: { flexDirection: 'row', marginHorizontal: -4 },
   // As large as seven of them have room for.
   star: { width: '100%', maxWidth: 48, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },

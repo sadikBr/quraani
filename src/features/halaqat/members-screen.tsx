@@ -18,7 +18,7 @@ import { CodePlates, copyText, formatCode, joinLink, shareText } from './invite'
 import { photoOf, type Person } from './membership';
 import { useHalaqa, useMembership } from './provider';
 import { activeStudents, type Halaqa } from './model';
-import { Line, Under, WordButton } from './pieces';
+import { Line, Under, WordButton } from '@/components/gilding/lines';
 import { BoardCount, HalaqaBoard, type Seat } from './ring';
 import { pastHalaqa } from './shared';
 

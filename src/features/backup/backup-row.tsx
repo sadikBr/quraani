@@ -3,6 +3,8 @@ import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Row, RowGroup } from '@/components/craft/page';
 import { Surface } from '@/components/craft/surface';
+import { Line } from '@/components/gilding/lines';
+import { IconSeal } from '@/components/gilding/sheet';
 import { Button } from '@/components/ui';
 import { clock, dayOf } from '@/features/account/devices-section';
 import { useAccount } from '@/features/account/provider';
@@ -27,8 +29,8 @@ export function BackupRow() {
   const { palette: p } = useReadingPreferences();
   const { ready, folder, savedAt, failing } = useBackup();
   if (!backupSupported || !ready) return null;
-  return <RowGroup palette={p}><Row icon="smartphone" role="link" palette={p} title={t('backup.rowTitle')} tone={failing ? legible(p.warning, p.card) : undefined}
-    detail={failing ? t(`backup.problems.${failing.issue}`) : folder ? savedAt ? savedWhen(savedAt) : t('backup.on') : t('backup.off')} onPress={() => router.push('/backup')} /></RowGroup>;
+  return <Line leading={<IconSeal icon="smartphone" on={!!folder && !failing} palette={p} />} role="link" last palette={p} title={t('backup.rowTitle')} tone={failing ? legible(p.warning, p.card) : undefined}
+    detail={failing ? t(`backup.problems.${failing.issue}`) : folder ? savedAt ? savedWhen(savedAt) : t('backup.on') : t('backup.off')} onPress={() => router.push('/backup')} />;
 }
 
 /**

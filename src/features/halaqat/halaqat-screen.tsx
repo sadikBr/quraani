@@ -19,7 +19,7 @@ import { formatList, t } from '@/i18n';
 import { dayOf, JoinedBoard, openSession, placeOf, SupervisedBoard } from './board';
 import { useHalaqat, useMembership } from './provider';
 import type { JoinedHalaqa } from './membership';
-import { Line, Under, WordButton } from './pieces';
+import { Line, Under, WordButton } from '@/components/gilding/lines';
 import { EMPTY_CIRCLE, HalaqaBoard, HalaqaRound, seatsOf, type Seat } from './ring';
 import { halaqaFacts } from './shared';
 import { nextMeeting, type Halaqa } from './model';

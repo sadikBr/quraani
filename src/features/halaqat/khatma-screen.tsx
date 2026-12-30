@@ -20,7 +20,7 @@ import { ConfirmDialog } from './confirm-dialog';
 import { freeCount, JUZS, readCount, type Khatma, type KhatmaPart } from './khatma';
 import { activeStudents, type Student } from './model';
 import { useHalaqa, useMembership } from './provider';
-import { Line, Under, WordButton } from './pieces';
+import { Line, Under, WordButton } from '@/components/gilding/lines';
 import { displayName, useHalaqaIndex } from './shared';
 import { useHalaqaKhatma } from './use-khatma';
 

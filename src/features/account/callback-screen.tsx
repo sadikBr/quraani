@@ -3,11 +3,14 @@ import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Linking from 'expo-linking';
-import { PageTitle, page } from '@/components/craft/page';
+import { page } from '@/components/craft/page';
+import { BoardWords, ClaspButton, LeatherBoard } from '@/components/gilding/boards';
+import { WordButton } from '@/components/gilding/lines';
 import { PageStatusBar } from '@/components/gilding/page-status-bar';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { Alert, Button } from '@/components/ui';
+import { Alert } from '@/components/ui';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
+import { gild } from '@/features/quran-reader/gilding';
 import { t } from '@/i18n';
 import { useAccount } from './provider';
 import { problemText } from './sign-in-screen';
@@ -50,24 +53,21 @@ export function CallbackScreen() {
     <PageStatusBar />
     <View style={[page.content, { gap: 20, paddingTop: 40 }]}>
       {error ? <>
-        <PageTitle title={t('account.callback.failedTitle')} palette={p} />
+        <LeatherBoard palette={p} action={<ClaspButton icon="user" palette={p} onPress={() => router.replace('/account')} label={t('account.callback.toAccount')} />}>
+          <BoardWords palette={p} title={t('account.callback.failedTitle')} />
+        </LeatherBoard>
         <Alert variant="destructive" palette={p}>{error}</Alert>
-        <Button size="lg" icon="user" palette={p} block onPress={() => router.replace('/account')}>{t('account.callback.toAccount')}</Button>
       </> : asked && !signingIn ? <>
-        <PageTitle title={t('account.callback.confirmTitle')} palette={p} />
-        <View style={{ gap: 6 }}>
-          <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 26 }}>{t('account.callback.confirmLead')}</Text>
-          <Text testID="callback-email" style={{ color: p.foreground, fontSize: 18, lineHeight: 30, fontWeight: '600' }}>{`\u2066${asked.email}\u2069`}</Text>
-        </View>
+        <LeatherBoard palette={p} action={<ClaspButton icon="user" palette={p} onPress={() => signIn(asked.fragment)} label={t('account.callback.confirm')} />}>
+          <BoardWords palette={p} title={t('account.callback.confirmTitle')} detail={t('account.callback.confirmLead')} />
+          <Text testID="callback-email" style={{ color: gild(p).hide, fontSize: 19, lineHeight: 32, fontWeight: '600', textAlign: 'center' }}>{`\u2066${asked.email}\u2069`}</Text>
+        </LeatherBoard>
         <Alert palette={p}>{user ? `${t('account.callback.confirmOther', { email: user.email })} ${t('account.callback.confirmDetail')}` : t('account.callback.confirmDetail')}</Alert>
-        <View style={{ gap: 10 }}>
-          <Button size="lg" icon="user" palette={p} block onPress={() => signIn(asked.fragment)}>{t('account.callback.confirm')}</Button>
-          <Button size="lg" variant="outline" palette={p} block onPress={() => router.replace('/account')}>{t('common.cancel')}</Button>
-        </View>
-      </> : <>
-        <PageTitle title={t(signingIn ? 'account.callback.title' : 'account.callback.checking')} palette={p} />
-        <ActivityIndicator color={p.mutedForeground} />
-      </>}
+        <WordButton palette={p} onPress={() => router.replace('/account')}>{t('common.cancel')}</WordButton>
+      </> : <LeatherBoard palette={p}>
+        <BoardWords palette={p} title={t(signingIn ? 'account.callback.title' : 'account.callback.checking')} />
+        <ActivityIndicator color={gild(p).foil} style={{ marginTop: 12 }} />
+      </LeatherBoard>}
     </View>
   </SafeAreaView>;
 }
