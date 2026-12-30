@@ -1,41 +1,38 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { ON_GOLD } from '@/components/gilding/metal';
-import { Picture } from '@/components/gilding/pieces';
+import { GOAL, Picture } from '@/components/gilding/pieces';
 import { pictures } from '@/components/gilding/pictures';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { khatam } from '@/components/craft/art';
-import { ArchPanel } from '@/components/craft/panels';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
+import { useBoardWidth } from '@/features/practice/pieces';
 import { withAlpha } from '@/features/quran-reader/design';
+import { gild } from '@/features/quran-reader/gilding';
+import { rtlInput } from '@/lib/ui-text-alignment';
 import { WEEKDAYS } from '@/features/plans/recurring';
 import { t } from '@/i18n';
 import { NAME_LIMIT, REMINDER_LEADS, type ReminderLead } from './model';
-import { HalaqaMark } from './ring';
+import { HalaqaBoard, type Seat } from './ring';
 
-/**
- * The halaqa's name, written large in Naskh on an arched plate under its mark, a dotted line
- * under it as on a lawh (gold while it is being written), and how the halaqa reads so far under it
- * (`facts`: its riwayah, its days, its time).
- */
-export function NamePlate({ value, onChange, facts, palette: p }: { value: string; onChange: (value: string) => void; facts: string; palette: ReaderPalette }) {
-  const [focused, setFocused] = useState(false);
-  const [width, setWidth] = useState(0);
-  return <ArchPanel palette={p} rise={40} tone={focused ? p.ornament : undefined} contentStyle={s.plate}>
-    <HalaqaMark palette={p} width={44} />
-    <Text style={{ color: p.mutedForeground, fontSize: 12, fontWeight: '600', marginTop: 8 }}>{t('halaqat.form.name')}</Text>
-    <TextInput accessibilityLabel={t('halaqat.form.name')} value={value} onChangeText={onChange} placeholder={t('halaqat.form.namePlaceholder')}
-      placeholderTextColor={withAlpha(p.mutedForeground, 0.6)} maxLength={NAME_LIMIT} selectionColor={p.primary} returnKeyType="done"
-      onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-      style={[s.name, { color: p.foreground }]} />
-    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ alignSelf: 'stretch', marginHorizontal: 28, height: 4 }} aria-hidden>
-      {width > 0 && <Svg width={width} height={4}>
-        <Path d={`M 1 2 H ${width - 1}`} stroke={focused ? p.ornament : withAlpha(p.ornament, 0.5)} strokeWidth={focused ? 1.5 : 2} strokeLinecap="round" strokeDasharray={focused ? undefined : '1 7'} />
-      </Svg>}
-    </View>
-    <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center', marginTop: 8 }}>{facts}</Text>
-  </ArchPanel>;
+/** The halaqa's name, written in the middle of its circle on its board, as its pages show it. */
+export function NameBoard({ seats, value, onChange, palette: p }: { seats: Seat[]; value: string; onChange: (value: string) => void; palette: ReaderPalette }) {
+  const k = useBoardWidth() / GOAL.width, { foil, hideMuted } = gild(p), long = value.length > 16;
+  return <HalaqaBoard seats={seats} palette={p}>
+    <Text style={{ color: hideMuted, fontSize: 15, lineHeight: 22 }}>{t('halaqat.form.name')}</Text>
+    <TextInput accessibilityLabel={t('halaqat.form.name')} value={value} onChangeText={(text) => onChange(text.replace(/\n/g, ' '))} placeholder={t('halaqat.form.namePlaceholder')} placeholderTextColor={withAlpha(hideMuted, 0.6)} maxLength={NAME_LIMIT} multiline numberOfLines={3} submitBehavior="blurAndSubmit" returnKeyType="done" selectionColor={foil}
+      style={{ width: 144 * k, minHeight: 44 * k, maxHeight: 96 * k, padding: 0, color: foil, fontSize: long ? 20 : 25, lineHeight: long ? 31 : 39, fontFamily: 'ReaderNaskhBold', textAlign: 'center', textAlignVertical: 'center', writingDirection: 'rtl' }} />
+  </HalaqaBoard>;
+}
+
+/** A name written on the page itself, over a line of gold. */
+export function InkField({ label, hint, value, onChange, placeholder, autoComplete, onSubmit, palette: p }: { label: string; hint?: string; value: string; onChange: (value: string) => void; placeholder?: string; autoComplete?: 'name'; onSubmit?: () => void; palette: ReaderPalette }) {
+  return <View style={{ gap: 2 }}>
+    <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 23, fontWeight: '600' }}>{label}</Text>
+    <TextInput accessibilityLabel={label} accessibilityHint={hint} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={withAlpha(p.mutedForeground, 0.6)} maxLength={NAME_LIMIT} selectionColor={p.primary} returnKeyType="done"
+      autoCapitalize="words" autoComplete={autoComplete} textContentType={autoComplete} onSubmitEditing={onSubmit} style={[s.name, { color: p.foreground, borderColor: withAlpha(p.ornament, 0.7) }]} />
+    {!!hint && <Text style={{ marginTop: 4, color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{hint}</Text>}
+  </View>;
 }
 
 /**
@@ -75,7 +72,7 @@ export function LeadTrack({ value, onChange, palette: p }: { value: ReminderLead
             ? <Path d={khatam(13, 13, on ? 5.6 : 4.6)} fill={on ? p.ornament : p.card} stroke={p.ornament} strokeWidth={1.1} strokeLinejoin="round" />
             : <Circle cx={13} cy={13} r={on ? 7 : 5.5} fill={on ? p.ornament : p.card} stroke={p.ornament} strokeWidth={1.2} />}
         </Svg>
-        <Text numberOfLines={1} style={{ color: on ? p.foreground : p.mutedForeground, fontSize: 11, lineHeight: 16, fontWeight: on ? '700' : '400', textAlign: 'center' }}>
+        <Text numberOfLines={1} style={{ color: on ? p.foreground : p.mutedForeground, fontSize: 12.5, lineHeight: 18, fontWeight: on ? '700' : '400', textAlign: 'center' }}>
           {t(`halaqat.reminders.short.${lead}`)}
         </Text>
       </Pressable>;
@@ -84,8 +81,7 @@ export function LeadTrack({ value, onChange, palette: p }: { value: ReminderLead
 }
 
 const s = StyleSheet.create({
-  plate: { alignItems: 'center', paddingTop: 30, paddingHorizontal: 18, paddingBottom: 20 },
-  name: { alignSelf: 'stretch', minHeight: 56, paddingVertical: 4, paddingHorizontal: 8, fontSize: 24, fontFamily: 'ReaderNaskhBold', textAlign: 'center', writingDirection: 'rtl' },
+  name: { minHeight: 52, borderBottomWidth: 1.4, paddingHorizontal: 0, paddingVertical: 4, fontSize: 23, fontFamily: 'ReaderNaskhBold', ...rtlInput },
   stars: { flexDirection: 'row', marginHorizontal: -4 },
   // As large as seven of them have room for.
   star: { width: '100%', maxWidth: 48, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },

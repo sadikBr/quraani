@@ -18,7 +18,8 @@ export default {
   more: 'و{{count, number}} غيرها',
   revision: 'المراجعة',
   grades: 'التقديرات',
-  memorized: 'مجموع المحفوظ',
+  /** Under the number of ayahs they have memorized in all. */
+  memorized: 'محفوظه بالآيات',
   points: 'النقاط',
   marks: 'الأخطاء: {{mistakes, number}} · التردّد: {{hesitations, number}}',
   preparing: 'جارٍ إعداد الصورة…',

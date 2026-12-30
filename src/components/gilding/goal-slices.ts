@@ -72,4 +72,21 @@ export const goalBoards = {
       { source: require('@/assets/gilding/goal-surah-gold-11.webp'), x: 0, y: 14, w: 50, h: 282 },
     ],
   },
+  halaqa: {
+    pictures: { skin: require('@/assets/gilding/goal-halaqa-skin.webp'), shade: require('@/assets/gilding/goal-halaqa-shade.webp'), light: require('@/assets/gilding/goal-halaqa-light.webp') },
+    slices: [
+      { source: require('@/assets/gilding/goal-halaqa-gold-0.webp'), x: 344, y: 14, w: 46, h: 282 },
+      { source: require('@/assets/gilding/goal-halaqa-gold-1.webp'), x: 306, y: 14, w: 66, h: 282 },
+      { source: require('@/assets/gilding/goal-halaqa-gold-2.webp'), x: 276, y: 14, w: 62, h: 282 },
+      { source: require('@/assets/gilding/goal-halaqa-gold-3.webp'), x: 246, y: 14, w: 50, h: 282 },
+      { source: require('@/assets/gilding/goal-halaqa-gold-4.webp'), x: 218, y: 14, w: 54, h: 282 },
+      { source: require('@/assets/gilding/goal-halaqa-gold-5.webp'), x: 194, y: 14, w: 34, h: 282 },
+      { source: require('@/assets/gilding/goal-halaqa-gold-6.webp'), x: 162, y: 14, w: 42, h: 282 },
+      { source: require('@/assets/gilding/goal-halaqa-gold-7.webp'), x: 118, y: 14, w: 54, h: 282 },
+      { source: require('@/assets/gilding/goal-halaqa-gold-8.webp'), x: 94, y: 14, w: 50, h: 282 },
+      { source: require('@/assets/gilding/goal-halaqa-gold-9.webp'), x: 52, y: 14, w: 62, h: 282 },
+      { source: require('@/assets/gilding/goal-halaqa-gold-10.webp'), x: 18, y: 14, w: 66, h: 282 },
+      { source: require('@/assets/gilding/goal-halaqa-gold-11.webp'), x: 0, y: 14, w: 46, h: 282 },
+    ],
+  },
 } satisfies Record<string, Board>;

@@ -22,7 +22,7 @@ import type { CueMode, Grade } from './engine';
 const ENAMELS: Record<Grade, Material> = {
   good: { base: '#17734A', dark: '#04190F', light: '#C4EFD8' }, hesitant: { base: '#B8690E', dark: '#2B1602', light: '#FFE2B4' }, wrong: { base: '#A9261F', dark: '#280604', light: '#FFCFC8' },
 };
-export const gradeIcon: Record<Grade, ReaderIconName> = { good: 'check', hesitant: 'alert', wrong: 'close' };
+const gradeIcon: Record<Grade, ReaderIconName> = { good: 'check', hesitant: 'alert', wrong: 'close' };
 /** A grade as a stone in a gold setting, with its mark on it, or `children` (how many). */
 export function GradeStone({ grade, size, children }: { grade: Grade; size: number; children?: ReactNode }) {
   return <Stone size={size} enamel={ENAMELS[grade]}>{children ?? <ReaderIcon name={gradeIcon[grade]} color="#FFFFFF" size={Math.round(size * 0.46)} />}</Stone>;

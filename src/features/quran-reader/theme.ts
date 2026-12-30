@@ -121,7 +121,7 @@ export function customPalette(theme: Omit<CustomTheme, 'id' | 'name'>): ReaderPa
   return palette;
 }
 /** A theme by its id, in its colours; nothing when it was one of the user's and is gone. */
-export function paletteOf(id: ThemeId, made: readonly CustomTheme[] = []): ReaderPalette | undefined {
+function paletteOf(id: ThemeId, made: readonly CustomTheme[] = []): ReaderPalette | undefined {
   if (Object.hasOwn(readerThemes, id)) return readerThemes[id as ReaderThemeId];
   const theme = made.find((x) => x.id === id);
   return theme && customPalette(theme);

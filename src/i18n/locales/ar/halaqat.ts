@@ -33,9 +33,7 @@ export default {
   ayahCount_other: '{{count, number}} آية',
   list: {
     title: 'الحلقات',
-    subtitle: 'تابع الحلقات التي تشرف عليها أو تشارك فيها، واطّلع على الحفظ والمراجعة وسجلّ الحضور والتسميع.',
     create: 'حلقة جديدة',
-    createLabel: 'إنشاء حلقة جديدة',
     createDetail: 'حدّد اسم الحلقة وروايتها وأيامها، ثم ادعُ المشاركين.',
     empty: {
       title: 'حلقاتك',
@@ -59,14 +57,12 @@ export default {
   form: {
     newTitle: 'حلقة جديدة',
     editTitle: 'إعدادات الحلقة',
-    subtitle: 'تُضاف الحلقة إلى حسابك، ويمكن لمن ينضم إليها الاطّلاع عليها.',
     name: 'اسم الحلقة',
     namePlaceholder: 'حلقة العائلة',
     riwayah: 'الرواية',
     riwayahLocked: 'لا يمكن تغيير الرواية بعد تحديد ألواح المشاركين ومحفوظهم، لاختلاف ترقيم الآيات بين الروايات.',
     days: 'أيام الحلقة',
     daysHint: 'تظهر الحلقة في مواعيدها المحددة، ويمكنك بدء حصة في أي يوم.',
-    deleteTitle: 'حذف الحلقة',
     delete: 'حذف الحلقة',
     deleteConfirmTitle: 'حذف الحلقة نهائيًا؟',
     deleteConfirmBody: 'ستُحذف «{{name}}» وبيانات المشاركين فيها وجميع سجلات الحضور والتسميع نهائيًا. لن يتأثر محفوظك في التطبيق.',
@@ -95,7 +91,6 @@ export default {
     hide: 'إخفاء',
     leftOn: 'غادر يوم {{date}}',
     todaySession: 'حصة اليوم',
-    meetsToday: 'الحلقة تنعقد اليوم',
     noSessionToday: 'لا حصة اليوم',
     heardOf: 'سمّع {{done, number}} من {{total, number}}',
     away_zero: 'لم يغب أحد',
@@ -115,8 +110,6 @@ export default {
   session: {
     students: 'المشاركون',
     allPresent: 'الباقون حاضرون',
-    newLine: 'اللوح: {{portion}}',
-    revisionLine: 'المراجعة: {{portion}}',
     heard: 'سمّع',
     hearHint: 'فتح شاشة التسميع',
     /** On a closed session, where a tap opens the participant's page. */
@@ -173,7 +166,6 @@ export default {
     changeLabel: 'تغيير {{title}}',
     choose: 'اختيار',
     chooseLabel: 'اختيار {{title}}',
-    clear: 'إزالة',
     clearLabel: 'إزالة {{title}}',
     hizb: 'الحزب {{hizb, number}}',
     quarter: 'الحزب {{hizb, number}} · الربع {{quarter, number}}',
@@ -245,7 +237,6 @@ export default {
   },
   student: {
     settings: 'بيانات المشارك',
-    current: 'لوحه الحالي',
     noNew: 'لم يُحدَّد له لوح بعد.',
     noRevision: 'لا مراجعة محددة.',
     changeCurrent: 'سيُعدَّل المقطع المحدد له في الحصة الأخيرة.',
@@ -299,7 +290,6 @@ export default {
   /** A notification before each session, on the halaqa's days, at its time. */
   reminders: {
     title: 'الوقت والتذكير',
-    timeDetail: 'تبدأ الحصص في هذا الوقت خلال أيام الحلقة المحددة.',
     time: 'وقت الحلقة',
     remind: 'التذكير قبل الحصة',
     remindDetail: 'إشعار قبل كل حصة. لن يصلك إذا اكتمل تسجيل المشاركين فيها.',
@@ -357,7 +347,6 @@ export default {
     signedOutBody: 'تحتاج إلى حساب لتتابع حلقاتك مع المشرفين والمشاركين، كلّ من هاتفه. حلقات هذا الهاتف ما زالت موجودة، وستظهر بعد تسجيل الدخول.',
     signIn: 'تسجيل الدخول',
     // The code
-    code: 'رمز الحلقة',
     codeHint: 'يمكن الانضمام إلى الحلقة بإدخال هذا الرمز في «انضمام إلى حلقة». يرى المشارك لوحه وسجلّه ولوحة النقاط.',
     codeLabel: 'رمز الحلقة: {{code}}',
     share: 'مشاركة الرمز',
@@ -375,7 +364,6 @@ export default {
     membersDetail: 'من حساباتهم',
     owner: 'صاحب الحلقة',
     coTeacher: 'مشرف',
-    you: 'أنت',
     noName: 'دون اسم',
     /** In place of a photo, for someone without a name. */
     noInitial: '؟',

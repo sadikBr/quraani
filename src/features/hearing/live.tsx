@@ -25,7 +25,7 @@ const nativeDriver = Platform.OS !== 'web';
 const LEAD = 3;
 
 /** Whether the phone asks for less motion. */
-export function useStill() {
+function useStill() {
   const [still, setStill] = useState(false);
   useEffect(() => { let active = true; void AccessibilityInfo.isReduceMotionEnabled().then((on) => { if (active) setStill(on); }); return () => { active = false; }; }, []);
   return still;
