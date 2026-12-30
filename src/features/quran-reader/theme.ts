@@ -62,7 +62,7 @@ function fromSeed(seed: ThemeSeed): ReaderPalette {
   };
 }
 
-/** shadcn/ui neutral, exactly; alpha borders are flattened over the card. */
+/** White paper and black ink, with nothing of a colour in them. */
 const neutralLight: ReaderPalette = {
   background: '#FFFFFF', foreground: '#0A0A0A', card: '#FFFFFF', popover: '#FFFFFF',
   primary: '#171717', primaryForeground: '#FAFAFA', secondary: '#F5F5F5', secondaryForeground: '#171717',
@@ -71,126 +71,39 @@ const neutralLight: ReaderPalette = {
   border: '#E5E5E5', input: '#E5E5E5', ring: '#A1A1A1', overlay: '#00000080',
   ornament: '#9A7A3A', highlight: '#EDEDED',
 };
-const neutralDark: ReaderPalette = {
-  background: '#0A0A0A', foreground: '#FAFAFA', card: '#171717', popover: '#171717',
-  primary: '#E5E5E5', primaryForeground: '#171717', secondary: '#262626', secondaryForeground: '#FAFAFA',
-  muted: '#262626', mutedForeground: '#A1A1A1', accent: '#262626', accentForeground: '#FAFAFA',
-  destructive: '#FF6467', destructiveForeground: '#0A0A0A', success: '#05DF72', warning: '#FFB900',
-  border: '#2E2E2E', input: '#383838', ring: '#737373', overlay: '#00000080',
-  ornament: '#D8B875', highlight: '#2A2A2A',
-};
-
 /**
- * The themes, as bindings: a leather in the colour of a jewel, on a paper barely tinted with it, its
- * clasp a stone that sets it off, its patterns in the metal that goes with them. Few, and each a
- * colour of its own: no two of a kind (light or dark) share a hue. Worked out in the `design-library`
- * branch (`gilding/source/themes.py`).
+ * The themes, as bindings: a leather, on a page faintly tinted, its patterns in the metal that goes
+ * with it, and one jewel for its clasp. No two of a kind share a hue: by day six leathers are deep and
+ * three pale, written on in ink; by night most are the same leathers, on a page near black with only
+ * a breath of their colour. All the rest is worked out from these four (`seedOf`).
  */
-const themeSeeds = {
-  ivory: {
-    background: '#FCF9F1', paper: '#FFFDF9', text: '#2F2115', muted: '#695A4F',
-    accent: '#6E4927', accentSoft: '#EDE8DC', border: '#DDD8CB', ornament: '#7E5016',
-    selected: '#EAE3D3', warning: '#A3382B',
-    leather: '#EBDCBC', enamel: '#00704A', metal: 'gold',
-  },
-  cedar: {
-    background: '#F5F8EF', paper: '#FCFDF9', text: '#102A1E', muted: '#4C6457',
-    accent: '#07593B', accentSoft: '#E4E8DB', border: '#D3D8CA', ornament: '#7E5016',
-    selected: '#DEE4D1', warning: '#A3382B',
-    leather: '#07593B', enamel: '#0F8A5B', metal: 'gold',
-  },
-  manuscript: {
-    background: '#F5F6FC', paper: '#FCFCFE', text: '#1B2438', muted: '#545E73',
-    accent: '#1B3A97', accentSoft: '#E4E5EE', border: '#D3D5DE', ornament: '#7E5016',
-    selected: '#DEE0EC', warning: '#A3382B',
-    leather: '#1B3A97', enamel: '#B01C3A', metal: 'gold',
-  },
-  jujube: {
-    background: '#FDF5F0', paper: '#FFFCFB', text: '#351C1E', muted: '#715657',
-    accent: '#8A1030', accentSoft: '#EFE4DC', border: '#E0D3CB', ornament: '#7E5016',
-    selected: '#EEDED3', warning: '#A3382B',
-    leather: '#8A1030', enamel: '#1E3F8F', metal: 'gold',
-  },
-  sea: {
-    background: '#EFF8F7', paper: '#F8FDFC', text: '#0B292C', muted: '#496366',
-    accent: '#00646C', accentSoft: '#DBE9E7', border: '#CAD8D7', ornament: '#99482B',
-    selected: '#D2E5E3', warning: '#A3382B',
-    leather: '#00646C', enamel: '#C2452D', metal: 'copper',
-  },
-  purple: {
-    background: '#F8F4FD', paper: '#FDFBFE', text: '#262035', muted: '#5F5A70',
-    accent: '#55289A', accentSoft: '#E8E2F0', border: '#D8D2E0', ornament: '#7E5016',
-    selected: '#E5DCEF', warning: '#A3382B',
-    leather: '#55289A', enamel: '#B0307F', metal: 'gold',
-  },
-  rose: {
-    background: '#FDF2F4', paper: '#FEFAFB', text: '#341C23', muted: '#70555C',
-    accent: '#9C2655', accentSoft: '#F0E0E3', border: '#E0CFD2', ornament: '#7E5016',
-    selected: '#F0D9DD', warning: '#A3382B',
-    leather: '#A8325F', enamel: '#6C1A4B', metal: 'gold',
-  },
-  sand: {
-    background: '#FBF0DE', paper: '#FCF7EE', text: '#341D14', muted: '#70574E',
-    accent: '#913A14', accentSoft: '#EFDFC4', border: '#DFCEB2', ornament: '#7E5016',
-    selected: '#F0D9B3', warning: '#A3382B',
-    leather: '#913A14', enamel: '#0A6068', metal: 'gold',
-  },
-  emerald: {
-    background: '#06251A', paper: '#0F3124', text: '#F8F3E8', muted: '#ADC4B9',
-    accent: '#EBCF7E', accentSoft: '#1E4234', border: '#335547', ornament: '#F2CD70',
-    selected: '#274F3F', warning: '#F2B18C',
-    leather: '#065A39', enamel: '#1D58C2', metal: 'gold',
-  },
-  lapis: {
-    background: '#0B1542', paper: '#132052', text: '#F8F3E8', muted: '#B6BDD2',
-    accent: '#F0D27E', accentSoft: '#213068', border: '#33447B', ornament: '#F2CD70',
-    selected: '#2A3C7A', warning: '#F2B18C',
-    leather: '#1A38A8', enamel: '#B91E42', metal: 'gold',
-  },
-  garnet: {
-    background: '#2B0911', paper: '#39121B', text: '#F8F3E8', muted: '#D0B6B9',
-    accent: '#FFB9B4', accentSoft: '#4C212A', border: '#5F343C', ornament: '#F2CD70',
-    selected: '#5B2B34', warning: '#F2B18C',
-    leather: '#8C0A2A', enamel: '#0D6674', metal: 'gold',
-  },
-  turquoise: {
-    background: '#04292F', paper: '#0D353B', text: '#E8F7F6', muted: '#A9C3C9',
-    accent: '#8FE3DC', accentSoft: '#1D464E', border: '#325960', ornament: '#F2B9A1',
-    selected: '#25535B', warning: '#F2B18C',
-    leather: '#005962', enamel: '#D24A2E', metal: 'copper',
-  },
-  mauve: {
-    background: '#1D103B', paper: '#281A4A', text: '#F6F1FC', muted: '#BEBBD0',
-    accent: '#D9BDFB', accentSoft: '#382A5F', border: '#4A3E72', ornament: '#DCE4EC',
-    selected: '#443570', warning: '#F2B18C',
-    leather: '#4F229F', enamel: '#CC2F8E', metal: 'silver',
-  },
-  roseNight: {
-    background: '#2E0D24', paper: '#3B1630', text: '#F8F3E8', muted: '#CCB7C3',
-    accent: '#FFB4CE', accentSoft: '#4F2641', border: '#623954', ornament: '#F2CD70',
-    selected: '#5E304E', warning: '#F2B18C',
-    leather: '#8F1657', enamel: '#6A35C4', metal: 'gold',
-  },
-  copper: {
-    background: '#29170C', paper: '#362115', text: '#FBF1E9', muted: '#CEB9AD',
-    accent: '#FFC38A', accentSoft: '#483123', border: '#5B4436', ornament: '#F2B9A1',
-    selected: '#563C2D', warning: '#F2B18C',
-    leather: '#642C14', enamel: '#0A7F86', metal: 'copper',
-  },
-  silver: {
-    background: '#14181F', paper: '#1E232A', text: '#EBF5FE', muted: '#B3BED2',
-    accent: '#BFD8F0', accentSoft: '#2D333C', border: '#40454E', ornament: '#DCE4EC',
-    selected: '#383E48', warning: '#F2B18C',
-    leather: '#2C343F', enamel: '#1C6FD0', metal: 'silver',
-  },
-} as const satisfies Record<string, ThemeSeed>;
+const THEMES = {
+  light: ['#FFFFFF', '#141414', '#0E6B50', 'gold'],
+  blush: ['#EFFAF6', '#F0DDE2', '#5B2BB5', 'copper'],
+  manuscript: ['#F5F6FC', '#1B3A97', '#B01C3A', 'gold'],
+  jujube: ['#FDF5F0', '#8A1030', '#1E3F8F', 'gold'],
+  rose: ['#FDF2F4', '#A8325F', '#6C1A4B', 'gold'],
+  cedar: ['#F6F8EF', '#07593B', '#93152F', 'gold'],
+  purple: ['#F7F4FD', '#4B2391', '#0B6B78', 'silver'],
+  sea: ['#FFF5F0', '#C9E9E8', '#C0432B', 'copper'],
+  ivory: ['#F3F6FC', '#F1E3C4', '#00704A', 'gold'],
+  dark: ['#19191B', '#0B0B0D', '#0E7A58', 'gold'],
+  lapis: ['#0D1016', '#1B3A97', '#C2274A', 'gold'],
+  garnet: ['#111014', '#8A1030', '#2A55B8', 'gold'],
+  roseNight: ['#120F14', '#922858', '#7A3A9E', 'gold'],
+  emerald: ['#0C110F', '#07593B', '#B0203C', 'gold'],
+  mauve: ['#100F15', '#4B2391', '#0F8391', 'silver'],
+  turquoise: ['#0B1112', '#20595E', '#C9482E', 'copper'],
+  copper: ['#120F13', '#724355', '#7A45D6', 'copper'],
+  silver: ['#0E1014', '#475261', '#2F6FD8', 'silver'],
+} as const satisfies Record<string, readonly [page: string, leather: string, clasp: string, metal: Metal]>;
 
+/** The palette worked out for a theme, afresh: while one is being made, each step is one of its own. */
+export function themePalette(theme: Omit<CustomTheme, 'id' | 'name'>): ReaderPalette { const seed = seedOf(theme); return boundIn(fromSeed(seed), seed); }
 export const readerThemes = {
-  light: boundIn(neutralLight, { leather: '#141414', enamel: '#0E6B50', metal: 'gold' }),
-  dark: boundIn(neutralDark, { leather: '#2B2622', enamel: '#0E7A58', metal: 'gold' }),
-  ...Object.fromEntries(Object.entries(themeSeeds).map(([id, seed]) => [id, boundIn(fromSeed(seed), seed)])) as Record<keyof typeof themeSeeds, ReaderPalette>,
+  ...Object.fromEntries(Object.entries(THEMES).map(([id, [page, leather, clasp, metal]]) => [id, themePalette({ page, leather, clasp, metal })])) as Record<keyof typeof THEMES, ReaderPalette>,
+  light: boundIn(neutralLight, { leather: THEMES.light[1], enamel: THEMES.light[2], metal: THEMES.light[3] }),
 };
-
 
 export type ReaderThemeId = keyof typeof readerThemes;
 /** A theme of the app's, or one the user made. */
@@ -198,8 +111,6 @@ export type ThemeId = ReaderThemeId | CustomThemeId;
 export type ReaderAppearance = 'system' | ThemeId;
 
 const custom = new Map<string, ReaderPalette>();
-/** The palette worked out for a theme, afresh: while it is being made, each step is one of its own. */
-export function themePalette(theme: Omit<CustomTheme, 'id' | 'name'>): ReaderPalette { const seed = seedOf(theme); return boundIn(fromSeed(seed), seed); }
 /** The palette of a theme the user made: the same one for the same colours, as what is worked out from it is kept by it. */
 export function customPalette(theme: Omit<CustomTheme, 'id' | 'name'>): ReaderPalette {
   const key = [theme.page, theme.leather, theme.clasp, theme.metal].join();
@@ -219,28 +130,28 @@ export function paletteOf(id: ThemeId, made: readonly CustomTheme[] = []): Reade
 export const readerThemeOptions = [
   { id: 'system', get label() { return t('themes.system'); }, dark: false },
   { id: 'light', get label() { return t('themes.light'); }, dark: false },
-  { id: 'ivory', get label() { return t('themes.ivory'); }, dark: false },
-  { id: 'cedar', get label() { return t('themes.cedar'); }, dark: false },
+  { id: 'blush', get label() { return t('themes.blush'); }, dark: false },
   { id: 'manuscript', get label() { return t('themes.manuscript'); }, dark: false },
   { id: 'jujube', get label() { return t('themes.jujube'); }, dark: false },
-  { id: 'sea', get label() { return t('themes.sea'); }, dark: false },
-  { id: 'purple', get label() { return t('themes.purple'); }, dark: false },
   { id: 'rose', get label() { return t('themes.rose'); }, dark: false },
-  { id: 'sand', get label() { return t('themes.sand'); }, dark: false },
+  { id: 'cedar', get label() { return t('themes.cedar'); }, dark: false },
+  { id: 'purple', get label() { return t('themes.purple'); }, dark: false },
+  { id: 'sea', get label() { return t('themes.sea'); }, dark: false },
+  { id: 'ivory', get label() { return t('themes.ivory'); }, dark: false },
   { id: 'dark', get label() { return t('themes.dark'); }, dark: true },
-  { id: 'emerald', get label() { return t('themes.emerald'); }, dark: true },
   { id: 'lapis', get label() { return t('themes.lapis'); }, dark: true },
   { id: 'garnet', get label() { return t('themes.garnet'); }, dark: true },
-  { id: 'turquoise', get label() { return t('themes.turquoise'); }, dark: true },
-  { id: 'mauve', get label() { return t('themes.mauve'); }, dark: true },
   { id: 'roseNight', get label() { return t('themes.roseNight'); }, dark: true },
+  { id: 'emerald', get label() { return t('themes.emerald'); }, dark: true },
+  { id: 'mauve', get label() { return t('themes.mauve'); }, dark: true },
+  { id: 'turquoise', get label() { return t('themes.turquoise'); }, dark: true },
   { id: 'copper', get label() { return t('themes.copper'); }, dark: true },
   { id: 'silver', get label() { return t('themes.silver'); }, dark: true },
 ] as const satisfies readonly { id: ReaderAppearance; label: string; dark: boolean }[];
 
 /** Themes that are no more, each with the one nearest to it now: whoever had chosen one is moved to that. */
 const formerThemes: Record<string, ReaderThemeId> = {
-  mint: 'cedar', olive: 'cedar', almond: 'cedar', apricot: 'sand', coralMint: 'sand', dates: 'sand', ink: 'sand', marble: 'jujube', lavender: 'purple', glacier: 'manuscript', porcelain: 'manuscript', cloud: 'manuscript',
+  mint: 'cedar', olive: 'cedar', almond: 'cedar', sand: 'ivory', apricot: 'ivory', coralMint: 'ivory', dates: 'ivory', ink: 'ivory', marble: 'jujube', lavender: 'purple', glacier: 'manuscript', porcelain: 'manuscript', cloud: 'manuscript',
   forest: 'emerald', ruby: 'garnet', midnight: 'lapis', glacierNight: 'lapis', amber: 'copper', saffron: 'copper', andalus: 'copper', dunes: 'copper', pearl: 'turquoise', aurora: 'mauve', fig: 'mauve', coralMintNight: 'roseNight', kohl: 'silver',
 };
 /** A saved theme as it is named now, or nothing when there never was one of that name. */

@@ -13,14 +13,15 @@ import { Button, Tabs } from '@/components/ui';
 import { ConfirmDialog } from '@/features/halaqat/confirm-dialog';
 import { t } from '@/i18n';
 import { rtlInput } from '@/lib/ui-text-alignment';
-import { colourOf, MAX_CUSTOM_THEMES, MAX_THEME_NAME, newThemeId, oklch, pickOf, themeParts, type CustomTheme, type Pick, type ThemePart } from '../../custom-theme';
+import { colourOf, MAX_CUSTOM_THEMES, MAX_THEME_NAME, newThemeId, pickOf, themeParts, type CustomTheme, type Pick, type ThemePart } from '../../custom-theme';
+import { oklch } from '../../colors';
 import { readerLayout, withAlpha } from '../../design';
 import { darkHead, gild, gildedPalette, metals, type Metal } from '../../gilding';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useQuranFont } from '../../hooks/use-quran-font';
 import { useReadingPreferences } from '../../state/reading-preferences-provider';
 import { dropTheme, keepTheme } from '../../state/reading-preferences';
-import { isDarkTheme, readerThemeOptions, readerThemes, shownTheme, themePalette, type ReaderPalette, type ReaderThemeId } from '../../theme';
+import { isDarkTheme, shownTheme, themePalette, type ReaderPalette } from '../../theme';
 import { calligraphyStyle, surahNameGlyph } from '../../utils/reader-typography';
 import { ColourRail, stoneOf } from './colour-rail';
 import { MetalPicker } from './metal-picker';
@@ -32,16 +33,12 @@ type Colours = Record<ThemePart, string>;
 const coloursOf = (d: Draft): Colours => ({ page: colourOf('page', d.dark, d.page), leather: colourOf('leather', d.dark, d.leather), clasp: colourOf('clasp', d.dark, d.clasp) });
 const draftOf = (dark: boolean, colours: Colours, metal: Metal): Draft => ({ dark, page: pickOf('page', dark, colours.page), leather: pickOf('leather', dark, colours.leather), clasp: pickOf('clasp', dark, colours.clasp), metal });
 
-/** The colours the app's own themes are made of, to start from. */
-const own = readerThemeOptions.flatMap((option) => {
-  if (option.id === 'system') return [];
-  const p = readerThemes[option.id], { leather, enamel } = gild(p);
-  return [{ id: option.id as ReaderThemeId, dark: option.dark, colours: { page: p.background, leather: leather.base, clasp: enamel.base } satisfies Colours }];
-});
-const ready = (part: ThemePart, dark: boolean) => {
-  const seen = new Set<string>();
-  return own.filter((theme) => theme.dark === dark && !seen.has(theme.colours[part]) && !!seen.add(theme.colours[part]));
-};
+/** Colours to start from, each a hue of its own. */
+const READY = {
+  page: { light: ['#FFFFFF', '#FDF9F0', '#FDF4EE', '#FDF2F5', '#F8F4FE', '#F4F6FD', '#EFF8FA', '#EFFAF6', '#F6FAEE'], dark: ['#111114', '#1A1B1F', '#0D1B33', '#1C1638', '#291028', '#2C1118', '#291A10', '#0C2419', '#08252B'] },
+  leather: { light: ['#F0DDE2', '#F8D3DE', '#F8E0C4', '#F1E3C4', '#D8E8DB', '#C9E9E8', '#D8E2F2', '#E5DCF3', '#E3E3E7'], dark: ['#141414', '#1B3A97', '#20595E', '#07593B', '#76442D', '#8A1030', '#A8325F', '#4B2391', '#475261'] },
+  clasp: { light: ['#0E6B50', '#0B6B78', '#1E3F8F', '#5B2BB5', '#6C1A4B', '#A81E73', '#B01C3A', '#C0432B', '#8E4A0A'], dark: ['#0E7A58', '#0F8391', '#2A5FC8', '#7A45D6', '#7A3A9E', '#C23A8E', '#C2274A', '#C9482E', '#A65A10'] },
+} as const satisfies Record<ThemePart, Record<'light' | 'dark', readonly string[]>>;
 
 /** The colours along each rail, from the right. */
 function along(rail: keyof Pick, part: ThemePart, { dark, [part]: pick }: Draft): [number, string][] {
@@ -120,17 +117,18 @@ function PartColours({ part, draft, onChange, palette: p }: { part: ThemePart; d
   const set = (change: Partial<Pick>) => onChange((d) => ({ ...d, [part]: { ...d[part], ...change } }));
   // A page of the other kind makes the theme of that kind: the leather is dyed anew within its bounds.
   const take = (dark: boolean, value: string) => onChange((d) => { const colours = coloursOf(d); return draftOf(dark, { ...colours, [part]: value }, d.metal); });
-  const stones = (dark: boolean) => <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-    {ready(part, dark).map(({ id, colours }) => {
-      const value = colourOf(part, dark, pickOf(part, dark, colours[part])), on = draft.dark === dark && value === color;
-      return <Pressable key={id} accessibilityRole="radio" accessibilityLabel={t('themes.mine.readyLabel', { theme: t(`themes.${id}`) })} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => take(dark, colours[part])} hitSlop={{ top: 6, bottom: 6 }}
+  // On a light page the leather may be of either kind, the pale or the deep; on a dark one only the deep.
+  const stones = (from: boolean, dark: boolean = from) => <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+    {READY[part][from ? 'dark' : 'light'].map((from, i) => {
+      const value = colourOf(part, dark, pickOf(part, dark, from)), on = draft.dark === dark && value === color;
+      return <Pressable key={from} accessibilityRole="radio" accessibilityLabel={t('themes.mine.readyLabel', { n: i + 1 })} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => take(dark, from)} hitSlop={{ top: 6, bottom: 6 }}
         style={({ pressed }) => [s.stone, { borderColor: on ? p.ornament : 'transparent', transform: [{ scale: pressed ? 0.94 : 1 }] }]}><Stone size={stone} enamel={stoneOf(value)} /></Pressable>;
     })}
   </View>;
   const caption = (label: string) => <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22, fontWeight: '600' }}>{label}</Text>;
   return <View style={{ gap: 12 }}>
     <View accessibilityRole="radiogroup" accessibilityLabel={t('themes.mine.ready')} style={{ gap: 4 }}>
-      {part === 'page' ? <>{caption(t('themes.mine.lightPages'))}{stones(false)}<View style={{ height: 4 }} />{caption(t('themes.mine.darkPages'))}{stones(true)}</> : <>{caption(t('themes.mine.ready'))}{stones(draft.dark)}</>}
+      {part === 'page' ? <>{caption(t('themes.mine.lightPages'))}{stones(false)}<View style={{ height: 4 }} />{caption(t('themes.mine.darkPages'))}{stones(true)}</> : part === 'leather' && !draft.dark ? <>{caption(t('themes.mine.lightLeathers'))}{stones(false)}<View style={{ height: 4 }} />{caption(t('themes.mine.darkLeathers'))}{stones(true, false)}</> : <>{caption(t('themes.mine.ready'))}{stones(draft.dark)}</>}
     </View>
     <View style={{ gap: 4 }}>
       <ColourRail label={t('themes.mine.hue')} value={pick.hue / 360} steps={120} colours={along('hue', part, draft)} color={color} onChange={(share) => set({ hue: share * 360 })} palette={p} />

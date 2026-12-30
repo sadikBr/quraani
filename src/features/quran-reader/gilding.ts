@@ -1,4 +1,4 @@
-import { contrastRatio, isDarkColor, mixColor } from './colors';
+import { contrastRatio, fromHex, isDarkColor, isWarm, mixColor, oklch } from './colors';
 import type { ReaderPalette } from './theme';
 
 /**
@@ -50,6 +50,8 @@ export function enamelOf(color: string): Material {
 interface Binding { leather: string; enamel: string; metal: Metal }
 /** Leather dyed no colour, or a pale one: it is written on in ink. */
 const isPale = (leather: string) => contrastRatio(leather, '#FFFFFF') < 3;
+/** What lies in the hollows of a pale leather. */
+function shadeOf(leather: string) { const { C, hue } = fromHex(leather); return isWarm(hue) || C < 0.012 ? '#5A3410' : oklch(0.37, 0.065, hue); }
 const bindings = new WeakMap<ReaderPalette, Binding>();
 /** Says what a theme is bound in, apart from the colours of its page. */
 export const boundIn = (p: ReaderPalette, { leather, enamel, metal }: Binding) => { bindings.set(p, { leather, enamel, metal }); return p; };
@@ -64,14 +66,14 @@ function materials(p: ReaderPalette, page: ReaderPalette, metal: Metal): Gilding
   if (bound) {
     const { leather, enamel } = bound;
     if (isPale(leather)) return {
-      leather: { base: leather, dark: mixColor(leather, '#5A3410', 0.86), light: WHITE }, enamel: enamelOf(enamel),
+      leather: { base: leather, dark: mixColor(leather, shadeOf(leather), 0.86), light: WHITE }, enamel: enamelOf(enamel),
       silk: enamelOf(enamel),
       hide: p.foreground, hideMuted: p.mutedForeground, foil: METALS[metal].onPaper, metal, wood: '#F2E3C4',
     };
     // By night the light on the leather keeps its colour, and is not a white dust over it.
     const night = isDarkColor(p.background);
     return {
-      leather: { base: leather, dark: mixColor(leather, BLACK, night ? 0.92 : 0.86), light: mixColor(leather, WHITE, night ? 0.42 : 0.7) }, enamel: enamelOf(enamel),
+      leather: { base: leather, dark: mixColor(leather, BLACK, night ? 0.92 : 0.86), light: mixColor(leather, WHITE, night ? 0.6 : 0.7) }, enamel: enamelOf(enamel),
       silk: { base: mixColor(leather, BLACK, 0.12), dark: mixColor(leather, BLACK, 0.85), light: mixColor(leather, WHITE, 0.5) },
       hide: night ? p.foreground : WHITE, hideMuted: mixColor(leather, night ? p.foreground : WHITE, night ? 0.8 : 0.84), foil: METALS[metal][night ? 'foil' : 'foilOnColour'], metal, wood: '#F2E3C4',
     };

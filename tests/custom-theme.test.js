@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { contrastRatio, isDarkColor } from '../src/features/quran-reader/colors';
-import { colourOf, decodeCustomThemes, fromHex, pickOf } from '../src/features/quran-reader/custom-theme';
+import { contrastRatio, fromHex, isDarkColor } from '../src/features/quran-reader/colors';
+import { colourOf, decodeCustomThemes, pickOf } from '../src/features/quran-reader/custom-theme';
 import { gild, gildedPalette } from '../src/features/quran-reader/gilding';
 import { decodeReadingPreferences, defaultReadingPreferences, dropTheme, keepTheme } from '../src/features/quran-reader/state/reading-preferences';
 import { customPalette, resolveReaderTheme } from '../src/features/quran-reader/theme';

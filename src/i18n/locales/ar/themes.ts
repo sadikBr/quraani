@@ -5,39 +5,41 @@
 export default {
   /** Follows the device's light or dark setting. */
   system: 'تلقائي',
+  /** Black leather in gold on white, with an emerald: the app's own light. */
   light: 'فاتح',
+  /** The same on charcoal: the app's own dark. */
   dark: 'داكن',
-  /** Undyed ivory leather on warm white, with gold and emerald. */
-  ivory: 'عاج وذهب',
-  /** Emerald green on a page barely green, with gold. */
-  cedar: 'أخضر المصاحف',
-  /** Lapis blue with a ruby and gold, the colours of the illuminators. */
+  /** Pale rose leather in rose gold on a page faintly mint, with an amethyst. */
+  blush: 'زهر اللوز',
+  /** Lapis blue leather in gold, with a ruby. */
   manuscript: 'لازورد وياقوت',
-  /** Crimson with a lapis stone and gold. */
+  /** Crimson leather in gold, with a lapis stone. */
   jujube: 'قرمزي',
-  /** Turquoise with coral and rose gold. */
-  sea: 'فيروز ومرجان',
-  /** Violet with a magenta stone and gold. */
-  purple: 'أرجوان',
-  /** Damask rose with plum and gold. */
+  /** Damask rose leather in gold, with a plum stone. */
   rose: 'ورد جوري',
-  /** Burnt amber on parchment, with a teal stone and gold. */
-  sand: 'كهرمان',
-  /** Emerald on green black, with gold. */
-  emerald: 'زمرد وذهب',
-  /** Royal blue on midnight, with gold, after the Blue Quran of Kairouan. */
+  /** Emerald green leather in gold, with a ruby. */
+  cedar: 'أخضر المصاحف',
+  /** Violet leather in silver, with a teal stone. */
+  purple: 'أرجوان',
+  /** Pale turquoise leather in rose gold, with a coral. */
+  sea: 'فيروز ومرجان',
+  /** Undyed ivory leather in gold, with an emerald. */
+  ivory: 'عاج وذهب',
+  /** Lapis blue leather in gold, with a ruby, after the Blue Quran of Kairouan. */
   lapis: 'المصحف الأزرق',
-  /** Ruby on near black, with gold. */
+  /** Crimson leather in gold, with a sapphire. */
   garnet: 'ياقوت',
-  /** Turquoise on deep sea, with coral and rose gold. */
-  turquoise: 'أعماق البحر',
-  /** Amethyst on night violet, with silver. */
-  mauve: 'جمشت',
-  /** Magenta rose on dark plum, with gold. */
+  /** Damask rose leather in gold, with an amethyst. */
   roseNight: 'ورد الليل',
-  /** Burnt copper on espresso, with a teal stone and rose gold. */
-  copper: 'نحاس',
-  /** Graphite with silver and a blue stone. */
+  /** Emerald leather in gold, with a ruby. */
+  emerald: 'زمرد وذهب',
+  /** Violet leather in silver, with a teal stone. */
+  mauve: 'جمشت',
+  /** Sea green leather in rose gold, with a coral. */
+  turquoise: 'أعماق البحر',
+  /** Dusky rose leather in rose gold, with an amethyst. */
+  copper: 'نحاس وردي',
+  /** Slate leather in silver, with a blue stone. */
   silver: 'حبر وفضة',
   /** A theme the user makes: the page it is made on, and its row among the themes. */
   mine: {
@@ -62,12 +64,14 @@ export default {
     hue: 'اللون',
     strength: 'القوة',
     depth: 'العمق',
-    /** Over the ready colours: those of the app's own themes. */
+    /** Over the ready colours. */
     lightPages: 'صفحات فاتحة',
     darkPages: 'صفحات داكنة',
+    lightLeathers: 'جلد فاتح',
+    darkLeathers: 'جلد غامق',
     ready: 'ألوان جاهزة',
-    /** Accessibility label of a ready colour. `theme`: the theme it is taken from. */
-    readyLabel: 'من «{{theme}}»',
+    /** Accessibility label of a ready colour, by its place among them. */
+    readyLabel: 'لون جاهز {{n, number}}',
     save: 'حفظ اللون',
     delete: 'حذف هذا اللون',
     deleteTitle: 'حذف «{{name}}»؟',

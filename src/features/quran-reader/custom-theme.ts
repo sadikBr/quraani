@@ -1,4 +1,4 @@
-import { contrastRatio, isDarkColor } from './colors';
+import { contrastRatio, fromHex, isDarkColor, isWarm, oklch, strongest } from './colors';
 import { METALS, metals, type Metal } from './gilding';
 import type { ThemeSeed } from './theme';
 
@@ -17,29 +17,6 @@ export type ThemePart = typeof themeParts[number];
 /** Hue in degrees; strength and depth from 0 to 1. */
 export interface Pick { hue: number; strength: number; depth: number }
 
-// ---- OKLCH: steps of lightness and strength that look even whatever the hue.
-const linear = (v: number) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-const gamma = (v: number) => v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
-function toLinear(L: number, C: number, hue: number): [number, number, number] {
-  const a = C * Math.cos(hue * Math.PI / 180), b = C * Math.sin(hue * Math.PI / 180);
-  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
-}
-/** The strongest a hue can be at a lightness on a screen. */
-function strongest(L: number, hue: number) {
-  let low = 0, high = 0.4;
-  for (let i = 0; i < 14; i++) { const mid = (low + high) / 2; if (toLinear(L, mid, hue).every((v) => v > -0.0005 && v < 1.0005)) low = mid; else high = mid; }
-  return low;
-}
-export function oklch(L: number, C: number, hue: number) {
-  return `#${toLinear(L, Math.min(C, strongest(L, hue)), hue).map((v) => Math.round(gamma(Math.max(0, Math.min(1, v))) * 255).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
-}
-export function fromHex(color: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => linear(parseInt(color.slice(i, i + 2), 16) / 255));
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
-  return { L: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, C: Math.hypot(A, B), hue: (Math.atan2(B, A) * 180 / Math.PI + 360) % 360 };
-}
 const between = ([from, to]: readonly [number, number], share: number) => from + (to - from) * share;
 const shareOf = ([from, to]: readonly [number, number], value: number) => Math.max(0, Math.min(1, (value - from) / (to - from)));
 
@@ -93,11 +70,11 @@ export function seedOf({ page, leather, clasp, metal }: Omit<CustomTheme, 'id' |
     accent: oklch(0.86, Math.min(side.C, 0.1), side.hue), accentSoft: oklch(L + 0.11, C * 1.15, h), border: oklch(L + 0.18, C * 1.1, h), ornament: METALS[metal].foil,
     selected: oklch(L + 0.155, C * 1.25, h), warning: '#F2B18C',
   };
-  const pale = side.L > 0.7, tint = pale ? 60 : side.hue, tinted = pale ? 0.03 : Math.min(0.04, side.C * 0.45), quiet = oklch(L - 0.05, Math.max(C, 0.008), h);
+  const pale = side.L > 0.7, tint = pale && isWarm(side.hue) ? 60 : side.hue, tinted = pale ? 0.03 : Math.min(0.04, side.C * 0.45), quiet = oklch(L - 0.05, Math.max(C, 0.008), h);
   const until = (l: number, c: number, hue: number, ground: string, least: number) => deepened(l, c, hue, (color) => contrastRatio(color, ground) >= least && (!pale || contrastRatio(color, leather) >= 4.7));
   return {
     ...made, paper: oklch(Math.min(0.995, L + 0.018), C * 0.5, h), text: oklch(0.26, tinted, tint), muted: until(0.48, tinted * 0.9, tint, quiet, 5),
-    accent: pale ? until(0.44, 0.07, 62, page, 5.6) : until(Math.min(side.L, 0.47), side.C, side.hue, page, 5.6), accentSoft: oklch(L - 0.05, C * 1.5, h), border: oklch(L - 0.1, C * 1.6, h), ornament: METALS[metal].onPaper,
+    accent: pale ? until(0.44, 0.07, tint, page, 5.6) : until(Math.min(side.L, 0.47), side.C, side.hue, page, 5.6), accentSoft: oklch(L - 0.05, C * 1.5, h), border: oklch(L - 0.1, C * 1.6, h), ornament: METALS[metal].onPaper,
     selected: oklch(L - 0.065, C * 2.1, h), warning: '#A3382B',
   };
 }
