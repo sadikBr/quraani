@@ -1,6 +1,6 @@
 """The ayah's sciences and what is done with it: a tall door of tooled leather with a lobed arch in it, and the eight-pointed star an action is struck on."""
 import sys, time; from scene_p import *
-W, H = 200, 430; CX, CY = 100, 111; RM, RHO, N, A0 = 56., 16., 7, 14.; PITCH = 7.6; F = 15.; FOOT = 33.; FLOWER = (100, 63, 14.)
+W, H = 200, 430; CX, CY = 100, 111; RM, RHO, N, A0 = 56., 16., 7, 14.; PITCH = 7.6; F = 15.; FOOT = 33.
 def at(deg, r): return CX + r * math.cos(deg * D), CY - r * math.sin(deg * D)
 def door(gold, k=3., spp=24, name=None):
     s = Scene(W0=W + 40, H0=H + 40, k=k, ss=2); X, Y, K = s.X - 20, s.Y - 20, s.K; one = 1. if gold else 0.; full = np.full_like(X, one); xg = -1e9 if gold else 1e9
@@ -16,7 +16,6 @@ def door(gold, k=3., spp=24, name=None):
     # the moulding of the arch: a raised strap between two lines
     t = np.abs(w - 4.6) / 3.1; q = (t < 1) & inside; s.z += np.where(q, 2.1 * np.sqrt(np.clip(1 - t ** 2.4, 0, 1)), 0); s.g = np.where(q, one, s.g); s.p = np.maximum(s.p, ((w > 0) & (w < 9.4) & inside) * 1.)
     s.line(lim(w), .6, .5, gold=full); s.line(lim(w), 10.4, .75, gold=full, hgt=.7);
-    x, y, R = FLOWER; s.rosette_mark(20 + x, 20 + y, R, 10 if gold else 0, hgt=2.6)
     # the edge: a cord between two lines, a flower in each corner
     horiz = np.minimum(Y, H - Y) < np.minimum(X, W - X); u = np.where(horiz, np.abs(X - CX), Y)
     s.rope(d, u, 4.6, 11.6, PITCH, gold=full, hgt=.65); s.line(d, 2.6, .55, gold=full); s.line(d, F, .7, gold=full); mid = 8.1; base = float(np.median(s.z[(d > 3.4) & (d < 4.2)]))
