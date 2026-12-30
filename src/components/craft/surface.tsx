@@ -9,6 +9,9 @@ const Inside = createContext(false);
 export const useOnSurface = () => useContext(Inside);
 export const OnSurface = ({ children }: { children: ReactNode }) => <Inside.Provider value={true}>{children}</Inside.Provider>;
 
+/** In the gilding design a page of settings lies open: what is on it has no surface under each group. */
+export const OpenPage = ({ palette, children }: { palette: ReaderPalette; children: ReactNode }) => palette.gilding ? <OnSurface>{children}</OnSurface> : children;
+
 /**
  * What belongs together, on one soft surface: no outline, and no lines in it; the space between
  * surfaces parts them. One placed within another adds nothing, so a group is never boxed twice.

@@ -1,5 +1,5 @@
-import { OnSurface, Surface } from '@/components/craft/surface';
-import { useId, useState, type ReactNode } from 'react';
+import { OpenPage, Surface } from '@/components/craft/surface';
+import { useId, useState } from 'react';
 import { RIWAYAT, type Riwayah } from '../../riwayat';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -95,10 +95,10 @@ function SettingsPage({ tab }: { tab: SettingsTab }) {
       <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t('settings.intro.prayers.detail')}</Text>
     </View>}
     {tab === 'offline' && <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t('settings.intro.offline')}</Text>}
-    {tab === 'reading' && <Open><ReadingSettings /></Open>}
-    {tab === 'recitation' && <Open><RecitationSettings palette={p} /></Open>}
+    {tab === 'reading' && <OpenPage palette={p}><ReadingSettings /></OpenPage>}
+    {tab === 'recitation' && <OpenPage palette={p}><RecitationSettings palette={p} /></OpenPage>}
     {tab === 'prayers' && <PrayerSettings />}
-    {tab === 'offline' && <Open><OfflineSettings /></Open>}
+    {tab === 'offline' && <OpenPage palette={p}><OfflineSettings /></OpenPage>}
     {tab === 'appearance' && <>
       <Section title={t('settings.design.title')} palette={p}><DesignPicker design={preferences.design} metal={preferences.metal} appearance={preferences.appearance} auto={preferences.auto} onChange={(design) => update({ design })} palette={p} /></Section>
       {preferences.design === 'gilding' && <Section title={t('settings.metal.title')} palette={p}><MetalPicker metal={preferences.metal} onChange={(metal) => update({ metal })} palette={p} /></Section>}
@@ -106,12 +106,6 @@ function SettingsPage({ tab }: { tab: SettingsTab }) {
     </>}
     <Colophon palette={p} />
   </ScrollView>;
-}
-
-/** In the gilding design the settings lie on the page itself, with no surface under each group. */
-function Open({ children }: { children: ReactNode }) {
-  const { palette } = useReadingPreferences();
-  return palette.gilding ? <OnSurface>{children}</OnSurface> : children;
 }
 
 /** The width of the reading tab's pairs of choices: two arches side by side, never wider than a hand's span. */

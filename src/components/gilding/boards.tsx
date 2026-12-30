@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { gild } from '@/features/quran-reader/gilding';
@@ -44,19 +44,31 @@ export function LeafPanel({ palette: p, tone, style, contentStyle, children }: {
   </View>;
 }
 
-/** A board of tooled leather with what a page has to say on it, and hanging from its foot the clasp that does something about it (`action`; its words only, when the board itself is pressed). */
-export function LeatherBoard({ palette: p, action, children }: { palette: ReaderPalette; action: ReactNode; children: ReactNode }) {
+/** A board of tooled leather with what a page has to say on it, and hanging from its foot the clasp that does something about it, if any (`action`: a `ClaspButton`, or its words only when the board itself is pressed). */
+export function LeatherBoard({ palette: p, action, children }: { palette: ReaderPalette; action?: ReactNode; children: ReactNode }) {
   const { size, onLayout } = useSize(), { foil } = gild(p);
   return <View style={{ alignItems: 'center' }}>
     <View onLayout={onLayout} style={[{ alignSelf: 'stretch', borderRadius: 8 }, readerElevation(2, p)]}>
       <Leather palette={p} style={{ borderRadius: 8 }} />
       {size && <Svg aria-hidden width={size.width} height={size.height} style={{ position: 'absolute', left: 0, top: 0 }}><Fillet w={size.width} h={size.height} radius={8} inset={7} color={foil} /></Svg>}
-      <View style={{ alignItems: 'center', paddingTop: 24, paddingHorizontal: 24, paddingBottom: 42 }}><OnLeather>{children}</OnLeather></View>
+      <View style={{ alignItems: 'center', paddingTop: 24, paddingHorizontal: 24, paddingBottom: action ? 42 : 26 }}><OnLeather>{children}</OnLeather></View>
     </View>
-    <View style={{ marginTop: -26 }}>{action}</View>
+    {action && <View style={{ marginTop: -26 }}>{action}</View>}
   </View>;
 }
-/** The words on a clasp, for `LeatherBoard`. */
+/** A clasp to press, for `LeatherBoard`. */
+export function ClaspButton({ label, disabled = false, onPress, palette }: { label: string; disabled?: boolean; onPress: () => void; palette: ReaderPalette }) {
+  return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ opacity: disabled ? 0.6 : pressed ? 0.85 : 1 })}><ClaspLabel palette={palette}>{label}</ClaspLabel></Pressable>;
+}
+/** What a board of leather says: a title in gold and a line or two under it. */
+export function BoardWords({ title, detail, palette: p }: { title: string; detail?: string; palette: ReaderPalette }) {
+  const { foil, hideMuted } = gild(p);
+  return <>
+    <Text accessibilityRole="header" style={{ color: foil, fontSize: 24, lineHeight: 40, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{title}</Text>
+    {!!detail && <Text accessibilityLiveRegion="polite" style={{ color: hideMuted, fontSize: 14, lineHeight: 23, textAlign: 'center' }}>{detail}</Text>}
+  </>;
+}
+/** The words on a clasp. */
 export function ClaspLabel({ children, palette: p }: { children: string; palette: ReaderPalette }) {
   return <View style={{ minWidth: 200, minHeight: 50, paddingHorizontal: 40, alignItems: 'center', justifyContent: 'center' }}>
     <Clasp enamel={gild(p).enamel} />

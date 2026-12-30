@@ -1,4 +1,6 @@
-import { Surface } from '@/components/craft/surface';
+import { OpenPage, Surface } from '@/components/craft/surface';
+import { BoardWords, ClaspButton, LeatherBoard } from '@/components/gilding/boards';
+import { groundPalette } from '@/components/gilding/context';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -44,8 +46,10 @@ export function AccountScreen() {
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <PageBar title={t('account.title')} back={{ label: t('common.back'), onPress: () => router.back() }} palette={p} />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24 }]}>
-      {user === undefined ? null : user ? <SignedIn email={user.email} /> : <SignedOut />}
-      <BackupRow />
+      <OpenPage palette={p}>
+        {user === undefined ? null : user ? <SignedIn email={user.email} /> : <SignedOut />}
+        <BackupRow />
+      </OpenPage>
     </ScrollView>
   </SafeAreaView>;
 }
@@ -125,6 +129,11 @@ function ProfileHero({ email }: { email: string }) {
   const name = profile?.fullName.trim() ?? '';
   const edit = () => router.push('/account/profile');
   const empty = profile !== undefined && !name && !profile.avatar;
+  if (p.gilding) return <LeatherBoard palette={p} action={<ClaspButton palette={p} label={empty ? t('account.profile.addName') : t('account.profile.edit')} onPress={edit} />}>
+    <Avatar size={112} photo={profile?.photo?.url} cacheKey={profile?.avatar ?? undefined} initial={initialOf(name, email)} palette={groundPalette(p, 'leather')} />
+    <View style={{ height: 6 }} />
+    <BoardWords palette={p} title={name || t('account.title')} detail={`\u2066${email}\u2069`} />
+  </LeatherBoard>;
   return <ArchPanel palette={p} rise={46} contentStyle={s.hero}>
     <Pressable accessibilityRole="button" accessibilityLabel={t('account.profile.edit')} onPress={edit} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
       <Avatar size={128} photo={profile?.photo?.url} cacheKey={profile?.avatar ?? undefined} initial={initialOf(name, email)} palette={p} />

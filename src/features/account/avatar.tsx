@@ -4,6 +4,8 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { Image } from 'expo-image';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { khatam } from '@/components/craft/art';
+import { ON_GOLD } from '@/components/gilding/metal';
+import { Seal } from '@/components/gilding/pieces';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { withAlpha } from '@/features/quran-reader/design';
 
@@ -23,6 +25,18 @@ export function Avatar({ size, photo, cacheKey, initial, palette: p, busy = fals
   const a = size / (2 * Math.SQRT2) - 1;
   const d = Math.round(a * 2.2);
   const shown = photo && failed !== photo ? photo : undefined;
+  const spoken = { accessible: !!label, accessibilityRole: label ? 'image' as const : undefined, accessibilityLabel: label, importantForAccessibility: label ? 'yes' as const : 'no-hide-descendants' as const };
+  // In the gilding design the star is of gold: the letter is struck on it, or the photo set in it.
+  if (p.gilding) {
+    const inner = Math.round(size * 0.66);
+    return <View {...spoken}><Seal size={size} on palette={p}>
+      <View style={{ width: inner, height: inner, borderRadius: inner / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+        {shown ? <Image source={{ uri: shown, cacheKey }} style={{ width: inner, height: inner }} contentFit="cover" transition={160} onError={() => setFailed(shown)} accessible={false} />
+          : <Text style={{ color: ON_GOLD, fontSize: Math.round(size * 0.32), lineHeight: Math.round(size * 0.5), fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{initial}</Text>}
+        {busy && <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: withAlpha(p.background, 0.55) }]}><ActivityIndicator color={p.foreground} /></View>}
+      </View>
+    </Seal></View>;
+  }
   return <View accessible={!!label} accessibilityRole={label ? 'image' : undefined} accessibilityLabel={label}
     importantForAccessibility={label ? 'yes' : 'no-hide-descendants'} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
     <Svg width={size} height={size} style={StyleSheet.absoluteFill} aria-hidden>
