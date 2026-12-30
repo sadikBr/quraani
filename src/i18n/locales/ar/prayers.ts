@@ -28,8 +28,9 @@ export default {
     empty: 'لم نعثر على مدينة بهذا الاسم. جرّب «استخدام موقعي».',
     morocco: 'المغرب',
     others: 'مدن أخرى',
-    /** Under «استخدام موقعي» when the place came from the phone: «الرباط، حُدِّد من موقع الهاتف». */
-    gpsDetail: '{{place}}، بحسب موقع الهاتف',
+    /** Under the place's name when it came from the phone, and the button that takes it again. */
+    fromPhone: 'بحسب موقع الهاتف',
+    renew: 'تحديث موقعي',
   },
   next: {
     /** Above the next prayer's name. */

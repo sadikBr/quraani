@@ -6,6 +6,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { gild } from '@/features/quran-reader/gilding';
 import { isDarkColor, withAlpha } from '@/features/quran-reader/colors';
 import { readerElevation, readerLayout } from '@/features/quran-reader/design';
+import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-icon';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { GroundProvider } from './context';
 import { Clasp, claspPath, Fillet, RimGradient, useSize, useSvgId } from './metal';
@@ -57,8 +58,8 @@ export function LeatherBoard({ palette: p, action, children }: { palette: Reader
   </View>;
 }
 /** A clasp to press, for `LeatherBoard`. */
-export function ClaspButton({ label, disabled = false, onPress, palette }: { label: string; disabled?: boolean; onPress: () => void; palette: ReaderPalette }) {
-  return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ opacity: disabled ? 0.6 : pressed ? 0.85 : 1 })}><ClaspLabel palette={palette}>{label}</ClaspLabel></Pressable>;
+export function ClaspButton({ label, icon, disabled = false, onPress, palette }: { label: string; icon?: ReaderIconName; disabled?: boolean; onPress: () => void; palette: ReaderPalette }) {
+  return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ opacity: disabled ? 0.6 : pressed ? 0.85 : 1 })}><ClaspLabel icon={icon} palette={palette}>{label}</ClaspLabel></Pressable>;
 }
 /** What a board of leather says: a title in gold and a line or two under it. */
 export function BoardWords({ title, detail, palette: p }: { title: string; detail?: string; palette: ReaderPalette }) {
@@ -69,9 +70,10 @@ export function BoardWords({ title, detail, palette: p }: { title: string; detai
   </>;
 }
 /** The words on a clasp. */
-export function ClaspLabel({ children, palette: p }: { children: string; palette: ReaderPalette }) {
-  return <View style={{ minWidth: 200, minHeight: 50, paddingHorizontal: 40, alignItems: 'center', justifyContent: 'center' }}>
+export function ClaspLabel({ children, icon, palette: p }: { children: string; icon?: ReaderIconName; palette: ReaderPalette }) {
+  return <View style={{ minWidth: 200, minHeight: 50, paddingHorizontal: 40, flexDirection: 'row', gap: 9, alignItems: 'center', justifyContent: 'center' }}>
     <Clasp enamel={gild(p).enamel} />
+    {icon && <ReaderIcon name={icon} color="#FFFFFF" size={18} />}
     <Text style={{ color: '#FFFFFF', fontSize: 17, lineHeight: 26, fontWeight: '600' }}>{children}</Text>
   </View>;
 }
@@ -92,3 +94,5 @@ export function LeatherHead({ palette: p, gutter = 0 }: { palette: ReaderPalette
 }
 export const OnLeather = ({ children }: { children: ReactNode }) => <GroundProvider value="leather">{children}</GroundProvider>;
 export const OnWalnut = ({ children }: { children: ReactNode }) => <GroundProvider value="walnut">{children}</GroundProvider>;
+/** The line of gold that closes a piece of leather. */
+export const GoldEdge = ({ palette: p }: { palette: ReaderPalette }) => <View aria-hidden style={{ height: 5 }}><View style={{ height: 1.6, backgroundColor: withAlpha(gild(p).foil, 0.95) }} /><View style={{ height: 0.8, marginTop: 1.6, backgroundColor: withAlpha(gild(p).foil, 0.6) }} /></View>;

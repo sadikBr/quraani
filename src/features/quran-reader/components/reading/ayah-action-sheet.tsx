@@ -27,7 +27,7 @@ import { noteKey, useNotes } from '@/features/notes/provider';
 import { useSurahFollows } from '@/features/recitation/use-listen';
 import { Doors } from './ayah/doors';
 import { useGroundPalette } from '@/components/gilding/context';
-import { ClaspLabel, OnLeather } from '@/components/gilding/boards';
+import { ClaspLabel, GoldEdge, OnLeather } from '@/components/gilding/boards';
 import { Leather, Seal } from '@/components/gilding/pieces';
 import { ON_GOLD } from '@/components/gilding/metal';
 import { ScienceView } from './ayah/science-view';
@@ -161,8 +161,6 @@ function Head({ palette: p, open, children }: { palette: ReaderPalette; open: bo
     {!open && <GoldEdge palette={p} />}
   </View>;
 }
-/** The line of gold that closes a piece of leather. */
-const GoldEdge = ({ palette: p }: { palette: ReaderPalette }) => <View aria-hidden style={{ height: 5 }}><View style={{ height: 1.6, backgroundColor: withAlpha(gild(p).foil, 0.95) }} /><View style={{ height: 0.8, marginTop: 1.6, backgroundColor: withAlpha(gild(p).foil, 0.6) }} /></View>;
 function OnHead({ palette, children }: { palette: ReaderPalette; children: (palette: ReaderPalette) => ReactNode }) {
   const p = useGroundPalette(palette);
   return <><SheetGrabber palette={p} />{children(p)}</>;
