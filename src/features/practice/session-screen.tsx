@@ -234,7 +234,7 @@ function SessionPages({ session }: { session: PracticeSession }) {
       : place.kind === 'surah'
       ? <SurahChoices index={index} place={place} chosen={answers[position]} calligraphy={fontsLoaded} helper={helper} palette={p} onChoose={pick} />
       : <Controls revealed={shown} total={total} grade={grades[position]} helped={helped[position]} exam={exam} helper={helper} locked={exam && session.recorded} palette={p} onReveal={reveal} onGrade={choose} position={position} />
-      : <View style={s.controlsSpacer} />}
+      : !index && <View style={s.controlsSpacer} />}
     {changingReciter && quran && <ReciterPicker quran={quran} riwayah={session.riwayah} palette={p} onClose={() => setChangingReciter(false)} />}
   </SafeAreaView></GestureHandlerRootView>;
 }
