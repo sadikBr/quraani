@@ -4,6 +4,8 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { JustifiedText } from '@/components/justified-text';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Lawh, lawhColors } from '@/components/craft/lawh';
+import { LeafInLeather } from './gilded-settings';
+import { readingPalette } from '../../gilding';
 import type { Ayah } from '@/lib/quranpedia/types';
 import { t } from '@/i18n';
 import { READER_FONT_DEFAULT, type ReaderPalette } from '../../theme';
@@ -33,26 +35,26 @@ const FADE = 36;
 /**
  * The Quran text as the reader would set it with the current choices (and a size being dragged),
  * written on a lawh, the kuttab's board the Quran is learnt from: the surah's name at its head
- * in calligraphy, as the mushaf heads its pages, and that the board follows each choice.
+ * in calligraphy, as the mushaf heads its pages, and that the board follows each choice. In the
+ * gilding design, on a leaf of the reader's paper set in leather.
  */
 export function TextPreview({ palette, fontSize, spacious, textLayout }: { palette: ReaderPalette; fontSize: number; spacious: boolean; textLayout: ReaderTextLayout }) {
   const { preferences: { tajweed }, dark } = useReadingPreferences();
   const { content, loading, error, refresh } = useReaderContent();
   const { loaded, error: fontError, fontFamily, display } = useQuranFont();
-  const board = lawhColors(palette).board;
+  const board = palette.gilding ? readingPalette(palette).background : lawhColors(palette).board;
   const surah = content?.data.quran.surahs.find((item) => item.number === PREVIEW.surah);
   const ayahs = useMemo(() => surah?.ayahs.filter((a) => a.hafsAyahNumbers.some((n) => n >= PREVIEW.from && n <= PREVIEW.to)), [surah]);
   const quranStyle = { color: palette.foreground, fontFamily, fontSize, lineHeight: readerTextLineHeight(fontSize, spacious), writingDirection: 'rtl' as const, includeFontPadding: true };
   const marker = (ayah: Ayah, space: string) => <QuranText style={{ color: palette.ornament }}>{'\u00A0'}{ayah.marker}{space}</QuranText>;
-  return <Lawh palette={palette} contentStyle={styles.board}>
-    <View testID="reader-text-preview" style={{ gap: 6 }}>
-      <View style={styles.heading}>
+  const body = <View testID="reader-text-preview" style={{ gap: 6 }}>
+      {palette.gilding ? <View style={{ alignItems: 'center' }}><SurahName number={PREVIEW.surah} name={surah?.name ?? t('settings.textComfort.preview.fallbackSurah')} size={30} color={palette.ornament} align="center" /></View> : <View style={styles.heading}>
         <SurahName number={PREVIEW.surah} name={surah?.name ?? t('settings.textComfort.preview.fallbackSurah')} size={26} color={palette.ornament} />
         <View style={[styles.live, { backgroundColor: withAlpha(palette.primary, 0.1) }]}>
           <View style={[styles.liveDot, { backgroundColor: palette.primary }]} />
           <Text style={{ color: palette.primary, fontSize: 12, fontWeight: '600' }}>{t('settings.textComfort.preview.live')}</Text>
         </View>
-      </View>
+      </View>}
       {loading || (!loaded && !fontError) ? <PreviewWindow paper={board} centred><ActivityIndicator color={palette.primary} accessibilityLabel={t('settings.textComfort.preview.loading')} /></PreviewWindow>
         : error || fontError || !ayahs?.length ? <PreviewWindow paper={board} centred>
           <View style={{ gap: 10 }}><Text style={{ color: palette.mutedForeground, fontSize: 13 }}>{t('settings.textComfort.preview.error')}</Text>{error && <ReaderButton palette={palette} onPress={refresh}>{t('settings.textComfort.preview.reload')}</ReaderButton>}</View>
@@ -67,8 +69,8 @@ export function TextPreview({ palette, fontSize, spacious, textLayout }: { palet
                 {display(ayah.text)}{marker(ayah, '')}
               </JustifiedText>)}
             </PreviewWindow>}
-    </View>
-  </Lawh>;
+    </View>;
+  return palette.gilding ? <LeafInLeather palette={palette}>{body}</LeafInLeather> : <Lawh palette={palette} contentStyle={styles.board}>{body}</Lawh>;
 }
 
 /** The fixed window the text is set in; what runs past its foot fades into the board. */

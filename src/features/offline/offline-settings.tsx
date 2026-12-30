@@ -1,10 +1,12 @@
 import { useEffect, useMemo } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Row, RowGroup, Section } from '@/components/craft/page';
 import { Surface } from '@/components/craft/surface';
 import { Button } from '@/components/ui';
+import { ClaspLabel, LeatherBoard } from '@/components/gilding/boards';
+import { gild } from '@/features/quran-reader/gilding';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { BackupRow } from '@/features/backup/backup-row';
 import { formatSize } from '@/features/recitation/recitation-settings';
@@ -48,7 +50,13 @@ export function OfflineSettings() {
   const way = (list: ListId, icon: 'book' | 'layers' | 'translate') => <Row key={list} icon={icon} role="link" palette={p} title={t(`offline.more.${list}`)}
     detail={count(list) ? t('offline.more.onPhone', { count: count(list) }) : t(`offline.more.${list}Detail`)} onPress={() => router.push({ pathname: '/offline', params: { list } })} />;
   return <>
-    {missing.length > 0 && <Surface palette={p} style={{ gap: 12 }}>
+    {missing.length > 0 && p.gilding && <LeatherBoard palette={p} action={<Pressable accessibilityRole="button" onPress={() => downloadItems(missing)} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+      <ClaspLabel palette={p}>{t('offline.essentials.action', { size: formatSize(missing.reduce((sum, item) => sum + item.bytes, 0)) })}</ClaspLabel>
+    </Pressable>}>
+      <Text accessibilityRole="header" style={{ color: gild(p).foil, fontSize: 24, lineHeight: 40, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{t('offline.essentials.title')}</Text>
+      <Text style={{ color: gild(p).hideMuted, fontSize: 14, lineHeight: 23, textAlign: 'center' }}>{t('offline.essentials.detail', { riwayah: t(`common.riwayah.${riwayah}.name`) })}</Text>
+    </LeatherBoard>}
+    {missing.length > 0 && !p.gilding && <Surface palette={p} style={{ gap: 12 }}>
       <View style={{ gap: 2 }}>
         <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 19, lineHeight: 32, fontFamily: 'ReaderNaskhBold' }}>{t('offline.essentials.title')}</Text>
         <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t('offline.essentials.detail', { riwayah: t(`common.riwayah.${riwayah}.name`) })}</Text>

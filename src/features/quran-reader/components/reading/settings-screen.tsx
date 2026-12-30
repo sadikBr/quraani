@@ -1,5 +1,5 @@
-import { Surface } from '@/components/craft/surface';
-import { useId, useState } from 'react';
+import { OnSurface, Surface } from '@/components/craft/surface';
+import { useId, useState, type ReactNode } from 'react';
 import { RIWAYAT, type Riwayah } from '../../riwayat';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -17,6 +17,7 @@ import { useReadingPreferences } from '../../state/reading-preferences-provider'
 import type { ReaderPalette } from '../../theme';
 import type { ReaderMode } from '../../types/reader';
 import { DesignPicker } from './design-picker';
+import { ModeLeaf, RiwayahBook } from './gilded-settings';
 import { MetalPicker } from './metal-picker';
 import { ReaderThemePicker } from './reader-theme-picker';
 import { ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
@@ -84,20 +85,20 @@ export function SettingsScreen() {
 }
 
 /**
- * One tab's settings, with the app's colophon below. Each tab opens with its introduction, but for
- * the reading and appearance tabs, whose sections say what they are.
+ * One tab's settings, with the app's colophon below.
  */
 function SettingsPage({ tab }: { tab: SettingsTab }) {
   const { preferences, update, palette: p } = useReadingPreferences();
   return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { paddingTop: 20 }]}>
-    {tab !== 'reading' && tab !== 'appearance' && <View style={s.intro}>
-      <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 22, lineHeight: 36, fontFamily: 'ReaderNaskhBold' }}>{t(`settings.intro.${tab}.title`)}</Text>
-      <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t(`settings.intro.${tab}.detail`)}</Text>
+    {tab === 'prayers' && <View style={s.intro}>
+      <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 22, lineHeight: 36, fontFamily: 'ReaderNaskhBold' }}>{t('settings.intro.prayers.title')}</Text>
+      <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t('settings.intro.prayers.detail')}</Text>
     </View>}
-    {tab === 'reading' && <ReadingSettings />}
-    {tab === 'recitation' && <RecitationSettings palette={p} />}
+    {tab === 'offline' && <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t('settings.intro.offline')}</Text>}
+    {tab === 'reading' && <Open><ReadingSettings /></Open>}
+    {tab === 'recitation' && <Open><RecitationSettings palette={p} /></Open>}
     {tab === 'prayers' && <PrayerSettings />}
-    {tab === 'offline' && <OfflineSettings />}
+    {tab === 'offline' && <Open><OfflineSettings /></Open>}
     {tab === 'appearance' && <>
       <Section title={t('settings.design.title')} palette={p}><DesignPicker design={preferences.design} metal={preferences.metal} appearance={preferences.appearance} auto={preferences.auto} onChange={(design) => update({ design })} palette={p} /></Section>
       {preferences.design === 'gilding' && <Section title={t('settings.metal.title')} palette={p}><MetalPicker metal={preferences.metal} onChange={(metal) => update({ metal })} palette={p} /></Section>}
@@ -105,6 +106,12 @@ function SettingsPage({ tab }: { tab: SettingsTab }) {
     </>}
     <Colophon palette={p} />
   </ScrollView>;
+}
+
+/** In the gilding design the settings lie on the page itself, with no surface under each group. */
+function Open({ children }: { children: ReactNode }) {
+  const { palette } = useReadingPreferences();
+  return palette.gilding ? <OnSurface>{children}</OnSurface> : children;
 }
 
 /** The width of the reading tab's pairs of choices: two arches side by side, never wider than a hand's span. */
@@ -127,10 +134,12 @@ function ReadingSettings() {
       <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{t('settings.riwayah.savedSeparately')}</Text>
     </Section>
     <Section title={t('settings.mode.title')} palette={p}>
-      <Surface palette={p} style={s.modes} radiogroup={t('settings.mode.title')}>
+      {p.gilding ? <View accessibilityRole="radiogroup" accessibilityLabel={t('settings.mode.title')} style={s.pair}>
+        {(['page', 'text'] as const).map((value) => <ModeLeaf key={value} mode={value} flowing={textLayout === 'flowing'} selected={mode === value} palette={p} onPress={() => update({ mode: value })} />)}
+      </View> : <Surface palette={p} style={s.modes} radiogroup={t('settings.mode.title')}>
         {(['page', 'text'] as const).map((value) => <ModeTile key={value} mode={value} kind={value === 'page' ? 'page' : textLayout} selected={mode === value} palette={p}
           onPress={() => update({ mode: value })} />)}
-      </Surface>
+      </Surface>}
       {riwayah === 'warsh' && mode === 'text' && <RowGroup palette={p}>
         <Row title={t('settings.mode.thumun.label')} detail={t('settings.mode.thumun.detail', { count: 480 })} label={t('settings.mode.thumun.label')} hint={t('settings.mode.thumun.detail', { count: 480 })}
           role="switch" selected={preferences.thumunPages} onPress={() => update({ thumunPages: !preferences.thumunPages })}
@@ -138,9 +147,9 @@ function ReadingSettings() {
       </RowGroup>}
     </Section>
     <Section title={t('settings.groups.text.title')} palette={p}>
-      <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20, marginTop: -4 }}>
+      {(!p.gilding || mode === 'page') && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20, marginTop: -4 }}>
         {riwayah === 'warsh' && mode === 'page' ? `${t('settings.groups.text.detail')} ${t('settings.groups.text.pagesStay')}` : t('settings.groups.text.detail')}
-      </Text>
+      </Text>}
       <QuranTextSettings palette={p} />
     </Section>
   </>;
@@ -157,6 +166,7 @@ export function RiwayahArch({ id, width: w, selected, palette: p, onPress }: { i
   const h = Math.round(w * 1.1), rise = Math.round(w * 0.5);
   const focus = Math.round(rise * 0.7 + 6), medallion = Math.round(w * 0.15);
   const colors = artColors(p);
+  if (p.gilding) return <RiwayahBook id={id} width={w} selected={selected} palette={p} onPress={onPress} />;
   return <Pressable accessibilityRole="radio" accessibilityLabel={t(`common.riwayah.${id}.label`)} accessibilityState={{ checked: selected }} aria-checked={selected} onPress={onPress}
     style={({ pressed }) => [{ width: w, height: h, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
     {selected ? <ArchTile w={w} h={h} rise={rise} motif={riwayahMotifs[id]} palette={p} focus={focus} medallion={medallion} faded={0.56} />

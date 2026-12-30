@@ -1,10 +1,9 @@
 /** The settings screen: the mushaf (riwayah, reading mode), the Quran text's look, recitation, appearance, prayers. */
 export default {
   tabs: { label: 'أقسام الإعدادات', reading: 'القراءة', recitation: 'التلاوة', appearance: 'المظهر', prayers: 'الصلاة', offline: 'دون اتصال' },
-  /** Headline and sentence at the top of each settings tab (the reading and appearance tabs have group headings instead). */
+  /** At the top of the prayers' tab, and of what is kept for reading without a connection. */
   intro: {
-    recitation: { title: 'تلاوة تعينك على الحفظ', detail: 'اختر القارئ وعدد مرات التكرار، ونزّل التلاوة لتستمع إليها دون اتصال.' },
-    offline: { title: 'معك دون اتصال', detail: 'النص القرآني وأهدافك وأذكارك معك دائمًا. نزّل من هنا غير ذلك لتقرأه دون إنترنت.' },
+    offline: 'النص القرآني وأهدافك وأذكارك معك دائمًا. نزّل من هنا ما تريد غير ذلك.',
     prayers: { title: 'صلاتك في وقتها', detail: 'اختر طريقة حساب المواقيت وكيفية التنبيه لكل صلاة.' },
   },
   /** The reading tab's last section: how the Quran text looks. */
@@ -29,7 +28,7 @@ export default {
     /** Warsh in the text view: one page per thumun (eighth of a hizb) instead of the mushaf's pages. */
     thumun: {
       label: 'صفحة لكل ثمن',
-      detail: 'لكل ثمن حزب صفحة مستقلة. عدد الصفحات: {{count, number}}، وتُحدَّد كل صفحة برقم الحزب والثمن.',
+      detail: 'عدد الصفحات: {{count, number}}، وتُحدَّد كل صفحة برقم الحزب والثمن.',
     },
   },
   textLayout: {
