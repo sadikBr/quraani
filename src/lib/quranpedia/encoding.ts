@@ -19,6 +19,13 @@
 /** Open tanween, in both editions. */
 const TANWEEN: Record<string, string> = { '\u08F0': '\u0657', '\u08F1': '\u065E', '\u08F2': '\u0656' };
 
+/**
+ * Two signs the bundled Hafs font has only an empty circle for, each once in the text: the dot of the
+ * imala (مجراها, 11:41), which it draws at U+06EA, and the small seen under a sad (المصيطرون, 52:37), which it
+ * has not at all. It is left out: over the sad, where the font has one, it would say to read a seen.
+ */
+const HAFS_CHARACTERS: Record<string, string> = { ...TANWEEN, '\u065C': '\u06EA', '\u06E3': '' };
+
 /** Warsh (mushaf 4) sequences, in order, before the single characters below. */
 const WARSH_SEQUENCES: [RegExp, string][] = [
   // آ before a madda was alif, dagger alif and madda.
@@ -50,7 +57,7 @@ const WARSH_SINGLE = /[\u065C\u06D1\u0870\u0872-\u0874\u0876\u0879\u0887\u0888\u
 
 /** The text of mushaf `mushafId` spelt as its bundled font and colour data spell it. */
 export function toBundledSpelling(text: string, mushafId: number): string {
-  if (mushafId === 2) return text.replace(/[\u08F0-\u08F2]/g, (c) => TANWEEN[c]);
+  if (mushafId === 2) return text.replace(/[\u065C\u06E3\u08F0-\u08F2]/g, (c) => HAFS_CHARACTERS[c]);
   if (mushafId !== 4 || !WARSH_NEW.test(text)) return text;
   let result = text;
   for (const [pattern, replacement] of WARSH_SEQUENCES) result = result.replace(pattern, replacement);

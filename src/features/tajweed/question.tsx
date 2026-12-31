@@ -10,11 +10,15 @@ import { useReadingPreferences } from '@/features/quran-reader/state/reading-pre
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { t } from '@/i18n';
 import { example, findExample, type Example } from './examples';
-import type { Question, RulingId } from './lessons';
+import type { MarkId, Question, RulingId } from './lessons';
 import { useMarkColour } from './lesson-parts';
 import { QuranWord } from './words';
 
-const RULINGS: readonly RulingId[] = ['izhar', 'idghamGhunna', 'idghamPlain', 'iqlab', 'ikhfa'];
+/** The rulings one chooses from, by what they are of. */
+const RULINGS = {
+  nun: ['izhar', 'idghamGhunna', 'idghamPlain', 'iqlab', 'ikhfa'], mim: ['mimIkhfa', 'mimIdgham', 'mimIzhar'], lam: ['qamari', 'shamsi'], madd: ['natural', 'muttasil', 'munfasil', 'lazim'],
+} as const satisfies Record<string, readonly RulingId[]>;
+const kindOf = (ruling: RulingId) => (Object.keys(RULINGS) as (keyof typeof RULINGS)[]).find((kind) => (RULINGS[kind] as readonly RulingId[]).includes(ruling))!;
 const KEYS = ['a', 'b', 'c'] as const;
 interface Asked {
   ask: string; why: string;
@@ -24,7 +28,7 @@ interface Asked {
   /** The right option, or the words of each place that answers. */
   right: string; answers?: number[][];
   find?: Example; findName?: string;
-  ruling?: RulingId;
+  mark?: MarkId;
 }
 /** Which of the three orders its answers come in: the same each time it is met, another when it is asked again. */
 const turned = (id: string, attempt: number) => { const n = ([...id].reduce((sum, c) => sum + c.charCodeAt(0), 0) + attempt) % KEYS.length; return [...KEYS.slice(n), ...KEYS.slice(0, n)]; };
@@ -35,15 +39,14 @@ export function useAsked(question: Question | undefined, attempt: number): Asked
   if (!question) return null;
   if (question.kind === 'find') {
     const found = findExample(question.id, riwayah, warshScript);
-    return { ask: t(`tajweed.finds.${question.id}.ask`), why: t(`tajweed.finds.${question.id}.why`), find: found, findName: question.id, answers: found.answers, right: '', ruling: FOUND[question.id] };
+    return { ask: t(`tajweed.finds.${question.id}.ask`), why: t(`tajweed.finds.${question.id}.why`), find: found, findName: question.id, answers: found.answers, right: '', mark: question.mark };
   }
-  if (question.kind === 'which') return { ask: t('tajweed.which'), why: t(`tajweed.whichWhy.${question.ruling}`), about: example(question.words, riwayah, warshScript), aboutName: question.words,
-    options: RULINGS.map((value) => ({ value, label: t(`tajweed.rulings.${value}`) })), right: question.ruling, ruling: question.ruling };
+  if (question.kind === 'which') return { ask: t(`tajweed.which.${kindOf(question.ruling)}`), why: t(`tajweed.whichWhy.${question.ruling}`), about: example(question.words, riwayah, warshScript), aboutName: question.words,
+    options: RULINGS[kindOf(question.ruling)].map((value) => ({ value, label: t(`tajweed.rulings.${value}`) })), right: question.ruling };
   const { id, words } = question;
   return { ask: t(`tajweed.asks.${id}.ask`), why: t(`tajweed.asks.${id}.why`), ...(words ? { about: example(words, riwayah, warshScript), aboutName: words } : {}),
     options: turned(id, attempt).map((value) => ({ value, label: t(`tajweed.asks.${id}.${value}`) })), right: 'a' };
 }
-const FOUND: Partial<Record<string, RulingId>> = { findIdgham: 'idghamGhunna', findPlain: 'idghamPlain', findIqlab: 'iqlab', findReview: 'iqlab', findIkhfa: 'ikhfa', findIzhar: 'izhar' };
 
 /** The answers to choose from. Once one is given: the right one in gold with a check, a wrong one chosen crossed. */
 export function Options({ asked, given, onAnswer, palette: p }: { asked: Asked; given: string | null; onAnswer: (value: string) => void; palette: ReaderPalette }) {
@@ -59,7 +62,7 @@ export function Options({ asked, given, onAnswer, palette: p }: { asked: Asked; 
 
 /** An ayah to look in: a touch on a word answers. After it, the places that answer show in their colour, the word touched on a ground of its own. */
 export function FindInAyah({ asked, given, onAnswer, palette: p }: { asked: Asked; given: string | null; onAnswer: (value: string) => void; palette: ReaderPalette }) {
-  const { words, font } = asked.find!, colour = useMarkColour(asked.ruling), narrow = useWindowDimensions().width < 350, size = narrow ? 36 : 44;
+  const { words, font } = asked.find!, colour = useMarkColour(asked.mark), narrow = useWindowDimensions().width < 350, size = narrow ? 36 : 44;
   const answer = given !== null, right = new Set(asked.answers!.flat());
   return <View style={{ gap: 6 }}>
     {/* Its room stays once answered, so the words do not move under the finger. */}

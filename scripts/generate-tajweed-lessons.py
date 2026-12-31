@@ -48,6 +48,7 @@ def bundled_spelling(text, riwayah):
     if riwayah == 'warsh':
         for a, b in (('\u0622\u0653', '\u0627\u0670\u0653'), ('\u065C\u0640', '\u06EA'), ('\u0878([\u064B-\u0652]*)', '\u0627\\1\u06DF'), ('\u0887([\u064B-\u0652]*)\u0627', '\u0627\u06DF\\1')): text = re.sub(a, b, text)
         text = text.translate({0x870: '\u0627\u064E', 0x872: '\u0627\u064F', 0x873: '\u0627\u06DF', 0x874: '\u0627\u0650', 0x876: '\u0627\u06EC', 0x879: '\u0627\u06EA', 0x887: '\u06DF', 0x888: '\u06DF', 0x8C9: '\u06E6', 0x8CC: '\u06D6', 0x65C: '\u06EA', 0x6D1: '\u06E7'})
+    if riwayah == 'hafs': text = text.translate({0x65C: '\u06EA', 0x6E3: None})
     return text.translate({0x8F0: '\u0657', 0x8F1: '\u065E', 0x8F2: '\u0656'})
 def load(riwayah):
     data = json.loads((ROOT / f'assets/quran/{MUSHAF[riwayah]}.json').read_text('utf-8'))
@@ -97,9 +98,70 @@ def check(words, riwayah, ruling, c, marks, tanwin, inside):
     else: ok = any(m in marks for m in OPEN_TANWIN) if tanwin else (riwayah == 'warsh' or not any(m in marks for m in SUKUN))
     if not ok: raise SystemExit(f'{riwayah}: the spelling of «{" ".join(words)}» does not say {ruling}')
 
+COLOURS = json.loads((ROOT / 'assets/tajweed/warsh-azraq-v1.json').read_text('utf-8'))
+def coloured(place, rules):
+    """The words of a Warsh ayah as the examples have them, each with its characters the coloured mushaf gives one of some rules."""
+    text = TEXT['warsh'][place][0]; rule = [None] * len(text)
+    for a, b, n in COLOURS['ayahs'][f'{place[0]}:{place[1]}'][1]: rule[a:b] = [COLOURS['rules'][n]] * (b - a)
+    for i, c in enumerate(text):                           # the marks on a coloured letter go with it
+        if i and rule[i] is None and is_mark(c) and clean(c) and c not in '\u0640\u0654': rule[i] = rule[i - 1]
+    out = []
+    for word in re.finditer(r'\S+', text):
+        kept = [i for i in range(word.start(), word.end()) if clean(text[i])]; plain = ''.join(text[i] for i in kept)
+        if skeleton(plain) or is_letter(plain[:1] or ' '): out.append((plain, {n for n, i in enumerate(kept) if rule[i] in rules}))
+    return out
+
+MADDAH = '\u0653'
+def whole(words, w, i):
+    """A letter and the marks on it."""
+    j = i + 1
+    while j < len(words[w]) and not is_letter(words[w][j]): j += 1
+    return {(w, k) for k in range(i, j)}
+
+def by_letters(words, spec):
+    """What a spec finds in the letters and signs themselves, or nothing where it is of another kind."""
+    ls = letters(words); found = []
+    if spec == 'ends':                                     # the last letter of a word and the first of the next
+        for w in range(len(words) - 1): found += [[l for l in ls if l[0] == w][-1], [l for l in ls if l[0] == w + 1][0]]
+    elif spec in ('mimIkhfa', 'mimIdgham'):
+        for a, b in zip(ls, ls[1:]):
+            if a[2] == 'م' and b[2] == {'mimIkhfa': 'ب', 'mimIdgham': 'م'}[spec] and not any(m in a[3] for m in HARAKAT): found += [a, b]
+    elif spec == 'qalqala': found = [l for n, l in enumerate(ls) if l[2] in 'قطبجد' and (any(m in l[3] for m in SUKUN) or n == len(ls) - 1)]
+    elif spec == 'al':                                     # the lam of «ال» and the letter it meets
+        for w in range(len(words)):
+            own = [l for l in ls if l[0] == w]; n = next(n for n, l in enumerate(own) if l[2] in BARE_ALIF and own[n + 1][2] == 'ل')
+            found += own[n + 1:n + 3]
+    elif spec == 'maddah':                                 # a letter of madd drawn out: with its sign over it, or a small one over the letter before
+        marks = set()
+        for w, word in enumerate(words):
+            for i, c in enumerate(word):
+                if c == MADDAH: marks |= {(w, i), (w, i - 1)} if word[i - 1] == '\u0670' or word[i - 1] in '\u06E5\u06E6' else whole(words, w, max(k for k in range(i) if is_letter(word[k])))
+        return marks
+    elif spec == 'mimIzhar':
+        for a, b in zip(ls, ls[1:]):
+            if a[2] == 'م' and b[2] not in 'بم' + BARE_ALIF and not any(m in a[3] for m in HARAKAT): found += [a, b]
+    elif spec in ('qamari', 'shamsi'):                     # the words where the lam of «ال» is said, or is not
+        for w in range(len(words)):
+            own = [l for l in ls if l[0] == w]
+            for a, l, x in zip(own, own[1:], own[2:]):
+                if a[2] in BARE_ALIF and l[2] == 'ل' and (any(m in l[3] for m in SUKUN) if spec == 'qamari' else not l[3] and x[2] != 'ل' and '\u0651' in x[3]): found += [l, x]
+    elif spec == 'allah': found = [l for l in ls if l[0] == len(words) - 1 and l[2] == 'ل']
+    elif spec.startswith('signs:'): return {(w, i) for w, i in by_letters(words, 'signs') if w == int(spec[6:])}
+    elif spec == 'signs': return {(w, i) for w, word in enumerate(words) for i, c in enumerate(word) if c in '\u06E5\u06E6'}
+    elif spec.startswith('all:'): found = [l for l in ls if l[2] in spec[4:] or ('أ' in spec[4:] and l[2] in HAMZA)]
+    elif spec.startswith('pick:'):                         # by place: the word, and the letter in it
+        for at in spec[5:].split(','):
+            w, n = map(int, at.split('.')); found.append([l for l in ls if l[0] == w][n])
+    else: return None
+    return set().union(*(whole(words, *l[:2]) for l in found)) if found else set()
+
 def marked(words, spec, riwayah):
     """Which characters of each word are marked: a letter and the marks on it."""
     ls = letters(words)
+    named = by_letters(words, spec)
+    if named is not None:
+        if not named: raise SystemExit(f'{riwayah}: no {spec} in «{" ".join(words)}»')
+        return [{i for v, i in named if v == w} for w in range(len(words))]
     if spec == 'none': spots = []
     elif spec == 'last': spots = [ls[-1][:2]]
     elif spec.startswith('letter:'):
@@ -185,20 +247,29 @@ def draw(riwayah, words, marks):
 clean = lambda word: re.sub('[\u06D6-\u06DB\u06DE\u06E9]', '', word)
 def tokens(place, riwayah): return [w for w in (clean(w) for w in TEXT[riwayah][place][0].split()) if skeleton(w) or is_letter(w[:1] or ' ')]
 
+def of(spec, riwayah): return spec[riwayah] if isinstance(spec, dict) else spec
 def words_of(name, reference, wanted, spec, riwayah):
-    want = [skeleton(w) for w in wanted.split()]
+    spec = of(spec, riwayah); want = [skeleton(w) for w in wanted.split()]
     ayahs = places(riwayah, reference)
     for place in ayahs:
         have = tokens(place, riwayah); bare = [skeleton(w) for w in have]
         for i in range(len(have) - len(want) + 1):
             if bare[i:i + len(want)] == want:
                 words = have[i:i + len(want)]
+                if spec.startswith('colour:'):
+                    shown = coloured(place, spec[7:].split('+'))[i:i + len(want)]; assert [w for w, _ in shown] == words, name
+                    if not any(m for _, m in shown): raise SystemExit(f'{name}: the mushaf has no {spec} in it: {words}')
+                    return {'ayahs': [list(place)], **draw(riwayah, words, [m for _, m in shown])}
                 return {'ayahs': [list(place)], **draw(riwayah, words, marked(words, spec, riwayah))}
     raise SystemExit(f'{name}: «{wanted}» is not in {reference} ({riwayah}): {[tokens(p, riwayah) for p in ayahs]}')
 
 def ayah_of(name, reference, spec, riwayah):
-    ayahs = places(riwayah, reference); words = [w for p in ayahs for w in tokens(p, riwayah)]
+    spec = of(spec, riwayah); ayahs = places(riwayah, reference); words = [w for p in ayahs for w in tokens(p, riwayah)]
     marks, answers, others = [set() for _ in words], [], []
+    named = [m for p in ayahs for _, m in coloured(p, spec[7:].split('+'))] if spec.startswith('colour:') else by_letters(words, spec) is not None and marked(words, spec, riwayah)
+    if named:
+        if not any(named): raise SystemExit(f'{name}: no {spec} in {reference} ({riwayah})')
+        return {'ayahs': [list(p) for p in ayahs], 'answers': [[w] for w, m in enumerate(named) if m], **draw(riwayah, words, named)}
     if spec.startswith('letter:') or spec == 'ghunna':
         hits = [l for l in letters(words) if (l[2] in 'نم' and '\u0651' in l[3] if spec == 'ghunna' else l[2] in spec[7:])]
         spots = [[tuple(l[:2])] for l in hits]
@@ -216,8 +287,8 @@ def ayah_of(name, reference, spec, riwayah):
 out = {'version': 1, 'examples': {}, 'finds': {}}
 for name, (reference, wanted, spec, *only) in SOURCE['words'].items():
     out['examples'][name] = {r: words_of(name, reference, wanted, spec, r) for r in MUSHAF if not only or r == only[0]}
-for name, (reference, spec) in SOURCE['ayahs'].items():
-    out['finds'][name] = {r: ayah_of(name, reference, spec, r) for r in MUSHAF}
+for name, (reference, spec, *only) in SOURCE['ayahs'].items():
+    out['finds'][name] = {r: ayah_of(name, reference, spec, r) for r in MUSHAF if not only or r == only[0]}
 used = {p[0] for by in [*out['examples'].values(), *out['finds'].values()] for v in by.values() for p in v['ayahs']}
 # The source writes these two with a hamza they do not have (a hamza of joining).
 JOINED = {'سورة الإنفطار': 'سورة الانفطار', 'سورة الإنشقاق': 'سورة الانشقاق'}

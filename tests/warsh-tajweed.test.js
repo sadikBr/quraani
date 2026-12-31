@@ -52,6 +52,15 @@ test('Warsh annotations include its own hamza, inclination and lam rules', () =>
   expect(taha[1].some((r) => r.rule === 'warsh_taqlil')).toBe(true);
 });
 
+test('a kasra outside the word of a raa does not thin it', () => {
+  // النجوم الطوالع 107 and مذكرة في أحكام الترتيل 20: heavy in بربك, لربك, للرحمن and their like.
+  const all = decodeQuran(expandBundledMushaf(bundle), 4).surahs;
+  const light = (surah, ayah) => decodeWarshTajweed(all[surah - 1], data)[ayah].filter((r) => r.rule === 'warsh_ra').length;
+  for (const [surah, ayah] of [[108, 2], [113, 1], [8, 24]]) expect(`${surah}:${ayah} ${light(surah, ayah)}`).toBe(`${surah}:${ayah} 0`);
+  // Light: خبير after its yaa, صدور by its own kasra, كراما after a kasra of its own word.
+  for (const [surah, ayah] of [[100, 11], [114, 5], [82, 11], [105, 3]]) expect(light(surah, ayah)).toBeGreaterThan(0);
+});
+
 test('annotations reject Hafs references, changed vowels and invalid offsets', () => {
   const original = surahs[0], ayah = original.ayahs[0];
   expect(() => decodeWarshTajweed({ ...original, ayahs: [{ ...ayah, mushafId: 2 }] }, data)).toThrow();

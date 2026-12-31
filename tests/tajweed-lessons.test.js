@@ -8,7 +8,7 @@ import { decodeQuran } from '../src/lib/quranpedia/validation';
 import { decodeWarshTajweed } from '../src/features/quran-reader/utils/warsh-tajweed';
 import { mashriqiLetters } from '../src/features/quran-reader/utils/quran-script';
 import { tajweedRuleKey } from '../src/features/quran-reader/utils/tajweed-rules';
-import { LESSON_IDS, lessonOfRule, lessonsFor, questionsOf } from '../src/features/tajweed/lessons';
+import { LESSON_IDS, lessonOfRule, lessonsFor, questionsOf, toldForWarsh } from '../src/features/tajweed/lessons';
 import { example, findExample, wordPaths } from '../src/features/tajweed/examples';
 import { applyTajweed, begun, decodeTajweed, defaultTajweedState, finishedOn, mergeTajweed, nextLesson, tajweedReminderQueue } from '../src/features/tajweed/progress';
 import ar from '../src/i18n/locales/ar/tajweed';
@@ -21,8 +21,16 @@ const plain = (text) => text.replace(/[\u06D6-\u06DB\u06DE\u06E9]/g, '').split(/
 const every = (riwayah) => lessonsFor(riwayah).flatMap((lesson) => lesson.parts.map((part) => ({ lesson, part })));
 
 describe('the lessons', () => {
-  test('each riwayah has the same lessons and parts, told, with two books behind each', () => {
-    expect(lessonsFor('hafs').map((l) => l.parts.map((p) => p.id))).toEqual(lessonsFor('warsh').map((l) => l.parts.map((p) => p.id)));
+  test('the riwayat share their lessons but for what one of them has alone, told, with two books behind each part', () => {
+    const of = Object.fromEntries(RIWAYAT.map((r) => [r, lessonsFor(r)])), ids = (r) => of[r].map((l) => l.id);
+    expect(ids('hafs').filter((id) => !ids('warsh').includes(id))).toEqual(['hafsWords']);
+    expect(ids('warsh').filter((id) => !ids('hafs').includes(id)).every((id) => of.warsh.find((l) => l.id === id).chapter === 'warsh')).toBe(true);
+    for (const r of RIWAYAT) expect(of[r].map((l) => l.number)).toEqual(of[r].map((_, i) => i + 1));
+    const parts = (r) => every(r).filter(({ lesson }) => ids('hafs').includes(lesson.id) && ids('warsh').includes(lesson.id)).map(({ part }) => part.id);
+    expect(parts('hafs').filter((id) => !parts('warsh').includes(id))).toEqual(['badal']);
+    expect(parts('warsh').filter((id) => !parts('hafs').includes(id))).toEqual(['mimSilah', 'idghamWarsh']);
+    // A part with a wording for Warsh is shown it, and only such a part.
+    for (const id of Object.keys(ar.parts)) expect(`${id} ${toldForWarsh(id)}`).toBe(`${id} ${'warsh' in ar.parts[id]}`);
     for (const riwayah of RIWAYAT) {
       for (const { part } of every(riwayah)) {
         expect(ar.parts[part.id].body.length).toBeGreaterThan(80);
@@ -33,7 +41,7 @@ describe('the lessons', () => {
     }
     // A part in Hafs is not told from the book of Warsh alone, nor the other way round.
     for (const { part } of every('hafs')) expect(part.sources.some(([book]) => book === 'muyassar')).toBe(true);
-    expect(new Set(lessonsFor('hafs').flatMap((l) => l.parts.map((p) => p.id))).size).toBe(Object.keys(ar.parts).length);
+    expect(new Set(RIWAYAT.flatMap(every).map(({ part }) => part.id)).size).toBe(Object.keys(ar.parts).length);
   });
 
   test('every example and question is there in the riwayah that shows it, and none is left over', () => {
@@ -63,7 +71,12 @@ describe('the lessons', () => {
   });
 
   test('a ruling shown in Warsh is the one the coloured mushaf gives it', () => {
-    const RULES = { idghamGhunna: ['idgh_ghn'], idghamPlain: ['idgh_w_ghn'], iqlab: ['iqlb'], ikhfa: ['ikhf'] };
+    const RULES = {
+      idghamGhunna: ['idgh_ghn'], idghamPlain: ['idgh_w_ghn'], iqlab: ['iqlb'], ikhfa: ['ikhf'], mimIkhfa: ['ikhf_shfw'], mimIdgham: ['idghm_shfw'], qalqala: ['qlq'],
+      muttasil: ['madda_obligatory'], munfasil: ['madda_permissible'], lazim: ['madda_necessary'], maddNatural: ['madda_normal'],
+      badalWarsh: ['warsh_badal'], leen: ['warsh_leen'], naqlWords: ['warsh_naql'], naqlAl: ['warsh_naql'], ibdal: ['warsh_ibdal'], hamzaWord: ['warsh_ibdal', 'warsh_tashil'], hamzaSame: ['warsh_ibdal', 'warsh_tashil'],
+      hamzaDiffer: ['warsh_ibdal', 'warsh_tashil'], taqlilRa: ['warsh_taqlil'], taqlilYa: ['warsh_taqlil'], taqlilHeads: ['warsh_taqlil'], taqlilDar: ['warsh_taqlil'], taqlilOpenings: ['warsh_taqlil', 'warsh_imala'], raWarsh: ['warsh_ra'], lamWarsh: ['warsh_lam'],
+    };
     const surahs = new Map();
     const runsOf = ([surah, number]) => {
       if (!surahs.has(surah)) surahs.set(surah, decodeWarshTajweed(quran.warsh.surahs[surah - 1], colours));
@@ -71,15 +84,16 @@ describe('the lessons', () => {
     };
     let checked = 0;
     for (const { part } of every('warsh')) if (RULES[part.id]) for (const id of part.examples) {
-      if (['dunya', 'bunyan', 'qinwan', 'sinwan', 'yasin', 'nunQalam'].includes(id)) continue;
-      const drawn = data.examples[id].warsh, text = ayah('warsh', drawn.ayahs[0]).text, first = drawn.warsh[0].text, last = drawn.warsh.at(-1).text;
-      const from = text.indexOf(drawn.warsh.length > 1 ? `${first} ${last}` : first), to = from + drawn.warsh.map((w) => w.text).join(' ').length;
+      if (['dunya', 'bunyan', 'qinwan', 'sinwan', 'yasin', 'nunQalam', /* told as what the rule leaves out */ 'liMawil', 'liMawuda', 'ibMawa', 'tqDuhaha'].includes(id)) continue;
+      const drawn = data.examples[id].warsh, text = ayah('warsh', drawn.ayahs[0]).text;
+      // A pause mark may stand between its words.
+      const at = new RegExp(drawn.warsh.map((w) => w.text).join('[\\u06D6-\\u06DB]* ')).exec(text), from = at.index, to = from + at[0].length;
       let offset = 0;
       const rules = runsOf(drawn.ayahs[0]).filter((run) => { const start = offset; offset += run.text.length; return start < to && offset > from; }).map((run) => run.rule);
       expect(`${id} ${rules.some((r) => RULES[part.id].includes(r))}`).toBe(`${id} true`);
       checked++;
     }
-    expect(checked).toBeGreaterThan(20);
+    expect(checked).toBeGreaterThan(90);
   });
 
   test('a letter of each kind calls for one ruling, and the twenty-eight are all there', () => {
@@ -93,12 +107,21 @@ describe('the lessons', () => {
     expect(ar.places.lisan.letters.split(' ')).toHaveLength(18);
   });
 
+  test('the letters of the lam and of each quality are the ones their words gather', () => {
+    const gathered = (words) => [...new Set(words.replaceAll(' ', '').replace('أ', 'ء').replaceAll('ة', 'ه'))].sort();
+    const of = (id) => ar.letters[id].split(' ').sort();
+    for (const [id, words] of [['qamari', 'ابغ حجك وخف عقيمه'.replace('ا', 'ء')], ['hams', 'فحثه شخص سكت'], ['shidda', 'أجد قط بكت'], ['istila', 'خص ضغط قظ'], ['qalqala', 'قطب جد']]) expect(of(id)).toEqual(gathered(words));
+    expect([...of('qamari'), ...of('shamsi')].sort()).toEqual(['izhar', 'idghamGhunna', 'idghamPlain', 'iqlab', 'ikhfa'].flatMap(of).sort());
+    expect(of('qamariWarsh')).toEqual(of('qamari').filter((c) => c !== 'ء'));
+  });
+
   test('a coloured letter leads to the part that teaches its rule', () => {
-    for (const rule of ['ghn', 'idgh_ghn', 'idgh_w_ghn', 'iqlb', 'ikhf']) {
-      const at = lessonOfRule(tajweedRuleKey(rule));
-      expect(lessonsFor('warsh').find((l) => l.id === at.lesson).parts.some((p) => p.id === at.part)).toBe(true);
-    }
-    expect(lessonOfRule('qalqala')).toBeUndefined();
+    const HAFS = ['ghn', 'qlq', 'idgh_ghn', 'idgh_w_ghn', 'iqlb', 'ikhf', 'ikhf_shfw', 'idghm_shfw', 'idgh_mus', 'madda_normal', 'madda_permissible', 'madda_obligatory', 'madda_necessary'];
+    const taught = (riwayah, rule) => { const at = lessonOfRule(tajweedRuleKey(rule)); return !!lessonsFor(riwayah).find((l) => l.id === at?.lesson)?.parts.some((p) => p.id === at.part); };
+    for (const rule of HAFS) expect(`${rule} ${taught('hafs', rule)}`).toBe(`${rule} true`);
+    // Every colour of the Warsh text, but for what is not said at all.
+    for (const rule of colours.rules) expect(`${rule} ${taught('warsh', rule)}`).toBe(`${rule} ${!['slnt', 'ham_wasl'].includes(rule)}`);
+    for (const silent of ['silent', 'hamzatWasl']) expect(lessonOfRule(silent)).toBeUndefined();
   });
 });
 
