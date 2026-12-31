@@ -23,6 +23,7 @@ def binding(kind, gold, k=3., spp=24, name=None):
              wird=(3.6, star12(67.5, 3, (-3, 4), (-3, 4)), 62., (-.5, -.5), dict(pearls=(1.7, 2.3, .5), flowers=4.4, fmax=8., petals=10)),
              revision=(3.4, grid8(7, 7), 45., (0, 0), dict(pearls=(1.7, 2.3, .5), flowers=4.4, fmax=8., petals=8)),
              memorization=(3.5, grid6(8, 9), 52., (0, 0), dict(pearls=(1.9, 2.5, .54), flowers=4.6, fmax=8., petals=6)),
+             tajweed=(3.3, star12(75, 4, (-3, 4), (-3, 4)), 74., (-.5, 0), dict(pearls=(1.8, 2.4, .52), flowers=4.8, fmax=9., petals=12)),
              recurring=(3.5, plait_grid(), 33., (0, 0), dict(pearls=None, flowers=3.6, fmax=5., petals=8)))[kind]
     M = np.array([[P[2], 0, CX + P[3][0] * P[2]], [0, P[2], CY + P[3][1] * P[2]]]); s.strapwork(P[1], M, P[0], field, gilt_x=xg, rise=.9, pillow=.9, **P[4])
     t = np.abs(w - 3.6) / 2.6; q = (t < 1) & inside; s.z += np.where(q, 1.7 * np.sqrt(np.clip(1 - t ** 2.4, 0, 1)), 0); s.g = np.where(q, one, s.g); s.p = np.maximum(s.p, inside & (w > 0) & (w < 7.4)); s.line(np.where(inside, w, -99), 7.6, .6, gold=full); s.line(np.where(inside, -w, -99), 3.4, .5, gold=full)
