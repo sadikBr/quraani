@@ -7,7 +7,7 @@ import { usePlans } from '@/features/plans/provider';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { createPersistedStore } from '@/features/quran-reader/state/persisted-store';
 import { contentStorage } from '@/features/quran-reader/storage/content-storage';
-import { lessonsFor, type Lesson, type LessonId } from './lessons';
+import { lessonsFor, type Lesson, type LessonId, type PartId } from './lessons';
 import { observeTajweedNotifications, syncTajweedReminders } from './notifications';
 import { applyTajweed, decodeTajweed, defaultTajweedState, mergeTajweed, TAJWEED_KEY, tajweedReminderQueue, type TajweedChange, type TajweedState } from './progress';
 
@@ -16,7 +16,8 @@ interface TajweedContext {
   /** The lessons, in the riwayah read. */
   lessons: readonly Lesson[];
   open: (lesson: LessonId, part: number) => void;
-  finish: (lesson: LessonId, good: number, total: number) => void;
+  read: (lesson: LessonId, part: string) => void;
+  tested: (answers: { part: PartId; right: boolean }[]) => void;
   setDays: (value: { weekdays?: number[]; reminder?: ReminderSetting }) => void;
 }
 const Context = createContext<TajweedContext | null>(null);
@@ -33,9 +34,10 @@ export function TajweedProvider({ children }: PropsWithChildren) {
   // Scheduled again on every change, and each new day.
   useEffect(() => { if (ready) void syncTajweedReminders(tajweedReminderQueue(state, lessons, new Date())).catch(() => {}); }, [ready, state, lessons, today]);
   const open = useCallback((lesson: LessonId, part: number) => store.update({ type: 'open', lesson, part, at: Date.now() }), [store]);
-  const finish = useCallback((lesson: LessonId, good: number, total: number) => store.update({ type: 'finish', lesson, date: today, good, total, at: Date.now() }), [store, today]);
+  const read = useCallback((lesson: LessonId, part: string) => store.update({ type: 'read', lesson, part, date: today, at: Date.now() }), [store, today]);
+  const tested = useCallback<TajweedContext['tested']>((answers) => store.update({ type: 'tested', answers, date: today, at: Date.now() }), [store, today]);
   const setDays = useCallback<TajweedContext['setDays']>((value) => store.update({ type: 'days', ...value, at: Date.now() }), [store]);
-  const value = useMemo(() => ({ state, ready, error, today, lessons, open, finish, setDays }), [state, ready, error, today, lessons, open, finish, setDays]);
+  const value = useMemo(() => ({ state, ready, error, today, lessons, open, read, tested, setDays }), [state, ready, error, today, lessons, open, read, tested, setDays]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

@@ -14,7 +14,7 @@ interface Data { version: number; /** The colours' own names, in the order of th
 let loaded: Data | undefined;
 const data = () => (loaded ??= require('@/assets/tajweed/practice-v1.json') as Data);
 
-export interface Practice {
+interface Practice {
   font: Riwayah;
   ayahs: { number: number; words: DrawnWord[] }[];
   finds: { ayah: number; rule: number; words: number[] }[];

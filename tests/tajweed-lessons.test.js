@@ -9,10 +9,11 @@ import { decodeQuran } from '../src/lib/quranpedia/validation';
 import { decodeWarshTajweed } from '../src/features/quran-reader/utils/warsh-tajweed';
 import { mashriqiLetters } from '../src/features/quran-reader/utils/quran-script';
 import { tajweedRuleKey } from '../src/features/quran-reader/utils/tajweed-rules';
-import { LESSON_IDS, lessonOfRule, lessonsFor, lessonTitle, PRACTICE_SURAHS, questionsOf, surahName, toldForWarsh } from '../src/features/tajweed/lessons';
+import { lessonOfRule, lessonsFor, lessonTitle, PRACTICE_SURAHS, surahName, toldForWarsh } from '../src/features/tajweed/lessons';
 import { example, findExample, wordPaths } from '../src/features/tajweed/examples';
 import { practiceOf, ruleName, rulesOf, ruleText } from '../src/features/tajweed/practice';
-import { applyTajweed, begun, decodeTajweed, defaultTajweedState, finishedOn, mergeTajweed, nextLesson, tajweedReminderQueue } from '../src/features/tajweed/progress';
+import { applyTajweed, begun, decodeTajweed, defaultTajweedState, isRead, knowledge, lessonKnowledge, mergeTajweed, nextPlace, readOn, readSoFar, tajweedReminderQueue } from '../src/features/tajweed/progress';
+import { newTest, testLength } from '../src/features/tajweed/test';
 import ar from '../src/i18n/locales/ar/tajweed';
 
 const RIWAYAT = ['hafs', 'warsh'];
@@ -200,51 +201,141 @@ describe('the surahs to practise on', () => {
 });
 
 describe('how far one is', () => {
-  const lessons = lessonsFor('warsh'), first = lessons[0];
+  const lessons = lessonsFor('warsh'), [first, second] = lessons;
   const run = (...changes) => changes.reduce((state, change, i) => applyTajweed(state, { at: i + 1, ...change }), defaultTajweedState);
+  const read = (lesson, part, date = '2026-12-31') => ({ type: 'read', lesson: lesson.id, part, date });
+  const at = (place) => `${place?.lesson.id} ${place?.lesson.parts[place.part].id}`;
 
-  test('it stays out of the way until a lesson is opened, then goes on from the first not finished', () => {
+  test('it stays out of the way until something is opened, then goes on from where one is, in any order', () => {
     expect(begun(defaultTajweedState)).toBe(false);
-    const opened = run({ type: 'open', lesson: first.id, part: 2 });
+    expect(at(nextPlace(defaultTajweedState, lessons))).toBe(`${first.id} ${first.parts[0].id}`);
+    const nun = lessons.find((l) => l.id === 'nun'), opened = run({ type: 'open', lesson: 'nun', part: 2 });
     expect(begun(opened)).toBe(true);
-    expect(nextLesson(opened, lessons).id).toBe(first.id);
-    const done = applyTajweed(opened, { type: 'finish', lesson: first.id, date: '2026-12-31', good: 4, total: questionsOf(first), at: 9 });
-    expect(nextLesson(done, lessons).id).toBe(LESSON_IDS[1]);
-    expect(finishedOn(done, lessons, '2026-12-31').id).toBe(first.id);
-    // Read again later: it stays finished on its day, with the best answers.
-    const again = applyTajweed(applyTajweed(done, { type: 'open', lesson: first.id, part: 1, at: 10 }), { type: 'finish', lesson: first.id, date: '2027-01-02', good: 2, total: questionsOf(first), at: 11 });
-    expect(again.lessons[first.id]).toMatchObject({ done: '2026-12-31', good: 4, part: 0 });
+    // Gone to straight away: that section, then the one after it, not the first of the course.
+    expect(at(nextPlace(opened, lessons))).toBe(`nun ${nun.parts[2].id}`);
+    const done = applyTajweed(opened, { ...read(nun, nun.parts[2].id), at: 9 });
+    expect(at(nextPlace(done, lessons))).toBe(`nun ${nun.parts[3].id}`);
+    expect(isRead(done, nun, nun.parts[2].id)).toBe(true);
+    expect(isRead(done, nun)).toBe(false);
+    expect(readSoFar(done, lessons).done).toBe(1);
+    expect(readOn(done, '2026-12-31')).toBe(true);
+    expect(readOn(done, '2026-12-30')).toBe(false);
+    // Read again later: it was read on its first day.
+    expect(applyTajweed(done, { ...read(nun, nun.parts[2].id, '2027-01-05'), at: 10 })).toBe(done);
+    // Past the end of the course, what was passed over comes back.
+    const last = lessons.filter((l) => !l.surah).at(-1), end = run({ type: 'open', lesson: last.id, part: last.parts.length - 1 }, read(last, last.parts.at(-1).id));
+    expect(at(nextPlace(end, lessons))).toBe(`${first.id} ${first.parts[0].id}`);
+    // A surah is read beside the lessons, and does not move one's place in them.
+    const surah = applyTajweed(done, { type: 'open', lesson: 'surah-114', part: 0, at: 20 });
+    expect(at(nextPlace(surah, lessons))).toBe(`nun ${nun.parts[3].id}`);
+    expect(readSoFar(applyTajweed(surah, { type: 'read', lesson: 'surah-114', part: 'surah', date: '2026-12-31', at: 21 }), lessons).done).toBe(1);
+  });
+
+  test('the tests say what is known: the last two answers on a section', () => {
+    const [a, b] = first.parts.map((p) => p.id), after = (...answers) => run(...answers.map((x) => ({ type: 'tested', date: '2026-12-31', answers: [].concat(x) })));
+    const right = { part: a, right: true }, wrong = { part: a, right: false };
+    expect(knowledge(defaultTajweedState, a)).toBeUndefined();
+    expect(knowledge(after(right), a)).toBe('known');
+    expect(knowledge(after(right, wrong), a)).toBe('weak');
+    expect(knowledge(after(wrong, right), a)).toBe('weak');
+    expect(knowledge(after(wrong, right, right), a)).toBe('known');
+    expect(lessonKnowledge(after(right), first)).toBeUndefined();
+    expect(lessonKnowledge(after(first.parts.map((p) => ({ part: p.id, right: true }))), first)).toBe('known');
+    expect(lessonKnowledge(after([right, { part: b, right: false }]), first)).toBe('weak');
+    expect(after([right, { part: b, right: false }]).result).toMatchObject({ good: 1, total: 2, date: '2026-12-31' });
+    expect(after(...Array(9).fill(right)).tested[a].last).toBe('1111');
   });
 
   test('what was saved is read back whole, and what is not valid is left out', () => {
-    const state = run({ type: 'open', lesson: 'nun', part: 3 }, { type: 'finish', lesson: 'intro', date: '2026-12-30', good: 6, total: 6 }, { type: 'days', weekdays: [6, 1], reminder: { enabled: true, hour: 21, minute: 30 } });
+    const state = run({ type: 'open', lesson: 'nun', part: 3 }, read(first, first.parts[0].id), { type: 'read', lesson: 'surah-114', part: 'surah', date: '2026-12-31' }, { type: 'tested', date: '2026-12-31', answers: [{ part: 'izhar', right: true }] }, { type: 'days', weekdays: [6, 1], reminder: { enabled: true, hour: 21, minute: 30 } });
     expect(decodeTajweed(JSON.stringify(state))).toEqual(state);
     expect(state.days.weekdays).toEqual([1, 6]);
-    const surah = run({ type: 'finish', lesson: 'surah-114', date: '2026-12-31', good: 3, total: 4 }, { type: 'open', lesson: 'surah-1', part: 0 });
-    expect(decodeTajweed(JSON.stringify(surah))).toEqual(surah);
-    expect(decodeTajweed(JSON.stringify({ version: 1, lessons: { 'surah-2': { part: 0, at: 1 } } })).lessons).toEqual({});
     expect(decodeTajweed('nonsense')).toEqual(defaultTajweedState);
-    expect(decodeTajweed(JSON.stringify({ version: 1, lessons: { unknown: { part: 1, at: 1 }, nun: { part: -1, at: 1 }, intro: { part: 0, done: 'x', at: 1 } } })).lessons).toEqual({ intro: { part: 0, at: 1 } });
+    const odd = decodeTajweed(JSON.stringify({ version: 1, lessons: { unknown: { part: 1, at: 1 }, 'surah-2': { part: 0, at: 1 }, nun: { part: -1, at: 1 }, intro: { part: 0, read: { nun: '2026-12-31', why: 'x' }, at: 1 } }, tested: { izhar: { last: '012', at: 1 }, nothing: { last: '1', at: 1 } }, result: { good: 3, total: 2 } }));
+    expect(odd.lessons).toEqual({ intro: { part: 0, read: {}, at: 1 } });
+    expect(odd.tested).toEqual({});
+    expect(odd.result).toBeUndefined();
   });
 
-  test('two phones: a lesson finished on either is finished, and the days last chosen stand', () => {
-    const phone = run({ type: 'finish', lesson: 'intro', date: '2026-12-30', good: 3, total: 6 }, { type: 'days', weekdays: [5] });
-    const other = run({ type: 'open', lesson: 'intro', part: 1 }, { type: 'open', lesson: 'intro', part: 2 }, { type: 'open', lesson: 'opening', part: 1 });
+  test('a lesson finished in the versions before was read whole', () => {
+    const { lessons: saved } = decodeTajweed(JSON.stringify({ version: 1, lessons: { intro: { part: 0, done: '2026-12-30', good: 4, total: 6, at: 7 }, nun: { part: 2, at: 8 } }, days: {} }));
+    expect(Object.keys(saved.intro.read)).toEqual(first.parts.map((p) => p.id));
+    expect(saved.intro.read.why).toBe('2026-12-30');
+    expect(saved.nun).toEqual({ part: 2, read: {}, at: 8 });
+  });
+
+  test('two phones: a section read on either is read, the latest test and the days last chosen stand', () => {
+    const [a, b] = first.parts.map((p) => p.id);
+    const phone = run(read(first, a, '2026-12-30'), { type: 'tested', date: '2026-12-30', answers: [{ part: a, right: true }] }, { type: 'days', weekdays: [5] });
+    const other = run({ type: 'open', lesson: 'intro', part: 1 }, read(first, a, '2026-12-31'), read(first, b, '2026-12-31'), { type: 'tested', date: '2026-12-31', answers: [{ part: a, right: false }] }, { type: 'open', lesson: 'opening', part: 1 });
     for (const merged of [mergeTajweed(phone, other), mergeTajweed(other, phone)]) {
-      expect(merged.lessons.intro).toMatchObject({ done: '2026-12-30', good: 3, part: 2 });
-      expect(merged.lessons.opening.part).toBe(1);
+      expect(merged.lessons.intro).toMatchObject({ read: { [a]: '2026-12-30', [b]: '2026-12-31' }, part: 1 });
+      expect(merged.lessons[second.id].part).toBe(1);
+      expect(knowledge(merged, a)).toBe('weak');
+      expect(merged.result.date).toBe('2026-12-31');
       expect(merged.days.weekdays).toEqual([5]);
     }
   });
 
-  test('it reminds on the days chosen, while there are lessons left', () => {
+  test('it reminds on the days chosen, while there is something left to read', () => {
     const now = new Date('2026-12-31T10:00:00');
     const on = run({ type: 'open', lesson: 'intro', part: 1 }, { type: 'days', weekdays: [4, 5], reminder: { enabled: true, hour: 20, minute: 0 } });
     expect(tajweedReminderQueue(on, lessons, now, 8).map((r) => r.id)).toEqual(['quranni-tajweed:2026-12-31:2000', 'quranni-tajweed:2027-01-01:2000', 'quranni-tajweed:2027-01-07:2000']);
-    expect(tajweedReminderQueue(applyTajweed(on, { type: 'finish', lesson: 'intro', date: '2026-12-31', good: 1, total: 1, at: 9 }), lessons, now, 8)).toHaveLength(2);
+    expect(tajweedReminderQueue(applyTajweed(on, { ...read(first, first.parts[1].id), at: 9 }), lessons, now, 8)).toHaveLength(2);
     expect(tajweedReminderQueue(applyTajweed(on, { type: 'days', reminder: { enabled: false, hour: 20, minute: 0 }, at: 9 }), lessons, now)).toEqual([]);
-    const all = lessons.reduce((state, l) => applyTajweed(state, { type: 'finish', lesson: l.id, date: '2026-12-30', good: 1, total: 1, at: 9 }), on);
+    const all = lessons.reduce((state, l) => l.parts.reduce((x, part) => applyTajweed(x, { ...read(l, part.id, '2026-12-30'), at: 9 }), state), on);
     expect(tajweedReminderQueue(all, lessons, now)).toEqual([]);
-    expect(nextLesson(all, lessons)).toBeUndefined();
+    expect(nextPlace(all, lessons)).toBeUndefined();
+  });
+});
+
+describe('the test', () => {
+  // The same draws each time.
+  const seeded = (seed) => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const all = Object.fromEntries(RIWAYAT.map((r) => [r, lessonsFor(r)]));
+
+  test('all of it: twenty questions on twenty sections, from every chapter over a few tests', () => {
+    for (const riwayah of RIWAYAT) {
+      const chapters = new Set();
+      for (let seed = 1; seed <= 12; seed++) {
+        const items = newTest('all', all[riwayah], defaultTajweedState, riwayah, seeded(seed));
+        expect(items).toHaveLength(20);
+        expect(new Set(items.map((x) => x.part)).size).toBe(20);
+        for (const { lesson, part } of items) {
+          const taught = all[riwayah].find((l) => l.id === lesson);
+          expect(taught.parts.some((p) => p.id === part)).toBe(true);
+          chapters.add(taught.chapter);
+        }
+      }
+      expect(chapters.size).toBe(new Set(all[riwayah].filter((l) => !l.surah).map((l) => l.chapter)).size);
+    }
+  });
+
+  test('a chapter, a lesson or a surah is asked of alone, and a lesson with all its questions', () => {
+    for (const riwayah of RIWAYAT) {
+      for (const chapter of new Set(all[riwayah].filter((l) => !l.surah).map((l) => l.chapter))) {
+        const items = newTest(`chapter-${chapter}`, all[riwayah], defaultTajweedState, riwayah, seeded(3));
+        expect(items.length).toBeGreaterThanOrEqual(4);
+        expect(items.length).toBeLessThanOrEqual(10);
+        expect(items.every((x) => all[riwayah].find((l) => l.id === x.lesson).chapter === chapter)).toBe(true);
+      }
+      for (const lesson of all[riwayah]) {
+        const items = newTest(lesson.id, all[riwayah], defaultTajweedState, riwayah, seeded(5));
+        expect(testLength(lesson.id, all[riwayah], defaultTajweedState, riwayah)).toBe(items.length);
+        expect(items.length).toBe(lesson.surah ? practiceOf(lesson.surah, riwayah, 'maghribi').finds.length : lesson.parts.reduce((n, p) => n + p.questions.length, 0));
+        if (lesson.surah) expect(items.every((x) => x.asks.surah === lesson.surah)).toBe(true);
+      }
+    }
+  });
+
+  test('what was answered wrongly comes first, and can be asked of alone', () => {
+    const lessons = all.warsh, state = applyTajweed(defaultTajweedState, { type: 'tested', date: '2026-12-31', at: 1, answers: [{ part: 'iqlab', right: false }, { part: 'qalqala', right: false }, { part: 'ikhfa', right: true }] });
+    for (let seed = 1; seed <= 8; seed++) {
+      const parts = newTest('all', lessons, state, 'warsh', seeded(seed)).map((x) => x.part);
+      expect(parts).toContain('iqlab');
+      expect(parts).toContain('qalqala');
+      expect(parts).not.toContain('ikhfa');
+      expect(new Set(newTest('weak', lessons, state, 'warsh', seeded(seed)).map((x) => x.part))).toEqual(new Set(['iqlab', 'qalqala']));
+    }
   });
 });

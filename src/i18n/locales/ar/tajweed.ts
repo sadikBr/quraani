@@ -9,36 +9,42 @@
 export default {
   title: 'تعلّم التجويد',
   /** On the way in from the goals and the goal chooser, before it is begun. */
-  intro: 'دروس قصيرة من البداية، بأمثلة تسمعها وأسئلة.',
+  intro: 'دروس تقرؤها بالترتيب الذي تريد، واختبار متى شئت.',
   back: 'العودة',
-  /** The first time, then every time after it. */
-  begin: 'ابدأ الدرس الأول',
-  next: 'ابدأ الدرس',
-  resume: 'تابع الدرس',
-  /** «الدرس 5». */
-  number: 'الدرس {{number, number}}',
+  /** The first time, then to go on from the section one stopped at. */
+  begin: 'ابدأ القراءة',
+  resume: 'تابع القراءة',
   /** «الدرس 5: طرف اللسان», spoken. */
   numbered: 'الدرس {{number, number}}: {{title}}',
-  /** What was done of the course, read out. */
-  progressLabel: 'الدروس التي أتممتها: {{done, number}} من {{total, number}}',
-  /** Under a lesson's name in the list. */
-  questions_zero: 'بلا أسئلة',
-  questions_one: 'سؤال واحد',
-  questions_two: 'سؤالان',
-  questions_few: '{{count, number}} أسئلة',
-  questions_many: '{{count, number}} سؤالًا',
-  questions_other: '{{count, number}} سؤال',
-  /** Beside a finished lesson: right answers of all its questions. */
-  score: '{{good, number}} من {{total, number}}',
-  lessonDone: 'أتممته',
-  lessonStarted: 'بدأته',
-  /** All the lessons there are so far are done. */
-  allDone: 'أتممت الدروس كلها',
-  allDoneDetail: 'بارك الله لك. راجع أي درس متى شئت، وعُد إلى أي سورة لتتمرّن عليها.',
+  /** How much of the lessons was read, spoken. */
+  progressLabel: 'الأقسام التي قرأتها: {{done, number}} من {{total, number}}',
+  /** Every section is read. */
+  allRead: 'قرأت الدروس كلها',
+  allReadDetail: 'اختبر نفسك لتعرف ما أتقنته، وعُد إلى أي قسم متى شئت.',
+  /** The table of contents: the lessons, and under each its sections. */
+  index: {
+    title: 'الفهرس',
+    detail: 'اضغط الدرس لترى أقسامه، ثم اختر ما تقرؤه.',
+    /** Under a lesson's name: how many sections it has. */
+    sections_zero: 'بلا أقسام',
+    sections_one: 'قسم واحد',
+    sections_two: 'قسمان',
+    sections_few: '{{count, number}} أقسام',
+    sections_many: '{{count, number}} قسمًا',
+    sections_other: '{{count, number}} قسم',
+    /** Some of them were read. */
+    read: 'قرأت {{read, number}} من {{total, number}}',
+    readAll: 'قرأته كله',
+    /** What the tests say of a lesson or a section: answered rightly, or not yet. */
+    known: 'أتقنته',
+    weak: 'يحتاج إلى مراجعة',
+    /** A section already read, spoken. */
+    readOne: 'قرأته',
+  },
   /** At the foot of the course: who made it, and what it does not do. */
-  notice: 'أُعدّت هذه الدروس من كتب التجويد المذكورة في آخر كل جزء، ولم يراجعها متخصص بعد. تعينك على الفهم والتمرّن، ولا تغني عن معلّم يسمع قراءتك ويصححها.',
+  notice: 'أُعدّت هذه الدروس من كتب التجويد المذكورة في آخر كل قسم، ولم يراجعها متخصص بعد. تعينك على الفهم والتمرّن، ولا تغني عن معلّم يسمع قراءتك ويصححها.',
   riwayah: 'الدروس على {{riwayah}}، وهي الرواية المختارة في الإعدادات.',
-  chapters: { base: 'الأساس', nun: 'النون والميم واللام', sifat: 'الصفات وما ينشأ عنها', madd: 'المد', warsh: 'أصول ورش', hafs: 'كلمات خاصة برواية حفص', waqf: 'الوقف والابتداء', surahs: 'التمرّن على السور القصيرة' },
+  chapters: { base: 'الأساس', nun: 'النون والميم واللام', sifat: 'الصفات وما ينشأ عنها', madd: 'المد', warsh: 'أصول ورش', hafs: 'كلمات خاصة برواية حفص', waqf: 'الوقف والابتداء', surahs: 'سور قصيرة بأحكامها' },
 
   days: {
     title: 'أيام التعلّم',
@@ -55,8 +61,8 @@ export default {
   },
   /** On «اليوم» and among the goals. */
   today: {
-    detail: 'تعلّم التجويد · {{number}}',
-    done: 'أتممت درس اليوم',
+    detail: 'تعلّم التجويد · {{lesson}}',
+    done: 'قرأت اليوم من دروس التجويد',
     /** In the goal chooser, once it is begun. */
     under: 'بدأت هذه الدروس. تابعها من هنا.',
     label: 'تعلّم التجويد، {{lesson}}',
@@ -66,19 +72,19 @@ export default {
 
   lesson: {
     exit: 'إغلاق الدرس',
-    /** «الجزء 2 من 5», spoken for the bar at the head. */
-    part: 'الجزء {{part, number}} من {{total, number}}',
-    next: 'التالي',
-    toQuestion: 'جرّب بنفسك',
+    /** Over a section's title. */
+    part: 'القسم {{part, number}} من {{total, number}}',
+    next: 'القسم التالي',
+    /** After the last section of a lesson. */
+    nextLesson: 'الدرس التالي',
     previous: 'السابق',
-    finish: 'إنهاء الدرس',
+    /** Under the last section of a lesson: a test on it alone. */
+    test: 'اختبر نفسك في هذا الدرس',
     examples: 'أمثلة',
     /** The way to hear them. */
     listenHint: 'اضغط المثال لتسمع آيته بصوت القارئ، ثم أعدها بصوتك.',
     listen: 'استمع إلى {{words}}، {{place}}',
     stop: 'إيقاف الاستماع',
-    /** Once a question is answered: the ayah it is from. */
-    hear: 'استمع',
     /** «سورة الفيل، الآية 3». */
     place: '{{surah}} {{ayah, number}}',
     offline: 'تعذّر تشغيل التلاوة. تحقّق من اتصالك بالإنترنت، ثم أعد المحاولة.',
@@ -87,22 +93,18 @@ export default {
     source: '{{book}}، ص {{pages}}',
     /** Between two stretches of pages: «ص 14، 17». */
     pageComma: '، ',
-    right: 'أحسنت',
-    wrong: 'ليس هذا',
-    /** Before the right answer, after a wrong one. */
-    answer: 'الجواب: {{answer}}',
     /** Over the ayah one looks in. */
     find: 'اضغط الكلمة في الآية',
     letters: 'حروفه',
     /** A figure's place, spoken with its letters. */
     figurePlace: '{{place}}: {{letters}}',
   },
-  /** The short surahs to practise on, after the lessons. */
+  /** The short surahs, read in the colours of their rules, after the lessons. */
   practice: {
-    /** The practice's name, as a lesson's: «تطبيق على سورة الناس». */
-    title: 'تطبيق على سورة {{surah}}',
-    /** Over the surahs in the course. */
-    detail: 'اقرأ السورة بألوان أحكامها، ثم ابحث عن الأحكام في آياتها.',
+    title: 'سورة {{surah}}',
+    /** Over the surahs in the contents. */
+    detail: 'اقرأ السورة بألوان أحكامها، واضغط أي كلمة ملوّنة لتعرف حكمها.',
+    next: 'السورة التالية',
     hint: 'كل حكم بلونه في المصحف الملوّن. اضغط أي كلمة ملوّنة لتعرف حكمها.',
     listen: 'استمع إلى السورة',
     /** The number at an ayah's end: a touch plays it. */
@@ -113,15 +115,51 @@ export default {
     find: 'أين {{rule}}؟',
     surahs: { 1: 'الفاتحة', 114: 'الناس', 113: 'الفلق', 112: 'الإخلاص', 111: 'المسد', 110: 'النصر', 109: 'الكافرون', 108: 'الكوثر', 107: 'الماعون', 106: 'قريش', 105: 'الفيل', 104: 'الهمزة', 103: 'العصر', 102: 'التكاثر', 101: 'القارعة', 100: 'العاديات', 99: 'الزلزلة', 98: 'البينة', 97: 'القدر', 96: 'العلق', 95: 'التين', 94: 'الشرح', 93: 'الضحى' },
   },
-  result: {
-    title: 'أتممت الدرس',
-    score: 'أجبت عن {{good, number}} من {{total, number}} إجابة صحيحة',
-    /** Every one right. */
-    full: 'أجبت عن الأسئلة كلها إجابة صحيحة',
-    none: 'أتممت قراءة الدرس',
-    next: 'الدرس التالي',
-    close: 'كل الدروس',
-    retry: 'أعد الأسئلة',
+  /** The test, taken when one chooses: nothing is said of the answers until its end. */
+  test: {
+    title: 'اختبر نفسك',
+    detail: 'تعرف به ما أتقنته وما يحتاج إلى مراجعة.',
+    /** Under it, once one was taken. */
+    last: 'آخر نتيجة: {{good, number}} من {{total, number}}',
+    /** On the test's own page. */
+    intro: 'اختر ما تُختبر فيه. تظهر النتيجة في النهاية، ومعها الأقسام التي تراجعها.',
+    choose: 'موضوع الاختبار',
+    all: 'التجويد كله',
+    /** Only the sections whose last answers were wrong. */
+    weak: 'ما يحتاج إلى مراجعة',
+    questions_zero: 'بلا أسئلة',
+    questions_one: 'سؤال واحد',
+    questions_two: 'سؤالان',
+    questions_few: '{{count, number}} أسئلة',
+    questions_many: '{{count, number}} سؤالًا',
+    questions_other: '{{count, number}} سؤال',
+    start: 'ابدأ الاختبار',
+    again: 'اختبار جديد',
+    /** One left in the middle, to go on with. */
+    resume: 'تابع الاختبار',
+    at: 'السؤال {{at, number}} من {{total, number}}',
+    next: 'التالي',
+    result: 'اعرض النتيجة',
+    /** Passes a question by: better than guessing. */
+    unsure: 'لا أعرف',
+    close: 'إغلاق الاختبار',
+    /** At the end, by how much was right. */
+    verdicts: {
+      full: 'أتقنت ما سُئلت عنه',
+      good: 'أنت على الطريق الصحيح',
+      some: 'بقيت أحكام تراجعها',
+      few: 'اقرأ هذه الأقسام، ثم أعد الاختبار',
+    },
+    score: 'أجبت إجابة صحيحة عن {{good, number}} من {{total, number}}',
+    /** The sections to read again. */
+    review: 'راجع هذه الأقسام',
+    known: 'أحسنت فيها',
+    /** The questions answered wrongly or passed by, with what is right. */
+    mistakes: 'أسئلة لم تصب فيها',
+    yours: 'جوابك: {{answer}}',
+    unsureGiven: 'لم تُجب',
+    right: 'الصواب: {{answer}}',
+    contents: 'الفهرس',
   },
 
   /** The books, as cited under each part; more of each is in the credits. */
@@ -600,7 +638,7 @@ export default {
     },
   },
 
-  /** Questions answered by choosing. `a` is the right one (they are shuffled); `why` is said after the answer. */
+  /** The test's questions answered by choosing. `a` is the right one (they are shuffled); `why` is said after the answer. */
   asks: {
     due: { ask: 'ما معنى أن تعطي الحرف مستحقه؟', a: 'أن تُظهر ما ينشأ عن صفاته، كالتفخيم والترقيق', b: 'أن تمده كلما مررت به', c: 'أن ترفع به صوتك', why: 'المستحق ما ينشأ عن صفات الحرف، كالتفخيم والترقيق.' },
     aim: { ask: 'ما غاية علم التجويد؟', a: 'صون اللسان عن الخطأ في القرآن', b: 'تلحين القراءة', c: 'الإسراع في الختم', why: 'غايته أن يُقرأ كلام الله من غير خطأ.' },

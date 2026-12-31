@@ -16,6 +16,7 @@ type BookId = keyof Catalog['books'];
 type AskId = keyof Catalog['asks'];
 type FindId = keyof Catalog['finds'];
 export type PlaceId = keyof Catalog['places'];
+export type ChapterId = keyof Catalog['chapters'];
 export type RulingId = Exclude<keyof Catalog['rulings'], 'naql'>;
 type LettersId = keyof Catalog['letters'];
 
@@ -42,8 +43,8 @@ export interface Part {
 }
 /** `by`: a part as it is in each riwayah, where they differ. `only`: what one of them has and the other has not. */
 interface PartSpec extends Part { by?: { [r in Riwayah]?: Partial<Part> }; only?: Riwayah }
-interface LessonSpec { id: TaughtId; chapter: keyof Catalog['chapters']; only?: Riwayah; parts: readonly PartSpec[] }
-export interface Lesson { id: LessonId; chapter: keyof Catalog['chapters']; /** From 1. */ number: number; parts: readonly Part[]; /** The surah practised on: it has no parts, but its ayahs and the questions on them (`practice.ts`). */ surah?: PracticeSurah }
+interface LessonSpec { id: TaughtId; chapter: ChapterId; only?: Riwayah; parts: readonly PartSpec[] }
+export interface Lesson { id: LessonId; chapter: ChapterId; /** From 1. */ number: number; parts: readonly Part[]; /** A short surah in the colours of its rules: it has no parts, but its ayahs and the questions on them (`practice.ts`). */ surah?: PracticeSurah }
 
 const ask = (id: AskId, words?: string): Question => ({ kind: 'ask', id, ...(words ? { words } : {}) });
 const find = (id: FindId, mark?: MarkId): Question => ({ kind: 'find', id, ...(mark ? { mark } : {}) });
@@ -208,11 +209,15 @@ export function lessonsFor(riwayah: Riwayah): readonly Lesson[] {
   return [...taught, ...PRACTICE_SURAHS.map((surah, i): Lesson => ({ id: `surah-${surah}`, chapter: 'surahs', number: taught.length + i + 1, parts: [], surah }))];
 }
 export const surahName = (surah: PracticeSurah) => t(`tajweed.practice.surahs.${surah}`);
-/** A lesson's name; a surah's says it is practice. */
 export const lessonTitle = (lesson: Lesson) => lesson.surah ? t('tajweed.practice.title', { surah: surahName(lesson.surah) }) : t(`tajweed.lessons.${lesson.id as TaughtId}`);
-export const LESSON_IDS: readonly LessonId[] = [...LESSONS.map((l) => l.id), ...PRACTICE_SURAHS.map((surah) => `surah-${surah}` as const)];
+const LESSON_IDS: readonly LessonId[] = [...LESSONS.map((l) => l.id), ...PRACTICE_SURAHS.map((surah) => `surah-${surah}` as const)];
 export const isLessonId = (value: unknown): value is LessonId => LESSON_IDS.includes(value as LessonId);
-export const questionsOf = (lesson: Lesson) => lesson.parts.reduce((n, part) => n + (part.questions?.length ?? 0), 0);
+const PARTS = new Set<string>(LESSONS.flatMap((l) => l.parts.map((part) => part.id)));
+export const isPartId = (value: string): value is PartId => PARTS.has(value);
+/** Every section of a lesson in either riwayah, by its id. */
+export const partsOf = (id: LessonId): readonly string[] => LESSONS.find((l) => l.id === id)?.parts.map((part) => part.id) ?? [SURAH_READ];
+/** A surah is read whole. */
+export const SURAH_READ = 'surah';
 
 /** The parts whose text differs in Warsh's way: they have a wording of their own for it (`warsh`). */
 const TOLD_FOR_WARSH = ['between', 'izhar', 'idghamPlain', 'review', 'mimIzhar', 'lamQamari', 'lamOther', 'allah', 'raLight', 'raHeavy', 'raStop', 'mutajanisan', 'mutaqariban',

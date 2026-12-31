@@ -13,7 +13,7 @@ import { sheetLine } from './sheet';
 /** A line of a list, on the page itself: what marks it, its name in Naskh and a line under it, and what stands at its end. A hairline under it, unless it is the last. */
 export function Line({ leading, title, detail, lines = 2, children, end, action, last, label, hint, role = 'button', checked, chevron = role !== 'switch', tone, disabled, onPress, palette: p }: {
   leading?: ReactNode; title: string; detail?: string; /** The most lines the detail takes. */ lines?: number; /** More under the detail. */ children?: ReactNode; end?: ReactNode; /** What a tap does, in gold, in place of the chevron. */ action?: string; last?: boolean;
-  label?: string; hint?: string; role?: 'button' | 'link' | 'switch'; /** A switch's. */ checked?: boolean; /** Whether it opens something. */ chevron?: boolean; /** The title's colour, when it carries meaning. */ tone?: string; disabled?: boolean; onPress?: () => void; palette: ReaderPalette;
+  label?: string; hint?: string; role?: 'button' | 'link' | 'switch' | 'radio'; /** A switch's, or a choice's. */ checked?: boolean; /** Whether it opens something. */ chevron?: boolean; /** The title's colour, when it carries meaning. */ tone?: string; disabled?: boolean; onPress?: () => void; palette: ReaderPalette;
 }) {
   const body = <>
     {leading}

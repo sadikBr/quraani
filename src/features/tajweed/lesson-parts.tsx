@@ -18,6 +18,8 @@ import { QuranWords, wordsText } from './words';
 
 /** What a lesson's pages are made of: its words, its examples to hear, its figure, and where it was read. */
 
+export const page = { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 18, paddingBottom: 26, gap: 22 } as const;
+
 /** A ruling's colour, the one it has in the coloured mushaf; gold where it has none (إظهار). */
 const COLOURS: Partial<Record<MarkId, string>> = {
   idghamGhunna: 'idgh_ghn', idghamPlain: 'idgh_w_ghn', iqlab: 'iqlb', ikhfa: 'ikhf', mimIkhfa: 'ikhf_shfw', mimIdgham: 'idghm_shfw',

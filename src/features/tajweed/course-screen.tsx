@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -7,7 +7,7 @@ import { PageBar, Section } from '@/components/craft/page';
 import { ClaspButton, LeatherBand } from '@/components/gilding/boards';
 import { Line } from '@/components/gilding/lines';
 import { Rail } from '@/components/gilding/pieces';
-import { NumberSeal, pairs, sheetLine } from '@/components/gilding/sheet';
+import { IconSeal } from '@/components/gilding/sheet';
 import { DayArcade } from '@/features/halaqat/form-parts';
 import { PlanDateField } from '@/features/plans/plan-date-field';
 import { ReminderSetupError } from '@/features/plans/reminder-errors';
@@ -17,27 +17,26 @@ import { gild } from '@/features/quran-reader/gilding';
 import { RIWAYAT } from '@/features/quran-reader/riwayat';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
-import { formatList, t } from '@/i18n';
-import { lessonTitle, questionsOf, surahName, type Lesson } from './lessons';
+import { t } from '@/i18n';
+import { Contents, openSection, sectionTitle } from './contents';
+import { lessonTitle } from './lessons';
 import { remindersSupported, requestTajweedReminders } from './notifications';
-import { begun, nextLesson } from './progress';
+import { begun, nextPlace, readSoFar, type Place } from './progress';
 import { useTajweed } from './provider';
+import { openTest } from './test-screen';
 
-export const openLesson = (lesson: Lesson) => router.push({ pathname: '/tajweed/[lesson]', params: { lesson: lesson.id } });
-
-/** «تعلّم التجويد»: the lesson that comes next on the leather, then all of them in order, the days one learns on, and what the course was made from. */
+/** «تعلّم التجويد»: where one stopped on the leather, a test to take when one likes, then the contents, the days one learns on, and what the course was made from. */
 export function CourseScreen() {
   const { palette: p, preferences: { riwayah } } = useReadingPreferences();
-  const { state, lessons } = useTajweed();
-  const chapters = [...new Set(lessons.map((l) => l.chapter))];
+  const { state, lessons, ready } = useTajweed();
+  const next = nextPlace(state, lessons), { result } = state;
   return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
     <PageBar open title={t('tajweed.title')} palette={p} back={{ label: t('tajweed.back'), onPress: () => router.canGoBack() ? router.back() : router.replace({ pathname: '/home', params: { tab: 'goals' } }) }} />
     <ScrollView showsVerticalScrollIndicator={false}>
-      <Next palette={p} />
-      <View style={{ width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 22, paddingBottom: 36, gap: 28 }}>
-        {chapters.map((chapter) => <Section key={chapter} title={t(`tajweed.chapters.${chapter}`)} palette={p}>
-          {chapter === 'surahs' ? <Surahs lessons={lessons.filter((l) => l.surah)} palette={p} /> : <View>{lessons.filter((l) => l.chapter === chapter).map((lesson, i, all) => <LessonLine key={lesson.id} lesson={lesson} last={i === all.length - 1} palette={p} />)}</View>}
-        </Section>)}
+      <Next next={next} palette={p} />
+      <View style={{ width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 36, gap: 24 }}>
+        <Line leading={<IconSeal icon="done" on={!!result && result.good === result.total} palette={p} />} title={t('tajweed.test.title')} detail={result ? t('tajweed.test.last', { good: result.good, total: result.total }) : t('tajweed.test.detail')} role="link" onPress={() => openTest()} palette={p} />
+        {ready && <Contents at={begun(state) ? next : undefined} onOpen={(place) => openSection(place)} palette={p} />}
         {begun(state) && <Days palette={p} />}
         <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 24 }}>{`${t('tajweed.riwayah', { riwayah: RIWAYAT[riwayah].label })} ${t('tajweed.notice')}`}</Text>
       </View>
@@ -45,48 +44,19 @@ export function CourseScreen() {
   </SafeAreaView>;
 }
 
-/** What comes next, on the leather, with the way into it; how far the course has come over it. */
-function Next({ palette: p }: { palette: ReaderPalette }) {
+/** The section to read next, on the leather, with the way into it; how much was read over it. */
+function Next({ next, palette: p }: { next?: Place; palette: ReaderPalette }) {
   const { state, lessons } = useTajweed();
   const { hideMuted, foil } = gild(p);
-  const next = nextLesson(state, lessons), done = lessons.filter((l) => state.lessons[l.id]?.done).length, started = begun(state);
-  const words = !next ? { over: t('tajweed.allDone'), title: '', under: t('tajweed.allDoneDetail') }
-    : { over: started ? t('tajweed.number', { number: next.number }) : t('tajweed.intro'), title: lessonTitle(next), under: '' };
+  const started = begun(state), { done, total } = readSoFar(state, lessons), centred = { textAlign: 'center' } as const;
   return <View>
     <LeatherBand palette={p} style={{ alignItems: 'center', paddingTop: 4, paddingBottom: next ? 44 : 22 }}>
-      {started && <View accessible accessibilityRole="progressbar" accessibilityLabel={t('tajweed.progressLabel', { done, total: lessons.length })} style={{ alignSelf: 'stretch', paddingHorizontal: 4, marginBottom: 12 }}><Rail value={done / lessons.length} palette={p} /></View>}
-      <Text style={{ color: next ? hideMuted : foil, fontSize: next ? 16 : 26, lineHeight: next ? 26 : 44, fontFamily: next ? undefined : 'ReaderNaskhBold', textAlign: 'center' }}>{words.over}</Text>
-      {!!words.title && <Text accessibilityRole="header" style={{ color: foil, fontSize: 32, lineHeight: 56, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{words.title}</Text>}
-      {!!words.under && <Text style={{ color: hideMuted, fontSize: 16, lineHeight: 26, textAlign: 'center' }}>{words.under}</Text>}
+      {started && <View accessible accessibilityRole="progressbar" accessibilityLabel={t('tajweed.progressLabel', { done, total })} style={{ alignSelf: 'stretch', paddingHorizontal: 4, marginBottom: 12 }}><Rail value={done / total} palette={p} /></View>}
+      {next && <Text style={[centred, { color: hideMuted, fontSize: 16, lineHeight: 26 }]}>{started ? lessonTitle(next.lesson) : t('tajweed.intro')}</Text>}
+      <Text accessibilityRole="header" style={[centred, { color: foil, fontSize: next ? 30 : 26, lineHeight: next ? 52 : 44, fontFamily: 'ReaderNaskhBold' }]}>{next ? sectionTitle(next) : t('tajweed.allRead')}</Text>
+      {!next && <Text style={[centred, { color: hideMuted, fontSize: 16, lineHeight: 26 }]}>{t('tajweed.allReadDetail')}</Text>}
     </LeatherBand>
-    {next && <View style={{ alignItems: 'center', marginTop: -29 }}><ClaspButton label={!started ? t('tajweed.begin') : state.lessons[next.id]?.part ? t('tajweed.resume') : t('tajweed.next')} onPress={() => openLesson(next)} palette={p} /></View>}
-  </View>;
-}
-
-function LessonLine({ lesson, last, palette: p }: { lesson: Lesson; last: boolean; palette: ReaderPalette }) {
-  const { state } = useTajweed();
-  const saved = state.lessons[lesson.id], title = lessonTitle(lesson), done = !!saved?.done;
-  const detail = done ? t('tajweed.lessonDone') : saved?.part ? t('tajweed.lessonStarted') : t('tajweed.questions', { count: questionsOf(lesson) });
-  return <Line leading={<NumberSeal value={lesson.number} on={done} palette={p} />} title={title} detail={detail} label={formatList([t('tajweed.numbered', { number: lesson.number, title }), detail])} role="link" last={last} onPress={() => openLesson(lesson)} palette={p}
-    end={done && !!saved.total ? <Text style={{ color: p.ornament, fontSize: 15.5, lineHeight: 24, fontWeight: '600' }}>{t('tajweed.score', { good: saved.good!, total: saved.total })}</Text> : undefined} />;
-}
-
-/** The surahs to practise on, two to a line: each a star, gold once it is done, and its name. */
-function Surahs({ lessons, palette: p }: { lessons: readonly Lesson[]; palette: ReaderPalette }) {
-  const { state } = useTajweed();
-  return <View>
-    <Text style={{ marginTop: -8, marginBottom: 6, color: p.mutedForeground, fontSize: 15, lineHeight: 24 }}>{t('tajweed.practice.detail')}</Text>
-    {pairs(lessons).map((pair, i, all) => <View key={pair[0].id} style={{ flexDirection: 'row', borderColor: sheetLine(p), borderBottomWidth: i === all.length - 1 ? 0 : 1 }}>{pair.map((lesson) => {
-      const saved = state.lessons[lesson.id], done = !!saved?.done, title = lessonTitle(lesson), score = done && saved.total ? t('tajweed.score', { good: saved.good!, total: saved.total }) : '';
-      return <Pressable key={lesson.id} accessibilityRole="link" accessibilityLabel={formatList([t('tajweed.numbered', { number: lesson.number, title }), ...(done ? [t('tajweed.lessonDone')] : [])])} onPress={() => openLesson(lesson)}
-        style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: 10, opacity: pressed ? 0.6 : 1 })}>
-        <NumberSeal value={lesson.number} on={done} palette={p} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ color: p.foreground, fontSize: 19, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{surahName(lesson.surah!)}</Text>
-          {!!score && <Text style={{ color: p.ornament, fontSize: 14.5, lineHeight: 21, fontWeight: '600' }}>{score}</Text>}
-        </View>
-      </Pressable>;
-    })}{pair.length === 1 && <View style={{ flex: 1 }} />}</View>)}
+    {next && <View style={{ alignItems: 'center', marginTop: -29 }}><ClaspButton label={t(started ? 'tajweed.resume' : 'tajweed.begin')} onPress={() => openSection(next)} palette={p} /></View>}
   </View>;
 }
 
