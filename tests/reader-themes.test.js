@@ -24,18 +24,18 @@ test('only the device option follows system appearance; custom night themes use 
 });
 
 test('following the device moves between the two themes chosen for it, each of its own kind', () => {
-  const auto = { light: 'ivory', dark: 'emerald' };
+  const auto = { light: 'sage', dark: 'emerald' };
   expect(decodeReadingPreferences(JSON.stringify({ auto })).auto).toEqual(auto);
-  expect(decodeReadingPreferences(JSON.stringify({ auto: { light: 'emerald', dark: 'ivory' } })).auto).toEqual({ light: 'light', dark: 'dark' });
+  expect(decodeReadingPreferences(JSON.stringify({ auto: { light: 'emerald', dark: 'sage' } })).auto).toEqual({ light: 'light', dark: 'dark' });
   expect(decodeReadingPreferences(JSON.stringify({ auto: { light: 'system', dark: 'toString' } })).auto).toEqual({ light: 'light', dark: 'dark' });
-  expect(resolveReaderTheme('system', 'light', 'theme', auto)).toEqual({ palette: gildedPalette(readerThemes.ivory), dark: false });
+  expect(resolveReaderTheme('system', 'light', 'theme', auto)).toEqual({ palette: gildedPalette(readerThemes.sage), dark: false });
   expect(resolveReaderTheme('system', 'dark', 'theme', auto)).toEqual({ palette: gildedPalette(readerThemes.emerald), dark: true });
   expect(resolveReaderTheme('rose', 'dark', 'theme', auto).palette).toBe(gildedPalette(readerThemes.rose));
 });
 
 test('whoever had chosen a theme that is no more is moved to the nearest of its kind', () => {
   expect(decodeReadingPreferences(JSON.stringify({ appearance: 'porcelain' })).appearance).toBe('manuscript');
-  expect(decodeReadingPreferences(JSON.stringify({ appearance: 'midnight', auto: { light: 'sea', dark: 'aurora' } }))).toMatchObject({ appearance: 'lapis', auto: { light: 'sea', dark: 'mauve' } });
+  expect(decodeReadingPreferences(JSON.stringify({ appearance: 'midnight', auto: { light: 'sea', dark: 'aurora' } }))).toMatchObject({ appearance: 'lapis', auto: { light: 'sea', dark: 'indigo' } });
   const light = 'apricot coralMint dates ink mint olive almond lavender cloud marble glacier porcelain'.split(' '), dark = 'forest ruby midnight glacierNight amber saffron andalus dunes pearl aurora fig coralMintNight kohl'.split(' ');
   for (const [ids, night] of [[light, false], [dark, true]]) for (const id of ids) {
     const { appearance } = decodeReadingPreferences(JSON.stringify({ appearance: id }));

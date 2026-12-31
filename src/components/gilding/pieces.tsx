@@ -3,7 +3,7 @@ import { Animated, Platform, StyleSheet, View, useWindowDimensions, type StylePr
 import { Image, type ImageProps } from 'expo-image';
 import Svg, { Path } from 'react-native-svg';
 import { gild, type Material } from '@/features/quran-reader/gilding';
-import { isDarkColor, mixColor, withAlpha } from '@/features/quran-reader/colors';
+import { contrastRatio, isDarkColor, mixColor, withAlpha } from '@/features/quran-reader/colors';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { coverSlices } from './cover-slices';
 import { daySlices } from './day-slices';
@@ -42,6 +42,13 @@ export function Relief({ pair, material }: { pair: Pair; material: Material }) {
 }
 /** The page itself as a material, for what is pressed into it. */
 export function pageMaterial(p: ReaderPalette, base = p.background): Material {
+  // By night what is pressed into the page takes the colour of its leather, as light as it shows: in black it was a hole in the page.
+  if (isDarkColor(base) && base === p.background) {
+    const { base: skin } = gild(p).leather;
+    let share = 0.07;
+    while (share < 0.4 && contrastRatio(mixColor(skin, '#FFFFFF', share), base) < 1.45) share += 0.03;
+    return { base, dark: mixColor(skin, '#FFFFFF', share), light: mixColor(skin, '#FFFFFF', 0.62) };
+  }
   return isDarkColor(base) ? { base, dark: mixColor(base, '#000000', 0.68), light: mixColor(base, '#FFFFFF', 0.62) }
     // Silver and rose gold are paler than gold: on paper, what they have not reached yet is pressed more lightly.
     : { base, dark: mixColor(base, mixColor(p.foreground, p.primary, 0.3), gild(p).metal === 'gold' ? 0.62 : 0.42), light: '#FFFFFF' };
@@ -411,10 +418,10 @@ export function JuzVolume({ width, marked, palette: p, children }: { width: numb
 }
 /** A ribbon of silk, its end cut to a swallow's tail; only its outline, in gold, while it marks nothing (`on` false). */
 export function Ribbon({ width: w, height: h, on = true, palette: p }: { width: number; height: number; on?: boolean; palette: ReaderPalette }) {
-  const { enamel } = gild(p), notch = h - w * 0.42;
+  const { silk } = gild(p), notch = h - w * 0.42;
   return <Svg width={w} height={h} aria-hidden>
-    <Path d={`M 0.8 ${on ? 0 : -2} H ${w - 0.8} V ${h - 1} L ${w / 2} ${notch} L 0.8 ${h - 1} Z`} fill={on ? enamel.base : 'none'} stroke={on ? 'none' : withAlpha(p.ornament, 0.75)} strokeWidth={1.3} />
-    {on && <Path d={`M ${w * 0.22} 0 V ${h - w * 0.24} M ${w * 0.78} 0 V ${h - w * 0.24}`} stroke={enamel.light} strokeOpacity={0.4} strokeWidth={0.8} />}
+    <Path d={`M 0.8 ${on ? 0 : -2} H ${w - 0.8} V ${h - 1} L ${w / 2} ${notch} L 0.8 ${h - 1} Z`} fill={on ? silk.base : 'none'} stroke={on ? 'none' : withAlpha(p.ornament, 0.75)} strokeWidth={1.3} />
+    {on && <Path d={`M ${w * 0.22} 0 V ${h - w * 0.24} M ${w * 0.78} 0 V ${h - w * 0.24}`} stroke={silk.light} strokeOpacity={0.4} strokeWidth={0.8} />}
   </Svg>;
 }
 /** The finished mushaf, gilded whole, its ribbon out at the foot; it lies on the walnut. */

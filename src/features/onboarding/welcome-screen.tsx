@@ -22,7 +22,7 @@ import { placeName } from '@/features/prayers/place';
 import { LocationSheet, useLocate } from '@/features/prayers/prayer-sheets';
 import { usePrayers } from '@/features/prayers/provider';
 import { RiwayahBook } from '@/features/quran-reader/components/reading/gilded-settings';
-import { useChoiceWidth } from '@/features/quran-reader/components/reading/settings-screen';
+import { useCoverWidth } from '@/features/quran-reader/components/reading/settings-screen';
 import type { ReaderIconName } from '@/features/quran-reader/components/ui/reader-icon';
 import { QuranniLogo } from '@/features/quran-reader/components/ui/quranni-logo';
 import { withAlpha } from '@/features/quran-reader/design';
@@ -81,7 +81,7 @@ const Title = ({ children, tone, size = 26 }: { children: string; tone: string; 
 function RiwayahStep() {
   const { palette: p, preferences: { riwayah }, update } = useReadingPreferences();
   const { width, height } = useWindowDimensions(), medallion = Math.round(Math.min(width * 0.6, height * 0.28, 270));
-  const book = Math.min(useChoiceWidth(), Math.round(height * 0.23));
+  const book = Math.min(useCoverWidth(), Math.round(height * 0.19));
   return <View style={[page.content, s.first]}>
     <View style={{ alignSelf: 'center', marginBottom: (SHAMSA.foot - SHAMSA.size) * medallion / SHAMSA.size }}><Shamsa width={medallion} value={1} palette={p}><QuranniLogo color={gild(p).foil} size={Math.round(medallion * 0.29)} /></Shamsa></View>
     <View>

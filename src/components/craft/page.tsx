@@ -51,13 +51,6 @@ export function PageTitle({ title, subtitle, palette: p, children }: { title?: s
   </View>;
 }
 
-/** The bar with the title, and the line under it, for a page whose head stays in place above a list. */
-export function PageHeader({ back, actions, title, subtitle, palette: p, children }: {
-  back?: Back; actions?: ReactNode; title: string; subtitle?: string; palette: ReaderPalette; children?: ReactNode;
-}) {
-  return <View style={{ zIndex: 1 }}><PageBar back={back} title={title} actions={actions} palette={p} />{(!!subtitle || !!children) && <View style={[s.header, { paddingTop: 0 }]}><PageTitle subtitle={subtitle} palette={p}>{children}</PageTitle></View>}</View>;
-}
-
 /** A part of a page: its title in Naskh, a short note beside it, and what it holds. */
 export function Section({ title, detail, action, palette: p, children, style }: {
   title: string; detail?: string; action?: ReactNode; palette: ReaderPalette; children: ReactNode; style?: StyleProp<ViewStyle>;
@@ -164,7 +157,6 @@ export const page = StyleSheet.create({
 
 const s = StyleSheet.create({
   bar: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 8, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  header: { width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 8 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, minHeight: 60 },
   icon: { width: 34, alignItems: 'center', justifyContent: 'center' },

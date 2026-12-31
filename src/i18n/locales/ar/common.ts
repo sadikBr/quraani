@@ -18,8 +18,8 @@ export default {
   /** "رواية حفص عن عاصم" */
   riwayahOf: 'رواية {{riwayah}}',
   riwayah: {
-    warsh: { name: 'ورش', label: 'ورش عن نافع' },
-    hafs: { name: 'حفص', label: 'حفص عن عاصم' },
+    warsh: { name: 'ورش', /** Under the name, on the mushaf's cover. */ from: 'عن نافع', label: 'ورش عن نافع' },
+    hafs: { name: 'حفص', from: 'عن عاصم', label: 'حفص عن عاصم' },
   },
   weekdays: {
     /** Indexed like Date.getUTCDay(): 0 is Sunday. */

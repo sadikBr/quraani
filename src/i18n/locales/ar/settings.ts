@@ -1,28 +1,16 @@
 /** The settings screen: the mushaf (riwayah, reading mode), the Quran text's look, recitation, appearance, prayers. */
 export default {
   tabs: { label: 'أقسام الإعدادات', reading: 'القراءة', recitation: 'التلاوة', appearance: 'المظهر', prayers: 'الصلاة', offline: 'دون اتصال' },
-  /** At the top of the prayers' tab, and of what is kept for reading without a connection. */
-  intro: {
-    offline: 'النص القرآني وأهدافك وأذكارك معك دائمًا. نزّل من هنا ما تريد غير ذلك.',
-    prayers: { title: 'صلاتك في وقتها', detail: 'اختر طريقة حساب المواقيت وكيفية التنبيه لكل صلاة.' },
-  },
-  /** The reading tab's last section: how the Quran text looks. */
-  groups: {
-    text: {
-      title: 'النص القرآني',
-      detail: 'اضبط مظهر الآيات في وضع النص والأذكار والبحث، وشاهد النتيجة في المعاينة.',
-      /** Added for Warsh while the printed pages are chosen: the letter style and colours leave them as they are. */
-      pagesStay: 'تبقى صفحات المصحف كما هي في النسخة المطبوعة.',
-    },
-  },
+  /** At the top of what is kept for reading without a connection. */
+  offlineIntro: 'النص القرآني وأهدافك وأذكارك معك دائمًا. نزّل من هنا ما تريد غير ذلك.',
   riwayah: {
     title: 'الرواية',
     savedSeparately: 'يُحتفظ بموضع القراءة والعلامات لكل رواية على حدة.',
   },
   mode: {
     title: 'طريقة القراءة',
-    page: { label: 'صفحات المصحف', detail: 'كالمصحف المطبوع' },
-    text: { label: 'النص القرآني', detail: 'بالحجم الذي يناسبك' },
+    page: { label: 'صفحات المصحف' },
+    text: { label: 'النص القرآني' },
     /** Warsh in the text view: one page per thumun (eighth of a hizb) instead of the mushaf's pages. */
     thumun: {
       label: 'صفحة لكل ثمن',
@@ -53,8 +41,6 @@ export default {
     rulesDetail: 'اضغط حرفًا ملوّنًا لمعرفة حكمه. عند إيقافه، يُظهر الضغط أدوات القراءة كالمعتاد.',
   },
   footer: {
-    /** Avoids «تُحفظ», which reads as memorizing. */
-    autoSaved: 'تُسجَّل اختياراتك تلقائيًا',
     /** Link to the credits page, which names the sources (the Quran content is Quranpedia's). */
     credits: 'المصادر والتراخيص',
   },
@@ -95,9 +81,9 @@ export default {
     systemDetail: 'يتبدّل بين لونين وفق إعدادات الجهاز.',
     /** Under it while it is on: the names of the two themes chosen for it. */
     systemThemes: 'الفاتح: {{light}}، والداكن: {{dark}}',
-    /** The two tabs the themes are under. */
-    darkShades: 'ألوان داكنة',
-    lightShades: 'ألوان فاتحة',
+    /** The two words the themes are under, beside «الألوان». */
+    darkShades: 'الداكنة',
+    lightShades: 'الفاتحة',
     /** Accessibility hint of each theme. */
     themeHint: 'يُطبَّق على التطبيق والمصحف ويُحفظ تلقائيًا',
   },

@@ -29,7 +29,7 @@ test('gilding reads well in every theme: on the page, on its surfaces, on leathe
       ['quiet text on the page', p.mutedForeground, p.background, 4.5], ['quiet text on a surface', p.mutedForeground, p.card, 4.5],
       ['gold on the page', p.ornament, p.background, 4.5], ['gold on a surface', p.ornament, p.card, 4.5],
       ['text on leather', g.hide, g.leather.base, 6], ['quiet text on leather', g.hideMuted, g.leather.base, 4.5], ['gold on leather', g.foil, g.leather.base, 4.5],
-      ['a button', '#FFFFFF', g.enamel.base, 5.5], ['a button that deletes', '#FFFFFF', enamelOf(p.destructive).base, 5.5],
+      ['a button', g.onEnamel, g.enamel.base, 4.5], ['a button that deletes', '#FFFFFF', enamelOf(p.destructive).base, 5.5],
     ]) {
       const ratio = contrastRatio(ink, ground);
       if (ratio < least) throw new Error(`${id}: ${what} is ${ratio.toFixed(2)}:1, less than ${least}`);

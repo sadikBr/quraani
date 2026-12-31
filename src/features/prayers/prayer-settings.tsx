@@ -3,11 +3,13 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { page, PageBar, Row, RowGroup, Section, ValueRow } from '@/components/craft/page';
-import { OnSurface, Setting } from '@/components/craft/surface';
+import { page, PageBar, Section } from '@/components/craft/page';
+import { Line } from '@/components/gilding/lines';
+import { IconSeal } from '@/components/gilding/sheet';
+import { ChoiceLine, SwitchLine, ValueLine } from '@/features/quran-reader/components/reading/settings-ui';
 import { Knob } from '@/components/gilding/metal';
 import { withAlpha } from '@/features/quran-reader/design';
-import { Alert, Button, SwitchMark, Tabs } from '@/components/ui';
+import { Alert, Button, Tabs } from '@/components/ui';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { formatList, t } from '@/i18n';
@@ -34,14 +36,10 @@ export function PrayerSettings() {
   const { ready } = usePrayers();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   if (!ready) return null;
-  const parts = <>
+  return <View style={s.page}>
     <Alerts onVoice={() => setSheet('voice')} onTakbir={() => setSheet('takbir')} />
     <Calculation onMethod={() => setSheet('method')} onAdjust={() => setSheet('adjust')} />
     {timesNotificationSupported && <OnPhone />}
-  </>;
-  return <View style={s.page}>
-    {/* The lines lie on the page itself, as the prayer times do. */}
-    <OnSurface>{parts}</OnSurface>
     {sheet === 'method' && <MethodSheet onClose={() => setSheet(null)} />}
     {sheet === 'adjust' && <AdjustmentsSheet onClose={() => setSheet(null)} />}
     {sheet === 'voice' && <VoiceSheet onClose={() => setSheet(null)} />}
@@ -62,7 +60,7 @@ export function PrayerSettingsScreen() {
 /** A quiet sentence about what is beside it. */
 function Note({ children }: { children: string }) {
   const { palette: p } = useReadingPreferences();
-  return <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20, }}>{children}</Text>;
+  return <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{children}</Text>;
 }
 
 /**
@@ -77,20 +75,14 @@ function OnPhone() {
   return <>
     <Section title={t('prayers.timesNotification.title')} palette={p}><TimesNotification /></Section>
     <Section title={t('prayers.widget.title')} palette={p}>
-      <RowGroup palette={p}>
-        <Row palette={p} title={t('prayers.widget.add')} detail={t('prayers.widget.detail')} onPress={() => add('prayer')} trailing={<Add />} />
-        <Row palette={p} title={t('prayers.widget.small')} detail={t('prayers.widget.smallDetail')} onPress={() => add('prayer-small')} trailing={<Add />} />
-        <Row palette={p} title={t('prayers.widget.wird')} detail={t('prayers.widget.wirdDetail')} onPress={() => add('wird')} trailing={<Add />} />
-      </RowGroup>
+      <View>
+        {([['prayer', 'clock', 'add', 'detail'], ['prayer-small', 'smartphone', 'small', 'smallDetail'], ['wird', 'book', 'wird', 'wirdDetail']] as const).map(([kind, icon, title, detail], i) => <Line key={kind} leading={<IconSeal icon={icon} palette={p} />}
+          title={t(`prayers.widget.${title}`)} detail={t(`prayers.widget.${detail}`)} lines={3} chevron={false} end={<ReaderIcon name="plus" color={p.ornament} size={20} />} onPress={() => add(kind)} last={i === 2} palette={p} />)}
+      </View>
       {manual && <Alert palette={p}>{t('prayers.widget.manual')}</Alert>}
     </Section>
   </>;
 }
-function Add() {
-  const { palette: p } = useReadingPreferences();
-  return <ReaderIcon name="plus" color={p.ornament} size={20} />;
-}
-
 /** The prayer times kept in the phone's notifications. */
 function TimesNotification() {
   const { palette: p } = useReadingPreferences();
@@ -100,10 +92,8 @@ function TimesNotification() {
   const exact = revision >= 0 && canScheduleExactAlarms();
   const on = state.timesNotification;
   return <>
-    <RowGroup palette={p}>
-      <Row palette={p} role="switch" selected={on} title={t('prayers.timesNotification.label')} detail={t('prayers.timesNotification.detail')}
-        trailing={<SwitchMark checked={on} palette={p} />} onPress={() => { setRefused(false); void setTimesNotification(!on).then((done) => setRefused(!done)); }} />
-    </RowGroup>
+    <SwitchLine icon="bell" title={t('prayers.timesNotification.label')} detail={t('prayers.timesNotification.detail')} checked={on} last palette={p}
+      onChange={(next) => { setRefused(false); void setTimesNotification(next).then((done) => setRefused(!done)); }} />
     {refused && <Alert variant="destructive" palette={p}>{t('prayers.alerts.permissionDenied')}</Alert>}
     {!refused && on && !exact && <Alert palette={p} icon="alarm"
       action={<Button size="sm" variant="outline" palette={p} onPress={() => { openExactAlarmSettings(); }}>{t('prayers.reliability.exactAction')}</Button>}>{t('prayers.timesNotification.exact')}</Alert>}
@@ -121,29 +111,22 @@ function Alerts({ onVoice, onTakbir }: { onVoice: () => void; onTakbir: () => vo
   if (!alertsSupported) return <Alert palette={p} icon="bell-off">{t('prayers.alerts.phoneOnly')}</Alert>;
   return <>
     <View style={{ gap: 10 }}>
-      <RowGroup palette={p}>
-        <Pressable accessibilityRole="switch" accessibilityState={{ checked: enabled }} aria-checked={enabled} accessibilityLabel={t('prayers.alerts.enable')} onPress={() => void setEnabled(!enabled)}
-          style={({ pressed }) => [s.master, { opacity: pressed ? 0.6 : 1 }]}>
-          <Text style={{ flex: 1, minWidth: 0, color: p.foreground, fontSize: 20, lineHeight: 34, fontFamily: 'ReaderNaskhBold' }}>{t('prayers.alerts.enable')}</Text>
-          <SwitchMark checked={enabled} palette={p} />
-        </Pressable>
-      </RowGroup>
+      <SwitchLine icon={enabled ? 'bell-ring' : 'bell-off'} title={t('prayers.alerts.enable')} checked={enabled} onChange={(next) => void setEnabled(next)} last palette={p} />
       {enabled && !state.location && <Alert palette={p}>{t('prayers.alerts.noLocation')}</Alert>}
       {alertIssue && <Alert variant="destructive" palette={p}>{alertIssue === 'permission' ? t('prayers.alerts.permissionDenied') : alertIssue === 'sync' ? t('prayers.alerts.syncFailed') : t('prayers.alerts.unavailable')}</Alert>}
       {enabled && athanModule && <Reliability usesFull={kinds.includes('full')} />}
-      {enabled && <RowGroup palette={p}><AlertBoard /></RowGroup>}
+      {enabled && <AlertBoard />}
     </View>
     {enabled && <Section title={t('prayers.alerts.sounds')} palette={p}>
-      <RowGroup palette={p}>
-        {athanSoundsSupported && <ValueRow palette={p} title={t('prayers.alerts.takbirSound')} value={t(`prayers.takbirs.${state.takbir}.name`)} onPress={onTakbir} />}
-        {fullAthanSupported && <ValueRow palette={p} title={t('prayers.alerts.voice')} value={t(`prayers.voices.${state.voice}.name`)} onPress={onVoice} />}
-        {fullAthanSupported && <ValueRow palette={p} title={t('prayers.screen.title')} value={t(`prayers.screen.backgrounds.${state.screen.background}`)} onPress={() => router.push('/athan-screen')} />}
-        <Row palette={p} role="switch" selected={before > 0} title={t('prayers.alerts.before')}
-          trailing={<SwitchMark checked={before > 0} palette={p} />} onPress={() => update({ before: before > 0 ? 0 : length })} />
+      <View>
+        {athanSoundsSupported && <ValueLine icon="volume" title={t('prayers.alerts.takbirSound')} value={t(`prayers.takbirs.${state.takbir}.name`)} onPress={onTakbir} palette={p} />}
+        {fullAthanSupported && <ValueLine icon="mic" title={t('prayers.alerts.voice')} value={t(`prayers.voices.${state.voice}.name`)} onPress={onVoice} palette={p} />}
+        {fullAthanSupported && <ValueLine icon="image" title={t('prayers.screen.title')} value={t(`prayers.screen.backgrounds.${state.screen.background}`)} onPress={() => router.push('/athan-screen')} palette={p} />}
+        <SwitchLine icon="alarm" title={t('prayers.alerts.before')} checked={before > 0} onChange={(on) => update({ before: on ? length : 0 })} last palette={p} />
         {before > 0 && <Tabs palette={p} role="radio" label={t('prayers.alerts.beforeLength')} value={String(before)}
           onChange={(value) => { setLength(Number(value)); update({ before: Number(value) }); }}
           options={BEFORE_MINUTES.map((minutes) => ({ value: String(minutes), label: t('prayers.alerts.beforeChip', { count: minutes }) }))} />}
-      </RowGroup>
+      </View>
     </Section>}
     {enabled && <AlertTest usesFull={kinds.includes('full')} />}
   </>;
@@ -221,7 +204,7 @@ function AlertTest({ usesFull }: { usesFull: boolean }) {
     </View>
     {status === 'sent' && <View accessibilityLiveRegion="polite" style={s.ok}>
       <ReaderIcon name="done" color={p.success} size={16} />
-      <Text style={{ flex: 1, color: p.foreground, fontSize: 13, lineHeight: 20 }}>{t('prayers.test.sent', { seconds: TEST_SECONDS })}</Text>
+      <Text style={{ flex: 1, color: p.foreground, fontSize: 14, lineHeight: 21 }}>{t('prayers.test.sent', { seconds: TEST_SECONDS })}</Text>
     </View>}
     {status === 'failed' && <Alert variant="destructive" palette={p}>{t('prayers.test.failed')}</Alert>}
     {usesFull && <Note>{t('prayers.reliability.silent')}</Note>}
@@ -257,29 +240,26 @@ function Calculation({ onMethod, onAdjust }: { onMethod: () => void; onAdjust: (
   const adjusted = PRAYERS.filter((prayer) => state.adjustments[prayer]);
   const today = dayOf(new Date());
   return <Section title={t('prayers.calculation.title')} palette={p}>
-    <RowGroup palette={p}>
-      <ValueRow palette={p} title={t('prayers.calculation.method')} value={t(`prayers.methods.${state.method}.name`)} onPress={onMethod} />
-      <ValueRow palette={p} title={t('prayers.calculation.adjustments')} onPress={onAdjust}
+    <View>
+      <ValueLine icon="mosque" title={t('prayers.calculation.method')} value={t(`prayers.methods.${state.method}.name`)} onPress={onMethod} palette={p} />
+      <ValueLine icon="clock" title={t('prayers.calculation.adjustments')} onPress={onAdjust} palette={p}
         value={adjusted.length ? formatList(adjusted.map((prayer) => t('prayers.calculation.adjustmentItem', { prayer: t(`prayers.names.${prayer}`), minutes: signedMinutes(state.adjustments[prayer]) }))) : t('prayers.calculation.adjustmentsNone')} />
-      <Setting title={t('prayers.calculation.madhab')} detail={t(`prayers.calculation.madhabDetail.${state.madhab}`)} palette={p}>
-        <Tabs palette={p} role="radio" label={t('prayers.calculation.madhab')} value={state.madhab} onChange={(madhab) => update({ madhab })}
-          options={(['shafi', 'hanafi'] as const).map((value) => ({ value, label: t(`prayers.calculation.madhabs.${value}`) }))} />
-      </Setting>
-      <Row palette={p} title={t('prayers.calculation.hijri')} detail={hijriLabel(today, state.hijriOffset)}
-        trailing={<View style={s.steps}>
+      <ChoiceLine icon="sun" title={t('prayers.calculation.madhab')} detail={t(`prayers.calculation.madhabDetail.${state.madhab}`)} value={state.madhab} onChange={(madhab) => update({ madhab })} palette={p}
+        options={(['shafi', 'hanafi'] as const).map((value) => ({ value, label: t(`prayers.calculation.madhabs.${value}`) }))} />
+      <Line leading={<IconSeal icon="moon" palette={p} />} title={t('prayers.calculation.hijri')} detail={hijriLabel(today, state.hijriOffset)} last palette={p}
+        end={<View style={s.steps}>
           <Button size="sm" variant="outline" palette={p} icon="minus" label={t('prayers.calculation.hijriEarlier')} disabled={state.hijriOffset <= -HIJRI_OFFSET_LIMIT}
             onPress={() => update({ hijriOffset: state.hijriOffset - 1 })} />
           <Button size="sm" variant="outline" palette={p} icon="plus" label={t('prayers.calculation.hijriLater')} disabled={state.hijriOffset >= HIJRI_OFFSET_LIMIT}
             onPress={() => update({ hijriOffset: state.hijriOffset + 1 })} />
         </View>} />
-    </RowGroup>
+    </View>
     <Note>{t('prayers.calculation.hijriDetail')}</Note>
   </Section>;
 }
 
 const s = StyleSheet.create({
   page: { gap: 26, paddingTop: 4 },
-  master: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 56 },
   boardRow: { flexDirection: 'row', alignItems: 'center', minHeight: 52 },
   boardName: { width: 82 },
   boardCell: { flex: 1, minWidth: 0, minHeight: 50, alignItems: 'center', justifyContent: 'center', gap: 2 },

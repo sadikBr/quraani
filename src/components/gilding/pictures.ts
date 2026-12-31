@@ -61,21 +61,8 @@ export const pictures = {
   },
 };
 
-/** The opening of Al-Fatiha as each way of reading sets it, in each script: its letters and its ayah marks, to be tinted. Pictures and not text: this small, a phone's own text settings would break its lines. */
+/** Al-Fatiha as the printed mushaf of each riwayah sets it: its ink, and the marks of its ayahs. Written by `gilding/source/leaves.py` in the `design-library` branch. */
 export const leaves = {
-  maghribi: {
-    page: { ink: require('@/assets/gilding/leaf-maghribi-page-ink.webp'), marks: require('@/assets/gilding/leaf-maghribi-page-marks.webp') },
-    flowing: { ink: require('@/assets/gilding/leaf-maghribi-flowing-ink.webp'), marks: require('@/assets/gilding/leaf-maghribi-flowing-marks.webp') },
-    ayah: { ink: require('@/assets/gilding/leaf-maghribi-ayah-ink.webp'), marks: require('@/assets/gilding/leaf-maghribi-ayah-marks.webp') },
-  },
-  mashriqi: {
-    page: { ink: require('@/assets/gilding/leaf-mashriqi-page-ink.webp'), marks: require('@/assets/gilding/leaf-mashriqi-page-marks.webp') },
-    flowing: { ink: require('@/assets/gilding/leaf-mashriqi-flowing-ink.webp'), marks: require('@/assets/gilding/leaf-mashriqi-flowing-marks.webp') },
-    ayah: { ink: require('@/assets/gilding/leaf-mashriqi-ayah-ink.webp'), marks: require('@/assets/gilding/leaf-mashriqi-ayah-marks.webp') },
-  },
-  hafs: {
-    page: { ink: require('@/assets/gilding/leaf-hafs-page-ink.webp'), marks: require('@/assets/gilding/leaf-hafs-page-marks.webp') },
-    flowing: { ink: require('@/assets/gilding/leaf-hafs-flowing-ink.webp'), marks: require('@/assets/gilding/leaf-hafs-flowing-marks.webp') },
-    ayah: { ink: require('@/assets/gilding/leaf-hafs-ayah-ink.webp'), marks: require('@/assets/gilding/leaf-hafs-ayah-marks.webp') },
-  },
+  warsh: { ink: require('@/assets/gilding/leaf-mashriqi-page-ink.webp'), marks: require('@/assets/gilding/leaf-mashriqi-page-marks.webp') },
+  hafs: { ink: require('@/assets/gilding/leaf-hafs-page-ink.webp'), marks: require('@/assets/gilding/leaf-hafs-page-marks.webp') },
 } as const;
