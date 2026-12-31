@@ -281,6 +281,13 @@ describe('how far one is', () => {
     expect(odd.result).toBeUndefined();
   });
 
+  test('it is on «اليوم» only on days one chose: those set by themselves before are let go', () => {
+    expect(defaultTajweedState.days.weekdays).toEqual([]);
+    const before = { version: 1, lessons: {}, days: { weekdays: [0, 1, 2, 3, 4, 5, 6], reminder: { enabled: false, hour: 20, minute: 0 }, at: 0 } };
+    expect(decodeTajweed(JSON.stringify(before)).days.weekdays).toEqual([]);
+    expect(decodeTajweed(JSON.stringify({ ...before, days: { ...before.days, at: 5 } })).days.weekdays).toHaveLength(7);
+  });
+
   test('a lesson finished in the versions before was read whole', () => {
     const { lessons: saved } = decodeTajweed(JSON.stringify({ version: 1, lessons: { intro: { part: 0, done: '2026-12-30', good: 4, total: 6, at: 7 }, nun: { part: 2, at: 8 } }, days: {} }));
     expect(Object.keys(saved.intro.read)).toEqual(first.parts.map((p) => p.id));

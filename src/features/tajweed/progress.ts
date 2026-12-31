@@ -22,8 +22,8 @@ interface LearningDays { weekdays: number[]; reminder: ReminderSetting; at: numb
 export interface TajweedState { version: 1; lessons: Partial<Record<LessonId, LessonProgress>>; tested: Partial<Record<PartId, Tested>>; /** The last test taken. */ result?: TestResult; days: LearningDays }
 
 export const TAJWEED_KEY = 'tajweed:v1';
-const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
-export const defaultTajweedState: TajweedState = { version: 1, lessons: {}, tested: {}, days: { weekdays: EVERY_DAY, reminder: { enabled: false, hour: 20, minute: 0 }, at: 0 } };
+export const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+export const defaultTajweedState: TajweedState = { version: 1, lessons: {}, tested: {}, days: { /** None until one chooses: the course is there to be opened when one likes. */ weekdays: [], reminder: { enabled: false, hour: 20, minute: 0 }, at: 0 } };
 
 const whole = (value: unknown, most: number): value is number => Number.isSafeInteger(value) && (value as number) >= 0 && (value as number) <= most;
 const isTime = (value: unknown): value is number => whole(value, Number.MAX_SAFE_INTEGER);
@@ -53,7 +53,9 @@ export function decodeTajweed(raw: string | null): TajweedState {
   for (const [id, value] of Object.entries(saved.tested ?? {})) if (isPartId(id) && value && /^[01]{1,4}$/.test(value.last) && isTime(value.at)) tested[id] = { last: value.last, at: value.at };
   const result = saved.result && whole(saved.result.total, 999) && whole(saved.result.good, saved.result.total) && isDate(saved.result.date) && isTime(saved.result.at) ? saved.result : undefined;
   const d = saved.days as Partial<LearningDays> | undefined, r = d?.reminder, usual = defaultTajweedState.days;
-  const weekdays = Array.isArray(d?.weekdays) ? EVERY_DAY.filter((x) => d.weekdays!.includes(x)) : usual.weekdays;
+  // Never chosen (up to 1.28.0 every day was, by itself).
+  const chosen = isTime(d?.at) && d.at > 0;
+  const weekdays = chosen && Array.isArray(d.weekdays) ? EVERY_DAY.filter((x) => d.weekdays!.includes(x)) : usual.weekdays;
   const reminder = r && whole(r.hour, 23) && whole(r.minute, 59) ? { enabled: r.enabled === true, hour: r.hour, minute: r.minute } : usual.reminder;
   return { version: 1, lessons, tested, ...(result ? { result } : {}), days: { weekdays, reminder, at: isTime(d?.at) ? d.at : 0 } };
 }

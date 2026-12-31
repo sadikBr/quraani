@@ -8,7 +8,7 @@
  */
 export default {
   title: 'تعلّم التجويد',
-  /** On the way in from the goals and the goal chooser, before it is begun. */
+  /** Over the course, before it is begun. */
   intro: 'دروس تقرؤها بالترتيب الذي تريد، واختبار متى شئت.',
   back: 'العودة',
   /** The first time, then to go on from the section one stopped at. */
@@ -50,7 +50,7 @@ export default {
     title: 'أيام التعلّم',
     detail: 'في هذه الأيام يظهر الدرس في صفحة اليوم.',
     /** No day is chosen. */
-    none: 'لن يظهر الدرس في صفحة اليوم',
+    none: 'اختر أيامًا إن أردت أن يظهر الدرس فيها في صفحة اليوم.',
     reminder: 'تذكير',
     reminderDetail: 'تنبيه في أيام التعلّم التي اخترتها.',
     time: 'وقت التذكير',
@@ -59,12 +59,10 @@ export default {
     channel: 'دروس التجويد',
     body: 'حان وقت درس التجويد.',
   },
-  /** On «اليوم» and among the goals. */
+  /** On «اليوم», on the days chosen. */
   today: {
     detail: 'تعلّم التجويد · {{lesson}}',
     done: 'قرأت اليوم من دروس التجويد',
-    /** In the goal chooser, once it is begun. */
-    under: 'بدأت هذه الدروس. تابعها من هنا.',
     label: 'تعلّم التجويد، {{lesson}}',
   },
   /** From the dialog of a coloured letter. */

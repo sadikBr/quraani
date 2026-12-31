@@ -85,20 +85,4 @@ export const bindings = {
       { source: require('@/assets/gilding/binding-recurring-gold-9.webp'), x: 16, y: 16, w: 16, h: 192 },
     ],
   },
-  tajweed: {
-    pictures: { skin: require('@/assets/gilding/binding-tajweed-skin.webp'), shade: require('@/assets/gilding/binding-tajweed-shade.webp'), light: require('@/assets/gilding/binding-tajweed-light.webp') },
-    fixed: { source: require('@/assets/gilding/binding-tajweed-fixed.webp'), x: 190, y: 16, w: 224, h: 192 },
-    slices: [
-      { source: require('@/assets/gilding/binding-tajweed-gold-0.webp'), x: 170, y: 16, w: 14, h: 192 },
-      { source: require('@/assets/gilding/binding-tajweed-gold-1.webp'), x: 144, y: 16, w: 30, h: 192 },
-      { source: require('@/assets/gilding/binding-tajweed-gold-2.webp'), x: 128, y: 16, w: 38, h: 192 },
-      { source: require('@/assets/gilding/binding-tajweed-gold-3.webp'), x: 106, y: 16, w: 36, h: 192 },
-      { source: require('@/assets/gilding/binding-tajweed-gold-4.webp'), x: 96, y: 16, w: 30, h: 192 },
-      { source: require('@/assets/gilding/binding-tajweed-gold-5.webp'), x: 76, y: 16, w: 44, h: 192 },
-      { source: require('@/assets/gilding/binding-tajweed-gold-6.webp'), x: 60, y: 16, w: 36, h: 192 },
-      { source: require('@/assets/gilding/binding-tajweed-gold-7.webp'), x: 36, y: 16, w: 38, h: 192 },
-      { source: require('@/assets/gilding/binding-tajweed-gold-8.webp'), x: 28, y: 16, w: 30, h: 192 },
-      { source: require('@/assets/gilding/binding-tajweed-gold-9.webp'), x: 16, y: 16, w: 16, h: 192 },
-    ],
-  },
 } satisfies Record<string, Book>;

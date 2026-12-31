@@ -18,7 +18,7 @@ import { readerLayout, readerShape } from '../../design';
 import type { ReaderPalette } from '../../theme';
 import { useReadingPreferences } from '../../state/reading-preferences-provider';
 import { IconButton, ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
-import { CourseToday } from '@/features/tajweed/course-card';
+import { CourseToday } from '@/features/tajweed/course-today';
 import { usePlans } from '@/features/plans/provider';
 import { usePlanIndex } from '@/features/plans/use-plan-index';
 import { useMistakes } from '@/features/plans/use-mistakes';

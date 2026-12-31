@@ -107,6 +107,11 @@ function Controls({ page, totalPages, previous, next, surahName, palette, visibl
                 {({ pressed }) => <ReaderIcon name="bookmark" color={pressed ? palette.primary : palette.foreground} size={20} />}
               </Pressable>
             </Link>
+            <Link href="/tajweed" asChild style={styles.icon}>
+              <Pressable accessibilityRole="link" accessibilityLabel={t('tajweed.title')}>
+                {({ pressed }) => <ReaderIcon name="learn" color={pressed ? palette.primary : palette.foreground} size={22} />}
+              </Pressable>
+            </Link>
           </View>
           {/* Pages turn by swiping the page; with a screen reader, by adjusting this (swipe up or down). */}
           <Pressable accessibilityRole="adjustable" accessibilityLabel={t('reader.controls.jump', { position: pageLabel ?? (pageName ? t('reader.thumun.spoken', { position: pageName, page: page.number, total: totalPages }) : t('reader.controls.pageOf', { page: page.number, total: totalPages })) })}
