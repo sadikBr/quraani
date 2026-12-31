@@ -1,6 +1,7 @@
 import { SheetHead, sheetShape } from '@/components/gilding/sheet';
 import { useRef, type PropsWithChildren, type ReactNode } from 'react';
-import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -127,7 +128,7 @@ export function PlanSettingsSheet({ onClose, children }: PropsWithChildren<{ onC
     onShow={() => { if (Platform.OS === 'web') close.current?.focus(); else if (close.current) AccessibilityInfo.sendAccessibilityEvent(close.current, 'focus'); }}>
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: palette.overlay }}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
+      <KeyboardRoom style={{ justifyContent: 'flex-end', alignItems: 'center' }}>
         <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={t('plans.detail.closeSettings')} onPress={onClose} />
         <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onAccessibilityEscape={onClose} onLayout={swipe.onSheetLayout} style={[sheetShape, d.sheet, { backgroundColor: palette.background }, readerElevation(4, palette), swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
           <View onLayout={swipe.onHeaderLayout}>
@@ -135,7 +136,7 @@ export function PlanSettingsSheet({ onClose, children }: PropsWithChildren<{ onC
           </View>
           <GestureDetector gesture={swipe.scrollGesture}><ScrollView {...swipe.scrollProps} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingTop: 10, gap: 18 }}>{children}</ScrollView></GestureDetector>
         </AnimatedSafeAreaView></GestureDetector>
-      </KeyboardAvoidingView>
+      </KeyboardRoom>
     </SafeAreaView>
     </GestureHandlerRootView>
   </Modal>;

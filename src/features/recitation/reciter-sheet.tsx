@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, FlatList, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedSafeAreaView, GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -88,7 +89,7 @@ export function ReciterSheet({ reciters, selected, subtitle, quran, listening = 
     onShow={() => { if (Platform.OS === 'web') close.current?.focus(); else if (close.current) AccessibilityInfo.sendAccessibilityEvent(close.current, 'focus'); }}>
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.overlay }}>
-      <KeyboardAvoidingView style={styles.frame} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardRoom style={styles.frame}>
         <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onLayout={swipe.onSheetLayout} onAccessibilityEscape={onClose}
           style={[sheetShape, styles.sheet, { backgroundColor: p.background }, readerElevation(4, p), swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
           <View onLayout={swipe.onHeaderLayout}>
@@ -103,7 +104,7 @@ export function ReciterSheet({ reciters, selected, subtitle, quran, listening = 
               sample={sample.reciter === item.id ? (sample.loading ? 'loading' : 'playing') : sample.failed === item.id ? 'failed' : null}
               onListen={() => listen(item)} onPress={() => { stopSample(); onSelect(item); }} />} /></GestureDetector>
         </AnimatedSafeAreaView></GestureDetector>
-      </KeyboardAvoidingView>
+      </KeyboardRoom>
     </SafeAreaView>
     </GestureHandlerRootView>
   </Modal>;

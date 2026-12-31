@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -97,7 +98,7 @@ export function JoinScreen() {
   const ready = !!found && !found.role && (teacher || !!shownName.trim()) && !busy;
   const facts = found?.data ? halaqaFacts({ riwayah: found.data.riwayah === 'hafs' ? 'hafs' : 'warsh', weekdays: found.data.weekdays ?? [] } as unknown as Halaqa) : '';
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardRoom>
       <PageBar title={t('halaqat.sharing.joinTitle')} back={back} palette={p} flush />
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
         <LeatherBand palette={p} style={{ alignItems: 'center', gap: 4, paddingTop: 10, paddingBottom: 22 }}>
@@ -126,7 +127,7 @@ export function JoinScreen() {
           </>}
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardRoom>
   </SafeAreaView>;
 }
 

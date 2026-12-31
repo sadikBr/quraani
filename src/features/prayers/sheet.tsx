@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react';
-import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { AnimatedSafeAreaView, GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';
@@ -31,7 +32,7 @@ export function PrayerSheet({ title, subtitle, onClose, board, action, header, b
     onShow={() => { if (Platform.OS === 'web') close.current?.focus(); else if (close.current) AccessibilityInfo.sendAccessibilityEvent(close.current, 'focus'); }}>
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.overlay }}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.frame}>
+        <KeyboardRoom style={s.frame}>
           <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onClose} />
           <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onAccessibilityEscape={onClose} onLayout={swipe.onSheetLayout}
             style={[sheetShape, s.sheet, tall && s.tall, { backgroundColor: p.background }, readerElevation(4, p), swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
@@ -43,7 +44,7 @@ export function PrayerSheet({ title, subtitle, onClose, board, action, header, b
               <ScrollView {...swipe.scrollProps} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>{children}</ScrollView>
             </GestureDetector>}
           </AnimatedSafeAreaView></GestureDetector>
-        </KeyboardAvoidingView>
+        </KeyboardRoom>
       </SafeAreaView>
     </GestureHandlerRootView>
   </Modal>;

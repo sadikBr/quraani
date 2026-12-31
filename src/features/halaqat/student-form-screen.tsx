@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Keyboard, ScrollView, View } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -81,7 +82,7 @@ export function StudentFormScreen() {
     router.back();
   };
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardRoom>
       <PageBar title={existing ? t('halaqat.studentForm.editTitle') : t('halaqat.studentForm.newTitle')} back={back} palette={p} />
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}><OpenPage palette={p}><View style={[page.content, { paddingTop: 8, gap: 26 }]}>
         <InkField label={t('halaqat.studentForm.name')} value={name} onChange={setName} placeholder={t('halaqat.studentForm.namePlaceholder')} max={NAME_LIMIT} palette={p} />
@@ -120,7 +121,7 @@ export function StudentFormScreen() {
       </View></OpenPage></ScrollView>
       {!!message && <View style={page.content}><Alert variant="destructive" palette={p}>{message}</Alert></View>}
       <SheetFoot words={valid || saving ? undefined : t('halaqat.studentForm.nameNeeded')} disabled={!valid} onPress={() => void save()} label={existing ? t('halaqat.studentForm.saveChanges') : t('halaqat.studentForm.add')} palette={p} />
-    </KeyboardAvoidingView>
+    </KeyboardRoom>
     {choosing === 'first' && index && shape && <PortionSheet index={index} shape={shape} value={first} fallbackSurah={direction === 'forward' ? 1 : 114} title={t('halaqat.lawh.new')} subtitle={t('halaqat.studentForm.firstSheet')}
       onClose={() => setChoosing(null)} onSave={(portion) => { setFirst(portion); setChoosing(null); }} />}
     {choosing === 'known' && index && shape && <MemorizedSelectionSheet purpose="student" index={index}

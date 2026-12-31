@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { Animated, Modal, Platform, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -68,9 +69,7 @@ export function PickEditor({ index, pick, memorized, helper, used, palette: p, o
   return <Modal visible animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaView style={{ flex: 1, backgroundColor: p.background }} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
-        {/* The modal is drawn edge to edge, so the window does not shrink for the keyboard: the
-            panel is lifted over it (where the window does shrink, there is no overlap to lift). */}
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <KeyboardRoom>
           <View style={{ flex: 1 }}>
             <Leather palette={p} style={{ top: -400 }} />
             <Header editing={!!pick} palette={p} onClose={onClose} />
@@ -105,7 +104,7 @@ export function PickEditor({ index, pick, memorized, helper, used, palette: p, o
               {ayahs > 0 && <ClaspButton label={t('practice.picks.save')} compact={!!pick} onPress={save} palette={p} />}
             </View>}
           </LeatherFoot>
-        </KeyboardAvoidingView>
+        </KeyboardRoom>
       </SafeAreaView>
     </GestureHandlerRootView>
   </Modal>;

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -67,7 +68,7 @@ export function SignInScreen() {
 
   const ready = plausibleEmail(email) && password.length >= (mode === 'signUp' ? PASSWORD_MIN : 1) && !busy;
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardRoom>
       <PageBar title={confirming ? t('account.signIn.confirmTitle') : mode === 'signIn' ? t('account.signIn.title') : t('account.signIn.newTitle')} open={!confirming} back={{ label: t('common.back'), onPress: () => router.back() }} palette={p} />
       {!confirming && <LeatherBand palette={p} style={{ paddingTop: 6 }}>
         <Tabs palette={p} role="button" value={mode} onChange={(value) => { setMode(value); setError(undefined); setNote(''); }}
@@ -108,7 +109,7 @@ export function SignInScreen() {
           </View>
         </>}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardRoom>
   </SafeAreaView>;
 }
 

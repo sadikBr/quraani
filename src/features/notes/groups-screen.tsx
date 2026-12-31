@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { page, PageBar } from '@/components/craft/page';
@@ -20,12 +21,12 @@ export function GroupsScreen() {
   const groups = groupsOf(notes);
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <PageBar title={t('notes.groups.title')} back={{ label: t('common.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/bookmarks') }} palette={p} />
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardRoom>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[page.content, { gap: 14 }]}>
         {groups.length ? groups.map((group) => <GroupName key={`${group.id}:${group.name}`} group={group} onDelete={() => setDeleting(group)} />)
           : <Empty icon="layers" palette={p} title={t('notes.groups.empty')} description={t('notes.groups.emptyDetail')} />}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardRoom>
     {deleting && <ConfirmDialog title={t('notes.groups.deleteTitle', { name: deleting.name })} body={t('notes.groups.deleteBody')} confirm={t('notes.groups.delete')}
       onClose={() => setDeleting(null)} onConfirm={() => { deleteGroup(deleting.id); setDeleting(null); }} />}
   </SafeAreaView>;

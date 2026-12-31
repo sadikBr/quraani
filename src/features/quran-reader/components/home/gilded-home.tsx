@@ -25,12 +25,14 @@ export function GildedHead({ title, under, over = false, actions, palette }: { t
   return <OnLeather><Head title={title} under={under} over={over} actions={actions} palette={palette} /></OnLeather>;
 }
 function Head({ title, under, over, actions, palette }: { title: string; under?: ReactNode; over: boolean; actions: ReactNode; palette: ReaderPalette }) {
-  const p = useGroundPalette(palette);
+  const p = useGroundPalette(palette), { width } = useWindowDimensions();
+  // «الأربعاء، 16 جمادى الأولى» is written whole on a small phone too.
+  const size = !under ? 26 : width < 380 && title.length > 19 ? 17 : 21;
   return <View style={s.head}>
     {over && <HeadShadow />}
     <LeatherHead palette={palette} />
     <View style={{ flex: 1, minWidth: 0 }}>
-      <Text accessibilityRole="header" numberOfLines={1} style={{ color: p.foreground, fontSize: under ? 21 : 26, lineHeight: under ? 32 : 44, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
+      <Text accessibilityRole="header" numberOfLines={1} style={{ color: p.foreground, fontSize: size, lineHeight: under ? 32 : 44, fontFamily: 'ReaderNaskhBold' }}>{title}</Text>
       {under}
     </View>
     {actions}

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { AccessibilityInfo, FlatList, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedSafeAreaView, GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -56,7 +57,7 @@ export function PortionSheet({ index, shape, value, fallbackSurah = 114, title, 
     onShow={() => { if (Platform.OS === 'web') close.current?.focus(); else if (close.current) AccessibilityInfo.sendAccessibilityEvent(close.current, 'focus'); }}>
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.overlay }}>
-      <KeyboardAvoidingView style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardRoom style={{ alignItems: 'center', justifyContent: 'flex-end' }}>
         <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onLayout={swipe.onSheetLayout} onAccessibilityEscape={onClose}
           style={[sheetShape, s.sheet, { backgroundColor: p.background }, swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
           <View onLayout={swipe.onHeaderLayout}>
@@ -91,7 +92,7 @@ export function PortionSheet({ index, shape, value, fallbackSurah = 114, title, 
           <SheetFoot palette={p} words={valid ? portionLabel(index, shape, draft) : t('halaqat.portionSheet.invalid')} detail={valid ? portionDetail(index, shape, draft) : undefined}
             label={t('halaqat.portionSheet.confirm')} disabled={!valid} onPress={() => onSave(draft)} />
         </AnimatedSafeAreaView></GestureDetector>
-      </KeyboardAvoidingView>
+      </KeyboardRoom>
     </SafeAreaView>
     </GestureHandlerRootView>
   </Modal>;

@@ -21,7 +21,7 @@ import { t } from '@/i18n';
 import { Contents, openSection, sectionTitle } from './contents';
 import { lessonTitle } from './lessons';
 import { remindersSupported, requestTajweedReminders } from './notifications';
-import { begun, nextPlace, readSoFar, type Place } from './progress';
+import { begun, EVERY_DAY, nextPlace, readSoFar, type Place } from './progress';
 import { useTajweed } from './provider';
 import { openTest } from './test-screen';
 
@@ -31,7 +31,7 @@ export function CourseScreen() {
   const { state, lessons, ready } = useTajweed();
   const next = nextPlace(state, lessons), { result } = state;
   return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
-    <PageBar open title={t('tajweed.title')} palette={p} back={{ label: t('tajweed.back'), onPress: () => router.canGoBack() ? router.back() : router.replace({ pathname: '/home', params: { tab: 'goals' } }) }} />
+    <PageBar open title={t('tajweed.title')} palette={p} back={{ label: t('tajweed.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/') }} />
     <ScrollView showsVerticalScrollIndicator={false}>
       <Next next={next} palette={p} />
       <View style={{ width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 36, gap: 24 }}>
@@ -70,7 +70,8 @@ function Days({ palette: p }: { palette: ReaderPalette }) {
       setMessage(error instanceof ReminderSetupError && error.issue === 'permission' ? t('tajweed.days.denied') : t('tajweed.days.failed'));
       return;
     }
-    setDays({ reminder: { ...reminder, enabled } });
+    // A reminder needs days to come on.
+    setDays({ reminder: { ...reminder, enabled }, ...(enabled && !weekdays.length ? { weekdays: EVERY_DAY } : {}) });
   };
   const time = `${String(reminder.hour).padStart(2, '0')}:${String(reminder.minute).padStart(2, '0')}`;
   return <Section title={t('tajweed.days.title')} palette={p}>

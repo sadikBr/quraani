@@ -1,5 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -85,6 +86,7 @@ export function ThemeMaker() {
   return <MetalContext.Provider value={shown.metal}><SafeAreaView style={{ flex: 1, backgroundColor: p.background }} edges={['top', 'left', 'right']}>
     <StatusBar style={darkHead(p, isDarkColor(p.background)) ? 'light' : 'dark'} />
     <PageBar title={t(made ? 'themes.mine.editTitle' : 'themes.mine.make')} back={{ label: t('common.back'), onPress: back }} flush palette={p} />
+    <KeyboardRoom>
     <Preview name={name} onName={setName} palette={p} />
     <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={[page.content, { paddingTop: 14, gap: 16 }]}>
       <Tabs label={t('themes.mine.parts.label')} value={part} onChange={setPart} options={([...themeParts, 'metal'] as const).map((value) => ({ value, label: t(`themes.mine.parts.${value}`) }))} palette={p} />
@@ -93,6 +95,7 @@ export function ThemeMaker() {
       {made && <Button variant="ghost" icon="trash" tone={p.destructive} palette={p} onPress={() => setDeleting(true)} style={{ alignSelf: 'center' }}>{t('themes.mine.delete')}</Button>}
     </ScrollView>
     <SheetFoot label={t('themes.mine.save')} disabled={full} onPress={save} palette={p} />
+    </KeyboardRoom>
     {deleting && made && <ConfirmDialog title={t('themes.mine.deleteTitle', { name: made.name })} body={t('themes.mine.deleteBody')} confirm={t('themes.mine.deleteConfirm')} onClose={() => setDeleting(false)}
       onConfirm={() => { setDeleting(false); update(dropTheme(preferences, made.id)); back(); }} />}
   </SafeAreaView></MetalContext.Provider>;

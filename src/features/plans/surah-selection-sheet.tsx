@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, FlatList, KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, FlatList, Modal, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedSafeAreaView, GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -22,7 +23,7 @@ export function SurahSelectionSheet({ index, selected, onSave, onClose }: { inde
     onShow={() => { if (Platform.OS === 'web') close.current?.focus(); else if (close.current) AccessibilityInfo.sendAccessibilityEvent(close.current, 'focus'); }}>
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.overlay }}>
-      <KeyboardAvoidingView style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardRoom style={{ alignItems: 'center', justifyContent: 'flex-end' }}>
         <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onLayout={swipe.onSheetLayout} onAccessibilityEscape={onClose} style={[sheetShape, s.sheet, { backgroundColor: p.background }, swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
           <View onLayout={swipe.onHeaderLayout}>
             <SheetHead title={t('plans.surahSheet.title')} subtitle={t('plans.surahSheet.subtitle')} palette={p} onClose={onClose} closeLabel={t('plans.surahSheet.close')} closeRef={close} />
@@ -33,7 +34,7 @@ export function SurahSelectionSheet({ index, selected, onSave, onClose }: { inde
             renderItem={({ item }) => <SurahPair surahs={item} chosen={draft} palette={p} onToggle={(n) => setDraft((items) => items.includes(n) ? items.filter((x) => x !== n) : [...items, n])} />} /></GestureDetector>
           {draft.length > 0 && <SheetFoot palette={p} label={t('plans.surahSheet.confirm', { count: draft.length })} onPress={() => onSave([...draft].sort((a, b) => a - b))} />}
         </AnimatedSafeAreaView></GestureDetector>
-      </KeyboardAvoidingView>
+      </KeyboardRoom>
     </SafeAreaView>
     </GestureHandlerRootView>
   </Modal>;

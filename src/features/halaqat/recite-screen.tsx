@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, TextInput, View, type AccessibilityActionEvent, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, TextInput, View, type AccessibilityActionEvent, useWindowDimensions } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useKeepAwakeWhileShown } from '@/hooks/use-keep-awake-while-shown';
@@ -132,7 +133,7 @@ function Recite({ halaqa, student: participant, date, sessionId: given }: { hala
   const back = { label: t('common.back'), onPress: () => router.back() };
   const marking = present && !error && !!index && !!shape && validPortion(shape, draft.portion);
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardRoom>
       <PageBar title={displayName(student)} back={back} palette={p} flush />
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 28 }}>
         <LeatherBand palette={p} style={{ gap: 10, paddingTop: 6, paddingBottom: 14 }}>
@@ -177,7 +178,7 @@ function Recite({ halaqa, student: participant, date, sessionId: given }: { hala
           onUndo={() => update(kind, { marks: draft.marks.slice(0, -1) })} />}
         <ClaspButton palette={p} disabled={!saveable} onPress={() => void save()} label={present && recitations.length ? t('halaqat.recite.saveHeard') : t('halaqat.recite.save')} />
       </LeatherFoot>
-    </KeyboardAvoidingView>
+    </KeyboardRoom>
     {choosing && index && shape && <PortionSheet index={index} shape={shape} fallbackSurah={student.direction === 'forward' ? 1 : 114}
       value={choosing.what === 'recited' ? drafts[choosing.kind].portion : next[choosing.kind]}
       title={choosing.what === 'recited' ? t(`halaqat.kinds.${choosing.kind}`) : t('halaqat.recite.nextSheet', { kind: t(`halaqat.kinds.${choosing.kind}`) })}

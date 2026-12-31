@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -73,7 +74,7 @@ export function HalaqaFormScreen() {
   };
   const back = { label: t('common.back'), onPress: () => router.back() };
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardRoom>
       <PageBar title={existing ? t('halaqat.form.editTitle') : t('halaqat.form.newTitle')} back={back} palette={p} flush />
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
         <NameBoard value={name} onChange={setName} seats={existing ? seatsOf(existing, undefined) : EMPTY_CIRCLE} palette={p} />
@@ -118,7 +119,7 @@ export function HalaqaFormScreen() {
         </View></OpenPage>
       </ScrollView>
       <SheetFoot words={valid ? undefined : t('halaqat.form.nameNeeded')} disabled={!valid} onPress={save} label={existing ? t('halaqat.form.saveChanges') : t('halaqat.form.create')} palette={p} />
-    </KeyboardAvoidingView>
+    </KeyboardRoom>
     {deleting && existing && <ConfirmDialog title={t('halaqat.form.deleteConfirmTitle')} body={t('halaqat.form.deleteConfirmBody', { name: existing.name })}
       confirm={t('halaqat.form.delete')} onClose={() => setDeleting(false)}
       onConfirm={() => { setDeleting(false); change({ type: 'deleteHalaqa', halaqa: existing.id }); router.dismiss(2); }} />}

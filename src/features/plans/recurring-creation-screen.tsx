@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Keyboard, ScrollView, View } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -92,7 +93,7 @@ export function RecurringCreationScreen({ preset }: { preset?: RecurringPreset }
     <View style={{ gap: 16 }}>{yours}</View>
   </>}</OnSurface>;
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardRoom>
       <CreationBar kind="recurring" label={t('goals.types.recurring')} back={{ label: step ? t('recurring.creation.backToSetup') : t('goals.backToGoalTypes'), onPress: () => { if (step) changeStep(0); else router.back(); } }} disabled={busy} />
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={c.content}>
         
@@ -110,6 +111,6 @@ export function RecurringCreationScreen({ preset }: { preset?: RecurringPreset }
         <ReaderButton palette={p} selected disabled={!preview.plan || busy} onPress={() => step ? void save() : changeStep(1)}>{busy ? t('goals.saving') : step ? t('recurring.creation.create') : t('recurring.creation.reviewSchedule')}</ReaderButton>
       </CreationFooter>
       {choosing && index && <SurahSelectionSheet index={index} selected={surahs} onClose={() => setChoosing(false)} onSave={value => { setSurahs(value); setChoosing(false); }} />}
-    </KeyboardAvoidingView>
+    </KeyboardRoom>
   </SafeAreaView>;
 }

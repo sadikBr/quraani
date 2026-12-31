@@ -174,6 +174,11 @@ const LESSONS: readonly LessonSpec[] = [
     { id: 'lamWarsh', mark: 'warsh_lam', examples: ['lmSalah', 'lmMatla', 'lmZalamu', 'lmAzlam'], sources: [['nujum', '117–118'], ['nihaya', '100–101'], ['mudhakkira', '12–15']], questions: [find('findLamHeavy', 'warsh_lam'), ask('lamWarsh')] },
     { id: 'lamWarshBoth', examples: ['lmTala', 'lmFisal', 'lmYusal', 'lmYasla', 'lmSalla', 'lmFasalla'], sources: [['nujum', '119–120'], ['mudhakkira', '12–15']], questions: [ask('lamWarshHead', 'lmFasalla')] },
   ] },
+  { id: 'warshYaa', chapter: 'warsh', only: 'warsh', parts: [
+    { id: 'yaaOpen', examples: ['yOpenA', 'yOpenI', 'yOpenU', 'yStill'], sources: [['nujum', '134–136'], ['nashr2', '161–170']], questions: [ask('yaaOpen', 'yIbadi'), ask('yaaStill', 'yStill')] },
+    { id: 'yaaRest', examples: ['yrAhd', 'yrQawm', 'yrSirat', 'yrBayti', 'yrMahya'], sources: [['nujum', '134–137'], ['nashr2', '170–176']], questions: [ask('yaaRest', 'yrDin'), ask('mahya', 'yrMahya')] },
+    { id: 'yaaExtra', examples: ['yzDai', 'yzAkraman', 'yzMuhtad', 'yzAtani'], sources: [['nujum', '137–142'], ['nashr2', '179–192']], questions: [find('findZaid'), ask('yaaStop', 'yzYasr')] },
+  ] },
   { id: 'hafsWords', chapter: 'hafs', only: 'hafs', parts: [
     { id: 'sakt', examples: ['sktIwaj', 'sktMarqad', 'manRaq', 'balRan'], sources: [['muyassar', '88'], ['nihaya', '179–180'], ['hidaya', '409']], questions: [ask('sakt', 'balRan')] },
     { id: 'hafsHeard', examples: ['hwAjami', 'hwMajra', 'hwTaman'], sources: [['muyassar', '72–73, 140–141'], ['hidaya', '260–261, 578–579']], questions: [ask('majra', 'hwMajra'), ask('ajami', 'hwAjami')] },
@@ -189,12 +194,15 @@ const LESSONS: readonly LessonSpec[] = [
   { id: 'ending', chapter: 'waqf', parts: [
     { id: 'endSukun', examples: ['eNastain', 'eKarim', 'eRabbah'], sources: [['muyassar', '94'], ['hidaya', '509–510, 516–517']], questions: [ask('endTanwin', 'eAhad')], by: { warsh: { examples: ['eNastain', 'eKarim', 'eRabbah', 'mimAjr'], sources: [['nujum', '121–122'], ['hidaya', '509–510, 516–517']] } } },
     { id: 'endTa', examples: ['aAfwaj', 'taRahma', 'taRahmat'], sources: [['muyassar', '124'], ['hidaya', '461–462, 517–518']], questions: [ask('endTa', 'taHutama'), ask('endOpenTa', 'taRahmat')], by: { warsh: { sources: [['nujum', '122, 126'], ['hidaya', '461–462, 517–518']] } } },
+    { id: 'openTa', examples: ['otNimat', 'otImraat', 'otSunnat', 'otBaqiyyat'], sources: [['muyassar', '124–131'], ['hidaya', '462–471']], questions: [ask('openTa', 'otShajarat'), ask('closedTa', 'otRahmaBound')], by: { warsh: { sources: [['nujum', '131'], ['hidaya', '462–471']] } } },
+    { id: 'joined', examples: ['jnAnla', 'jnAlla', 'jnMal', 'jnYawm'], sources: [['muyassar', '105–106, 120–121'], ['hidaya', '415–418, 443–446']], questions: [ask('joined', 'jnAlla'), ask('cut', 'jnAnla')], by: { warsh: { sources: [['nujum', '131–133'], ['hidaya', '415–418, 443–446']] } } },
     { id: 'endRawm', examples: ['eNastain', 'hRahim'], sources: [['muyassar', '94–96'], ['hidaya', '510–516']], questions: [ask('rawm'), ask('ishmam', 'hRahim')], by: { warsh: { sources: [['nujum', '123–128'], ['hidaya', '510–516']] } } },
   ] },
   { id: 'start', chapter: 'waqf', parts: [
     { id: 'startWhere', examples: ['stWamali'], sources: [['muyassar', '93'], ['hidaya', '392–394'], ['nihaya', '181']], questions: [ask('startWhere', 'stWamali')] },
     { id: 'wasl', examples: ['wHamd', 'wUdu', 'wUnzur', 'wIqra', 'wIhdina'], sources: [['muyassar', '133–136'], ['hidaya', '478–485'], ['nihaya', '182–184']], questions: [ask('waslDamm', 'wUbudu'), ask('waslKasr', 'wIdhhab')] },
     { id: 'waslMore', examples: ['wIbn', 'wIsm', 'wImru', 'wIthnan', 'wIqdu'], sources: [['muyassar', '133–136'], ['hidaya', '482, 486–488'], ['nihaya', '182–184']], questions: [ask('waslArid', 'wImshu')] },
+    { id: 'startSpecial', examples: ['spItuni', 'spIdhan', 'spUtumin', 'spIsm', 'spDhakarayn'], sources: [['muyassar', '137–139'], ['hidaya', '498–503'], ['nashr1', '377, 381, 416']], questions: [ask('startItuni', 'spItuni'), ask('startIsm', 'spIsm')], by: { warsh: { sources: [['hidaya', '498–503'], ['nashr1', '377, 381, 416']] } } },
   ] },
 ];
 
@@ -221,7 +229,7 @@ export const SURAH_READ = 'surah';
 
 /** The parts whose text differs in Warsh's way: they have a wording of their own for it (`warsh`). */
 const TOLD_FOR_WARSH = ['between', 'izhar', 'idghamPlain', 'review', 'mimIzhar', 'lamQamari', 'lamOther', 'allah', 'raLight', 'raHeavy', 'raStop', 'mutajanisan', 'mutaqariban',
-  'muttasil', 'munfasil', 'silah', 'lazim', 'openings', 'arid', 'maddReview', 'waqfSigns', 'endSukun'] as const;
+  'muttasil', 'munfasil', 'silah', 'lazim', 'openings', 'arid', 'maddReview', 'waqfSigns', 'endSukun', 'openTa', 'startSpecial'] as const;
 export const toldForWarsh = (id: PartId): id is typeof TOLD_FOR_WARSH[number] => TOLD_FOR_WARSH.includes(id as never);
 
 /** Where a coloured letter's rule is taught (by the rule's message key, see `tajweed-rules.ts`). */
