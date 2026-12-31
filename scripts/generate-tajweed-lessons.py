@@ -27,7 +27,8 @@ FONTS = {'hafs': 'UthmanicHafs_V22.ttf', 'warsh': 'UthmanicWarsh_V21.ttf'}
 SUKUN = '\u06E1\u0652'
 SMALL_MIM = '\u06E2\u06ED'
 TANWIN, OPEN_TANWIN = '\u064B\u064C\u064D', '\u0657\u065E\u0656'
-HARAKAT = '\u064E\u064F\u0650\u0651' + TANWIN + OPEN_TANWIN
+# The dot under an inclined letter stands for its vowel.
+HARAKAT = '\u064E\u064F\u0650\u0651\u06EA' + TANWIN + OPEN_TANWIN
 # An alif that carries no hamza of its own: a wasl's, or in Warsh one whose hamza's vowel moved (naql).
 BARE_ALIF = 'ا\u0671'
 HAMZA = 'ءأإؤئآ\u0654'
