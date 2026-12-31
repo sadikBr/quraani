@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text as NativeText, TextInput, View } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -77,7 +78,7 @@ function Editor({ ayah, surahName }: { ayah: Ayah; surahName: string }) {
     setName(''); setNaming(false);
   };
   const suggestions = (['memorize', 'reflect', 'dua'] as const).map((x) => t(`notes.groups.suggestions.${x}`)).filter((x) => !groups.some((g) => g.name === x));
-  return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+  return <KeyboardRoom>
     <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       <LeatherBand palette={p} style={{ alignItems: 'center', gap: 6, paddingTop: 0, paddingBottom: 24 }}>
         <View style={s.place}>
@@ -110,7 +111,7 @@ function Editor({ ayah, surahName }: { ayah: Ayah; surahName: string }) {
         </Section>
       </View>
     </ScrollView>
-  </KeyboardAvoidingView>;
+  </KeyboardRoom>;
 }
 
 /** The height of a line of the note, and how many are ruled before anything is written. */

@@ -26,7 +26,7 @@ import { ayahRangeLabel, nextPortion, rangeLabel, type PlanIndex } from '@/featu
 import { goalShare, goalsOverview } from '@/features/plans/overview';
 import { windowLabel } from '@/features/plans/recurring';
 import { isMemorizationPlan, isRecurringPlan, isRevisionPlan, isSequentialPlan, type ReadingPlan } from '@/features/plans/types';
-import { shortDate, weekdayDateLabel } from '@/features/plans/presentation';
+import { shortDate } from '@/features/plans/presentation';
 import { PlansScreen } from '@/features/plans/plans-screen';
 import { AdhkarScreen, adhkarNow, collectionMotifs } from '@/features/adhkar/adhkar-screen';
 import { collectionIcons, collections, type CollectionId } from '@/features/adhkar/content';
@@ -34,6 +34,7 @@ import { collectionProgress } from '@/features/adhkar/progress';
 import { useAdhkar } from '@/features/adhkar/provider';
 import { PlaceLink, PrayersScreen } from '@/features/prayers/prayers-screen';
 import { LocationSheet } from '@/features/prayers/prayer-sheets';
+import { hijriDayLabel } from '@/features/prayers/labels';
 import { usePrayers, useNow } from '@/features/prayers/provider';
 import { prayerWindow } from '@/features/prayers/times';
 import { PracticeScreen } from '@/features/practice/practice-screen';
@@ -81,7 +82,7 @@ export function HomeScreen() {
     <IconButton name="settings" label={t('common.settings')} palette={p} onPress={() => router.push('/settings')} />
   </>;
   return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
-    <GildedHead title={tab === 'today' ? weekdayDateLabel(today) : t(`home.tabs.${tab}`)} under={tab === 'today' ? <StreakLink streak={streak} size={15} palette={p} /> : tab === 'prayers' && prayers.location ? <PlaceLink location={prayers.location} onPress={() => setPlacing(true)} palette={p} /> : tab === 'goals' && hasGoals ? <NewGoalLink palette={p} /> : undefined}
+    <GildedHead title={tab === 'today' ? hijriDayLabel(today, prayers.hijriOffset) : t(`home.tabs.${tab}`)} under={tab === 'today' ? <StreakLink streak={streak} size={15} palette={p} /> : tab === 'prayers' && prayers.location ? <PlaceLink location={prayers.location} onPress={() => setPlacing(true)} palette={p} /> : tab === 'goals' && hasGoals ? <NewGoalLink palette={p} /> : undefined}
       over={!!scrolled[tab]} actions={actions} palette={p} />
     {sections}
     <GildedNav tabs={TABS} tab={tab} onOpen={open} palette={p} />

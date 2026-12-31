@@ -2,6 +2,7 @@ import { editionForMushaf } from '../../riwayat';
 import { readerElevation, readerShape, withAlpha } from '../../design';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { AccessibilityInfo, Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -108,7 +109,7 @@ export function AyahActionSheet({ ayah, quran, palette, onClose, onListen, whole
   return <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType="slide" onRequestClose={back} onShow={() => { if (Platform.OS === 'web') close.current?.focus(); else if (close.current) AccessibilityInfo.sendAccessibilityEvent(close.current, 'focus'); }}>
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.root, { backgroundColor: p.overlay }]}>
-      <View style={styles.body}>
+      <KeyboardRoom style={styles.body}>
       <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={t('reader.actions.close')} onPress={onClose} />
       <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onAccessibilityEscape={back} onLayout={swipe.onSheetLayout}
         style={[styles.sheet, science && styles.tall, { backgroundColor: p.background, borderColor: p.border }, readerElevation(4, p), swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
@@ -147,7 +148,7 @@ export function AyahActionSheet({ ayah, quran, palette, onClose, onListen, whole
           </Animated.View>
         </ScrollView></GestureDetector>
       </AnimatedSafeAreaView></GestureDetector>
-      </View>
+      </KeyboardRoom>
     </SafeAreaView>
     </GestureHandlerRootView>
   </Modal>;

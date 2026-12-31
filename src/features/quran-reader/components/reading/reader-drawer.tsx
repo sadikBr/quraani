@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Modal, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';
 import { SheetHead } from '@/components/gilding/sheet';
@@ -42,7 +43,7 @@ export function ReaderDrawer({ onClose, palette, content, currentPage, onJump, l
   return <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType="none" onShow={show} onRequestClose={back}>
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.root, { backgroundColor: palette.overlay }]}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.body} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
+      <KeyboardRoom style={styles.body} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
         <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={t('reader.drawer.close')} onPress={onClose} />
         <GestureDetector gesture={swipe.gesture}><Animated.View accessibilityViewIsModal onAccessibilityEscape={back} onLayout={swipe.onSheetLayout} style={[styles.drawer, picking && styles.tall, readerElevation(4, palette), { backgroundColor: palette.background, transform: [{ translateY: position }] }]}>
           <SafeAreaView edges={['bottom']} style={styles.sheetContent}>
@@ -62,7 +63,7 @@ export function ReaderDrawer({ onClose, palette, content, currentPage, onJump, l
             </ScrollView></GestureDetector>
           </SafeAreaView>
         </Animated.View></GestureDetector>
-      </KeyboardAvoidingView>
+      </KeyboardRoom>
     </SafeAreaView>
     </GestureHandlerRootView>
   </Modal>;

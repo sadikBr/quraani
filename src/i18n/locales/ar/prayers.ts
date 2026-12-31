@@ -101,6 +101,8 @@ export default {
   },
   /** «٢٨ ربيع الآخر ١٤٤٨ هـ»; the year comes formatted without a thousands separator. */
   hijri: '{{day, number}} {{month}} {{year}} هـ',
+  /** Over «اليوم»: «الخميس، 22 رجب». */
+  hijriDay: '{{weekday}}، {{day, number}} {{month}}',
   hijriMonths: {
     m1: 'محرم', m2: 'صفر', m3: 'ربيع الأول', m4: 'ربيع الآخر', m5: 'جمادى الأولى', m6: 'جمادى الآخرة',
     m7: 'رجب', m8: 'شعبان', m9: 'رمضان', m10: 'شوال', m11: 'ذو القعدة', m12: 'ذو الحجة',

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View, useWindowDimensions } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -39,7 +40,7 @@ export function PasswordScreen() {
   };
   const ready = password.length >= PASSWORD_MIN && (!!reset || !!current) && !busy && !done;
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardRoom>
       <PageBar title={t('account.password.title')} back={{ label: t('common.back'), onPress: leave }} palette={p} />
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24, paddingTop: 8 }]}>
         {height >= 760 && <View style={{ alignItems: 'center' }}><Portrait width={164} photo={profile?.photo?.url} cacheKey={profile?.avatar ?? undefined} palette={p}><Initial width={164} palette={p}>{initialOf(profile?.fullName ?? '', user?.email ?? '')}</Initial></Portrait></View>}
@@ -54,6 +55,6 @@ export function PasswordScreen() {
           <ClaspButton icon="check" palette={p} disabled={!ready} onPress={() => void submit()} label={busy ? t('account.password.submitting') : t('account.password.submit')} />
         </View>}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardRoom>
   </SafeAreaView>;
 }

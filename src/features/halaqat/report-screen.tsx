@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text as NativeText, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text as NativeText, TextInput, View, useWindowDimensions } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import Svg from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -87,7 +88,7 @@ function Report({ halaqa, student, index, shape }: { halaqa: Halaqa; student: St
     try { if (await image.share() === 'downloaded') setMessage(t('halaqat.report.downloaded')); } catch { setFailed(true); } finally { setSharing(false); }
   };
   if (!report) return <View style={page.content}><Empty icon="report" palette={p} title={t('halaqat.report.noSessions')} description={t('halaqat.report.noSessionsDetail')} /></View>;
-  return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+  return <KeyboardRoom>
     <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={page.content}>
       <PageTitle subtitle={t('halaqat.report.subtitle')} palette={p} />
       {months.length > 1 && <Section title={t('halaqat.report.month')} palette={p}>
@@ -110,7 +111,7 @@ function Report({ halaqa, student, index, shape }: { halaqa: Halaqa; student: St
         {!image && !failed ? t('halaqat.report.preparing') : image?.action === 'download' ? t('halaqat.report.download') : t('halaqat.report.share')}
       </Button>
     </ScrollView>
-  </KeyboardAvoidingView>;
+  </KeyboardRoom>;
 }
 
 /** The image itself, a bound leaf: its head of black leather with their name in gold, whatever the app's theme, to read well wherever it is opened. */

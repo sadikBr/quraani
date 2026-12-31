@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { countdown, dayOf, dayTimes, hijriDate, PRAYERS, prayerWindow, shiftDay } from '../src/features/prayers/times';
 import { alertsRenewal, applyPrayers, decodePrayers, defaultPrayerState, isAlertRenewalData, isPrayerAlertData, normalizePrayers, prayerAlerts, upcomingTimes } from '../src/features/prayers/settings';
+import { hijriDayLabel, hijriLabel } from '../src/features/prayers/labels';
 import { CITIES, nearestCity } from '../src/features/prayers/cities';
 import ar from '../src/i18n/locales/ar/prayers';
 
@@ -87,6 +88,13 @@ describe('prayer times', () => {
     expect(hijriDate('2026-05-27')).toEqual({ year: 1447, month: 12, day: 10 });
     expect(hijriDate('2026-06-16', 1)).toEqual({ year: 1448, month: 1, day: 1 });
     expect(hijriDate('2026-10-11', -2)).toEqual({ year: 1448, month: 4, day: 26 });
+  });
+  test('the day over «اليوم» is the Hijri day of the prayers page, with the same shift', () => {
+    for (const offset of [0, 1, -2]) {
+      const { day, month } = hijriDate('2026-12-31', offset), label = hijriDayLabel('2026-12-31', offset);
+      expect(label).toBe(`الخميس، ${day} ${ar.hijriMonths[`m${month}`]}`);
+      expect(hijriLabel('2026-12-31', offset)).toStartWith(label.split('، ')[1]);
+    }
   });
 });
 

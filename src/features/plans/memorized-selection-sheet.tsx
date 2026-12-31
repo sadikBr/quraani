@@ -1,6 +1,7 @@
 import { Surface } from '@/components/craft/surface';
 import { useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, FlatList, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedSafeAreaView, GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -74,7 +75,7 @@ export function MemorizedSelectionSheet({ index, selected, onSave, onClose, busy
     onShow={() => { if (Platform.OS === 'web') close.current?.focus(); else if (close.current) AccessibilityInfo.sendAccessibilityEvent(close.current, 'focus'); }}>
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.overlay }}>
-      <KeyboardAvoidingView style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardRoom style={{ alignItems: 'center', justifyContent: 'flex-end' }}>
         <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onLayout={swipe.onSheetLayout} onAccessibilityEscape={() => { if (!busy) onClose(); }} style={[sheetShape, s.sheet, { backgroundColor: p.background }, swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
           <View onLayout={swipe.onHeaderLayout}>
             <SheetHead title={texts.title()} subtitle={texts.subtitle()} palette={p} onClose={onClose} closeLabel={texts.close()} closeRef={close} busy={busy} />
@@ -108,7 +109,7 @@ export function MemorizedSelectionSheet({ index, selected, onSave, onClose, busy
           {!!error && <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}><PlanNotice message={error} /></View>}
           <SheetFoot palette={p} words={texts.total(spanCount(draft))} label={busy ? t('memorization.selection.saving') : texts.confirm()} disabled={busy} onPress={save} />
         </AnimatedSafeAreaView></GestureDetector>
-      </KeyboardAvoidingView>
+      </KeyboardRoom>
     </SafeAreaView>
     {removing > 0 && <ConfirmDialog icon="check" title={t('memorization.selection.removal.title')} body={t('memorization.selection.removal.body', { count: removing })}
       confirm={t('memorization.selection.removal.confirm')} onClose={() => setRemoving(0)} onConfirm={() => { setRemoving(0); onSave(draft); }} />}

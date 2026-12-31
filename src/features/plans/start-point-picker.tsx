@@ -1,7 +1,8 @@
 import { Tabs } from '@/components/ui';
 import { SurahName } from '../quran-reader/components/ui/surah-name';
 import { useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, FlatList, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, FlatList, Keyboard, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedSafeAreaView, GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -67,7 +68,7 @@ function StartPointSheet({ index, value, onClose, onSelect }: { index: PlanIndex
     onShow={() => { if (Platform.OS === 'web') close.current?.focus(); else if (close.current) AccessibilityInfo.sendAccessibilityEvent(close.current, 'focus'); }}>
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.overlay }}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }}>
+      <KeyboardRoom style={{ alignItems: 'center', justifyContent: 'flex-end' }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('khatma.startPoint.sheet.close')} onPress={onClose} style={StyleSheet.absoluteFill} />
         <GestureDetector gesture={swipe.gesture}><AnimatedSafeAreaView edges={['bottom']} accessibilityViewIsModal onLayout={swipe.onSheetLayout} onAccessibilityEscape={onClose} style={[sheetShape, s.sheet, { backgroundColor: p.background }, readerElevation(4, p), swipe.sheetStyle]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
           <View onLayout={swipe.onHeaderLayout}>
@@ -92,7 +93,7 @@ function StartPointSheet({ index, value, onClose, onSelect }: { index: PlanIndex
               </Pressable>;
             }} /></GestureDetector>
         </AnimatedSafeAreaView></GestureDetector>
-      </KeyboardAvoidingView>
+      </KeyboardRoom>
     </SafeAreaView>
     </GestureHandlerRootView>
   </Modal>;

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
@@ -81,7 +82,7 @@ export function ProfileScreen() {
   };
 
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardRoom>
       <PageBar title={t('account.profile.title')} back={{ label: t('common.back'), onPress: leave }} palette={p} />
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 22 }]}>
         <View style={s.portrait}>
@@ -105,7 +106,7 @@ export function ProfileScreen() {
         </Alert>}
       </ScrollView>
       <SheetFoot icon="check" palette={p} disabled={!changed || !!busy} onPress={() => void submit()} label={busy ? t('account.profile.submitting') : t('account.profile.submit')} />
-    </KeyboardAvoidingView>
+    </KeyboardRoom>
   </SafeAreaView>;
 }
 
