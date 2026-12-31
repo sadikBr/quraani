@@ -34,6 +34,10 @@ the pronounced consonant which triggered an assimilation. Warsh raa tarqiq and
 lam taghliz are assigned only to the classified raa/lam, with generic emphasis
 in the divine name left in the ordinary ink.
 
+One correction is made to the producer's raa (`keep_heavy`): it thins an open or a damma raa after the
+kasra of an attached «ب» or «ل» (بربك, لربك, للرحمن), and a still raa after the vowel naql left (اذ ارسلنا),
+which النجوم الطوالع (107, 111–112) and مذكرة في أحكام الترتيل (20) keep heavy. 111 places.
+
 ## Reproduce and validate
 
 1. Check out the exact annotator commit above outside this application.

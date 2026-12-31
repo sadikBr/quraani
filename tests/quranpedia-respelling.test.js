@@ -30,6 +30,9 @@ describe('Quranpedia 3.0 spelling', () => {
   test('text in the old spelling (an older cached corpus) is unchanged', () => {
     for (const surah of oldWarsh.surahs) for (const a of surah.ayahs) expect(toBundledSpelling(a.text, 4)).toBe(a.text);
     for (const surah of oldHafs.surahs) for (const a of surah.ayahs) expect(toBundledSpelling(a.text, 2)).toBe(a.text);
+    // The two signs of the Hafs text its font has no drawing for.
+    expect(toBundledSpelling('\u0631\u065C', 2)).toBe('\u0631\u06EA');
+    expect(toBundledSpelling('\u0635\u064E\u06E3', 2)).toBe('\u0635\u064E');
     expect(toBundledSpelling('\u0870\u08F0', 1)).toBe('\u0870\u08F0');
   });
 

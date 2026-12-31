@@ -47,6 +47,7 @@ export const CREDIT_SECTIONS = [
     { id: 'nihaya', work: 'Nihayat al-Qawl al-Mufid fi Ilm al-Tajwid, Muhammad Makki Nasr al-Juraysi', source: 'https://ketabonline.com/ar/books/55066', terms: 'publicDomain' },
     { id: 'nujum', work: 'al-Nujum al-Tawali ala al-Durar al-Lawami, Ibrahim al-Marghani', source: 'https://archive.org/details/KitabNojoumTawali3', terms: 'publicDomain' },
     { id: 'mudhakkira', work: 'Mudhakkira fi Ahkam al-Tartil bi-Riwayat Warsh, Yakhlaf Sharrati', source: 'https://ketabonline.com/ar/books/7409' },
+    { id: 'hidaya', work: 'Hidayat al-Qari ila Tajwid Kalam al-Bari, Abd al-Fattah al-Marsafi', source: 'https://shamela.ws/book/22869' },
   ] },
   { id: 'adhkar', items: [
     { id: 'hisn', work: 'Hisn al-Muslim', source: 'https://www.hisnmuslim.com' },

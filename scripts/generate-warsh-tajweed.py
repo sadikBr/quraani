@@ -11,6 +11,7 @@ import argparse
 import difflib
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import unicodedata
@@ -75,6 +76,21 @@ def fingerprint(text):
         a = ((a ^ ord(char)) * 16777619) & 0xffffffff
         b = ((b * 33) ^ ord(char)) & 0xffffffff
     return f'{len(text)}-{base36(a)}-{base36(b)}'
+
+
+# A raa the annotator thins and the books do not (النجوم الطوالع 107, 111-112; مذكرة في أحكام الترتيل 20):
+# a kasra thins an open or a damma raa only where it is of the raa's own word, not of the «ب» or the
+# «ل» joined to it (بربك, لربك, للرحمن); and a still raa after the vowel naql left is still after a fatha (اذ ارسلنا).
+VOWEL = '\u064E\u064F'
+KEPT_HEAVY = re.compile(
+    '(?<!\\S)(?:[وفأا][\u064E\u0670]?\u0654?)*(?:[بل]\u0650\u0651?|ل\u0650\u0651?ل[\u0651\u0652]?)(ر)(?=\u0651?[' + VOWEL + '])'
+    '|(?<=\\S )ا\u064E(ر)(?=\u0652)')
+
+
+def keep_heavy(text, spans, light):
+    """The colour spans without those of a raa that stays heavy."""
+    heavy = {next(i for i in m.span(1) + m.span(2) if i >= 0) for m in KEPT_HEAVY.finditer(text)}
+    return [span for span in spans if not (span[2] == light and span[0] in heavy)]
 
 
 def unit_color(unit, result):
@@ -149,7 +165,7 @@ def build_ayah(reader, ref, original):
             spans[-1][1] += 1
         else:
             spans.append([i, i + 1, color])
-    return [fingerprint(original), spans], differs
+    return [fingerprint(original), keep_heavy(original, spans, 'warsh_ra')], differs
 
 
 def main():

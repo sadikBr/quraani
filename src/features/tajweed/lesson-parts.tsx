@@ -9,19 +9,22 @@ import { useReadingPreferences } from '@/features/quran-reader/state/reading-pre
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { tajweedColor } from '@/features/quran-reader/utils/tajweed';
 import { formatList, t } from '@/i18n';
-import { example, surahOf, type Example } from './examples';
+import { example, surahOf, unitsPerEm, type Example } from './examples';
 import { figureHeight, MouthFigure } from './figure';
-import { toldForWarsh, type Part, type PlaceId, type RulingId, type Source } from './lessons';
+import { toldForWarsh, type MarkId, type Part, type PlaceId, type Source } from './lessons';
 import type { Voice } from './voice';
 import { QuranWords, wordsText } from './words';
 
 /** What a lesson's pages are made of: its words, its examples to hear, its figure, and where it was read. */
 
 /** A ruling's colour, the one it has in the coloured mushaf; gold where it has none (إظهار). */
-const COLOURS: Partial<Record<RulingId | 'naql', string>> = { idghamGhunna: 'idgh_ghn', idghamPlain: 'idgh_w_ghn', iqlab: 'iqlb', ikhfa: 'ikhf', naql: 'warsh_naql' };
-export function useMarkColour(ruling: RulingId | 'naql' | undefined) {
+const COLOURS: Partial<Record<MarkId, string>> = {
+  idghamGhunna: 'idgh_ghn', idghamPlain: 'idgh_w_ghn', iqlab: 'iqlb', ikhfa: 'ikhf', mimIkhfa: 'ikhf_shfw', mimIdgham: 'idghm_shfw',
+  natural: 'madda_normal', muttasil: 'madda_obligatory', munfasil: 'madda_permissible', lazim: 'madda_necessary',
+};
+export function useMarkColour(mark: MarkId | undefined) {
   const { palette: p, dark } = useReadingPreferences();
-  return tajweedColor(ruling && COLOURS[ruling], dark, p.ornament);
+  return tajweedColor(mark && (COLOURS[mark] ?? mark), dark, p.ornament);
 }
 
 /** A part's text: its paragraphs, and its list with each term in gold. */
@@ -40,7 +43,7 @@ export function Body({ part, palette: p }: { part: Part; palette: ReaderPalette 
 
 /** The letters that call for a ruling, in its colour. */
 export function Letters({ part, palette: p }: { part: Part; palette: ReaderPalette }) {
-  const colour = useMarkColour(part.ruling), letters = t(`tajweed.letters.${part.letters!}`);
+  const colour = useMarkColour(part.mark), letters = t(`tajweed.letters.${part.letters!}`);
   return <View accessible accessibilityLabel={formatList([t('tajweed.lesson.letters'), ...letters.split(' ')])} style={{ gap: 2 }}>
     <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 23, fontWeight: '600' }}>{t('tajweed.lesson.letters')}</Text>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 }}>
@@ -55,19 +58,20 @@ const placeOf = ({ ayahs: [[surah, ayah]] }: Example) => t('tajweed.lesson.place
 export function Examples({ part, voice, palette: p }: { part: Part; voice: Voice; palette: ReaderPalette }) {
   const { preferences: { riwayah, warshScript } } = useReadingPreferences();
   const width = Math.min(useWindowDimensions().width, readerLayout.maxWidth) - 40;
-  const ruling = useMarkColour(part.ruling), naql = useMarkColour('naql');
+  const ruling = useMarkColour(part.mark), naql = useMarkColour('warsh_naql');
   const all = part.examples!.map((id) => ({ id, shown: example(id, riwayah, warshScript) }));
-  // Long ones take a line to themselves.
+  // Long ones take a line to themselves: of more than two words, or wider than half of it.
+  const size = width < 300 ? 29 : 34, wide = ({ words, font }: Example) => words.length > 2 || (words.reduce((sum, w) => sum + w.width, 0) / unitsPerEm(font) + 0.3 * (words.length - 1)) * size > (width - 8) / 2;
   const lines: (typeof all)[] = [];
   for (const one of all) {
-    const last = lines.at(-1), long = one.shown.words.length > 2;
-    if (last && last.length === 1 && last[0].shown.words.length < 3 && !long) last.push(one); else lines.push([one]);
+    const last = lines.at(-1), long = wide(one.shown);
+    if (last && last.length === 1 && !wide(last[0].shown) && !long) last.push(one); else lines.push([one]);
   }
   return <View>
     <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 20, lineHeight: 34, fontFamily: 'ReaderNaskhBold' }}>{t('tajweed.lesson.examples')}</Text>
     <Text style={{ color: p.mutedForeground, fontSize: 14.5, lineHeight: 23 }}>{t('tajweed.lesson.listenHint')}</Text>
     <View style={{ marginTop: 6 }}>{lines.map((line, i) => <View key={line[0].id} style={[s.examples, { borderColor: sheetLine(p), borderBottomWidth: i === lines.length - 1 ? 0 : 1 }]}>
-      {line.map(({ id, shown }) => <Heard key={id} name={id} example={shown} voice={voice} size={width < 300 ? 29 : 34} mark={id.startsWith('naql') ? naql : ruling} palette={p} />)}
+      {line.map(({ id, shown }) => <Heard key={id} name={id} example={shown} voice={voice} size={size} mark={id.startsWith('naql') ? naql : ruling} palette={p} />)}
     </View>)}</View>
   </View>;
 }
