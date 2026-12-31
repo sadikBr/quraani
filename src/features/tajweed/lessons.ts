@@ -1,5 +1,5 @@
 import type { Riwayah } from '@/features/quran-reader/riwayat';
-import type { Messages } from '@/i18n';
+import { t, type Messages } from '@/i18n';
 
 /**
  * The lessons of «تعلّم التجويد», in order. Their words are in the catalog (`i18n/locales/ar/tajweed.ts`),
@@ -8,7 +8,9 @@ import type { Messages } from '@/i18n';
  * printed on the page. `tests/tajweed-lessons.test.js` holds the whole together.
  */
 type Catalog = Messages['tajweed'];
-export type LessonId = keyof Catalog['lessons'];
+type TaughtId = keyof Catalog['lessons'];
+/** A short surah to practise on is a lesson too, after the others. */
+export type LessonId = TaughtId | `surah-${keyof Catalog['practice']['surahs']}`;
 export type PartId = keyof Catalog['parts'];
 type BookId = keyof Catalog['books'];
 type AskId = keyof Catalog['asks'];
@@ -40,8 +42,8 @@ export interface Part {
 }
 /** `by`: a part as it is in each riwayah, where they differ. `only`: what one of them has and the other has not. */
 interface PartSpec extends Part { by?: { [r in Riwayah]?: Partial<Part> }; only?: Riwayah }
-interface LessonSpec { id: LessonId; chapter: keyof Catalog['chapters']; only?: Riwayah; parts: readonly PartSpec[] }
-export interface Lesson { id: LessonId; chapter: keyof Catalog['chapters']; /** From 1. */ number: number; parts: readonly Part[] }
+interface LessonSpec { id: TaughtId; chapter: keyof Catalog['chapters']; only?: Riwayah; parts: readonly PartSpec[] }
+export interface Lesson { id: LessonId; chapter: keyof Catalog['chapters']; /** From 1. */ number: number; parts: readonly Part[]; /** The surah practised on: it has no parts, but its ayahs and the questions on them (`practice.ts`). */ surah?: PracticeSurah }
 
 const ask = (id: AskId, words?: string): Question => ({ kind: 'ask', id, ...(words ? { words } : {}) });
 const find = (id: FindId, mark?: MarkId): Question => ({ kind: 'find', id, ...(mark ? { mark } : {}) });
@@ -177,20 +179,44 @@ const LESSONS: readonly LessonSpec[] = [
     { id: 'sinSad', examples: ['hwYabsut', 'hwBasta', 'hwMusaytirun', 'hwMusaytir'], sources: [['muyassar', '140–141'], ['hidaya', '577, 579–580']], questions: [ask('sin', 'hwYabsut'), ask('sad', 'hwMusaytir')] },
     { id: 'daf', examples: ['hwDuf'], sources: [['muyassar', '140–141'], ['hidaya', '577–578']], questions: [ask('daf', 'hwDuf')] },
   ] },
+  { id: 'waqf', chapter: 'waqf', parts: [
+    { id: 'waqfKinds', examples: ['kTam', 'kKafi', 'kHasan', 'kQabih'], sources: [['muyassar', '89–92'], ['hidaya', '368–374, 382–384'], ['nihaya', '153–155']], questions: [ask('waqfHasan', 'kHasan'), ask('waqfQabih', 'kQabih')] },
+    { id: 'waqfHeads', examples: ['hAlamin', 'hRahim'], sources: [['muyassar', '91–92'], ['hidaya', '368, 374–375']], questions: [ask('waqfHeads'), ask('waqfBreath')] },
+    { id: 'waqfSigns', examples: ['sgLazim', 'sgQla', 'sgJaiz', 'sgSila', 'sgTaanuq'], sources: [['rumuz', '66–68'], ['mujam', '14']], questions: [find('findStop'), ask('signSila', 'sgSila')],
+      by: { warsh: { examples: ['sgLazim', 'sgJaiz', 'sgSila'], sources: [['rumuz', '70'], ['hidaya', '791']], questions: [ask('signWarsh', 'sgJaiz')] } } },
+  ] },
+  { id: 'ending', chapter: 'waqf', parts: [
+    { id: 'endSukun', examples: ['eNastain', 'eKarim', 'eRabbah'], sources: [['muyassar', '94'], ['hidaya', '509–510, 516–517']], questions: [ask('endTanwin', 'eAhad')], by: { warsh: { examples: ['eNastain', 'eKarim', 'eRabbah', 'mimAjr'], sources: [['nujum', '121–122'], ['hidaya', '509–510, 516–517']] } } },
+    { id: 'endTa', examples: ['aAfwaj', 'taRahma', 'taRahmat'], sources: [['muyassar', '124'], ['hidaya', '461–462, 517–518']], questions: [ask('endTa', 'taHutama'), ask('endOpenTa', 'taRahmat')], by: { warsh: { sources: [['nujum', '122, 126'], ['hidaya', '461–462, 517–518']] } } },
+    { id: 'endRawm', examples: ['eNastain', 'hRahim'], sources: [['muyassar', '94–96'], ['hidaya', '510–516']], questions: [ask('rawm'), ask('ishmam', 'hRahim')], by: { warsh: { sources: [['nujum', '123–128'], ['hidaya', '510–516']] } } },
+  ] },
+  { id: 'start', chapter: 'waqf', parts: [
+    { id: 'startWhere', examples: ['stWamali'], sources: [['muyassar', '93'], ['hidaya', '392–394'], ['nihaya', '181']], questions: [ask('startWhere', 'stWamali')] },
+    { id: 'wasl', examples: ['wHamd', 'wUdu', 'wUnzur', 'wIqra', 'wIhdina'], sources: [['muyassar', '133–136'], ['hidaya', '478–485'], ['nihaya', '182–184']], questions: [ask('waslDamm', 'wUbudu'), ask('waslKasr', 'wIdhhab')] },
+    { id: 'waslMore', examples: ['wIbn', 'wIsm', 'wImru', 'wIthnan', 'wIqdu'], sources: [['muyassar', '133–136'], ['hidaya', '482, 486–488'], ['nihaya', '182–184']], questions: [ask('waslArid', 'wImshu')] },
+  ] },
 ];
 
-/** The lessons as they are in a riwayah. */
+/** The surahs practised on: the Fatiha, then from the last of the Quran back to «الضحى», as they are learnt. */
+export const PRACTICE_SURAHS = [1, 114, 113, 112, 111, 110, 109, 108, 107, 106, 105, 104, 103, 102, 101, 100, 99, 98, 97, 96, 95, 94, 93] as const;
+export type PracticeSurah = typeof PRACTICE_SURAHS[number];
+
+/** The lessons as they are in a riwayah, and the surahs to practise on after them. */
 export function lessonsFor(riwayah: Riwayah): readonly Lesson[] {
   const its = (x: { only?: Riwayah }) => !x.only || x.only === riwayah;
-  return LESSONS.filter(its).map(({ id, chapter, parts }, i) => ({ id, chapter, number: i + 1, parts: parts.filter(its).map(({ by, only: _, ...part }) => ({ ...part, ...by?.[riwayah] })) }));
+  const taught = LESSONS.filter(its).map(({ id, chapter, parts }, i): Lesson => ({ id, chapter, number: i + 1, parts: parts.filter(its).map(({ by, only: _, ...part }) => ({ ...part, ...by?.[riwayah] })) }));
+  return [...taught, ...PRACTICE_SURAHS.map((surah, i): Lesson => ({ id: `surah-${surah}`, chapter: 'surahs', number: taught.length + i + 1, parts: [], surah }))];
 }
-export const LESSON_IDS: readonly LessonId[] = LESSONS.map((l) => l.id);
+export const surahName = (surah: PracticeSurah) => t(`tajweed.practice.surahs.${surah}`);
+/** A lesson's name; a surah's says it is practice. */
+export const lessonTitle = (lesson: Lesson) => lesson.surah ? t('tajweed.practice.title', { surah: surahName(lesson.surah) }) : t(`tajweed.lessons.${lesson.id as TaughtId}`);
+export const LESSON_IDS: readonly LessonId[] = [...LESSONS.map((l) => l.id), ...PRACTICE_SURAHS.map((surah) => `surah-${surah}` as const)];
 export const isLessonId = (value: unknown): value is LessonId => LESSON_IDS.includes(value as LessonId);
 export const questionsOf = (lesson: Lesson) => lesson.parts.reduce((n, part) => n + (part.questions?.length ?? 0), 0);
 
 /** The parts whose text differs in Warsh's way: they have a wording of their own for it (`warsh`). */
 const TOLD_FOR_WARSH = ['between', 'izhar', 'idghamPlain', 'review', 'mimIzhar', 'lamQamari', 'lamOther', 'allah', 'raLight', 'raHeavy', 'raStop', 'mutajanisan', 'mutaqariban',
-  'muttasil', 'munfasil', 'silah', 'lazim', 'openings', 'arid', 'maddReview'] as const;
+  'muttasil', 'munfasil', 'silah', 'lazim', 'openings', 'arid', 'maddReview', 'waqfSigns', 'endSukun'] as const;
 export const toldForWarsh = (id: PartId): id is typeof TOLD_FOR_WARSH[number] => TOLD_FOR_WARSH.includes(id as never);
 
 /** Where a coloured letter's rule is taught (by the rule's message key, see `tajweed-rules.ts`). */

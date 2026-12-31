@@ -38,6 +38,10 @@ One correction is made to the producer's raa (`keep_heavy`): it thins an open or
 kasra of an attached «ب» or «ل» (بربك, لربك, للرحمن), and a still raa after the vowel naql left (اذ ارسلنا),
 which النجوم الطوالع (107, 111–112) and مذكرة في أحكام الترتيل (20) keep heavy. 111 places.
 
+A second one (`completed`) mends what a reading of the letters themselves finds wrong: a dal of «قد» merged
+into a dad or a zah has no qalqala (17 places), and ten rules the producer missed are added: the connected
+madd of البريئة and خطيئتي, the noon of «أن» before a raa, the hidden noon of ننجي, and two still baas.
+
 ## Reproduce and validate
 
 1. Check out the exact annotator commit above outside this application.
@@ -92,3 +96,12 @@ script stops if the mushaf's own spelling (its sukun, open tanween and small mim
 ruling the letters call for. Run it again after changing the bundled texts, the fonts or the list;
 `tests/tajweed-lessons.test.js` checks every word against the texts, and the Warsh rulings against
 `warsh-azraq-v1.json`. The rules themselves come from the books cited in `src/features/tajweed/lessons.ts`.
+
+## `practice-v1.json`
+
+The surahs practised on after the lessons (the Fatiha, and 114 back to 93), whole, written by the same
+script: each glyph of a word says the number of its rule (`rules`, from 1), and `finds` is what is asked:
+an ayah, a rule, and the words that have it. An ayah is read as one stops at its end. The rules in Warsh
+are those of `warsh-azraq-v1.json`, but for merged letters, which have no colour there; the script
+stops if the letters call for a rule the colours do not have. Those in Hafs are read off the letters and
+signs alone. The outlines of the letters are in `lessons-v1.json`.

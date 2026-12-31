@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import data from '../assets/tajweed/lessons-v1.json';
+import practice from '../assets/tajweed/practice-v1.json';
 import hafs from '../assets/quran/mushaf-2.json';
 import warsh from '../assets/quran/mushaf-4.json';
 import colours from '../assets/tajweed/warsh-azraq-v1.json';
@@ -8,8 +9,9 @@ import { decodeQuran } from '../src/lib/quranpedia/validation';
 import { decodeWarshTajweed } from '../src/features/quran-reader/utils/warsh-tajweed';
 import { mashriqiLetters } from '../src/features/quran-reader/utils/quran-script';
 import { tajweedRuleKey } from '../src/features/quran-reader/utils/tajweed-rules';
-import { LESSON_IDS, lessonOfRule, lessonsFor, questionsOf, toldForWarsh } from '../src/features/tajweed/lessons';
+import { LESSON_IDS, lessonOfRule, lessonsFor, lessonTitle, PRACTICE_SURAHS, questionsOf, surahName, toldForWarsh } from '../src/features/tajweed/lessons';
 import { example, findExample, wordPaths } from '../src/features/tajweed/examples';
+import { practiceOf, ruleName, rulesOf, ruleText } from '../src/features/tajweed/practice';
 import { applyTajweed, begun, decodeTajweed, defaultTajweedState, finishedOn, mergeTajweed, nextLesson, tajweedReminderQueue } from '../src/features/tajweed/progress';
 import ar from '../src/i18n/locales/ar/tajweed';
 
@@ -40,7 +42,8 @@ describe('the lessons', () => {
       }
     }
     // A part in Hafs is not told from the book of Warsh alone, nor the other way round.
-    for (const { part } of every('hafs')) expect(part.sources.some(([book]) => book === 'muyassar')).toBe(true);
+    // The signs of the mushaf are read elsewhere: that book does not tell of them.
+    for (const { part } of every('hafs')) expect(`${part.id} ${part.sources.some(([book]) => book === 'muyassar')}`).toBe(`${part.id} ${part.id !== 'waqfSigns'}`);
     expect(new Set(RIWAYAT.flatMap(every).map(({ part }) => part.id)).size).toBe(Object.keys(ar.parts).length);
   });
 
@@ -56,17 +59,20 @@ describe('the lessons', () => {
     }
     expect([...asks].sort()).toEqual(Object.keys(ar.asks).sort());
     expect([...finds].sort()).toEqual(Object.keys(ar.finds).sort());
+    for (const lesson of lessonsFor('hafs')) expect(lessonTitle(lesson)).toBeTruthy();
     for (const [id, by] of Object.entries(data.examples)) for (const riwayah of Object.keys(by)) expect(`${id} ${shown[riwayah].has(id)}`).toBe(`${id} true`);
   });
 
   test('the examples are words of the text the app reads, letter for letter', () => {
     for (const [id, by] of [...Object.entries(data.examples), ...Object.entries(data.finds)]) for (const [riwayah, drawn] of Object.entries(by)) {
-      const text = plain(drawn.ayahs.map((place) => ayah(riwayah, place).text).join(' ')), words = drawn[riwayah].map((w) => w.text).join(' ');
+      const text = plain(drawn.ayahs.map((place) => ayah(riwayah, place).text).join(' ')), signs = /^sg|^findStop$/.test(id), words = plain(drawn[riwayah].map((w) => w.text).join(' '));
+      // The signs for stopping are kept where the lesson is on them.
+      expect(`${id} ${drawn[riwayah].some((w) => /[\u06D6-\u06DB]/.test(w.text))}`).toBe(`${id} ${signs}`);
       expect(` ${text} `).toContain(` ${words} `);
       if (data.finds[id]) expect(words).toBe(text);
       if (riwayah === 'warsh') expect(drawn.mashriqi.map((w) => w.text)).toEqual(drawn.warsh.map((w) => mashriqiLetters(w.text)));
       // Drawn whole: something for each word, and what is marked in it apart.
-      for (const word of drawn[riwayah]) expect(wordPaths(word, riwayah).ink.length + wordPaths(word, riwayah).mark.length).toBeGreaterThan(0);
+      for (const word of drawn[riwayah]) expect(wordPaths(word, riwayah).ink.length + wordPaths(word, riwayah).marks.length).toBeGreaterThan(0);
     }
   });
 
@@ -94,6 +100,14 @@ describe('the lessons', () => {
       checked++;
     }
     expect(checked).toBeGreaterThan(90);
+  });
+
+  test('the hamza that starts a word takes the vowel the Warsh mushaf marks it with', () => {
+    // Its dot: in the middle for a damma, under it for a kasra, over it for a fatha.
+    const DOTS = { wHamd: '\u06EC', wUdu: '\u06DF', wUnzur: '\u06DF', wUbudu: '\u06DF' };
+    for (const id of Object.keys(data.examples).filter((x) => /^w[A-Z]/.test(x) && data.examples[x].warsh && lessonsFor('warsh').find((l) => l.id === 'start').parts.some((p) => p.examples.includes(x) || p.questions.some((q) => q.words === x)))) {
+      expect(`${id} ${data.examples[id].warsh.warsh[0].text.includes(DOTS[id] ?? '\u06EA')}`).toBe(`${id} true`);
+    }
   });
 
   test('a letter of each kind calls for one ruling, and the twenty-eight are all there', () => {
@@ -125,6 +139,66 @@ describe('the lessons', () => {
   });
 });
 
+describe('the surahs to practise on', () => {
+  test('each is whole, as the app reads it, and named as the mushaf names it', () => {
+    expect(Object.keys(practice.surahs).map(Number).sort((a, b) => a - b)).toEqual([...PRACTICE_SURAHS].sort((a, b) => a - b));
+    for (const riwayah of RIWAYAT) {
+      const lessons = lessonsFor(riwayah).filter((l) => l.surah);
+      expect(lessons.map((l) => l.surah)).toEqual([...PRACTICE_SURAHS]);
+      for (const { surah } of lessons) {
+        expect(surahName(surah)).toBe(quran.hafs.surahs[surah - 1].name.replace(/^سورة /, ''));
+        const shown = practiceOf(surah, riwayah, 'maghribi'), text = quran[riwayah].surahs[surah - 1].ayahs;
+        expect(shown.ayahs.map((a) => a.number)).toEqual(text.map((a) => a.ayahNumber));
+        shown.ayahs.forEach((a, i) => expect(a.words.map((w) => w.text).join(' ')).toBe(text[i].text.replace(/[\u06DE\u06E9]/g, '').split(/\s+/).filter(Boolean).join(' ')));
+        if (riwayah === 'warsh') expect(practiceOf(surah, 'warsh', 'mashriqi').ayahs.map((a) => a.words.map((w) => w.text))).toEqual(shown.ayahs.map((a) => a.words.map((w) => mashriqiLetters(w.text))));
+        for (const a of shown.ayahs) for (const w of a.words) for (const { mark } of wordPaths(w, riwayah).marks) expect(practice.rules[mark - 1]).toBeTruthy();
+      }
+    }
+  });
+
+  test('what is asked for is where the answer says, and nowhere else in the ayah', () => {
+    for (const riwayah of RIWAYAT) for (const surah of PRACTICE_SURAHS) {
+      const { ayahs, finds } = practiceOf(surah, riwayah, 'maghribi');
+      expect(finds.length).toBeGreaterThanOrEqual(2);
+      expect(finds.length).toBeLessThanOrEqual(5);
+      expect(new Set(finds.map((f) => f.rule)).size).toBe(finds.length);
+      for (const { ayah: at, rule, words } of finds) {
+        expect(ruleName(rule).length + ruleText(rule, riwayah).length).toBeGreaterThan(20);
+        const marked = ayahs[at].words.flatMap((w, i) => rulesOf(w).includes(rule) ? [i] : []);
+        for (const i of marked) expect(`${riwayah} ${surah}:${ayahs[at].number} ${rule} ${words.includes(i)}`).toBe(`${riwayah} ${surah}:${ayahs[at].number} ${rule} true`);
+        expect(marked.length).toBeGreaterThan(0);
+        expect(words.length).toBeLessThan(ayahs[at].words.length);
+      }
+    }
+  });
+
+  test('the rules of a Warsh ayah are the ones the coloured mushaf gives it', () => {
+    for (const surah of PRACTICE_SURAHS) {
+      const runs = decodeWarshTajweed(quran.warsh.surahs[surah - 1], colours);
+      for (const { number, words } of practiceOf(surah, 'warsh', 'maghribi').ayahs) {
+        const has = new Set(runs[number].map((r) => r.rule).filter((r) => practice.rules.includes(r))), shown = new Set(words.flatMap((w) => rulesOf(w)).map((r) => practice.rules[r - 1]));
+        // Merged letters have no colour there: they are read off the text.
+        shown.delete('idgh_mus');
+        expect(`${surah}:${number} ${[...shown].sort()}`).toBe(`${surah}:${number} ${[...has].sort()}`);
+      }
+    }
+  });
+
+  test('the rules of Hafs in ayahs known by heart', () => {
+    const rules = (surah, number) => practiceOf(surah, 'hafs', 'maghribi').ayahs.find((a) => a.number === number).words.map((w) => rulesOf(w).map((r) => practice.rules[r - 1]).join('+') || '-').join(' ');
+    // «لم يلد ولم يولد»
+    expect(rules(112, 3)).toBe('- qlq - qlq');
+    // «ولم يكن له كفوا أحد»
+    expect(rules(112, 4)).toBe('- idgh_w_ghn idgh_w_ghn - qlq');
+    // «فأما من ثقلت موازينه»
+    expect(rules(101, 6)).toBe('ghn ikhf ikhf -');
+    // «ترميهم بحجارة من سجيل»
+    expect(rules(105, 4)).toBe('ikhf_shfw ikhf_shfw+idgh_ghn idgh_ghn+ikhf ikhf+warsh_madd_stop');
+    // «وللآخرة خير لك من الأولى»: the maddah there only spells a hamza and its alif.
+    expect(rules(93, 4)).toBe('- idgh_w_ghn idgh_w_ghn - -');
+  });
+});
+
 describe('how far one is', () => {
   const lessons = lessonsFor('warsh'), first = lessons[0];
   const run = (...changes) => changes.reduce((state, change, i) => applyTajweed(state, { at: i + 1, ...change }), defaultTajweedState);
@@ -146,6 +220,9 @@ describe('how far one is', () => {
     const state = run({ type: 'open', lesson: 'nun', part: 3 }, { type: 'finish', lesson: 'intro', date: '2026-12-30', good: 6, total: 6 }, { type: 'days', weekdays: [6, 1], reminder: { enabled: true, hour: 21, minute: 30 } });
     expect(decodeTajweed(JSON.stringify(state))).toEqual(state);
     expect(state.days.weekdays).toEqual([1, 6]);
+    const surah = run({ type: 'finish', lesson: 'surah-114', date: '2026-12-31', good: 3, total: 4 }, { type: 'open', lesson: 'surah-1', part: 0 });
+    expect(decodeTajweed(JSON.stringify(surah))).toEqual(surah);
+    expect(decodeTajweed(JSON.stringify({ version: 1, lessons: { 'surah-2': { part: 0, at: 1 } } })).lessons).toEqual({});
     expect(decodeTajweed('nonsense')).toEqual(defaultTajweedState);
     expect(decodeTajweed(JSON.stringify({ version: 1, lessons: { unknown: { part: 1, at: 1 }, nun: { part: -1, at: 1 }, intro: { part: 0, done: 'x', at: 1 } } })).lessons).toEqual({ intro: { part: 0, at: 1 } });
   });

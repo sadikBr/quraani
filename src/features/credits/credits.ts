@@ -48,6 +48,8 @@ export const CREDIT_SECTIONS = [
     { id: 'nujum', work: 'al-Nujum al-Tawali ala al-Durar al-Lawami, Ibrahim al-Marghani', source: 'https://archive.org/details/KitabNojoumTawali3', terms: 'publicDomain' },
     { id: 'mudhakkira', work: 'Mudhakkira fi Ahkam al-Tartil bi-Riwayat Warsh, Yakhlaf Sharrati', source: 'https://ketabonline.com/ar/books/7409' },
     { id: 'hidaya', work: 'Hidayat al-Qari ila Tajwid Kalam al-Bari, Abd al-Fattah al-Marsafi', source: 'https://shamela.ws/book/22869' },
+    { id: 'rumuz', work: 'Rumuz al-Wuquf fi al-Masadir wa-al-Masahif, Ghanim Qadduri al-Hamad, Journal of Imam al-Shatibi Institute 41', source: 'https://books.quranonlinelibrary.com/books/6526/Rumuz-al-Wuquf-fi-al-Masadir-wa-al-Masahif.pdf' },
+    { id: 'mujam', work: 'Mujam al-Mustalahat al-Quraniyya, F. Abdur Raheem', source: 'https://usul.ai/t/dictionary-of-quranic-terms' },
   ] },
   { id: 'adhkar', items: [
     { id: 'hisn', work: 'Hisn al-Muslim', source: 'https://www.hisnmuslim.com' },

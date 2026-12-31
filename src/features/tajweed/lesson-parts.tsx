@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Line } from '@/components/gilding/lines';
@@ -12,6 +12,7 @@ import { formatList, t } from '@/i18n';
 import { example, surahOf, unitsPerEm, type Example } from './examples';
 import { figureHeight, MouthFigure } from './figure';
 import { toldForWarsh, type MarkId, type Part, type PlaceId, type Source } from './lessons';
+import { ruleColours } from './practice';
 import type { Voice } from './voice';
 import { QuranWords, wordsText } from './words';
 
@@ -25,6 +26,11 @@ const COLOURS: Partial<Record<MarkId, string>> = {
 export function useMarkColour(mark: MarkId | undefined) {
   const { palette: p, dark } = useReadingPreferences();
   return tajweedColor(mark && (COLOURS[mark] ?? mark), dark, p.ornament);
+}
+/** Each rule's colour in a surah practised on, by the rule's number. */
+export function useRuleColours(): readonly string[] {
+  const { palette: p, dark } = useReadingPreferences();
+  return useMemo(() => ruleColours().map((rule) => tajweedColor(rule, dark, p.ornament)), [dark, p.ornament]);
 }
 
 /** A part's text: its paragraphs, and its list with each term in gold. */

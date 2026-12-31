@@ -11,7 +11,7 @@ import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { t } from '@/i18n';
 import { example, findExample, type Example } from './examples';
 import type { MarkId, Question, RulingId } from './lessons';
-import { useMarkColour } from './lesson-parts';
+import { useMarkColour, useRuleColours } from './lesson-parts';
 import { QuranWord } from './words';
 
 /** The rulings one chooses from, by what they are of. */
@@ -20,7 +20,7 @@ const RULINGS = {
 } as const satisfies Record<string, readonly RulingId[]>;
 const kindOf = (ruling: RulingId) => (Object.keys(RULINGS) as (keyof typeof RULINGS)[]).find((kind) => (RULINGS[kind] as readonly RulingId[]).includes(ruling))!;
 const KEYS = ['a', 'b', 'c'] as const;
-interface Asked {
+export interface Asked {
   ask: string; why: string;
   /** What it is about, over the answers. */
   about?: Example; aboutName?: string;
@@ -28,7 +28,8 @@ interface Asked {
   /** The right option, or the words of each place that answers. */
   right: string; answers?: number[][];
   find?: Example; findName?: string;
-  mark?: MarkId;
+  /** The colour of what answers: a ruling's; or in a whole surah's text, where every rule is marked, the number of the one asked for. */
+  mark?: MarkId; rule?: number;
 }
 /** Which of the three orders its answers come in: the same each time it is met, another when it is asked again. */
 const turned = (id: string, attempt: number) => { const n = ([...id].reduce((sum, c) => sum + c.charCodeAt(0), 0) + attempt) % KEYS.length; return [...KEYS.slice(n), ...KEYS.slice(0, n)]; };
@@ -62,8 +63,8 @@ export function Options({ asked, given, onAnswer, palette: p }: { asked: Asked; 
 
 /** An ayah to look in: a touch on a word answers. After it, the places that answer show in their colour, the word touched on a ground of its own. */
 export function FindInAyah({ asked, given, onAnswer, palette: p }: { asked: Asked; given: string | null; onAnswer: (value: string) => void; palette: ReaderPalette }) {
-  const { words, font } = asked.find!, colour = useMarkColour(asked.mark), narrow = useWindowDimensions().width < 350, size = narrow ? 36 : 44;
-  const answer = given !== null, right = new Set(asked.answers!.flat());
+  const { words, font } = asked.find!, colours = useRuleColours(), one = useMarkColour(asked.mark), colour = asked.rule ? colours[asked.rule - 1] : one, narrow = useWindowDimensions().width < 350, size = narrow ? 36 : 44;
+  const answer = given !== null, shown = !answer ? p.foreground : asked.rule ? colours.map((x, i) => i === asked.rule! - 1 ? x : p.foreground) : colour, right = new Set(asked.answers!.flat());
   return <View style={{ gap: 6 }}>
     {/* Its room stays once answered, so the words do not move under the finger. */}
     <Text aria-hidden={answer} style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 23, textAlign: 'center', opacity: answer ? 0 : 1 }}>{t('tajweed.lesson.find')}</Text>
@@ -71,7 +72,7 @@ export function FindInAyah({ asked, given, onAnswer, palette: p }: { asked: Aske
       const chosen = given === String(i), told = answer && right.has(i);
       return <Pressable key={i} accessibilityRole="button" accessibilityLabel={word.text} accessibilityState={{ selected: chosen, disabled: answer }} disabled={answer} onPress={() => onAnswer(String(i))}
         style={({ pressed }) => [{ paddingHorizontal: size * 0.1, borderRadius: 8 }, chosen && { backgroundColor: withAlpha(told ? colour : p.destructive, 0.14) }, pressed && { backgroundColor: withAlpha(p.ornament, 0.18) }]}>
-        <QuranWord word={word} font={font} size={size} ink={p.foreground} mark={answer ? colour : p.foreground} />
+        <QuranWord word={word} font={font} size={size} ink={p.foreground} mark={shown} />
         {told && <View aria-hidden style={{ position: 'absolute', start: size * 0.1, end: size * 0.1, bottom: 0, height: 2, backgroundColor: colour }} />}
       </Pressable>;
     })}</View>
