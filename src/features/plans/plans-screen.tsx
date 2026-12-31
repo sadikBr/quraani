@@ -20,6 +20,7 @@ import { RecurringGoalCard } from './recurring-components';
 import { GoalCardFrame, useGoalStart } from './goal-card';
 import { PlanLoading, PlanNotice, PlanScreen } from './components';
 import { ArchivedGoals } from './archive-components';
+import { CourseCard } from '@/features/tajweed/course-card';
 
 /**
  * The goals: the day seen through an arched window (what waits today, what is done, each portion
@@ -37,7 +38,7 @@ export function PlansScreen({ onScrolled }: { /** On the home screen: whether th
   const archive = overview.archived.length > 0 && <Row icon="archive" title={t('plans.list.tabs.archive')} detail={t('plans.list.archivedCount', { count: overview.archived.length })} role="link" palette={p} onPress={() => router.push('/plans/archive')} />;
   return <ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={(event) => onScrolled?.(event.nativeEvent.contentOffset.y > 3)} style={{ flex: 1, backgroundColor: p.background }} contentContainerStyle={{ width: '100%', maxWidth: 560, alignSelf: 'center', paddingBottom: 28 }}>
     {(!!error || !!reminderError) && <View style={{ padding: 16, gap: 12 }}><PlanNotice message={error} retry={retry} /><PlanNotice message={reminderError} /></View>}
-    {!ready ? !error && <PlanLoading /> : goals.length ? <View style={{ paddingTop: 4 }}>{goals.map(plan => <GoalCard key={plan.id} plan={plan} today={today} />)}</View> : <FirstGoal onCreate={create} />}
+    {!ready ? !error && <PlanLoading /> : goals.length ? <View style={{ paddingTop: 4 }}>{goals.map(plan => <GoalCard key={plan.id} plan={plan} today={today} />)}<CourseCard /></View> : <><FirstGoal onCreate={create} /><View style={{ marginTop: 22 }}><CourseCard /></View></>}
     {archive && <View style={{ paddingHorizontal: 16, paddingTop: 22 }}>{archive}</View>}
   </ScrollView>;
 }

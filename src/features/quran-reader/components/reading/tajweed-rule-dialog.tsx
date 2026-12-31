@@ -14,6 +14,8 @@ import { quranScriptForMushaf } from '../../utils/quran-script';
 import { loadedQuranDocumentFont } from '../../services/quran-document-font';
 import { TajweedSurface } from './tajweed-surface';
 import { tajweedRuleKey, toldByRiwayah } from '../../utils/tajweed-rules';
+import { lessonOfRule } from '@/features/tajweed/lessons';
+import { router } from 'expo-router';
 import { t } from '@/i18n';
 
 /** The room the word takes, drawn at 42px on a line twice as tall. */
@@ -41,6 +43,7 @@ export function TajweedRuleDialog({ ayah, rule, runs, tapped, onListen, onClose 
   const color = tajweedColor(rule, dark, p.foreground);
   const name = t(`reader.tajweedRules.${key}.name`);
   const text = riwayah === 'warsh' && toldByRiwayah(key) ? t(`reader.tajweedRules.${key}.warsh`) : t(`reader.tajweedRules.${key}.text`);
+  const lesson = lessonOfRule(key);
   const shown = runs.map((run) => run.text).join('').trim();
   // Drawn by the browser, as the text is, so the letters join across the colours (the font is the one the page loaded).
   const script = quranScriptForMushaf(ayah.mushafId, warshScript);
@@ -71,6 +74,7 @@ export function TajweedRuleDialog({ ayah, rule, runs, tapped, onListen, onClose 
           <Text style={{ color: p.mutedForeground, fontSize: 12, lineHeight: 19 }}>{t('reader.tajweedRules.note')}</Text>
           <View style={{ gap: 8, marginTop: 6 }}>
             {onListen && <Button size="lg" icon="headphones" palette={p} onPress={onListen} block>{t('reader.tajweedRules.listen')}</Button>}
+            {lesson && <Button variant="outline" size="lg" icon="book" palette={p} onPress={() => { onClose(); router.push({ pathname: '/tajweed/[lesson]', params: lesson }); }} block>{t('tajweed.learn')}</Button>}
             <Button ref={close} variant="outline" size="lg" palette={p} onPress={onClose} block>{t('common.close')}</Button>
           </View>
         </ScrollView>

@@ -38,6 +38,12 @@ export const pictures = {
     surah: { ink: require('@/assets/gilding/cue-surah-ink.webp'), marks: require('@/assets/gilding/cue-surah-marks.webp') },
     similar: { ink: require('@/assets/gilding/cue-similar-ink.webp'), marks: require('@/assets/gilding/cue-similar-marks.webp') },
   },
+  /** Where the letters come from: the head cut down its middle, the mouth at the front teeth, and the tongue from above. */
+  mouth: {
+    head: { gold: require('@/assets/gilding/mouth-head-gold.webp'), shade: require('@/assets/gilding/mouth-head-shade.webp'), teeth: require('@/assets/gilding/mouth-head-teeth.webp') },
+    front: { gold: require('@/assets/gilding/mouth-front-gold.webp'), shade: require('@/assets/gilding/mouth-front-shade.webp'), teeth: require('@/assets/gilding/mouth-front-teeth.webp') },
+    tongue: { gold: require('@/assets/gilding/mouth-tongue-gold.webp'), shade: require('@/assets/gilding/mouth-tongue-shade.webp'), teeth: require('@/assets/gilding/mouth-tongue-teeth.webp') },
+  },
   flower: require('@/assets/gilding/flower.webp'),
   bloom: require('@/assets/gilding/bloom.webp'),
   walnut: require('@/assets/gilding/walnut.webp'),
