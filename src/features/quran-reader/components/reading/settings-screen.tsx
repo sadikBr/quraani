@@ -20,7 +20,7 @@ import { MetalPicker } from './metal-picker';
 import { ReaderThemePicker } from './reader-theme-picker';
 import { ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
 import { WordChoice } from '../ui/library-chrome';
-import { QuranTextSettings } from './quran-text-settings';
+import { QuranTextSettings, TajweedLine } from './quran-text-settings';
 import { readerLayout } from '../../design';
 import { RecitationSettings } from '@/features/recitation/recitation-settings';
 import { OfflineSettings } from '@/features/offline/offline-settings';
@@ -109,12 +109,10 @@ export function useCoverWidth() {
   return Math.min(190, Math.floor((Math.min(width, readerLayout.maxWidth) - 32 - 6) / 2));
 }
 
-/** As high as the passage set as text, its head and all: what is under it stays where it is as the two are tried. */
-const PRINTED = 300;
-/** The reading tab: the riwayah, then the way of reading over what is read in it: a printed page, or the text and what shapes it. */
+/** The reading tab: the riwayah, then the way of reading over what is read in it: a printed page alone, or the text and what shapes it. */
 function ReadingSettings() {
   const { preferences, update, palette: p } = useReadingPreferences();
-  const { mode, riwayah } = preferences, printed = mode === 'page', width = useCoverWidth();
+  const { mode, riwayah } = preferences, width = useCoverWidth();
   return <>
     <Section title={t('settings.riwayah.title')} palette={p}>
       <View accessibilityRole="radiogroup" accessibilityLabel={t('settings.riwayah.title')} style={s.pair}>
@@ -128,12 +126,12 @@ function ReadingSettings() {
         <WordChoice label={t('settings.mode.title')} value={mode} onChange={(value) => update({ mode: value })} size={17} palette={p}
           options={(['page', 'text'] as const).map((value) => ({ value, label: t(`settings.mode.${value}.label`) }))} />
       </View>
-      {printed ? <PrintedPage riwayah={riwayah} height={PRINTED} palette={p} /> : <QuranTextSettings palette={p} />}
+      {mode === 'text' ? <QuranTextSettings palette={p} /> : <>
+        <PrintedPage riwayah={riwayah} palette={p} />
+        {/* The colours are the only choice the printed pages have, and Hafs' alone have them. */}
+        {riwayah === 'hafs' && <TajweedLine last palette={p} />}
+      </>}
     </View>
-    {printed && <Section title={t('settings.groups.text.title')} palette={p}>
-      <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21, marginTop: -4 }}>{riwayah === 'warsh' ? `${t('settings.groups.text.detail')} ${t('settings.groups.text.pagesStay')}` : t('settings.groups.text.detail')}</Text>
-      <QuranTextSettings palette={p} />
-    </Section>}
   </>;
 }
 

@@ -72,31 +72,32 @@ const neutralLight: ReaderPalette = {
   ornament: '#9A7A3A', highlight: '#EDEDED',
 };
 /**
- * The themes, as bindings: one leather to each, a page tinted to go with it, its patterns in the
- * metal nearest to it, and one jewel for its clasp. The clasp is never as strong as the leather:
- * on a deep leather it is lighter, on a pale one deeper. By day three are pale, the others deep, on warm
- * paper; by night the leathers are deeper, each on a page of its own colour near black. All the
- * rest is worked out from these four (`seedOf`).
+ * The themes, as bindings: one leather to each, its patterns in the metal nearest to it, one jewel
+ * for its clasp, and a page that is hardly tinted. The jewel is always deep, and white is written
+ * on it: by day the partner such a leather is given in Sanzo Wada's dictionary of colour
+ * combinations, or a deeper shade of its own; by night the leather's own colour, lit up. A pale
+ * clasp fought with the leather and was lost on the page. All the rest is worked out from these
+ * four (`seedOf`).
  */
 const THEMES = {
   light: ['#FFFFFF', '#141414', '#0E6B50', 'gold'],
   blush: ['#EFFAF6', '#F0DDE2', '#5B2BB5', 'copper'],
-  sage: ['#FFF9F0', '#BFD3B8', '#7A2E46', 'gold'],
-  manuscript: ['#FBF5E9', '#1B3A8C', '#2FB3A6', 'gold'],
-  jujube: ['#FBF4EC', '#6E1226', '#F3E9D6', 'gold'],
-  cedar: ['#FAF6E8', '#1E4D36', '#F0E4C8', 'gold'],
-  purple: ['#FCF9EC', '#D3C4EC', '#4B2A8C', 'gold'],
-  sea: ['#F0F8F6', '#0B5E66', '#F09A72', 'copper'],
-  rose: ['#FEF2F2', '#A8325F', '#F8D3DA', 'gold'],
-  dark: ['#121212', '#0A0A0B', '#D9AC45', 'gold'],
-  lapis: ['#0B1122', '#142A5E', '#35B6A9', 'gold'],
-  garnet: ['#160C0F', '#5A1022', '#E8B04B', 'gold'],
-  emerald: ['#0B1511', '#0F4433', '#E9DCC0', 'gold'],
-  mauve: ['#130E1A', '#3B1D52', '#E58FB0', 'copper'],
-  turquoise: ['#0A1518', '#0C4450', '#F08A5D', 'copper'],
-  roseNight: ['#170D15', '#641B45', '#F3C6CF', 'gold'],
-  indigo: ['#0F0E1E', '#2B2470', '#B79CF2', 'silver'],
-  silver: ['#101317', '#2C343F', '#8EC5F0', 'silver'],
+  sage: ['#FBFAF1', '#BFD3B8', '#235A40', 'gold'],
+  manuscript: ['#FBFAF7', '#1B3A8C', '#96203A', 'gold'],
+  jujube: ['#F4F7FA', '#6E1226', '#1A3A66', 'gold'],
+  cedar: ['#FBF7EE', '#1E4D36', '#74262C', 'gold'],
+  purple: ['#FBF7FA', '#D3C4EC', '#561F58', 'gold'],
+  sea: ['#F2F8F8', '#0B5E66', '#22406E', 'copper'],
+  rose: ['#FDF4F3', '#A8325F', '#561F5C', 'gold'],
+  dark: ['#121212', '#0A0A0B', '#11785A', 'gold'],
+  lapis: ['#0B1122', '#142A5E', '#2F5FAF', 'gold'],
+  garnet: ['#160C0F', '#5A1022', '#A5293F', 'gold'],
+  emerald: ['#0B1511', '#0F4433', '#1C7D58', 'gold'],
+  mauve: ['#130E1A', '#3B1D52', '#8A3F92', 'copper'],
+  turquoise: ['#0A1518', '#0C4450', '#137C86', 'copper'],
+  roseNight: ['#170D15', '#641B45', '#A83A6E', 'gold'],
+  indigo: ['#0F0E1E', '#2B2470', '#5B4BC4', 'silver'],
+  silver: ['#101317', '#2C343F', '#3A6296', 'silver'],
 } as const satisfies Record<string, readonly [page: string, leather: string, clasp: string, metal: Metal]>;
 
 type Colours = Omit<CustomTheme, 'id' | 'name'>;

@@ -3,15 +3,6 @@ export default {
   tabs: { label: 'أقسام الإعدادات', reading: 'القراءة', recitation: 'التلاوة', appearance: 'المظهر', prayers: 'الصلاة', offline: 'دون اتصال' },
   /** At the top of what is kept for reading without a connection. */
   offlineIntro: 'النص القرآني وأهدافك وأذكارك معك دائمًا. نزّل من هنا ما تريد غير ذلك.',
-  /** The reading tab's last section: how the Quran text looks. */
-  groups: {
-    text: {
-      title: 'النص القرآني',
-      detail: 'اضبط مظهر الآيات في وضع النص والأذكار والبحث، وشاهد النتيجة في المعاينة.',
-      /** Added for Warsh while the printed pages are chosen: the letter style and colours leave them as they are. */
-      pagesStay: 'تبقى صفحات المصحف كما هي في النسخة المطبوعة.',
-    },
-  },
   riwayah: {
     title: 'الرواية',
     savedSeparately: 'يُحتفظ بموضع القراءة والعلامات لكل رواية على حدة.',

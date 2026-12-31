@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { claspPath, Fillet, useSize, useSvgId } from '@/components/gilding/metal';
+import { claspPath, Fillet, useSize } from '@/components/gilding/metal';
 import { Picture, Ribbon, Volume, type VolumeKind } from '@/components/gilding/pieces';
 import { leaves } from '@/components/gilding/pictures';
 import { t } from '@/i18n';
@@ -33,23 +33,18 @@ export function RiwayahBook({ id, width: w, selected, palette: p, onPress }: { i
 }
 
 /** The first page of the printed mushaf as it was drawn, and where its text lies on it. */
-const PAGE = { width: 180, text: { x: 18, y: 47, width: 144, height: 168 } } as const;
-/** The head of a page of the printed mushaf, as wide as the screen's: its frame, the surah's name in its title, and the text to where `height` cuts it. */
-export function PrintedPage({ riwayah, height, palette: p }: { riwayah: Riwayah; height: number; palette: ReaderPalette }) {
-  const { size, onLayout } = useSize(), id = useSvgId(), w = size?.width ?? 0, k = w / PAGE.width, { ink, marks } = leaves[riwayah];
-  return <View onLayout={onLayout} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ height, overflow: 'hidden' }}>
+const PAGE = { width: 180, height: 236, text: { x: 18, y: 47, width: 144, height: 168 } } as const;
+/** A whole page of the printed mushaf, as wide as the screen's: its frame, the surah's name in its title, and its text. */
+export function PrintedPage({ riwayah, palette: p }: { riwayah: Riwayah; palette: ReaderPalette }) {
+  const { size, onLayout } = useSize(), w = size?.width ?? 0, k = w / PAGE.width, h = PAGE.height * k, { ink, marks } = leaves[riwayah];
+  return <View onLayout={onLayout} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ width: '100%', maxWidth: 440, alignSelf: 'center', aspectRatio: PAGE.width / PAGE.height }}>
     {w > 0 && <View style={{ direction: 'ltr', ...StyleSheet.absoluteFill }}>
-      <Svg width={w} height={height + 40} style={{ position: 'absolute', left: 0, top: 0 }}>
-        <Fillet w={w} h={height + 40} radius={4} inset={1} color={p.ornament} />
+      <Svg width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }}>
+        <Fillet w={w} h={h} radius={4} inset={1} color={p.ornament} />
         <Path d={claspPath(78 * k, 20 * k)} transform={`translate(${51 * k} ${18 * k})`} fill={withAlpha(p.ornament, 0.1)} stroke={p.ornament} strokeWidth={1} />
       </Svg>
       <View style={{ position: 'absolute', left: 0, right: 0, top: 18 * k, height: 20 * k, alignItems: 'center', justifyContent: 'center' }}><SurahName number={1} name="" size={13 * k} color={p.ornament} align="center" /></View>
       <View style={{ position: 'absolute', left: PAGE.text.x * k, top: PAGE.text.y * k, width: PAGE.text.width * k, height: PAGE.text.height * k }}><Picture source={ink} tint={p.foreground} /><Picture source={marks} tint={p.ornament} /></View>
-      <Svg width={w} height={FADE} style={{ position: 'absolute', left: 0, bottom: 0 }}>
-        <Defs><LinearGradient id={`foot${id}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={p.background} stopOpacity={0} /><Stop offset="1" stopColor={p.background} stopOpacity={1} /></LinearGradient></Defs>
-        <Rect width={w} height={FADE} fill={`url(#foot${id})`} />
-      </Svg>
     </View>}
   </View>;
 }
-const FADE = 72;
