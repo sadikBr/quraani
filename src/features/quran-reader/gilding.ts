@@ -77,9 +77,11 @@ function materials(p: ReaderPalette, page: ReaderPalette, metal: Metal): Gilding
     const { leather, enamel } = bound;
     const hide = inkOn(leather), ink = hide !== WHITE, night = isDarkColor(p.background);
     const jewel = { base: enamel, dark: mixColor(enamel, BLACK, 0.85), light: mixColor(enamel, WHITE, 0.8) };
+    // A pale jewel's ribbon would be lost on a pale page: it is woven of gold thread instead.
+    const thread = METALS[metal].rim[2][1], silk = contrastRatio(enamel, p.background) < 1.9 ? { base: thread, dark: mixColor(thread, BLACK, 0.85), light: mixColor(thread, WHITE, 0.8) } : jewel;
     return {
       leather: ink ? { base: leather, dark: mixColor(leather, shadeOf(leather), 0.86), light: WHITE } : { base: leather, dark: mixColor(leather, BLACK, night ? 0.92 : 0.86), light: mixColor(leather, WHITE, night ? 0.6 : 0.7) },
-      enamel: jewel, silk: jewel, onEnamel: inkOn(enamel), hide, hideMuted: readable(mixColor(leather, hide, 0.8), leather), foil: readable(METALS[metal][ink ? 'onPaper' : night ? 'foil' : 'foilOnColour'], leather), metal, wood: '#F2E3C4',
+      enamel: jewel, silk, onEnamel: inkOn(enamel), hide, hideMuted: readable(mixColor(leather, hide, 0.8), leather), foil: readable(METALS[metal][ink ? 'onPaper' : night ? 'foil' : 'foilOnColour'], leather), metal, wood: '#F2E3C4',
     };
   }
   const dark = isDarkColor(p.background);

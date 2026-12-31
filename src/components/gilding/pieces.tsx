@@ -418,10 +418,10 @@ export function JuzVolume({ width, marked, palette: p, children }: { width: numb
 }
 /** A ribbon of silk, its end cut to a swallow's tail; only its outline, in gold, while it marks nothing (`on` false). */
 export function Ribbon({ width: w, height: h, on = true, palette: p }: { width: number; height: number; on?: boolean; palette: ReaderPalette }) {
-  const { enamel } = gild(p), notch = h - w * 0.42;
+  const { silk } = gild(p), notch = h - w * 0.42;
   return <Svg width={w} height={h} aria-hidden>
-    <Path d={`M 0.8 ${on ? 0 : -2} H ${w - 0.8} V ${h - 1} L ${w / 2} ${notch} L 0.8 ${h - 1} Z`} fill={on ? enamel.base : 'none'} stroke={on ? 'none' : withAlpha(p.ornament, 0.75)} strokeWidth={1.3} />
-    {on && <Path d={`M ${w * 0.22} 0 V ${h - w * 0.24} M ${w * 0.78} 0 V ${h - w * 0.24}`} stroke={enamel.light} strokeOpacity={0.4} strokeWidth={0.8} />}
+    <Path d={`M 0.8 ${on ? 0 : -2} H ${w - 0.8} V ${h - 1} L ${w / 2} ${notch} L 0.8 ${h - 1} Z`} fill={on ? silk.base : 'none'} stroke={on ? 'none' : withAlpha(p.ornament, 0.75)} strokeWidth={1.3} />
+    {on && <Path d={`M ${w * 0.22} 0 V ${h - w * 0.24} M ${w * 0.78} 0 V ${h - w * 0.24}`} stroke={silk.light} strokeOpacity={0.4} strokeWidth={0.8} />}
   </Svg>;
 }
 /** The finished mushaf, gilded whole, its ribbon out at the foot; it lies on the walnut. */
