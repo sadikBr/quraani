@@ -124,10 +124,11 @@ def goals(names=('khatma', 'revision', 'memorization', 'surah')):
     p = '/home/claude/quraani/src/components/gilding/goal-slices.ts'
     if len(names) < 4: s = open(p).read(); s = re.sub(''.join(rf'(?s)  {n}: \{{\n    pictures.*?\n  \}},\n|' for n in names).strip('|'), '', s); open(p, 'w').write(s.replace('} satisfies', ''.join(rows) + '} satisfies')); return
     open('/home/claude/quraani/src/components/gilding/goal-slices.ts', 'w').write("import type { ImageProps } from 'expo-image';\n\ntype Source = ImageProps['source'];\ninterface Board { pictures: { skin: Source; shade: Source; light: Source }; slices: readonly { source: Source; x: number; y: number; w: number; h: number }[] }\n/** The goals' boards, one for each kind of goal, and the gold of each piece by piece from the right (see `GOAL`). Written by `gilding/source/export.py` in the `design-library` branch. */\nexport const goalBoards = {\n" + ''.join(rows) + '} satisfies Record<string, Board>;\n')
-def books(pre, src, x0, span, out_scale, extra, aq=80, N=10):
+def books(pre, src, x0, span, out_scale, extra, aq=80, N=10, large=()):
     """bindings of the five kinds: each its leather, what shades and lights it, its gold there from the first (or its gilt edges), and the rest cut from the right"""
-    rows = []; k = 3.
+    rows = []; k = 3.; usual = out_scale
     for name in ('khatma', 'wird', 'memorization', 'revision', 'recurring'):
+        out_scale = 2. if name in large else usual          # those the riwayat are chosen by, shown large
         g = load(f'{src}_{name}_g'); b = load(f'{src}_{name}_b'); cx = np.load(f'/tmp/craft/out/p_{src}_{name}_g.map.npz')['cx'].astype(np.float32); H, W = b['L'].shape; w, h = W / k, H / k
         paper = np.clip(b['m2'][..., 2], 0, 1); skin = 1 - paper; ad, al = split(b['L'], 'leather'); y, x = np.mgrid[0:H, 0:W] / k; edge = np.clip(np.minimum.reduce([x, w - x, y, h - y]) / 12, 0, 1); sh = cast(skin, k, dx=-2.5, dy=6., soft=7., dark=.42) * edge
         save(f'{pre}-{name}-shade', None, ad * skin + sh * paper, w, h, out_scale, aq=80); save(f'{pre}-{name}-skin', None, skin, w, h, min(1.2, out_scale)); save(f'{pre}-{name}-light', None, al * skin, w, h, out_scale, aq=aq)
@@ -139,7 +140,7 @@ def books(pre, src, x0, span, out_scale, extra, aq=80, N=10):
         rows.append(f"  {name}: {{\n    pictures: {{ skin: {req('skin')}, shade: {req('shade')}, light: {req('light')} }},\n    {extra}: {piece(extra, 99)},\n    slices: [\n" + ''.join(f"      {piece(f'gold-{i}', i)},\n" for i in range(N)) + '    ],\n  },\n')
     return ''.join(rows)
 def slices(file, name, about, book, rows): open(f'/home/claude/quraani/src/components/gilding/{file}-slices.ts', 'w').write("import type { ImageProps } from 'expo-image';\n\ntype Source = ImageProps['source'];\ninterface Piece { source: Source; x: number; y: number; w: number; h: number }\ninterface Book { pictures: { skin: Source; shade: Source; light: Source }; " + book + f": Piece; slices: readonly Piece[] }}\n/** {about} Written by `gilding/source/export.py` in the `design-library` branch. */\nexport const {name} = {{\n" + rows + '} satisfies Record<string, Book>;\n')
-def volumes(): slices('volume', 'volumes', "The goals' volumes, small, one for each kind of goal: its gilt edges, and its gold piece by piece from the right (see `VOLUME`).", 'edges', books('volume', 'vol', 231., 202., 1., 'edges', N=1))
+def volumes(): slices('volume', 'volumes', "The goals' volumes, small, one for each kind of goal: its gilt edges, and its gold piece by piece from the right (see `VOLUME`).", 'edges', books('volume', 'vol', 231., 202., 1., 'edges', N=1, large=('khatma', 'revision')))
 def bindings(): slices('binding', 'bindings', "The goals' bindings opened out, one for each kind of goal: the gold there from the first, and its board's piece by piece from the spine (see `BINDING`).", 'fixed', books('binding', 'bind', 190., 178., 2.4, 'fixed', 45))
 def adhkar():
     """the adhkar's medallion: its leather, what shades and lights it, the cord round its window, and its gold in twenty-four parts from the top toward the right"""
