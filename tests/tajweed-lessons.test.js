@@ -105,9 +105,27 @@ describe('the lessons', () => {
 
   test('the hamza that starts a word takes the vowel the Warsh mushaf marks it with', () => {
     // Its dot: in the middle for a damma, under it for a kasra, over it for a fatha.
-    const DOTS = { wHamd: '\u06EC', wUdu: '\u06DF', wUnzur: '\u06DF', wUbudu: '\u06DF' };
-    for (const id of Object.keys(data.examples).filter((x) => /^w[A-Z]/.test(x) && data.examples[x].warsh && lessonsFor('warsh').find((l) => l.id === 'start').parts.some((p) => p.examples.includes(x) || p.questions.some((q) => q.words === x)))) {
+    const DOTS = { wHamd: '\u06EC', wUdu: '\u06DF', wUnzur: '\u06DF', wUbudu: '\u06DF', spUtumin: '\u06DF', spIsm: '\u06EC' };
+    for (const id of Object.keys(data.examples).filter((x) => /^(w[A-Z]|sp(?!Dhakarayn))/.test(x) && data.examples[x].warsh && lessonsFor('warsh').find((l) => l.id === 'start').parts.some((p) => p.examples.includes(x) || p.questions.some((q) => q.words === x)))) {
       expect(`${id} ${data.examples[id].warsh.warsh[0].text.includes(DOTS[id] ?? '\u06EA')}`).toBe(`${id} true`);
+    }
+  });
+
+  test('the places told of the yaas of Warsh are those of the text', () => {
+    const letters = (word) => word.replace(/[^\u0621-\u063A\u0641-\u064A\u0671\u06D2]/g, '');
+    const words = quran.warsh.surahs.flatMap((s) => s.ayahs.map((a) => ({ place: `${s.surahNumber ?? s.number}:${a.ayahNumber}`, words: plain(a.text).split(' ') })));
+    // Of the speaker: written with a yaa in both riwayat, or added to the writing by a small one.
+    const STILL = ['بعهد', 'فاذكرون', 'أنظرن', 'أرن', 'تفتن', 'وترحمن', 'يدعونن', 'فأنظرن', 'ءاتون', 'فاتبعن', 'يصدقن', 'ذرون', 'وتدعونن', 'تدعونن', 'ادعون', 'ذريت', 'أخرتن'];
+    const still = words.flatMap(({ words: w }) => w.filter((x, i) => /ے\u0653$/.test(x) && /^[أإء]/.test(w[i + 1] ?? '') && STILL.includes(letters(x).slice(0, -1))));
+    expect(still).toHaveLength(18);
+    // The added yaas: a small one that is neither the pronoun's nor the second of two (يحۦ, ولۦ).
+    const added = words.flatMap(({ words: w }) => w.filter((x) => /\u06E6[\u0653\u064E]*$/.test(x) && !/[هيى]$/.test(letters(x))));
+    expect(added).toHaveLength(47);
+    // The open taa, by how many times each word has it.
+    const COUNTS = { رحمت: 7, نعمت: 11, امرأت: 7, سنت: 5, معصيت: 2, بقيت: 1, قرت: 1, فطرت: 1, شجرت: 1, ابنت: 1 };
+    for (const riwayah of RIWAYAT) {
+      const all = quran[riwayah].surahs.flatMap((s) => s.ayahs.flatMap((a) => plain(a.text).split(' '))).filter((x) => !/\u0670/.test(x.slice(-4))).map((x) => letters(x).replace(/\u0671/g, 'ا'));
+      for (const [word, count] of Object.entries(COUNTS)) expect(`${riwayah} ${word} ${all.filter((x) => new RegExp(`^(و|ف|وب|ب|ل)?${word}$`).test(x)).length}`).toBe(`${riwayah} ${word} ${count}`);
     }
   });
 
