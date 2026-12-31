@@ -360,23 +360,27 @@ def practised(place, riwayah):
     """An ayah whole, its signs for stopping with it, and what is marked in it."""
     words = [w for w in (re.sub(f'[{QUARTER}]', '', x) for x in TEXT[riwayah][place][0].split()) if skeleton(w) or is_letter(w[:1] or ' ')]
     common = rules_of(words, riwayah)
-    if riwayah == 'hafs': return words, common
+    if riwayah == 'hafs': return words, common, {(w, r) for (w, _), r in common.items()}
     # Warsh's are the mushaf's own; the same reading of the letters must find those it shares with Hafs.
     own = coloured_rules(place); hidden = {'warsh_madd_stop', 'madda_permissible', 'ghn', 'qlq', 'idgh_mus'}
     lost = {(r, words[w]) for (w, i), r in common.items() if r not in hidden and r not in own.values()} - {('madda_necessary', w) for w in words}
     if lost: raise SystemExit(f'{place}: the coloured mushaf has not {lost}')
     for at, r in common.items():
         if r == 'idgh_mus': own.setdefault(at, r)
-    return words, own
+    # A rule between two words is in both, though the mushaf colours one of them: a touch on either answers.
+    held = {(w, r) for (w, _), r in own.items()}; shared = {r for _, r in held} & {'idgh_ghn', 'idgh_w_ghn', 'iqlb', 'ikhf', 'ikhf_shfw', 'idghm_shfw'}
+    held |= {(w, r) for (w, _), r in common.items() if r in shared}
+    held |= {(w - 1, r) for (w, i), r in own.items() if r == 'warsh_naql' and i == 0 and w}
+    return words, own, held
 
 # Asked first what is a surah's own; what every ayah has at its end comes last.
 def asked(ayahs):
     """Up to five things to find in a surah: each another rule, in an ayah of three words at least, where few places answer."""
     found = {}
-    for n, (words, rules) in enumerate(ayahs):
+    for n, (words, _, held) in enumerate(ayahs):
         if len(words) < 3: continue
-        for rule in set(rules.values()):
-            at = sorted({w for (w, _), r in rules.items() if r == rule})
+        for rule in {r for _, r in held}:
+            at = sorted(w for w, r in held if r == rule)
             if len(at) * 2 <= len(words) + 1: found.setdefault(rule, []).append((len(at), n, at))
     order = sorted(found, key=lambda r: (r in ('warsh_madd_stop', 'qlq', 'ghn'), len(found[r]), RULES.index(r)))
     out, seen = [], set()
@@ -390,7 +394,7 @@ for surah in SURAHS:
     practice['surahs'][str(surah)] = {}
     for riwayah in MUSHAF:
         numbers = sorted(a for s, a in TEXT[riwayah] if s == surah); ayahs = [practised((surah, a), riwayah) for a in numbers]
-        drawn = [draw(riwayah, words, [{i: RULES.index(r) + 1 for (v, i), r in rules.items() if v == w} for w in range(len(words))]) for words, rules in ayahs]
+        drawn = [draw(riwayah, words, [{i: RULES.index(r) + 1 for (v, i), r in rules.items() if v == w} for w in range(len(words))]) for words, rules, _ in ayahs]
         practice['surahs'][str(surah)][riwayah] = {'ayahs': numbers, 'words': [d[riwayah] for d in drawn], **({'mashriqi': [d['mashriqi'] for d in drawn]} if riwayah == 'warsh' else {}), 'finds': asked(ayahs)}
 used = {p[0] for by in [*out['examples'].values(), *out['finds'].values()] for v in by.values() for p in v['ayahs']}
 # The source writes these two with a hamza they do not have (a hamza of joining).

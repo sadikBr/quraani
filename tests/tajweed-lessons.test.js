@@ -173,6 +173,12 @@ describe('the surahs to practise on', () => {
     }
   });
 
+  test('a rule between two words is answered by either, though the Warsh colours mark one', () => {
+    const { ayahs, finds } = practiceOf(112, 'warsh', 'maghribi'), merged = finds.find((f) => practice.rules[f.rule - 1] === 'idgh_w_ghn');
+    expect(ayahs[merged.ayah].number).toBe(4);
+    expect(merged.words).toEqual([1, 2]);
+  });
+
   test('the rules of a Warsh ayah are the ones the coloured mushaf gives it', () => {
     for (const surah of PRACTICE_SURAHS) {
       const runs = decodeWarshTajweed(quran.warsh.surahs[surah - 1], colours);
