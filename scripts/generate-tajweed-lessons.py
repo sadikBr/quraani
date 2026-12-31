@@ -6,7 +6,8 @@ Reads `scripts/tajweed-lessons.source.json`: words (an ayah in the numbering of 
 looked for in it, and what is marked in them) and whole ayahs to find a ruling in. Finds each in the
 Warsh and the Hafs text, works out where the ruling lies from the letters themselves, shapes every
 word with the bundled mushaf fonts, and writes `assets/tajweed/lessons-v1.json`: the words, their
-places, and the outlines of the letters. The lessons draw them as shapes, so one letter of a word
+places, and the outlines of the letters. Beside it `practice-v1.json`: the short surahs whole, every
+rule in them marked, and the questions asked of them. The lessons draw them as shapes, so one letter of a word
 can have a colour of its own: React Native on Android breaks the joining of letters between runs of
 different colours, and a web view for each example is slow to scroll.
 
@@ -27,7 +28,8 @@ FONTS = {'hafs': 'UthmanicHafs_V22.ttf', 'warsh': 'UthmanicWarsh_V21.ttf'}
 SUKUN = '\u06E1\u0652'
 SMALL_MIM = '\u06E2\u06ED'
 TANWIN, OPEN_TANWIN = '\u064B\u064C\u064D', '\u0657\u065E\u0656'
-HARAKAT = '\u064E\u064F\u0650\u0651' + TANWIN + OPEN_TANWIN
+# The dot under an inclined letter stands for its vowel.
+HARAKAT = '\u064E\u064F\u0650\u0651\u06EA' + TANWIN + OPEN_TANWIN
 # An alif that carries no hamza of its own: a wasl's, or in Warsh one whose hamza's vowel moved (naql).
 BARE_ALIF = 'ا\u0671'
 HAMZA = 'ءأإؤئآ\u0654'
@@ -147,6 +149,7 @@ def by_letters(words, spec):
                 if a[2] in BARE_ALIF and l[2] == 'ل' and (any(m in l[3] for m in SUKUN) if spec == 'qamari' else not l[3] and x[2] != 'ل' and '\u0651' in x[3]): found += [l, x]
     elif spec == 'allah': found = [l for l in ls if l[0] == len(words) - 1 and l[2] == 'ل']
     elif spec.startswith('signs:'): return {(w, i) for w, i in by_letters(words, 'signs') if w == int(spec[6:])}
+    elif spec in STOPS: return {(w, i) for w, word in enumerate(words) for i, c in enumerate(word) if c in STOPS[spec]}
     elif spec == 'signs': return {(w, i) for w, word in enumerate(words) for i, c in enumerate(word) if c in '\u06E5\u06E6'}
     elif spec.startswith('all:'): found = [l for l in ls if l[2] in spec[4:] or ('أ' in spec[4:] and l[2] in HAMZA)]
     elif spec.startswith('pick:'):                         # by place: the word, and the letter in it
@@ -211,14 +214,14 @@ class Drawer:
         buffer, clusters = self.shape(text)
         # Two letters the font writes as one drawing (a dad on its ra), only one of them marked: written apart, so its colour is its own. A lam on its alif is always one.
         apart = [(a, b) for a, b in zip(clusters, clusters[1:]) if len(own := [c for c in range(a, b) if is_letter(text[c])]) > 1
-                 and 0 < sum(c in marks for c in own) < len(own) and not (text[own[0]] == 'ل' and text[own[1]] in 'اأإآ')]
+                 and len({marks.get(c) if isinstance(marks, dict) else c in marks for c in own}) > 1 and not (text[own[0]] == 'ل' and text[own[1]] in 'اأإآ')]
         if apart: buffer, clusters = self.shape(text, apart)
         x, out = 0, []
         for info, pos in zip(buffer.glyph_infos, buffer.glyph_positions):
             if info.codepoint == 0: raise SystemExit(f'No letter for a sign of «{text}»')
             if self.outline(info.codepoint):
                 own = range(info.cluster, clusters[clusters.index(info.cluster) + 1])
-                out += [info.codepoint, x + pos.x_offset, -pos.y_offset, int(any(c in marks for c in own))]
+                out += [info.codepoint, x + pos.x_offset, -pos.y_offset, next((marks[c] if isinstance(marks, dict) else 1 for c in own if c in marks), 0)]
             x += pos.x_advance
         return {'text': text, 'width': x, 'glyphs': out}
     def outline(self, gid):
@@ -234,10 +237,10 @@ def draw(riwayah, words, marks):
     # The Warsh text in the Hafs font, for those who read it so (`utils/quran-script.ts`): a letter becomes two at most, so its marks move with it.
     if riwayah == 'warsh':
         def moved(w, m):
-            out, at = set(), 0
+            out, at = {}, 0
             for i, c in enumerate(w):
                 size = len(mashriqi(c))
-                if i in m: out |= set(range(at, at + size))
+                if i in m: out |= {k: m[i] if isinstance(m, dict) else 1 for k in range(at, at + size)}
                 at += size
             return out
         shown['mashriqi'] = [DRAW['hafs'].word(mashriqi(w), moved(w, m)) for w, m in zip(words, marks)]
@@ -245,14 +248,16 @@ def draw(riwayah, words, marks):
 
 # A pause mark at a word's end is not part of the example, nor the sign of a new quarter.
 clean = lambda word: re.sub('[\u06D6-\u06DB\u06DE\u06E9]', '', word)
-def tokens(place, riwayah): return [w for w in (clean(w) for w in TEXT[riwayah][place][0].split()) if skeleton(w) or is_letter(w[:1] or ' ')]
+def tokens(place, riwayah, signs=False): return [w for w in (re.sub('[\u06DE\u06E9]', '', w) if signs else clean(w) for w in TEXT[riwayah][place][0].split()) if skeleton(w) or is_letter(w[:1] or ' ')]
+# The signs for stopping, for the lesson on them alone: all of them, or the one that must be stopped at.
+STOPS = {'stop': '\u06D6\u06D7\u06D8\u06DA\u06DB', 'stop:م': '\u06D8'}
 
 def of(spec, riwayah): return spec[riwayah] if isinstance(spec, dict) else spec
 def words_of(name, reference, wanted, spec, riwayah):
     spec = of(spec, riwayah); want = [skeleton(w) for w in wanted.split()]
     ayahs = places(riwayah, reference)
     for place in ayahs:
-        have = tokens(place, riwayah); bare = [skeleton(w) for w in have]
+        have = tokens(place, riwayah, spec in STOPS); bare = [skeleton(w) for w in have]
         for i in range(len(have) - len(want) + 1):
             if bare[i:i + len(want)] == want:
                 words = have[i:i + len(want)]
@@ -264,7 +269,7 @@ def words_of(name, reference, wanted, spec, riwayah):
     raise SystemExit(f'{name}: «{wanted}» is not in {reference} ({riwayah}): {[tokens(p, riwayah) for p in ayahs]}')
 
 def ayah_of(name, reference, spec, riwayah):
-    spec = of(spec, riwayah); ayahs = places(riwayah, reference); words = [w for p in ayahs for w in tokens(p, riwayah)]
+    spec = of(spec, riwayah); ayahs = places(riwayah, reference); words = [w for p in ayahs for w in tokens(p, riwayah, spec in STOPS)]
     marks, answers, others = [set() for _ in words], [], []
     named = [m for p in ayahs for _, m in coloured(p, spec[7:].split('+'))] if spec.startswith('colour:') else by_letters(words, spec) is not None and marked(words, spec, riwayah)
     if named:
@@ -289,14 +294,121 @@ for name, (reference, wanted, spec, *only) in SOURCE['words'].items():
     out['examples'][name] = {r: words_of(name, reference, wanted, spec, r) for r in MUSHAF if not only or r == only[0]}
 for name, (reference, spec, *only) in SOURCE['ayahs'].items():
     out['finds'][name] = {r: ayah_of(name, reference, spec, r) for r in MUSHAF if not only or r == only[0]}
+
+# ---- The short surahs, to practise on: every rule of an ayah, as one stops at its end.
+SURAHS = [1, *range(114, 92, -1)]
+# The rules by their number in the drawn words, from 1, under the colours' own names.
+RULES = ['ghn', 'qlq', 'idgh_ghn', 'idgh_w_ghn', 'iqlb', 'ikhf', 'ikhf_shfw', 'idghm_shfw', 'idgh_mus', 'madda_permissible', 'madda_obligatory', 'madda_necessary', 'warsh_madd_stop',
+         'warsh_badal', 'warsh_leen', 'warsh_naql', 'warsh_ibdal', 'warsh_tashil', 'warsh_taqlil', 'warsh_imala', 'warsh_ra', 'warsh_lam']
+# Letters merged into the next: of one place, near ones, or the same twice.
+MERGED = {'دت', 'تط', 'تد', 'طت', 'ذظ', 'ثذ', 'بم', 'لر', 'قك', 'لل', 'دد', 'تت', 'كك', 'بب'}
+
+def rules_of(words, riwayah):
+    """The rules said in both riwayat, read off the letters and signs of an ayah: each marked character's."""
+    ls = letters(words); out = {}
+    def put(spots, rule):
+        for l in spots:
+            for at in whole(words, *l[:2]): out.setdefault(at, rule)
+    named = {'idghamGhunna': 'idgh_ghn', 'idghamPlain': 'idgh_w_ghn', 'iqlab': 'iqlb', 'ikhfa': 'ikhf'}
+    for ruling, spots, _ in nun_rulings(words, riwayah):
+        if ruling in named: put(spots, named[ruling])
+    for n, (a, b) in enumerate(zip(ls, ls[1:])):
+        if any(m in a[3] for m in HARAKAT): continue
+        if a[2] == 'م' and b[2] in 'بم': put([a, b], 'ikhf_shfw' if b[2] == 'ب' else 'idghm_shfw')
+        article = a[2] == 'ل' and n and ls[n - 1][2] in BARE_ALIF and ls[n - 1][0] == a[0]
+        if a[2] + b[2] in MERGED and '\u0651' in b[3] and not any(m in a[3] for m in SUKUN) and not article: put([a, b], 'idgh_mus')
+    put([l for l in ls if l[2] in 'نم' and '\u0651' in l[3]], 'ghn')
+    put([l for l in ls if l[2] in 'قطبجد' and (any(m in l[3] for m in SUKUN) or l is ls[-1])], 'qlq')
+    for w, word in enumerate(words):
+        for i, c in enumerate(word):
+            if c != MADDAH: continue
+            small = word[i - 1] in '\u0670\u06E5\u06E6'
+            at = {(w, i), (w, i - 1)} if small else whole(words, w, max(k for k in range(i) if is_letter(word[k])))
+            after = [l for l in ls if (l[0], l[1]) > (w, i)]
+            # The alif written after a waw is not said (قوا انفسكم).
+            if len(after) > 1 and after[0][0] == w and after[0][2] in BARE_ALIF and after[1][0] != w: after = after[1:]
+            if not after: continue
+            inside, called = after[0][0] == w, small and skeleton(word[:i]) in ('ي', 'ه')           # يا ايها, هؤلاء: two words written as one
+            rule = 'madda_permissible' if not inside or (called and after[0][2] in HAMZA) else 'madda_obligatory' if after[0][2] in HAMZA else 'madda_necessary'
+            # A maddah with neither a hamza nor a still letter after it only spells hamza and alif (الآخرة).
+            if rule == 'madda_necessary' and not any(m in after[0][3] for m in SUKUN + '\u0651'): continue
+            for x in at: out.setdefault(x, rule)
+    # The last letter goes still: a letter of madd or a soft one before it is drawn out.
+    a, b = ls[-2:]
+    if a[0] == b[0] and b[2] not in 'اىيوے' + BARE_ALIF and not any(m in b[3] for m in '\u064B\u0657'):
+        small = [i for i in range(a[1], b[1]) if words[a[0]][i] == '\u0670']
+        if a[2] in 'اوي' and not any(m in a[3] for m in HARAKAT): put([a], 'warsh_madd_stop')
+        elif small: out.setdefault((a[0], small[0]), 'warsh_madd_stop')
+    return out
+
+def coloured_rules(place):
+    """The rules of a Warsh ayah as the coloured mushaf has them, with the signs on each letter."""
+    text = TEXT['warsh'][place][0]; rule = [None] * len(text); out = {}
+    for a, b, n in COLOURS['ayahs'][f'{place[0]}:{place[1]}'][1]:
+        if COLOURS['rules'][n] in RULES: rule[a:b] = [COLOURS['rules'][n]] * (b - a)
+    for i, c in enumerate(text):
+        if i and rule[i] is None and is_mark(c) and clean(c) and c not in '\u0640\u0654': rule[i] = rule[i - 1]
+    w = 0
+    for word in re.finditer(r'\S+', text):
+        kept = [i for i in range(word.start(), word.end()) if text[i] not in QUARTER]
+        if not (skeleton(''.join(text[i] for i in kept)) or is_letter(text[kept[0]] if kept else ' ')): continue
+        out |= {(w, n): rule[i] for n, i in enumerate(kept) if rule[i]}; w += 1
+    return out
+
+QUARTER = '\u06DE\u06E9'
+def practised(place, riwayah):
+    """An ayah whole, its signs for stopping with it, and what is marked in it."""
+    words = [w for w in (re.sub(f'[{QUARTER}]', '', x) for x in TEXT[riwayah][place][0].split()) if skeleton(w) or is_letter(w[:1] or ' ')]
+    common = rules_of(words, riwayah)
+    if riwayah == 'hafs': return words, common, {(w, r) for (w, _), r in common.items()}
+    # Warsh's are the mushaf's own; the same reading of the letters must find those it shares with Hafs.
+    own = coloured_rules(place); hidden = {'warsh_madd_stop', 'madda_permissible', 'ghn', 'qlq', 'idgh_mus'}
+    lost = {(r, words[w]) for (w, i), r in common.items() if r not in hidden and r not in own.values()} - {('madda_necessary', w) for w in words}
+    if lost: raise SystemExit(f'{place}: the coloured mushaf has not {lost}')
+    for at, r in common.items():
+        if r == 'idgh_mus': own.setdefault(at, r)
+    # A rule between two words is in both, though the mushaf colours one of them: a touch on either answers.
+    held = {(w, r) for (w, _), r in own.items()}; shared = {r for _, r in held} & {'idgh_ghn', 'idgh_w_ghn', 'iqlb', 'ikhf', 'ikhf_shfw', 'idghm_shfw'}
+    held |= {(w, r) for (w, _), r in common.items() if r in shared}
+    held |= {(w - 1, r) for (w, i), r in own.items() if r == 'warsh_naql' and i == 0 and w}
+    return words, own, held
+
+# Asked first what is a surah's own; what every ayah has at its end comes last.
+def asked(ayahs):
+    """Up to five things to find in a surah: each another rule, in an ayah of three words at least, where few places answer."""
+    found = {}
+    for n, (words, _, held) in enumerate(ayahs):
+        if len(words) < 3: continue
+        for rule in {r for _, r in held}:
+            at = sorted(w for w, r in held if r == rule)
+            if len(at) * 2 <= len(words) + 1: found.setdefault(rule, []).append((len(at), n, at))
+    order = sorted(found, key=lambda r: (r in ('warsh_madd_stop', 'qlq', 'ghn'), len(found[r]), RULES.index(r)))
+    out, seen = [], set()
+    for rule in order[:5]:
+        _, n, at = min(found[rule], key=lambda x: (x[1] in seen, x[0], x[1])); seen.add(n)
+        out.append([n, RULES.index(rule) + 1, at])
+    return sorted(out)
+
+practice = {'version': 1, 'rules': RULES, 'surahs': {}}
+for surah in SURAHS:
+    practice['surahs'][str(surah)] = {}
+    for riwayah in MUSHAF:
+        numbers = sorted(a for s, a in TEXT[riwayah] if s == surah); ayahs = [practised((surah, a), riwayah) for a in numbers]
+        drawn = [draw(riwayah, words, [{i: RULES.index(r) + 1 for (v, i), r in rules.items() if v == w} for w in range(len(words))]) for words, rules, _ in ayahs]
+        practice['surahs'][str(surah)][riwayah] = {'ayahs': numbers, 'words': [d[riwayah] for d in drawn], **({'mashriqi': [d['mashriqi'] for d in drawn]} if riwayah == 'warsh' else {}), 'finds': asked(ayahs)}
 used = {p[0] for by in [*out['examples'].values(), *out['finds'].values()] for v in by.values() for p in v['ayahs']}
 # The source writes these two with a hamza they do not have (a hamza of joining).
 JOINED = {'سورة الإنفطار': 'سورة الانفطار', 'سورة الإنشقاق': 'سورة الانشقاق'}
 out['names'] = {str(s['id']): JOINED.get(s['name'], s['name']) for s in json.loads((ROOT / 'assets/quran/mushaf-2.json').read_text('utf-8'))['surahs'] if s['id'] in used}
 out['fonts'] = {r: {'upem': d.upem, 'glyphs': {str(g): o for g, o in sorted(d.glyphs.items()) if o}} for r, d in DRAW.items()}
+second = ROOT / 'assets/tajweed/practice-v1.json'
+second.write_text(json.dumps(practice, ensure_ascii=False, separators=(',', ':')) + '\n', 'utf-8')
 path = ROOT / 'assets/tajweed/lessons-v1.json'
 path.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')) + '\n', 'utf-8')
 if '-v' in sys.argv:
     for kind in ('examples', 'finds'):
         for name, by in out[kind].items(): print(name, {r: (v['ayahs'], ' '.join(w['text'] for w in v[r]), v.get('answers')) for r, v in by.items()})
-print(path.stat().st_size // 1024, 'KB', len(out['examples']), 'examples')
+print(path.stat().st_size // 1024, 'KB', len(out['examples']), 'examples;', second.stat().st_size // 1024, 'KB', len(SURAHS), 'surahs')
+if '-p' in sys.argv:
+    for surah, by in practice['surahs'].items():
+        for r, v in by.items(): print(surah, r, [(v['ayahs'][n], RULES[k - 1], [v['words'][n][w]['text'] for w in at]) for n, k, at in v['finds']])

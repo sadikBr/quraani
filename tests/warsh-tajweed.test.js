@@ -61,6 +61,16 @@ test('a kasra outside the word of a raa does not thin it', () => {
   for (const [surah, ayah] of [[100, 11], [114, 5], [82, 11], [105, 3]]) expect(light(surah, ayah)).toBeGreaterThan(0);
 });
 
+test('a merged dal has no qalqala, and the rules the annotator missed are there', () => {
+  const all = decodeQuran(expandBundledMushaf(bundle), 4).surahs;
+  const has = (surah, ayah, rule, letter) => decodeWarshTajweed(all[surah - 1], data)[ayah].some((r, i, runs) => r.rule === rule && r.text.startsWith(letter) && (runs[i + 1]?.text ?? '').length > 0);
+  for (const [surah, ayah] of [[4, 115], [60, 1], [65, 1]]) expect(decodeWarshTajweed(all[surah - 1], data)[ayah].some((r, i, runs) => r.rule === 'qlq' && r.text.startsWith('د') && /^ [ضظ]/.test(runs[i + 1].text))).toBe(false);
+  expect(has(98, 6, 'madda_obligatory', 'ي')).toBe(true);
+  expect(has(96, 7, 'idgh_w_ghn', 'ن')).toBe(true);
+  expect(has(12, 110, 'ikhf', 'ن')).toBe(true);
+  expect(has(11, 42, 'qlq', 'ب')).toBe(true);
+});
+
 test('annotations reject Hafs references, changed vowels and invalid offsets', () => {
   const original = surahs[0], ayah = original.ayahs[0];
   expect(() => decodeWarshTajweed({ ...original, ayahs: [{ ...ayah, mushafId: 2 }] }, data)).toThrow();

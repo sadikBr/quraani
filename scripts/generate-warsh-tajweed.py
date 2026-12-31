@@ -93,6 +93,25 @@ def keep_heavy(text, spans, light):
     return [span for span in spans if not (span[2] == light and span[0] in heavy)]
 
 
+# What the annotator leaves out or gives another rule, found by reading the rules off the letters themselves:
+# a qalqala on the dal of «قد» that Warsh merges into a dad or a zha (نهاية القول المفيد 115); a connected madd
+# taken for a silent letter (البريئة, خطيئتي); the noon of «أن رءا» merged and of «ننجي» hidden; and a ba said before a meem (اركب معنا).
+MERGED = re.compile('(?<=ق\u064E)د(?= [ضظ]\u0651)')
+MISSED = [(re.compile('ي\u0653(?=ـ\u0654\u064E(?:ةِ|تِ))'), 'madda_obligatory'), (re.compile('(?<=أَ)ن(?= ر\u0651)'), 'idgh_w_ghn'),
+          (re.compile('(?<=نُ)ن(?=جِے)'), 'ikhf'), (re.compile('ب(?=\u0652 مَ)'), 'qlq')]
+
+
+def completed(text, spans):
+    merged = {m.start() for m in MERGED.finditer(text)}
+    spans = [span for span in spans if not (span[2] == 'qlq' and span[0] in merged)]
+    for pattern, rule in MISSED:
+        for m in pattern.finditer(text):
+            over = [span for span in spans if span[0] < m.end() and span[1] > m.start()]
+            if all(span[2] == 'slnt' for span in over):
+                spans = [span for span in spans if span not in over] + [[m.start(), m.end(), rule]]
+    return sorted(spans)
+
+
 def unit_color(unit, result):
     rules = {result.rule_occurrences[i.value].rule_id.value for i in unit.rule_occurrence_ids}
     # Only explicit silent source letters are grey. A rule's trigger must not
@@ -165,7 +184,7 @@ def build_ayah(reader, ref, original):
             spans[-1][1] += 1
         else:
             spans.append([i, i + 1, color])
-    return [fingerprint(original), keep_heavy(original, spans, 'warsh_ra')], differs
+    return [fingerprint(original), completed(original, keep_heavy(original, spans, 'warsh_ra'))], differs
 
 
 def main():

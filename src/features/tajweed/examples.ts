@@ -9,7 +9,7 @@ export interface DrawnWord {
   text: string;
   /** How far it reaches, in the font's units. */
   width: number;
-  /** Its glyphs in fours: which, its place across and down, and whether it is marked. */
+  /** Its glyphs in fours: which, its place across and down, and its mark: 0 for none, 1 where one rule is shown, or the rule's number (`practice.ts`). */
   glyphs: number[];
 }
 interface Drawn { ayahs: [surah: number, ayah: number][]; hafs?: DrawnWord[]; warsh?: DrawnWord[]; mashriqi?: DrawnWord[] }
@@ -42,16 +42,18 @@ export function findExample(id: string, riwayah: Riwayah, script: WarshScript): 
   return { ...drawn(found, riwayah, script), answers: found.answers };
 }
 
-const paths = new WeakMap<DrawnWord, { ink: string; mark: string }>();
-/** A word as two paths, its ink and what is marked in it, in the font's units with the baseline at 0. */
-export function wordPaths(word: DrawnWord, font: Riwayah): { ink: string; mark: string } {
+const paths = new WeakMap<DrawnWord, WordPaths>();
+interface WordPaths { ink: string; marks: { mark: number; path: string }[] }
+/** A word as paths, its ink and one for each mark in it, in the font's units with the baseline at 0. */
+export function wordPaths(word: DrawnWord, font: Riwayah): WordPaths {
   const known = paths.get(word);
   if (known) return known;
-  const { glyphs } = data().fonts[font], made = { ink: '', mark: '' };
+  const { glyphs } = data().fonts[font], marks = new Map<number, string>();
   for (let i = 0; i < word.glyphs.length; i += 4) {
-    const [id, x, y, marked] = word.glyphs.slice(i, i + 4), [x0, y0, steps] = glyphs[id];
-    made[marked ? 'mark' : 'ink'] += `M${x + x0} ${y + y0}${steps}`;
+    const [id, x, y, mark] = word.glyphs.slice(i, i + 4), [x0, y0, steps] = glyphs[id];
+    marks.set(mark, `${marks.get(mark) ?? ''}M${x + x0} ${y + y0}${steps}`);
   }
+  const made = { ink: marks.get(0) ?? '', marks: [...marks].filter(([mark]) => mark).map(([mark, path]) => ({ mark, path })) };
   paths.set(word, made);
   return made;
 }
