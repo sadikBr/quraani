@@ -416,7 +416,7 @@ describe('reciter samples', () => {
     const voice = reciter({ id: 70, server: 'https://audio.test/r70' });
     await sample.playSample(voice, ['001001.mp3', '001002.mp3']);
     expect(recitation.recitationState().status).toBe('idle');
-    expect(sample.sampleState()).toEqual({ reciter: 70, loading: true, failed: null });
+    expect(sample.sampleState()).toEqual({ reciter: 70, loading: true, failed: null, clip: null });
     const own = samplePlayers.at(-1);
     const status = (overrides = {}) => own.listener({ isLoaded: true, playing: true, currentTime: 0, didJustFinish: false, error: null, ...overrides });
     expect(own.calls).toEqual(['replace 001001.mp3', 'play']);
@@ -427,7 +427,7 @@ describe('reciter samples', () => {
     expect(own.calls.slice(-2)).toEqual(['replace 001002.mp3', 'play']);
     status({ isLoaded: false });
     status({ error: 'gone' });
-    expect(sample.sampleState()).toEqual({ reciter: null, loading: false, failed: 70 });
+    expect(sample.sampleState()).toEqual({ reciter: null, loading: false, failed: 70, clip: null });
     sample.stopSample();
     await sample.playSample(voice, []);
     expect(own.calls.at(-1)).toBe('pause');

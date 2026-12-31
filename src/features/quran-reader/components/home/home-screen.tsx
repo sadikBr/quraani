@@ -18,6 +18,7 @@ import { readerLayout, readerShape } from '../../design';
 import type { ReaderPalette } from '../../theme';
 import { useReadingPreferences } from '../../state/reading-preferences-provider';
 import { IconButton, ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
+import { CourseToday } from '@/features/tajweed/course-card';
 import { usePlans } from '@/features/plans/provider';
 import { usePlanIndex } from '@/features/plans/use-plan-index';
 import { useMistakes } from '@/features/plans/use-mistakes';
@@ -156,6 +157,7 @@ function NowTiles({ covered, onTab }: { /** The goal the cover above already tel
   const tiles = [
     <AdhkarTile key="adhkar" id={adhkarNow(current, now.getHours())} width={tile} />,
     ...halaqat.map((halaqa) => <HalaqaTile key={halaqa.id} halaqa={halaqa} today={today} width={tile} />),
+    <CourseToday key="tajweed" />,
     ...(ready ? [...overview.due, ...finished].map((plan) => <GoalTile key={plan.id} plan={plan} today={today} width={tile} />) : []),
     ...(noGoal ? [<NoGoalTile key="none" width={tile} hasGoals={!!overview.all.length} later={later} onTab={onTab} />] : []),
   ];

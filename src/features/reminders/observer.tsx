@@ -7,21 +7,24 @@ import { usePlans } from '@/features/plans/provider';
 import { planReminderQueue } from '@/features/plans/reminder-schedule';
 import { usePrayers } from '@/features/prayers/provider';
 import { alertsRenewal, prayerAlerts } from '@/features/prayers/settings';
+import { tajweedReminderQueue } from '@/features/tajweed/progress';
+import { useTajweed } from '@/features/tajweed/provider';
 import { remindersRenewal } from './renewal';
 import { syncRenewal } from './renewal-notification';
 
 /**
- * Keeps one reminder to open the app, a day before the goals', the adhkar's or the halaqat's
- * reminders run out. Worked out again on every change and each return to the app.
+ * Keeps one reminder to open the app, a day before the goals', the adhkar's, the tajweed lessons' or the
+ * halaqat's reminders run out. Worked out again on every change and each return to the app.
  */
 export function ReminderRenewalObserver() {
   const { plans, ready: plansReady, today } = usePlans();
   const { state: adhkar, ready: adhkarReady } = useAdhkar();
   const { state: halaqat, ready: halaqatReady } = useHalaqat();
+  const { state: tajweed, lessons, ready: tajweedReady } = useTajweed();
   const { signedIn, membership } = useMembership();
   // `revision` counts the returns to the app.
   const { state: prayers, ready: prayersReady, revision } = usePrayers();
-  const ready = plansReady && adhkarReady && halaqatReady && prayersReady && signedIn !== undefined;
+  const ready = plansReady && adhkarReady && tajweedReady && halaqatReady && prayersReady && signedIn !== undefined;
   useEffect(() => {
     if (!ready) return;
     // Once a burst of changes settles (counting a dhikr changes the adhkar at each tap).
@@ -34,12 +37,13 @@ export function ReminderRenewalObserver() {
       const date = remindersRenewal({
         plans: planReminderQueue(plans, now).map((r) => r.date),
         adhkar: adhkarReminderQueue(adhkar, now).map((r) => r.date),
+        tajweed: tajweedReminderQueue(tajweed, lessons, now).map((r) => r.date),
         halaqat: signedIn ? halaqaReminderQueue(halaqat, now, undefined, members).map((r) => r.date) : [],
         prayers: alertsRenewal(prayerAlerts(prayers, now, { days: 14, native: false, nativeDays: 30 }), now)?.date,
       }, now);
       void syncRenewal(date).catch(() => {});
     }, 2000);
     return () => clearTimeout(timer);
-  }, [ready, plans, adhkar, halaqat, membership.joined, membership.reminders, signedIn, prayers, today, revision]);
+  }, [ready, plans, adhkar, tajweed, lessons, halaqat, membership.joined, membership.reminders, signedIn, prayers, today, revision]);
   return null;
 }

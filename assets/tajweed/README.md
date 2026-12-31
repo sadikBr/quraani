@@ -78,3 +78,13 @@ gives it (`src/lib/quranpedia/encoding.ts`), so every ayah's fingerprint matches
 bundled. In eleven ayahs that text differs from the analysed King Fahd source in a sign or a
 letter (`assets/quran/README.md`; listed in the JSON as `differing`): their colours are carried
 over the characters that match, and the differing ones stay in plain ink.
+
+## `lessons-v1.json`
+
+The examples of «تعلّم التجويد», written by `scripts/generate-tajweed-lessons.py` from the words
+listed in `scripts/tajweed-lessons.source.json`: words of the bundled Warsh and Hafs texts, where
+their ruling lies, and the outlines of their letters, shaped with the bundled mushaf fonts. The
+script stops if the mushaf's own spelling (its sukun, open tanween and small mim) does not say the
+ruling the letters call for. Run it again after changing the bundled texts, the fonts or the list;
+`tests/tajweed-lessons.test.js` checks every word against the texts, and the Warsh rulings against
+`warsh-azraq-v1.json`. The rules themselves come from the books cited in `src/features/tajweed/lessons.ts`.

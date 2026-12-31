@@ -1,14 +1,14 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text as NativeText, View, useWindowDimensions } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Clasp } from '@/components/gilding/metal';
-import { Binding, BINDING, Rosette } from '@/components/gilding/pieces';
+import { Binding, BINDING, Rosette, type BindingKind } from '@/components/gilding/pieces';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
 import { SurahName } from '@/features/quran-reader/components/ui/surah-name';
 import { gild } from '@/features/quran-reader/gilding';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { surahNameWidth } from '@/features/quran-reader/utils/reader-typography';
 import { t } from '@/i18n';
-import type { GoalKind, GoalProgressProps } from './goal-card';
+import type { GoalProgressProps } from './goal-card';
 
 /** The surahs a recurring reading returns to, for its binding's title frame. */
 export interface VolumeSurahs { numbers: number[]; /** The first one's name. */ name?: string }
@@ -33,7 +33,7 @@ const together = (text: string) => text.includes(' ← ') ? text.split(' ← ').
  * a recurring reading's last days as rosettes), and the way into today's reading.
  */
 export function GildedGoal({ name, kind, detail, done, progress, start, muted, label, hint, surahs, disabled = false, onPress, palette: p }: {
-  name: string; kind: GoalKind; detail: string; done: boolean; progress?: GoalProgressProps; start?: { label: string; ready: boolean; onPress: () => void };
+  name: string; kind: BindingKind; detail: string; done: boolean; progress?: GoalProgressProps; start?: { label: string; ready: boolean; onPress: () => void };
   muted: boolean; label: string; hint?: string; surahs?: VolumeSurahs; disabled?: boolean; onPress: () => void; palette: ReaderPalette;
 }) {
   const width = Math.min(useWindowDimensions().width, 520), k = width / BINDING.width, narrow = width < 350, { foil, hide, hideMuted, enamel, leather } = gild(p);

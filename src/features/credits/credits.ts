@@ -42,6 +42,12 @@ export const CREDIT_SECTIONS = [
     { id: 'surahFont', work: 'arab quran islamic 140', source: 'http://quranb1og.blogspot.com' },
     { id: 'athman', work: 'ma-mushaf-muhammadi-data by Noureddine El-Ahmadi', source: 'https://github.com/smartmaker-devs/nuralhifz-data', ...CC.by4 },
   ] },
+  { id: 'lessons', items: [
+    { id: 'muyassar', work: 'al-Tajwid al-Muyassar, King Fahd Glorious Quran Printing Complex, 4th ed., 1442 AH', source: 'https://saaid.org/book/21/15156.pdf' },
+    { id: 'nihaya', work: 'Nihayat al-Qawl al-Mufid fi Ilm al-Tajwid, Muhammad Makki Nasr al-Juraysi', source: 'https://ketabonline.com/ar/books/55066', terms: 'publicDomain' },
+    { id: 'nujum', work: 'al-Nujum al-Tawali ala al-Durar al-Lawami, Ibrahim al-Marghani', source: 'https://archive.org/details/KitabNojoumTawali3', terms: 'publicDomain' },
+    { id: 'mudhakkira', work: 'Mudhakkira fi Ahkam al-Tartil bi-Riwayat Warsh, Yakhlaf Sharrati', source: 'https://ketabonline.com/ar/books/7409' },
+  ] },
   { id: 'adhkar', items: [
     { id: 'hisn', work: 'Hisn al-Muslim', source: 'https://www.hisnmuslim.com' },
   ] },

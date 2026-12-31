@@ -12,11 +12,12 @@ const PLANS_HORIZON = 22 * DAY;
  * first kind of reminder runs out. Undefined when none does, or when the prayer alerts' own
  * reminder to open the app (`prayers`) comes by then: opening it tops up everything.
  */
-export function remindersRenewal({ plans, adhkar, halaqat, prayers }: { plans: readonly Date[]; adhkar: readonly Date[]; halaqat: readonly Date[]; prayers?: Date }, now: Date): Date | undefined {
+export function remindersRenewal({ plans, adhkar, tajweed = [], halaqat, prayers }: { plans: readonly Date[]; adhkar: readonly Date[]; tajweed?: readonly Date[]; halaqat: readonly Date[]; prayers?: Date }, now: Date): Date | undefined {
   const last = (dates: readonly Date[]) => Math.max(...dates.map((d) => d.getTime()));
   const ends: number[] = [];
-  // The adhkar and the halaqat go on for as long as they are on.
+  // The adhkar, the lessons and the halaqat go on for as long as they are on.
   if (adhkar.length) ends.push(last(adhkar));
+  if (tajweed.length) ends.push(last(tajweed));
   if (halaqat.length) ends.push(last(halaqat));
   if (plans.length && (plans.length >= PLAN_REMINDER_LIMIT || last(plans) - now.getTime() > PLANS_HORIZON)) ends.push(last(plans));
   if (!ends.length) return undefined;

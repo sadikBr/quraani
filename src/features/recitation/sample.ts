@@ -31,8 +31,10 @@ export interface SampleState {
   loading: boolean;
   /** The reciter whose sample could not be played. */
   failed: number | null;
+  /** What was asked for by name (`playSample`'s `clip`), playing or failed. */
+  clip: string | null;
 }
-const idle: SampleState = { reciter: null, loading: false, failed: null };
+const idle: SampleState = { reciter: null, loading: false, failed: null, clip: null };
 let state = idle;
 const listeners = new Set<() => void>();
 const publish = (next: SampleState) => { state = next; listeners.forEach((l) => l()); };
@@ -48,6 +50,8 @@ interface Session {
   reciter: Reciter;
   files: string[];
   index: number;
+  /** Heard to its end, not only a taste of it. */
+  clip: string | null;
   /** Statuses of the file before can still arrive after a switch (see the recitation's player). */
   replacedAt: number | null;
   ending: ReturnType<typeof setTimeout> | null;
@@ -104,29 +108,29 @@ function onStatus(status: AudioStatus) {
   // The time counts from when the voice is first heard, not while the file is fetched.
   if (status.playing && state.loading) {
     publish({ ...state, loading: false });
-    s.ending ??= setTimeout(() => fadeOut(s), SAMPLE_MS - FADE_MS);
+    if (s.clip === null) s.ending ??= setTimeout(() => fadeOut(s), SAMPLE_MS - FADE_MS);
   }
 }
 
 function fail(s: Session) {
   stopSample();
-  publish({ ...idle, failed: s.reciter.id });
+  publish({ ...idle, failed: s.reciter.id, clip: s.clip });
 }
 
-/** Plays a short sample of a reciter (`files` from `sampleFiles`), stopping any other sound of the app. */
-export async function playSample(reciter: Reciter, files: string[]) {
+/** Plays a short sample of a reciter (`files` from `sampleFiles`), stopping any other sound of the app. With `clip`, a name of its own, the files are heard to their end. */
+export async function playSample(reciter: Reciter, files: string[], clip: string | null = null) {
   stopSample();
   if (!files.length) return;
   const own = ++token;
   claimAudio('reciter-sample', stopSample);
-  publish({ reciter: reciter.id, loading: true, failed: null });
+  publish({ reciter: reciter.id, loading: true, failed: null, clip });
   if (!modeReady) {
     modeReady = true;
     // The same mode as the recitation's, which sets it once for the app.
     try { await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }); } catch { modeReady = false; }
   }
   if (own !== token) return;
-  const s: Session = { reciter, files, index: 0, replacedAt: null, ending: null, fading: null };
+  const s: Session = { reciter, files, index: 0, clip, replacedAt: null, ending: null, fading: null };
   session = s;
   try {
     const p = audio();
@@ -145,5 +149,5 @@ export function stopSample() {
     try { player.pause(); player.volume = 1; } catch { /* Already stopped. */ }
   }
   releaseAudio('reciter-sample');
-  if (state.reciter !== null) publish({ ...idle, failed: state.failed });
+  if (state.reciter !== null) publish({ ...idle, failed: state.failed, clip: state.failed === null ? null : state.clip });
 }
