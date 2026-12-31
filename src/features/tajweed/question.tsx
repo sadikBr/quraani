@@ -62,7 +62,8 @@ export function FindInAyah({ asked, given, onAnswer, palette: p }: { asked: Aske
   const { words, font } = asked.find!, colour = useMarkColour(asked.ruling), narrow = useWindowDimensions().width < 350, size = narrow ? 36 : 44;
   const answer = given !== null, right = new Set(asked.answers!.flat());
   return <View style={{ gap: 6 }}>
-    {!answer && <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 23, textAlign: 'center' }}>{t('tajweed.lesson.find')}</Text>}
+    {/* Its room stays once answered, so the words do not move under the finger. */}
+    <Text aria-hidden={answer} style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 23, textAlign: 'center', opacity: answer ? 0 : 1 }}>{t('tajweed.lesson.find')}</Text>
     <View style={[s.ayah, { columnGap: size * 0.1 }]}>{words.map((word, i) => {
       const chosen = given === String(i), told = answer && right.has(i);
       return <Pressable key={i} accessibilityRole="button" accessibilityLabel={word.text} accessibilityState={{ selected: chosen, disabled: answer }} disabled={answer} onPress={() => onAnswer(String(i))}

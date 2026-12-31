@@ -117,7 +117,7 @@ function Asking({ question, attempt, given, rail, voice, last, only, onAnswer, o
         <Text accessibilityRole="header" style={{ color: hide, fontSize: 23, lineHeight: 40, fontFamily: 'ReaderNaskhBold', textAlign: 'center', paddingHorizontal: 8 }}>{asked.ask}</Text>
         {asked.about && <QuranWords example={asked.about} size={46} ink={foil} mark={foil} style={{ marginTop: 2 }} />}
       </LeatherBand>
-      <View style={[page, { paddingTop: asked.find ? 44 : 10 }]}>
+      <View style={[page, { paddingTop: asked.find ? 76 : 10 }]}>
         {asked.find ? <FindInAyah asked={asked} given={given?.given ?? null} onAnswer={answer} palette={p} /> : <Options asked={asked} given={given?.given ?? null} onAnswer={answer} palette={p} />}
       </View>
     </ScrollView>

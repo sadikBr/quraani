@@ -140,10 +140,18 @@ class Drawer:
         path = ROOT / 'assets/fonts' / FONTS[riwayah]
         self.font = hb.Font(hb.Face(hb.Blob.from_file_path(str(path)))); self.tt = TTFont(path); self.set = self.tt.getGlyphSet(); self.names = self.tt.getGlyphOrder()
         self.upem = self.tt['head'].unitsPerEm; self.glyphs = {}
-    def word(self, text, marks):
+    def shape(self, text, apart=()):
         buffer = hb.Buffer(); buffer.add_str(text); buffer.direction, buffer.script, buffer.language = 'rtl', 'Arab', 'ar'
-        buffer.cluster_level = hb.BufferClusterLevel.MONOTONE_CHARACTERS; hb.shape(self.font, buffer)
-        x, out = 0, []; clusters = sorted({g.cluster for g in buffer.glyph_infos}) + [len(text)]
+        buffer.cluster_level = hb.BufferClusterLevel.MONOTONE_CHARACTERS; hb.shape(self.font, buffer, {'liga': [(a, b, False) for a, b in apart]} if apart else None)
+        clusters = sorted({g.cluster for g in buffer.glyph_infos}) + [len(text)]
+        return buffer, clusters
+    def word(self, text, marks):
+        buffer, clusters = self.shape(text)
+        # Two letters the font writes as one drawing (a dad on its ra), only one of them marked: written apart, so its colour is its own. A lam on its alif is always one.
+        apart = [(a, b) for a, b in zip(clusters, clusters[1:]) if len(own := [c for c in range(a, b) if is_letter(text[c])]) > 1
+                 and 0 < sum(c in marks for c in own) < len(own) and not (text[own[0]] == 'ل' and text[own[1]] in 'اأإآ')]
+        if apart: buffer, clusters = self.shape(text, apart)
+        x, out = 0, []
         for info, pos in zip(buffer.glyph_infos, buffer.glyph_positions):
             if info.codepoint == 0: raise SystemExit(f'No letter for a sign of «{text}»')
             if self.outline(info.codepoint):
@@ -211,7 +219,9 @@ for name, (reference, wanted, spec, *only) in SOURCE['words'].items():
 for name, (reference, spec) in SOURCE['ayahs'].items():
     out['finds'][name] = {r: ayah_of(name, reference, spec, r) for r in MUSHAF}
 used = {p[0] for by in [*out['examples'].values(), *out['finds'].values()] for v in by.values() for p in v['ayahs']}
-out['names'] = {str(s['id']): s['name'] for s in json.loads((ROOT / 'assets/quran/mushaf-2.json').read_text('utf-8'))['surahs'] if s['id'] in used}
+# The source writes these two with a hamza they do not have (a hamza of joining).
+JOINED = {'سورة الإنفطار': 'سورة الانفطار', 'سورة الإنشقاق': 'سورة الانشقاق'}
+out['names'] = {str(s['id']): JOINED.get(s['name'], s['name']) for s in json.loads((ROOT / 'assets/quran/mushaf-2.json').read_text('utf-8'))['surahs'] if s['id'] in used}
 out['fonts'] = {r: {'upem': d.upem, 'glyphs': {str(g): o for g, o in sorted(d.glyphs.items()) if o}} for r, d in DRAW.items()}
 path = ROOT / 'assets/tajweed/lessons-v1.json'
 path.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')) + '\n', 'utf-8')
