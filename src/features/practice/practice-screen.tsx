@@ -312,7 +312,7 @@ function PickRow({ pick, index, exam, helper, preparing, disabled, palette: p, o
       style={({ pressed }) => [s.edit, { opacity: pressed ? 0.5 : 1 }]}><ReaderIcon name="pencil" color={p.mutedForeground} size={18} /></Pressable>
     <Pressable accessibilityElementsHidden importantForAccessibility="no" disabled={disabled} onPress={onStart} style={({ pressed }) => [s.play, { opacity: pressed ? 0.8 : 1 }]}>
       <RoundFace size={44} palette={p} />
-      {preparing ? <ActivityIndicator size="small" color={roundColors().ink} /> : <ReaderIcon name="play" color={roundColors().ink} size={16} />}
+      {preparing ? <ActivityIndicator size="small" color={roundColors(p).ink} /> : <ReaderIcon name="play" color={roundColors(p).ink} size={16} />}
     </Pressable>
   </View>;
 }

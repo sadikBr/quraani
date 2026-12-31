@@ -56,7 +56,7 @@ export function GildedGoal({ name, kind, detail, done, progress, start, muted, l
       </View>
       {start && <Pressable accessibilityRole="button" accessibilityLabel={start.label} disabled={!start.ready} onPress={start.onPress} hitSlop={6} style={({ pressed }) => [s.start, { height: narrow ? 34 : 40, opacity: pressed ? 0.85 : 1 }]}>
         <Clasp enamel={enamel} />
-        {start.ready ? <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{t('home.now.begin')}</Text> : <ActivityIndicator size="small" color="#FFFFFF" />}
+        {start.ready ? <Text style={{ color: gild(p).onEnamel, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{t('home.now.begin')}</Text> : <ActivityIndicator size="small" color={gild(p).onEnamel} />}
       </Pressable>}
     </View>
   </View>;

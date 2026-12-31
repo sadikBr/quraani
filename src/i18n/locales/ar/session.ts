@@ -11,21 +11,23 @@ export default {
     total_other: '{{count, number}} ورد',
     khatmaTitle: 'جدول الختمة',
     wirdTitle: 'جدول الورد',
-    /** Status of one session in the schedule. */
-    status: {
-      done: 'مكتمل',
-    },
-    /** Screen reader name of a session; the number is in Latin digits. */
-    sessionNumber: 'الورد {{number}}',
   },
-  /** Weekly schedule shared by memorization and revision goals. */
+  /** A goal's schedule, by the calendar's weeks. */
   weekly: {
-    /** The week shown: this one, the next, or its first and last day («5 – 11 يناير»). */
-    thisWeek: 'هذا الأسبوع', nextWeek: 'الأسبوع القادم', range: '{{from}} – {{to}}',
+    /** The week shown: the last, this one, the next, or its first and last day («5 – 11 يناير»). */
+    lastWeek: 'الأسبوع الماضي', thisWeek: 'هذا الأسبوع', nextWeek: 'الأسبوع القادم', range: '{{from}} – {{to}}',
     /** A day's portion in one surah: «سورة البقرة، الآيات 3 – 11». */
     within: '{{surah}}، {{ayahs}}',
-    memorization: { today: 'ورد اليوم', next: 'الورد القادم', following: 'الورد التالي', later: 'ورد لاحق' },
-    revision: { today: 'مراجعة اليوم', next: 'المراجعة القادمة', following: 'المراجعة التالية', later: 'مراجعة لاحقة' },
+    /** Beside a day of the goal on which nothing was recorded; read out for one on which something was. */
+    missed: 'فاتك هذا اليوم',
+    done: 'مكتمل',
+    /** Today, under its portion: how many portions of days gone by come after it. */
+    waiting_zero: 'لا أوراد متأخرة',
+    waiting_one: 'يليه ورد متأخر',
+    waiting_two: 'يليه وردان متأخران',
+    waiting_few: 'يليه {{count, number}} أوراد متأخرة',
+    waiting_many: 'يليه {{count, number}} وردًا متأخرًا',
+    waiting_other: 'يليه {{count, number}} ورد متأخر',
     ayahCount_zero: '{{count, number}} آية',
     ayahCount_one: 'آية واحدة',
     ayahCount_two: 'آيتان',

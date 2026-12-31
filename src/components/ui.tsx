@@ -62,7 +62,7 @@ export function Button({ children, onPress, variant = 'default', size = 'default
     }}>
     {({ pressed }) => {
       const c = buttonColors(p, variant, pressed);
-      const color = enamel ? '#FFFFFF' : tone ?? c.text;
+      const color = enamel ? variant === 'default' ? gild(p).onEnamel : '#FFFFFF' : tone ?? c.text;
       return <>
         {enamel && (iconOnly ? <Stone size={height} enamel={enamel} style={StyleSheet.absoluteFill} /> : <Clasp enamel={enamel} />)}
         {icon && <ReaderIcon name={icon} color={color} size={size === 'sm' ? 16 : 18} />}

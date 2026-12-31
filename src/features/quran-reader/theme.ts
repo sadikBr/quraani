@@ -98,10 +98,12 @@ const THEMES = {
   silver: ['#0E1014', '#475261', '#2F6FD8', 'silver'],
 } as const satisfies Record<string, readonly [page: string, leather: string, clasp: string, metal: Metal]>;
 
-/** The palette worked out for a theme, afresh: while one is being made, each step is one of its own. */
-export function themePalette(theme: Omit<CustomTheme, 'id' | 'name'>): ReaderPalette { const seed = seedOf(theme); return boundIn(fromSeed(seed), seed); }
+type Colours = Omit<CustomTheme, 'id' | 'name'>;
+const paletteFrom = (theme: Colours, exact: boolean) => { const seed = seedOf(theme); return boundIn(fromSeed(seed), { ...seed, exact }); };
+/** The palette worked out for a theme of the user's, afresh: while one is being made, each step is one of its own. */
+export const themePalette = (theme: Colours): ReaderPalette => paletteFrom(theme, true);
 export const readerThemes = {
-  ...Object.fromEntries(Object.entries(THEMES).map(([id, [page, leather, clasp, metal]]) => [id, themePalette({ page, leather, clasp, metal })])) as Record<keyof typeof THEMES, ReaderPalette>,
+  ...Object.fromEntries(Object.entries(THEMES).map(([id, [page, leather, clasp, metal]]) => [id, paletteFrom({ page, leather, clasp, metal }, false)])) as Record<keyof typeof THEMES, ReaderPalette>,
   light: boundIn(neutralLight, { leather: THEMES.light[1], enamel: THEMES.light[2], metal: THEMES.light[3] }),
 };
 

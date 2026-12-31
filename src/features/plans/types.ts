@@ -25,6 +25,8 @@ interface PlanBase {
   startDate: string;
   status: PlanStatus;
   pausedOn?: string;
+  /** The times it was paused, from the day of each to the day it went on: none of their days was missed. */
+  pauses?: { from: string; to: string }[];
   /** Local calendar date; archived goals expire after 14 days. */
   archivedOn?: string;
   /** Local calendar weekdays: Sunday = 0. */

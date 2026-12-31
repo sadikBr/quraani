@@ -71,10 +71,11 @@ export function BoardWords({ title, detail, palette: p }: { title: string; detai
 }
 /** The words on a clasp. */
 export function ClaspLabel({ children, icon, compact = false, palette: p }: { children: string; icon?: ReaderIconName; compact?: boolean; palette: ReaderPalette }) {
+  const { enamel, onEnamel } = gild(p);
   return <View style={{ minWidth: compact ? 0 : 200, minHeight: 50, paddingHorizontal: compact ? 30 : 40, flexDirection: 'row', gap: 9, alignItems: 'center', justifyContent: 'center' }}>
-    <Clasp enamel={gild(p).enamel} />
-    {icon && <ReaderIcon name={icon} color="#FFFFFF" size={18} />}
-    <Text style={{ color: '#FFFFFF', fontSize: 17, lineHeight: 26, fontWeight: '600' }}>{children}</Text>
+    <Clasp enamel={enamel} />
+    {icon && <ReaderIcon name={icon} color={onEnamel} size={18} />}
+    <Text style={{ color: onEnamel, fontSize: 17, lineHeight: 26, fontWeight: '600' }}>{children}</Text>
   </View>;
 }
 

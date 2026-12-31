@@ -32,7 +32,7 @@ import { weekdaysLabel } from './recurring';
 import { passFigures } from './revision-components';
 import { Facts, GoalHero, MushafBoard, PastLine, wayOf } from './gilded-page';
 import { RIWAYAT } from '../quran-reader/riwayat';
-import { REVISION_LABELS, WeeklySchedule } from './session-schedule';
+import { GoalSchedule } from './plan-schedule';
 import { saveWithReminder } from './save-with-reminder';
 import { type AyahSpan, isMemorizationPlan, isRevisionPlan, type RevisionPlan } from './types';
 import { usePlanIndex } from './use-plan-index';
@@ -114,7 +114,7 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
   const portion = day && index ? { start: day.spans[0].start, end: day.spans.at(-1)!.end } : undefined;
   const ayahs = portion && index ? index.ayahs.slice(portion.start, portion.end).filter((_, i) => day!.spans.some(r => r.start <= portion.start + i && portion.start + i < r.end)) : [];
   const resumed = !!day && day.remaining[0].start > day.spans[0].start;
-  const schedule = useMemo(() => index && plan.status === 'active' ? remainingPassDays(plan, today).map(item => ({ date: item.date, ranges: item.spans })) : [], [index, plan, today]);
+  const lastDay = useMemo(() => remainingPassDays(plan, today).at(-1)?.date, [plan, today]);
   const known = index && !mismatch ? index : undefined;
   const spans = known && day && day.spans.length > 1 && <View style={{ gap: 6 }}>
         <Text style={{ color: p.mutedForeground, fontSize: 13 }}>{t('revision.detail.portion.spans', { count: day.spans.length })}</Text>
@@ -159,8 +159,7 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
         <DetailAction destructive icon="trash" label={t('goals.actions.delete')} disabled={busy} onPress={() => setDeleting(true)} /></>}
     </PlanCard>}
     
-    {index && !mismatch && !!schedule.length && <WeeklySchedule index={index} sessions={schedule} today={today} labels={REVISION_LABELS}
-      summary={`${t('revision.perSession', { amount: quarterLabel(plan.goal.dailyQuarters) })} · ${weekdaysLabel(plan.weekdays)}`} footer={t('revision.detail.scheduleFooter', { date: dateLabel(schedule.at(-1)!.date) })} />}
+    {index && !mismatch && plan.status !== 'archived' && !!plan.memorized.length && <GoalSchedule plan={plan} index={index} today={today} footer={lastDay ? t('revision.detail.scheduleFooter', { date: dateLabel(lastDay) }) : undefined} />}
     {index && !mismatch && plan.status !== 'archived' && !!plan.memorized.length && <RowGroup palette={p}>
       {owner ? <Row icon="check" palette={p} title={t('revision.detail.memorized.title')} detail={t('revision.detail.memorized.owner', { count: spanCount(plan.memorized), name: owner.name })}
         label={t('revision.detail.actions.openGoal', { name: owner.name })} onPress={() => router.push({ pathname: '/plans/[id]', params: { id: owner.id } })} />

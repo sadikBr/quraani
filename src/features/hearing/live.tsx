@@ -37,7 +37,7 @@ function Voice({ level, size, palette: p }: { level: Animated.Value; size: numbe
   return <View aria-hidden style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
     {[1, 0.82].map((share, i) => <Animated.View key={share} style={{ position: 'absolute', width: size * share, height: size * share, borderRadius: size, borderWidth: 1.4, borderColor: withAlpha(foil, i ? 0.8 : 0.5), backgroundColor: withAlpha(foil, 0.1),
       transform: [{ scale: level.interpolate({ inputRange: [0, 1], outputRange: [i ? 0.8 : 0.68, 1.04] }) }] }} />)}
-    <Stone size={core} enamel={enamel}><ReaderIcon name="mic" color="#FFFFFF" size={Math.round(core * 0.42)} /></Stone>
+    <Stone size={core} enamel={enamel}><ReaderIcon name="mic" color={gild(p).onEnamel} size={Math.round(core * 0.42)} /></Stone>
   </View>;
 }
 

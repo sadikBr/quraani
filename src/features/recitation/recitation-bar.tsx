@@ -86,10 +86,10 @@ export function RecitationBar({ palette: given, quran, onReciter }: { palette: R
       {/* Reading runs right to left: the previous ayah (or surah) is to the right, the next to the left. */}
       {control('skip-forward', whole ? t('recitation.previousSurah') : t('recitation.previous'), () => step(-1), status === 'loading')}
       <Pressable accessibilityRole="button" accessibilityLabel={playing ? t('recitation.pause') : t('recitation.play')} onPress={toggle} hitSlop={4}
-        style={({ pressed }) => [styles.play, { backgroundColor: roundColors().fill, opacity: pressed ? 0.85 : 1 }]}>
+        style={({ pressed }) => [styles.play, { backgroundColor: roundColors(palette).fill, opacity: pressed ? 0.85 : 1 }]}>
         <RoundFace size={44} palette={palette} />
-        {status === 'loading' ? <ActivityIndicator size="small" color={roundColors().ink} />
-          : <ReaderIcon name={playing ? 'pause' : 'play'} color={roundColors().ink} size={20} />}
+        {status === 'loading' ? <ActivityIndicator size="small" color={roundColors(palette).ink} />
+          : <ReaderIcon name={playing ? 'pause' : 'play'} color={roundColors(palette).ink} size={20} />}
       </Pressable>
       {control('skip-back', whole ? t('recitation.nextSurah') : t('recitation.next'), () => step(1), status === 'loading')}
       {!build && <Pressable accessibilityRole="button" accessibilityLabel={t(whole ? 'recitation.repeat.surahSpoken' : 'recitation.repeat.spoken', { times: repeatTimes(repeat) })} onPress={cycleRepeat} hitSlop={4}
