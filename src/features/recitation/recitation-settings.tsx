@@ -2,12 +2,16 @@ import { Surface } from '@/components/craft/surface';
 import { useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { Alert, Button, Progress, SwitchMark, Tabs } from '@/components/ui';
+import { Alert, Button, Progress } from '@/components/ui';
 import { ClaspLabel, LeatherBoard } from '@/components/gilding/boards';
 import { Stamp } from '@/components/gilding/pieces';
 import { gild } from '@/features/quran-reader/gilding';
 import { Beads, Medallion  } from '@/components/craft/marks';
-import { Row, RowGroup, Section } from '@/components/craft/page';
+import { RowGroup, Section } from '@/components/craft/page';
+import { Line } from '@/components/gilding/lines';
+import { IconSeal } from '@/components/gilding/sheet';
+import { SwitchLine } from '@/features/quran-reader/components/reading/settings-ui';
+import { WordChoice } from '@/features/quran-reader/components/ui/library-chrome';
 import type { Reciter } from '@/lib/quranpedia/reciters';
 import type { Quran } from '@/lib/quranpedia/types';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
@@ -85,20 +89,16 @@ export function RecitationSettings({ palette: p }: { palette: ReaderPalette }) {
         : <ReciterBoard reciter={reciter} listening={listening} palette={p} onPress={() => setPicking(true)} />}
     </Section>
     <Section title={t(whole ? 'recitation.settings.repeat.surahTitle' : 'recitation.settings.repeat.title')} palette={p}>
-      
-      <RowGroup palette={p}>
-        <View style={[styles.stepper, endless && { opacity: 0.4 }]}>
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text style={{ color: p.foreground, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{t('recitation.settings.repeat.count')}</Text>
-            
-          </View>
-          <Round icon="minus" label={t('recitation.settings.repeat.fewer')} disabled={endless || index <= 0} palette={p} onPress={() => stepCount(-1)} />
-          <Medallion value={count} size={52} palette={p} current={!endless} label={repeatTimes(count)} />
-          <Round icon="plus" label={t('recitation.settings.repeat.more')} disabled={endless || index >= COUNTS.length - 1} palette={p} onPress={() => stepCount(1)} />
+      <View>
+        <View style={{ opacity: endless ? 0.4 : 1 }}>
+          <Line leading={<IconSeal icon="loop" palette={p} />} title={t('recitation.settings.repeat.count')} palette={p} end={<View style={styles.stepper}>
+            <Round icon="minus" label={t('recitation.settings.repeat.fewer')} disabled={endless || index <= 0} palette={p} onPress={() => stepCount(-1)} />
+            <Medallion value={count} size={52} palette={p} current={!endless} label={repeatTimes(count)} />
+            <Round icon="plus" label={t('recitation.settings.repeat.more')} disabled={endless || index >= COUNTS.length - 1} palette={p} onPress={() => stepCount(1)} />
+          </View>} />
         </View>
-        <Row palette={p} title={t('recitation.settings.repeat.endless')} detail={endlessDetail} label={t('recitation.settings.repeat.endless')} hint={endlessDetail}
-          role="switch" selected={endless} onPress={() => chooseRepeat(endless ? count : 0)} trailing={<SwitchMark checked={endless} palette={p} />} />
-      </RowGroup>
+        <SwitchLine icon="sync" title={t('recitation.settings.repeat.endless')} detail={endlessDetail} checked={endless} onChange={() => chooseRepeat(endless ? count : 0)} last palette={p} />
+      </View>
     </Section>
     {quran && reciter && <OfflineSection key={reciter.id} reciter={reciter} quran={quran} palette={p} />}
     {picking && quran && <ReciterSheet reciters={catalog.reciters} selected={reciter?.id} quran={quran} listening={listening}
@@ -132,12 +132,11 @@ function ReciterBoard({ reciter, listening, palette: p, onPress }: { reciter: Re
   </Pressable>;
 }
 
-/** Ayah by ayah, or whole surahs: two choices side by side, each drawn as what it plays and saying what it gives. */
+/** Ayah by ayah, or whole surahs: as two words, and what the chosen one gives. */
 function ListeningSection({ value, palette: p, onChange }: { value: ListeningMode; palette: ReaderPalette; onChange: (value: ListeningMode) => void }) {
   return <Section title={t('recitation.settings.listening.title')} palette={p}>
-    <Tabs role="radio" label={t('recitation.settings.listening.title')} value={value} onChange={onChange} palette={p}
-      options={(['ayah', 'surah'] as const).map((mode) => ({ value: mode, label: t(`recitation.settings.listening.${mode}.label`), hint: t(`recitation.settings.listening.${mode}.short`) }))} />
-    <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{t(`recitation.settings.listening.${value}.short`)}</Text>
+    <WordChoice label={t('recitation.settings.listening.title')} value={value} onChange={onChange} palette={p} options={(['ayah', 'surah'] as const).map((mode) => ({ value: mode, label: t(`recitation.settings.listening.${mode}.label`) }))} />
+    <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{t(`recitation.settings.listening.${value}.short`)}</Text>
   </Section>;
 }
 
@@ -173,7 +172,7 @@ function OfflineSection({ reciter, quran, palette: p }: { reciter: Reciter; qura
           {t('recitation.settings.offline.progress', { surah: surahName(active.surah), done: Math.min(active.done + 1, active.total), total: active.total })}
         </Text>
         <Progress palette={p} label={t('recitation.settings.offline.title')} value={(active.done + (active.files ? active.filesDone / active.files : 0)) / Math.max(1, active.total)} />
-        <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{t('recitation.settings.offline.keepOpen')}</Text>
+        <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{t('recitation.settings.offline.keepOpen')}</Text>
         <Button variant="outline" palette={p} icon="close" onPress={() => cancelDownload(reciter.id)}>{t('recitation.settings.offline.cancel')}</Button>
       </Card> : <>
         <Card palette={p}>
@@ -221,7 +220,7 @@ function SavedReciter({ reciter, palette: p }: { reciter: Reciter; palette: Read
       <ReciterStar name={reciter.name} size={40} palette={p} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text style={{ color: p.foreground, fontSize: 15, lineHeight: 24, fontWeight: '600' }}>{reciter.name}</Text>
-        <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 20 }}>{[t(`common.riwayah.${reciter.riwayahId === WARSH_RAWI ? 'warsh' : 'hafs'}.name`), savedSummary(state, reciter)].join(' · ')}</Text>
+        <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{[t(`common.riwayah.${reciter.riwayahId === WARSH_RAWI ? 'warsh' : 'hafs'}.name`), savedSummary(state, reciter)].join(' · ')}</Text>
       </View>
       {!confirming && <Pressable accessibilityRole="button" accessibilityLabel={t('recitation.settings.offline.deleteOther', { name: reciter.name })} onPress={() => setConfirming(true)} hitSlop={4}
         style={({ pressed }) => [styles.trash, { backgroundColor: pressed ? p.accent : 'transparent' }]}>
@@ -238,10 +237,8 @@ function SavedReciter({ reciter, palette: p }: { reciter: Reciter; palette: Read
 const styles = StyleSheet.create({
   tab: { gap: 26 },
   waiting: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64 },
-  change: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, paddingHorizontal: 16, height: 36, borderRadius: readerShape.pill, borderWidth: 1 },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, minHeight: 72 },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   round: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  listening: { flexDirection: 'row', gap: 6, padding: 6 },
   status: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   tile: { width: 40, height: 40, borderRadius: readerShape.lg, alignItems: 'center', justifyContent: 'center' },
   actions: { gap: 10 },

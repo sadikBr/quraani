@@ -7,39 +7,39 @@ export default {
   system: 'تلقائي',
   /** Black leather in gold on white, with an emerald: the app's own light. */
   light: 'فاتح',
-  /** The same on charcoal: the app's own dark. */
-  dark: 'داكن',
   /** Pale rose leather in rose gold on a page faintly mint, with an amethyst. */
   blush: 'زهر اللوز',
-  /** Lapis blue leather in gold, with a ruby. */
-  manuscript: 'لازورد وياقوت',
-  /** Crimson leather in gold, with a lapis stone. */
-  jujube: 'قرمزي',
-  /** Damask rose leather in gold, with a plum stone. */
-  rose: 'ورد جوري',
-  /** Emerald green leather in gold, with a ruby. */
+  /** Sage green leather in gold on cream, with a mulberry stone. */
+  sage: 'ميرمية وتوت',
+  /** Lapis blue leather in gold on ivory paper, with a turquoise. */
+  manuscript: 'لازورد وفيروز',
+  /** Crimson leather in gold, with an ivory clasp. */
+  jujube: 'قرمزي وعاج',
+  /** Cedar green leather in gold, with a cream clasp. */
   cedar: 'أخضر المصاحف',
-  /** Violet leather in silver, with a teal stone. */
-  purple: 'أرجوان',
-  /** Pale turquoise leather in rose gold, with a coral. */
-  sea: 'فيروز ومرجان',
-  /** Undyed ivory leather in gold, with an emerald. */
-  ivory: 'عاج وذهب',
-  /** Lapis blue leather in gold, with a ruby, after the Blue Quran of Kairouan. */
-  lapis: 'المصحف الأزرق',
-  /** Crimson leather in gold, with a sapphire. */
-  garnet: 'ياقوت',
-  /** Damask rose leather in gold, with an amethyst. */
-  roseNight: 'ورد الليل',
-  /** Emerald leather in gold, with a ruby. */
-  emerald: 'زمرد وذهب',
-  /** Violet leather in silver, with a teal stone. */
-  mauve: 'جمشت',
-  /** Sea green leather in rose gold, with a coral. */
+  /** Lilac leather in gold on ivory paper, with an amethyst. */
+  purple: 'ليلك وجمشت',
+  /** Teal leather in rose gold, with a coral. */
+  sea: 'بحر ومرجان',
+  /** Damask rose leather in gold, with a blush clasp. */
+  rose: 'ورد جوري',
+  /** Black leather in gold on near black, with a golden clasp: the app's own dark. */
+  dark: 'داكن',
+  /** Midnight blue leather in gold, with a turquoise. */
+  lapis: 'ليل وفيروز',
+  /** Garnet leather in gold, with an amber. */
+  garnet: 'عقيق وكهرمان',
+  /** Deep emerald leather in gold, with an ivory clasp. */
+  emerald: 'زمرد وعاج',
+  /** Aubergine leather in rose gold, with a rose clasp. */
+  mauve: 'بنفسج وورد',
+  /** Deep sea leather in rose gold, with a coral. */
   turquoise: 'أعماق البحر',
-  /** Dusky rose leather in rose gold, with an amethyst. */
-  copper: 'نحاس وردي',
-  /** Slate leather in silver, with a blue stone. */
+  /** Wine leather in gold, with a blush clasp. */
+  roseNight: 'ورد الليل',
+  /** Indigo leather in silver, with a lavender stone. */
+  indigo: 'نيلة وخزامى',
+  /** Slate leather in silver, with an ice blue stone. */
   silver: 'حبر وفضة',
   /** A theme the user makes: the page it is made on, and its row among the themes. */
   mine: {

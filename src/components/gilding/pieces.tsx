@@ -3,7 +3,7 @@ import { Animated, Platform, StyleSheet, View, useWindowDimensions, type StylePr
 import { Image, type ImageProps } from 'expo-image';
 import Svg, { Path } from 'react-native-svg';
 import { gild, type Material } from '@/features/quran-reader/gilding';
-import { isDarkColor, mixColor, withAlpha } from '@/features/quran-reader/colors';
+import { contrastRatio, isDarkColor, mixColor, withAlpha } from '@/features/quran-reader/colors';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { coverSlices } from './cover-slices';
 import { daySlices } from './day-slices';
@@ -42,6 +42,13 @@ export function Relief({ pair, material }: { pair: Pair; material: Material }) {
 }
 /** The page itself as a material, for what is pressed into it. */
 export function pageMaterial(p: ReaderPalette, base = p.background): Material {
+  // By night what is pressed into the page takes the colour of its leather, as light as it shows: in black it was a hole in the page.
+  if (isDarkColor(base) && base === p.background) {
+    const { base: skin } = gild(p).leather;
+    let share = 0.07;
+    while (share < 0.4 && contrastRatio(mixColor(skin, '#FFFFFF', share), base) < 1.45) share += 0.03;
+    return { base, dark: mixColor(skin, '#FFFFFF', share), light: mixColor(skin, '#FFFFFF', 0.62) };
+  }
   return isDarkColor(base) ? { base, dark: mixColor(base, '#000000', 0.68), light: mixColor(base, '#FFFFFF', 0.62) }
     // Silver and rose gold are paler than gold: on paper, what they have not reached yet is pressed more lightly.
     : { base, dark: mixColor(base, mixColor(p.foreground, p.primary, 0.3), gild(p).metal === 'gold' ? 0.62 : 0.42), light: '#FFFFFF' };

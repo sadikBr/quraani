@@ -3,8 +3,7 @@ import { ActivityIndicator, StyleSheet, Text as QuranText, View } from 'react-na
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { JustifiedText } from '@/components/justified-text';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { LeafInLeather } from './gilded-settings';
-import { readingPalette } from '../../gilding';
+import { sheetLine } from '@/components/gilding/sheet';
 import type { Ayah } from '@/lib/quranpedia/types';
 import { t } from '@/i18n';
 import { READER_FONT_DEFAULT, type ReaderPalette } from '../../theme';
@@ -32,24 +31,26 @@ const FADE = 36;
 
 /**
  * The Quran text as the reader would set it with the current choices (and a size being dragged),
- * written on a lawh, the kuttab's board the Quran is learnt from: the surah's name at its head
- * in calligraphy, as the mushaf heads its pages, and that the board follows each choice. In the
- * gilding design, on a leaf of the reader's paper set in leather.
+ * written on the page itself, under the surah's name in calligraphy as the mushaf heads its pages.
  */
 export function TextPreview({ palette, fontSize, spacious, textLayout }: { palette: ReaderPalette; fontSize: number; spacious: boolean; textLayout: ReaderTextLayout }) {
   const { preferences: { tajweed }, dark } = useReadingPreferences();
   const { content, loading, error, refresh } = useReaderContent();
   const { loaded, error: fontError, fontFamily, display } = useQuranFont();
-  const board = readingPalette(palette).background;
+  const board = palette.background;
   const surah = content?.data.quran.surahs.find((item) => item.number === PREVIEW.surah);
   const ayahs = useMemo(() => surah?.ayahs.filter((a) => a.hafsAyahNumbers.some((n) => n >= PREVIEW.from && n <= PREVIEW.to)), [surah]);
   const quranStyle = { color: palette.foreground, fontFamily, fontSize, lineHeight: readerTextLineHeight(fontSize, spacious), writingDirection: 'rtl' as const, includeFontPadding: true };
   const marker = (ayah: Ayah, space: string) => <QuranText style={{ color: palette.ornament }}>{'\u00A0'}{ayah.marker}{space}</QuranText>;
-  const body = <View testID="reader-text-preview" style={{ gap: 6 }}>
-      <View style={{ alignItems: 'center' }}><SurahName number={PREVIEW.surah} name={surah?.name ?? t('settings.textComfort.preview.fallbackSurah')} size={30} color={palette.ornament} align="center" /></View>
+  return <View testID="reader-text-preview" style={{ gap: 6 }}>
+      <View style={styles.head}>
+        <View style={[styles.rule, { backgroundColor: sheetLine(palette) }]} />
+        <SurahName number={PREVIEW.surah} name={surah?.name ?? t('settings.textComfort.preview.fallbackSurah')} size={32} color={palette.ornament} align="center" />
+        <View style={[styles.rule, { backgroundColor: sheetLine(palette) }]} />
+      </View>
       {loading || (!loaded && !fontError) ? <PreviewWindow paper={board} centred><ActivityIndicator color={palette.primary} accessibilityLabel={t('settings.textComfort.preview.loading')} /></PreviewWindow>
         : error || fontError || !ayahs?.length ? <PreviewWindow paper={board} centred>
-          <View style={{ gap: 10 }}><Text style={{ color: palette.mutedForeground, fontSize: 13 }}>{t('settings.textComfort.preview.error')}</Text>{error && <ReaderButton palette={palette} onPress={refresh}>{t('settings.textComfort.preview.reload')}</ReaderButton>}</View>
+          <View style={{ gap: 10 }}><Text style={{ color: palette.mutedForeground, fontSize: 14, lineHeight: 21 }}>{t('settings.textComfort.preview.error')}</Text>{error && <ReaderButton palette={palette} onPress={refresh}>{t('settings.textComfort.preview.reload')}</ReaderButton>}</View>
         </PreviewWindow>
           : tajweed && content ? <TajweedPreview key={content.data.quran.id} content={content.data} ayahs={ayahs} palette={palette} paper={board} dark={dark} fontSize={fontSize} spacious={spacious} textLayout={textLayout} />
             // Justified as in the reader, with the last line centred; each block shows once laid out.
@@ -62,10 +63,9 @@ export function TextPreview({ palette, fontSize, spacious, textLayout }: { palet
               </JustifiedText>)}
             </PreviewWindow>}
     </View>;
-  return <LeafInLeather palette={palette}>{body}</LeafInLeather>;
 }
 
-/** The fixed window the text is set in; what runs past its foot fades into the board. */
+/** The fixed window the text is set in; what runs past its foot fades into the page. */
 function PreviewWindow({ paper, centred, children }: { paper: string; centred?: boolean; children: ReactNode }) {
   const [overflowing, setOverflowing] = useState(false);
   return <View style={[styles.window, centred && styles.centred]}>
@@ -88,7 +88,6 @@ function TajweedPreview({ content, ayahs, palette, paper, dark, fontSize, spacio
   const first = ayahs[0];
   const page = content.pages.find((p) => p.number === first.pageNumber) ?? content.pages[0];
   const coloring = useTajweed(page, content.quran, true);
-  // The coloured text is set on the board's own colour, so it reads as written on the lawh.
   const onBoard = useMemo(() => ({ ...palette, card: paper }), [palette, paper]);
   return <View style={{ gap: 12 }}>
     <PreviewWindow paper={paper}>
@@ -96,13 +95,15 @@ function TajweedPreview({ content, ayahs, palette, paper, dark, fontSize, spacio
         palette={onBoard} dark={dark} runs={coloring.data[first.surahNumber]} selectedAyah={null} />
     </PreviewWindow>
     {coloring.error && <View style={{ gap: 8 }}>
-      <Text style={{ color: palette.mutedForeground, fontSize: 13 }}>{t('settings.textComfort.preview.tajweedError')}</Text>
+      <Text style={{ color: palette.mutedForeground, fontSize: 14, lineHeight: 21 }}>{t('settings.textComfort.preview.tajweedError')}</Text>
       <ReaderButton palette={palette} onPress={coloring.retry}>{t('settings.textComfort.preview.reloadTajweed')}</ReaderButton>
     </View>}
   </View>;
 }
 
 const styles = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  rule: { flex: 1, height: 1 },
   window: { height: WINDOW, overflow: 'hidden' },
   centred: { justifyContent: 'center' },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE },

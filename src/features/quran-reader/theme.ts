@@ -72,38 +72,38 @@ const neutralLight: ReaderPalette = {
   ornament: '#9A7A3A', highlight: '#EDEDED',
 };
 /**
- * The themes, as bindings: a leather, on a page faintly tinted, its patterns in the metal that goes
- * with it, and one jewel for its clasp. No two of a kind share a hue: by day six leathers are deep and
- * three pale, written on in ink; by night most are the same leathers, on a page near black with only
- * a breath of their colour. All the rest is worked out from these four (`seedOf`).
+ * The themes, as bindings: one leather to each, a page tinted to go with it, its patterns in the
+ * metal nearest to it, and one jewel for its clasp. The clasp is never as strong as the leather:
+ * on a deep leather it is lighter, on a pale one deeper. By day three are pale, the others deep, on warm
+ * paper; by night the leathers are deeper, each on a page of its own colour near black. All the
+ * rest is worked out from these four (`seedOf`).
  */
 const THEMES = {
   light: ['#FFFFFF', '#141414', '#0E6B50', 'gold'],
   blush: ['#EFFAF6', '#F0DDE2', '#5B2BB5', 'copper'],
-  manuscript: ['#F5F6FC', '#1B3A97', '#B01C3A', 'gold'],
-  jujube: ['#FDF5F0', '#8A1030', '#1E3F8F', 'gold'],
-  rose: ['#FDF2F4', '#A8325F', '#6C1A4B', 'gold'],
-  cedar: ['#F6F8EF', '#07593B', '#93152F', 'gold'],
-  purple: ['#F7F4FD', '#4B2391', '#0B6B78', 'silver'],
-  sea: ['#FFF5F0', '#C9E9E8', '#C0432B', 'copper'],
-  ivory: ['#F3F6FC', '#F1E3C4', '#00704A', 'gold'],
-  dark: ['#19191B', '#0B0B0D', '#0E7A58', 'gold'],
-  lapis: ['#0D1016', '#1B3A97', '#C2274A', 'gold'],
-  garnet: ['#111014', '#8A1030', '#2A55B8', 'gold'],
-  roseNight: ['#120F14', '#922858', '#7A3A9E', 'gold'],
-  emerald: ['#0C110F', '#07593B', '#B0203C', 'gold'],
-  mauve: ['#100F15', '#4B2391', '#0F8391', 'silver'],
-  turquoise: ['#0B1112', '#20595E', '#C9482E', 'copper'],
-  copper: ['#120F13', '#724355', '#7A45D6', 'copper'],
-  silver: ['#0E1014', '#475261', '#2F6FD8', 'silver'],
+  sage: ['#FFF9F0', '#BFD3B8', '#7A2E46', 'gold'],
+  manuscript: ['#FBF5E9', '#1B3A8C', '#2FB3A6', 'gold'],
+  jujube: ['#FBF4EC', '#6E1226', '#F3E9D6', 'gold'],
+  cedar: ['#FAF6E8', '#1E4D36', '#F0E4C8', 'gold'],
+  purple: ['#FCF9EC', '#D3C4EC', '#4B2A8C', 'gold'],
+  sea: ['#F0F8F6', '#0B5E66', '#F09A72', 'copper'],
+  rose: ['#FEF2F2', '#A8325F', '#F8D3DA', 'gold'],
+  dark: ['#121212', '#0A0A0B', '#D9AC45', 'gold'],
+  lapis: ['#0B1122', '#142A5E', '#35B6A9', 'gold'],
+  garnet: ['#160C0F', '#5A1022', '#E8B04B', 'gold'],
+  emerald: ['#0B1511', '#0F4433', '#E9DCC0', 'gold'],
+  mauve: ['#130E1A', '#3B1D52', '#E58FB0', 'copper'],
+  turquoise: ['#0A1518', '#0C4450', '#F08A5D', 'copper'],
+  roseNight: ['#170D15', '#641B45', '#F3C6CF', 'gold'],
+  indigo: ['#0F0E1E', '#2B2470', '#B79CF2', 'silver'],
+  silver: ['#101317', '#2C343F', '#8EC5F0', 'silver'],
 } as const satisfies Record<string, readonly [page: string, leather: string, clasp: string, metal: Metal]>;
 
 type Colours = Omit<CustomTheme, 'id' | 'name'>;
-const paletteFrom = (theme: Colours, exact: boolean) => { const seed = seedOf(theme); return boundIn(fromSeed(seed), { ...seed, exact }); };
-/** The palette worked out for a theme of the user's, afresh: while one is being made, each step is one of its own. */
-export const themePalette = (theme: Colours): ReaderPalette => paletteFrom(theme, true);
+/** The palette worked out for a theme, afresh: while one is being made, each step is one of its own. */
+export function themePalette(theme: Colours): ReaderPalette { const seed = seedOf(theme); return boundIn(fromSeed(seed), seed); }
 export const readerThemes = {
-  ...Object.fromEntries(Object.entries(THEMES).map(([id, [page, leather, clasp, metal]]) => [id, paletteFrom({ page, leather, clasp, metal }, false)])) as Record<keyof typeof THEMES, ReaderPalette>,
+  ...Object.fromEntries(Object.entries(THEMES).map(([id, [page, leather, clasp, metal]]) => [id, themePalette({ page, leather, clasp, metal })])) as Record<keyof typeof THEMES, ReaderPalette>,
   light: boundIn(neutralLight, { leather: THEMES.light[1], enamel: THEMES.light[2], metal: THEMES.light[3] }),
 };
 
@@ -133,28 +133,28 @@ export const readerThemeOptions = [
   { id: 'system', get label() { return t('themes.system'); }, dark: false },
   { id: 'light', get label() { return t('themes.light'); }, dark: false },
   { id: 'blush', get label() { return t('themes.blush'); }, dark: false },
+  { id: 'sage', get label() { return t('themes.sage'); }, dark: false },
   { id: 'manuscript', get label() { return t('themes.manuscript'); }, dark: false },
   { id: 'jujube', get label() { return t('themes.jujube'); }, dark: false },
-  { id: 'rose', get label() { return t('themes.rose'); }, dark: false },
   { id: 'cedar', get label() { return t('themes.cedar'); }, dark: false },
   { id: 'purple', get label() { return t('themes.purple'); }, dark: false },
   { id: 'sea', get label() { return t('themes.sea'); }, dark: false },
-  { id: 'ivory', get label() { return t('themes.ivory'); }, dark: false },
+  { id: 'rose', get label() { return t('themes.rose'); }, dark: false },
   { id: 'dark', get label() { return t('themes.dark'); }, dark: true },
   { id: 'lapis', get label() { return t('themes.lapis'); }, dark: true },
   { id: 'garnet', get label() { return t('themes.garnet'); }, dark: true },
-  { id: 'roseNight', get label() { return t('themes.roseNight'); }, dark: true },
   { id: 'emerald', get label() { return t('themes.emerald'); }, dark: true },
   { id: 'mauve', get label() { return t('themes.mauve'); }, dark: true },
   { id: 'turquoise', get label() { return t('themes.turquoise'); }, dark: true },
-  { id: 'copper', get label() { return t('themes.copper'); }, dark: true },
+  { id: 'roseNight', get label() { return t('themes.roseNight'); }, dark: true },
+  { id: 'indigo', get label() { return t('themes.indigo'); }, dark: true },
   { id: 'silver', get label() { return t('themes.silver'); }, dark: true },
 ] as const satisfies readonly { id: ReaderAppearance; label: string; dark: boolean }[];
 
 /** Themes that are no more, each with the one nearest to it now: whoever had chosen one is moved to that. */
 const formerThemes: Record<string, ReaderThemeId> = {
-  mint: 'cedar', olive: 'cedar', almond: 'cedar', sand: 'ivory', apricot: 'ivory', coralMint: 'ivory', dates: 'ivory', ink: 'ivory', marble: 'jujube', lavender: 'purple', glacier: 'manuscript', porcelain: 'manuscript', cloud: 'manuscript',
-  forest: 'emerald', ruby: 'garnet', midnight: 'lapis', glacierNight: 'lapis', amber: 'copper', saffron: 'copper', andalus: 'copper', dunes: 'copper', pearl: 'turquoise', aurora: 'mauve', fig: 'mauve', coralMintNight: 'roseNight', kohl: 'silver',
+  mint: 'sage', olive: 'sage', almond: 'sage', ivory: 'sage', sand: 'sage', apricot: 'sage', coralMint: 'sage', dates: 'jujube', ink: 'light', marble: 'jujube', lavender: 'purple', glacier: 'manuscript', porcelain: 'manuscript', cloud: 'manuscript',
+  forest: 'emerald', ruby: 'garnet', midnight: 'lapis', glacierNight: 'lapis', amber: 'garnet', saffron: 'garnet', andalus: 'garnet', dunes: 'garnet', copper: 'roseNight', pearl: 'turquoise', aurora: 'indigo', fig: 'mauve', coralMintNight: 'roseNight', kohl: 'silver',
 };
 /** A saved theme as it is named now, or nothing when there never was one of that name. */
 export const themeOf = (value: unknown, made: readonly CustomTheme[] = []): ReaderAppearance | undefined => isReaderAppearance(value) ? value

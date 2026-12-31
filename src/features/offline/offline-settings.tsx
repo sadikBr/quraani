@@ -1,7 +1,10 @@
 import { useEffect, useMemo } from 'react';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { Row, RowGroup, Section } from '@/components/craft/page';
+import { Section } from '@/components/craft/page';
+import { Line } from '@/components/gilding/lines';
+import { IconSeal } from '@/components/gilding/sheet';
 import { Surface } from '@/components/craft/surface';
 import { BoardWords, ClaspButton, LeatherBoard } from '@/components/gilding/boards';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
@@ -44,22 +47,21 @@ export function OfflineSettings() {
   const coming = jobs.filter((job) => job.item.kind !== 'mushaf');
   const used = [...saved.values()].reduce((sum, value) => sum + value.bytes, 0);
   const count = (list: ListId) => [...saved.values()].filter((value) => listOf(value.item) === list).length;
-  const way = (list: ListId, icon: 'book' | 'layers' | 'translate') => <Row key={list} icon={icon} role="link" palette={p} title={t(`offline.more.${list}`)}
-    detail={count(list) ? t('offline.more.onPhone', { count: count(list) }) : t(`offline.more.${list}Detail`)} onPress={() => router.push({ pathname: '/offline', params: { list } })} />;
+  const way = (list: ListId, icon: 'book' | 'layers' | 'translate', last = false) => <Line leading={<IconSeal icon={icon} on={count(list) > 0} palette={p} />} role="link" title={t(`offline.more.${list}`)}
+    detail={count(list) ? t('offline.more.onPhone', { count: count(list) }) : t(`offline.more.${list}Detail`)} onPress={() => router.push({ pathname: '/offline', params: { list } })} last={last} palette={p} />;
   return <>
     {(missing.length > 0) && <LeatherBoard palette={p} action={<ClaspButton palette={p} onPress={() => downloadItems(missing)} label={t('offline.essentials.action', { size: formatSize(missing.reduce((sum, item) => sum + item.bytes, 0)) })} />}>
       <BoardWords palette={p} title={t('offline.essentials.title')} detail={t('offline.essentials.detail', { riwayah: t(`common.riwayah.${riwayah}.name`) })} />
     </LeatherBoard>}
-    
-    {coming.length > 0 && <Section title={t('offline.coming.title')} palette={p}><RowGroup palette={p}>{coming.map(({ item }) => <OfflineRow key={item.id} item={item} palette={p} />)}</RowGroup></Section>}
-    {jobs.length > 0 && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, marginTop: -14 }}>{t('offline.coming.keepOpen')}</Text>}
-    <Section title={t('offline.mushaf.title')} palette={p}><RowGroup palette={p}>{mushafs.map((item) => <OfflineRow key={item.id} item={item} palette={p} />)}</RowGroup></Section>
-    <Section title={t('offline.more.title')} palette={p}><RowGroup palette={p}>{way('tafsir', 'book')}{way('sciences', 'layers')}{way('translations', 'translate')}</RowGroup></Section>
-    <Section title={t('offline.audio.title')} palette={p}><RowGroup palette={p}>
-      <Row icon="headphones" role="link" palette={p} title={t('offline.audio.recitation')} detail={t('offline.audio.recitationDetail')} onPress={() => router.push('/settings?tab=recitation')} />
-      <Row icon="beads" role="link" palette={p} title={t('offline.audio.adhkar')} detail={t('offline.audio.adhkarDetail')} onPress={() => router.push('/adhkar')} />
-    </RowGroup></Section>
+    {coming.length > 0 && <Section title={t('offline.coming.title')} palette={p}><View>{coming.map(({ item }) => <OfflineRow key={item.id} item={item} palette={p} />)}</View></Section>}
+    {jobs.length > 0 && <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21, marginTop: -14 }}>{t('offline.coming.keepOpen')}</Text>}
+    <Section title={t('offline.mushaf.title')} palette={p}><View>{mushafs.map((item) => <OfflineRow key={item.id} item={item} palette={p} />)}</View></Section>
+    <Section title={t('offline.more.title')} palette={p}><View>{way('tafsir', 'book')}{way('sciences', 'layers')}{way('translations', 'translate', true)}</View></Section>
+    <Section title={t('offline.audio.title')} palette={p}><View>
+      <Line leading={<IconSeal icon="headphones" palette={p} />} role="link" title={t('offline.audio.recitation')} detail={t('offline.audio.recitationDetail')} onPress={() => router.push('/settings?tab=recitation')} palette={p} />
+      <Line leading={<IconSeal icon="beads" palette={p} />} role="link" title={t('offline.audio.adhkar')} detail={t('offline.audio.adhkarDetail')} onPress={() => router.push('/adhkar')} last palette={p} />
+    </View></Section>
     <Section title={t('backup.title')} palette={p}><BackupRow /></Section>
-    {used > 0 && <Text style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 21, textAlign: 'center' }}>{t('offline.used', { size: formatSize(used) })}</Text>}
+    {used > 0 && <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21, textAlign: 'center' }}>{t('offline.used', { size: formatSize(used) })}</Text>}
   </>;
 }

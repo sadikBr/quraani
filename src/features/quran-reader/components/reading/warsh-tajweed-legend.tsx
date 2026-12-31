@@ -26,17 +26,17 @@ export function WarshTajweedLegend({ palette, dark }: { palette: ReaderPalette; 
       <View style={styles.drops} aria-hidden>
         {['madda_necessary', 'ikhf', 'warsh_taqlil'].map((rule) => <View key={rule} style={[styles.drop, { backgroundColor: tajweedColor(rule, dark, palette.foreground) }]} />)}
       </View>
-      <Text style={{ color: palette.primary, fontSize: 14, fontWeight: '600', flex: 1 }}>{t('reader.warshLegend.title')}</Text>
+      <Text style={{ color: palette.ornament, fontSize: 15.5, lineHeight: 24, fontWeight: '600', flex: 1 }}>{t('reader.warshLegend.title')}</Text>
       <View style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}><ReaderIcon name="chevron-down" color={palette.mutedForeground} size={16} /></View>
     </Pressable>
     {expanded && <View style={{ gap: 12, paddingTop: 4, paddingBottom: 4 }}>
       <View style={styles.grid}>
         {meanings.map(([rule, label]) => <View key={rule} style={styles.item}>
           <View style={[styles.swatch, { backgroundColor: tajweedColor(rule, dark, palette.foreground) }]} />
-          <Text style={{ color: palette.foreground, fontSize: 13, lineHeight: 20, flex: 1 }}>{t(`reader.warshLegend.rules.${label}`)}</Text>
+          <Text style={{ color: palette.foreground, fontSize: 14, lineHeight: 21, flex: 1 }}>{t(`reader.warshLegend.rules.${label}`)}</Text>
         </View>)}
       </View>
-      <Text style={{ color: palette.mutedForeground, fontSize: 12, lineHeight: 19 }}>{t('reader.warshLegend.note')}</Text>
+      <Text style={{ color: palette.mutedForeground, fontSize: 14, lineHeight: 21 }}>{t('reader.warshLegend.note')} {t('settings.tajweed.stopNote')}</Text>
     </View>}
   </View>;
 }
