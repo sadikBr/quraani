@@ -86,7 +86,7 @@ function Ring({ month, today, action }: { month: RamadanMonth; today: string; ac
     </View>
     {action && <Pressable accessibilityRole="button" accessibilityLabel={action.title} onPress={action.open} style={({ pressed }) => [s.clasp, { marginTop: (MONTH.foot - MONTH.height) * k - 18, opacity: pressed ? 0.94 : 1 }]}>
       <Clasp enamel={enamel} />
-      <Text style={{ color: '#FFFFFF', fontSize: 19, lineHeight: 30, fontWeight: '600' }}>{action.title}</Text>
+      <Text style={{ color: gild(p).onEnamel, fontSize: 19, lineHeight: 30, fontWeight: '600' }}>{action.title}</Text>
     </Pressable>}
   </View>;
 }

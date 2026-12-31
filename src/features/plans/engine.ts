@@ -150,12 +150,15 @@ export function rollCompletedCycle(plan: SequentialPlan, index: PlanIndex, today
   return { ...plan, status: 'active', cycle: createCycle({ ...plan, startDate }, index, 0, plan.cycle.number + 1),
     history: [...plan.history, { number: plan.cycle.number, startedOn: plan.cycle.sessions[0].date, completedOn: plan.cycle.completedOn, ayahs: plan.totalAyahs - plan.cycle.start }] };
 }
+/** The pauses of a goal and one more, when it lasted past its day: the latest of them, as many as a schedule goes back to. */
+export const pausesWith = (plan: ReadingPlan, from: string | undefined, to: string) => from && from < to ? [...plan.pauses ?? [], { from, to }].slice(-60) : plan.pauses;
 export function setPlanPaused<T extends ReadingPlan>(plan: T, paused: boolean, today: string): T {
   if (paused && plan.status === 'active') return { ...plan, status: 'paused', pausedOn: today };
   if (!paused && plan.status === 'paused') {
-    if (!isSequentialPlan(plan)) return { ...plan, status: 'active', pausedOn: undefined };
+    const pauses = pausesWith(plan, plan.pausedOn, today);
+    if (!isSequentialPlan(plan)) return { ...plan, status: 'active', pausedOn: undefined, pauses };
     const shift = Math.max(0, daysBetween(plan.pausedOn ?? today, today));
-    return { ...plan, status: 'active', pausedOn: undefined, cycle: { ...plan.cycle,
+    return { ...plan, status: 'active', pausedOn: undefined, pauses, cycle: { ...plan.cycle,
       availableDate: addDays(plan.cycle.availableDate, shift),
       sessions: plan.cycle.sessions.map(s => s.end > plan.cycle.cursor ? { ...s, date: addDays(s.date, shift) } : s) } };
   }

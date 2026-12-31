@@ -91,7 +91,7 @@ export function MushafCover({ place, known, name, calligraphy, gilded, goal, act
     {/* Only the clasp opens it: a touch on the cover while scrolling leaves the page where it is. */}
     <Pressable accessibilityRole="button" accessibilityLabel={formatList([action, ...(name ? [name] : [])])} onPress={onOpen} style={({ pressed }) => [s.clasp, { marginTop: -(COVER.height - COVER.tip) * k - 30, opacity: pressed ? 0.85 : 1 }]}>
       <Clasp enamel={enamel} />
-      <Text style={{ color: '#FFFFFF', fontSize: 19, lineHeight: 30, fontWeight: '600' }}>{action}</Text>
+      <Text style={{ color: gild(p).onEnamel, fontSize: 19, lineHeight: 30, fontWeight: '600' }}>{action}</Text>
     </Pressable>
     {goal && <GoalToday goal={goal} palette={p} style={{ marginTop: 14, paddingHorizontal: 14 }} />}
   </View>;

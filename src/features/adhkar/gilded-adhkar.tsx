@@ -30,7 +30,7 @@ export function CollectionShamsa({ title, detail, share, action, label, onPress,
     </Shamsa>
     {action && onPress && <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.clasp, { marginTop: (SHAMSA.foot - SHAMSA.size) * k - 34, opacity: pressed ? 0.85 : 1 }]}>
       <Clasp enamel={enamel} />
-      <Text style={{ color: '#FFFFFF', fontSize: 19, lineHeight: 30, fontWeight: '600' }}>{action}</Text>
+      <Text style={{ color: gild(p).onEnamel, fontSize: 19, lineHeight: 30, fontWeight: '600' }}>{action}</Text>
     </Pressable>}
   </View>;
 }
@@ -88,8 +88,8 @@ export function CounterFace({ count, said, palette: p }: { count: number; said: 
     </Svg>
     {done ? <View style={s.face}><View style={StyleSheet.absoluteFill}><Knob size={FACE} /></View><ReaderIcon name="check" color={ON_GOLD} size={40} /></View>
       : <Stone size={FACE} enamel={enamel}>
-        <Text style={{ color: '#FFFFFF', fontSize: left >= 100 ? 32 : 42, lineHeight: count > 1 ? 48 : 60, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{formatNumber(left)}</Text>
-        {count > 1 && <Text style={{ color: withAlpha('#FFFFFF', 0.86), fontSize: 13, lineHeight: 17, marginTop: -5 }}>{t('adhkar.session.of', { count })}</Text>}
+        <Text style={{ color: gild(p).onEnamel, fontSize: left >= 100 ? 32 : 42, lineHeight: count > 1 ? 48 : 60, fontFamily: 'ReaderNaskhBold', textAlign: 'center' }}>{formatNumber(left)}</Text>
+        {count > 1 && <Text style={{ color: withAlpha(gild(p).onEnamel, 0.86), fontSize: 13, lineHeight: 17, marginTop: -5 }}>{t('adhkar.session.of', { count })}</Text>}
       </Stone>}
   </View>;
 }

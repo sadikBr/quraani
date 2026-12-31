@@ -27,7 +27,7 @@ import type { AyahSpan } from './types';
 import { OnSurface, Setting } from '@/components/craft/surface';
 import { AmountBoard, CreationHero } from './gilded-creation';
 import { Facts, GoalHero, MushafBoard } from './gilded-page';
-import { MEMORIZATION_LABELS, WeeklySchedule } from './session-schedule';
+import { GoalSchedule } from './plan-schedule';
 
 export function MemorizationCreationScreen() {
   const { palette: p, preferences } = useReadingPreferences();
@@ -96,7 +96,7 @@ export function MemorizationCreationScreen() {
     </GoalHero></CreationHero>
     <View style={{ gap: 16 }}>{yours}</View>
     {!!preview.plan.sessions.length && <Section title={t('goals.firstSchedule')} palette={p}>
-      <WeeklySchedule index={index} sessions={preview.plan.sessions} today={today} labels={MEMORIZATION_LABELS} summary="" footer={t('memorization.creation.schedule.expectedEnd', { date: dateLabel(preview.plan.sessions.at(-1)!.date) })} />
+      <GoalSchedule plan={preview.plan} index={index} today={today} footer={t('memorization.creation.schedule.expectedEnd', { date: dateLabel(preview.plan.sessions.at(-1)!.date) })} />
     </Section>}
   </> : null}</OnSurface>;
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>

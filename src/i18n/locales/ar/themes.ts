@@ -65,10 +65,12 @@ export default {
     strength: 'القوة',
     depth: 'العمق',
     /** Over the ready colours. */
-    lightPages: 'صفحات فاتحة',
-    darkPages: 'صفحات داكنة',
-    lightLeathers: 'جلد فاتح',
-    darkLeathers: 'جلد غامق',
+    light: { page: 'صفحات فاتحة', leather: 'جلد فاتح', clasp: 'أزرار فاتحة' },
+    dark: { page: 'صفحات داكنة', leather: 'جلد غامق', clasp: 'أزرار غامقة' },
+    /** The colour's code («#1B3A97»), to read or to write: its caption and accessibility label. */
+    code: 'رمز اللون',
+    /** Under the code of the page's colour. */
+    middle: 'الصفحة فاتحة أو داكنة: الألوان المتوسطة لا يُقرأ عليها النص بوضوح.',
     ready: 'ألوان جاهزة',
     /** Accessibility label of a ready colour, by its place among them. */
     readyLabel: 'لون جاهز {{n, number}}',

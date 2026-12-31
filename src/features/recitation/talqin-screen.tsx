@@ -149,7 +149,7 @@ function Controls({ hidden, onHide, palette: p }: { hidden: boolean; onHide: () 
       {go('skip-forward', t('talqin.previous'), -1, build.step <= 1)}
       <Pressable accessibilityRole="button" accessibilityLabel={playing ? t('recitation.pause') : t('recitation.play')} onPress={toggle} style={({ pressed }) => [s.play, { opacity: pressed ? 0.85 : 1 }]}>
         <RoundFace size={68} palette={p} />
-        {status === 'loading' ? <ActivityIndicator color={roundColors().ink} /> : <ReaderIcon name={playing ? 'pause' : 'play'} color={roundColors().ink} size={26} />}
+        {status === 'loading' ? <ActivityIndicator color={roundColors(p).ink} /> : <ReaderIcon name={playing ? 'pause' : 'play'} color={roundColors(p).ink} size={26} />}
       </Pressable>
       {go('skip-back', t('talqin.next'), 1, build.step >= build.steps)}
     </View>

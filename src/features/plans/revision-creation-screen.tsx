@@ -29,7 +29,7 @@ import { OnSurface, Setting } from '@/components/craft/surface';
 import { AmountBoard, CreationHero } from './gilded-creation';
 import { Facts, GoalHero, MushafBoard } from './gilded-page';
 import { memorizedFigures } from './memorization-components';
-import { REVISION_LABELS, WeeklySchedule } from './session-schedule';
+import { GoalSchedule } from './plan-schedule';
 
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 
@@ -109,7 +109,7 @@ export function RevisionCreationScreen() {
     </GoalHero></CreationHero>
     <View style={{ gap: 16 }}>{yours}</View>
     <Section title={t('goals.firstSchedule')} palette={p}>
-      {firstPass.length ? <WeeklySchedule index={index} sessions={firstPass.map(item => ({ date: item.date, ranges: item.spans }))} today={today} labels={REVISION_LABELS} summary="" footer={t('revision.creation.schedule.expectedEnd', { date: dateLabel(firstPass.at(-1)!.date) })} />
+      {firstPass.length ? <GoalSchedule plan={preview.plan} index={index} today={today} footer={t('revision.creation.schedule.expectedEnd', { date: dateLabel(firstPass.at(-1)!.date) })} />
         : <Text style={{ color: p.foreground, fontSize: 15, lineHeight: 25 }}>{owner ? t('revision.creation.schedule.ownerEmpty', { name: owner.name }) : t('revision.creation.schedule.chooseFirst')}</Text>}
     </Section>
   </> : null}</OnSurface>;

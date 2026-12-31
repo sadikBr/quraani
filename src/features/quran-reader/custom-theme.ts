@@ -5,8 +5,9 @@ import type { ThemeSeed } from './theme';
 /**
  * A theme of the user's own: the colours of its page, its leather and its clasp, and its metal. The
  * rest (text, lines, surfaces) is worked out from them. Each colour is picked by its hue, how strong
- * it is and how deep, within the bounds where what is written on it can be read: whatever is
- * chosen makes a theme that reads as well as the app's own.
+ * it is and how deep, or by its code, and is shown as it was picked: it is what is written on it
+ * that follows, in ink or in white, until it reads. Only a page of a middle depth cannot be picked:
+ * neither ink nor white reads on it for long.
  */
 export interface CustomTheme { id: CustomThemeId; name: string; page: string; leather: string; clasp: string; metal: Metal }
 export type CustomThemeId = `my-${string}`;
@@ -20,15 +21,14 @@ export interface Pick { hue: number; strength: number; depth: number }
 const between = ([from, to]: readonly [number, number], share: number) => from + (to - from) * share;
 const shareOf = ([from, to]: readonly [number, number], value: number) => Math.max(0, Math.min(1, (value - from) / (to - from)));
 
-// ---- The bounds each colour is picked within, from the least deep to the deepest.
+// ---- How light each colour is, from the least deep to the deepest.
 type Bounds = readonly [number, number];
-const PAGE: Record<'light' | 'dark', Bounds> = { light: [0.985, 0.93], dark: [0.27, 0.14] }, PAGE_STRENGTH = { light: 0.05, dark: 0.085 };
-const LEATHER: Bounds = [0.48, 0.25], CLASP: Bounds = [0.56, 0.3];
-/** On a light page leather may be undyed too, written on in ink: the first part of its depth. */
-const PALE = { share: 0.22, L: [0.945, 0.89] as Bounds, strength: 0.075 };
+/** The light pages take the first half of the way, the dark ones the second. */
+const PAGE: Record<'light' | 'dark', Bounds> = { light: [1, 0.83], dark: [0.35, 0] };
+const DEPTH: Record<'leather' | 'clasp', Bounds> = { leather: [0.97, 0.06], clasp: [0.95, 0.12] };
 const INK = { light: '#2A2119', dark: '#F7F1E6' };
 
-/** A colour made deeper (or paler, toward `end`) until what is written on it, and each metal laid on it, reads. */
+/** A colour made deeper (or paler, toward `end`) until what is written on it, or with it, reads. */
 function deepened(L: number, C: number, hue: number, reads: (color: string) => boolean, end = 0.05) {
   const color = oklch(L, C, hue);
   if (reads(color)) return color;
@@ -37,43 +37,53 @@ function deepened(L: number, C: number, hue: number, reads: (color: string) => b
   return oklch(low, C, hue);
 }
 
+const lightness = (part: ThemePart, depth: number) => part !== 'page' ? between(DEPTH[part], depth) : depth < 0.5 ? between(PAGE.light, depth * 2) : between(PAGE.dark, depth * 2 - 1);
 /** The colour picked for a part of a theme. */
-export function colourOf(part: ThemePart, dark: boolean, { hue, strength, depth }: Pick): string {
-  if (part === 'page') { const shade = dark ? 'dark' : 'light', L = between(PAGE[shade], depth); return oklch(L, Math.min(strongest(L, hue), PAGE_STRENGTH[shade]) * strength, hue); }
-  if (part === 'clasp') { const L = between(CLASP, depth); return oklch(L, strongest(L, hue) * strength, hue); }
-  if (!dark && depth < PALE.share) { const L = between(PALE.L, depth / PALE.share); return deepened(L, PALE.strength * strength, hue, (c) => metals.every((metal) => contrastRatio(METALS[metal].onPaper, c) >= 4.6), 0.985); }
-  const L = between(LEATHER, dark ? depth : (depth - PALE.share) / (1 - PALE.share)), foil = dark ? 'foil' : 'foilOnColour';
-  return deepened(L, strongest(L, hue) * strength, hue, (c) => contrastRatio('#FFFFFF', c) >= 7 && metals.every((metal) => contrastRatio(METALS[metal][foil], c) >= 4.6));
+export function colourOf(part: ThemePart, { hue, strength, depth }: Pick): string {
+  const L = lightness(part, depth);
+  return oklch(L, strongest(L, hue) * strength, hue);
 }
 /** Where a colour lies on the rails it is picked with. */
-export function pickOf(part: ThemePart, dark: boolean, color: string): Pick {
-  const { L, C, hue } = fromHex(color), most = strongest(L, hue);
-  if (part === 'page') { const shade = dark ? 'dark' : 'light'; return { hue, strength: shareOf([0, Math.min(most, PAGE_STRENGTH[shade]) || 1], C), depth: shareOf(PAGE[shade], L) }; }
-  if (part === 'clasp') return { hue, strength: shareOf([0, most || 1], C), depth: shareOf(CLASP, L) };
-  if (!dark && L > 0.7) return { hue, strength: shareOf([0, PALE.strength], C), depth: shareOf(PALE.L, L) * (PALE.share - 0.01) };
-  const depth = shareOf(LEATHER, L);
-  return { hue, strength: shareOf([0, most || 1], C), depth: dark ? depth : PALE.share + depth * (1 - PALE.share) };
+export function pickOf(part: ThemePart, color: string): Pick {
+  const { L, C, hue } = fromHex(color), depth = part !== 'page' ? shareOf(DEPTH[part], L) : L > 0.6 ? Math.min(0.499, shareOf(PAGE.light, L) / 2) : 0.5 + shareOf(PAGE.dark, L) / 2;
+  return { hue, strength: shareOf([0, strongest(L, hue) || 1], C), depth };
+}
+/** White, black and grey have hardly a hue: once one or a strength is picked for them, they move to a depth where it shows. */
+const isGrey = (part: ThemePart, pick: Pick) => fromHex(colourOf(part, pick)).C < 0.02;
+function shownDepth(part: ThemePart, depth: number) {
+  const [from, to] = part !== 'page' ? [0.08, 0.84] : depth < 0.5 ? [0.22, 0.499] : [0.5, 0.68];
+  return Math.max(from, Math.min(to, depth));
+}
+/** The same colour made as strong as `strength`. */
+export function strengthened(part: ThemePart, pick: Pick, strength: number): Pick {
+  const next = { ...pick, strength };
+  return strength > 0 && isGrey(part, { ...next, strength: 1 }) ? { ...next, depth: shownDepth(part, pick.depth) } : next;
+}
+/** The same colour in another hue, as strong to the eye (`chroma`) where the hue can be: some go much further than others. */
+export function turned(part: ThemePart, pick: Pick, chroma: number, hue: number): Pick {
+  const grey = isGrey(part, pick) && chroma < 0.02, depth = grey ? shownDepth(part, pick.depth) : pick.depth;
+  return { hue, depth, strength: shareOf([0, strongest(lightness(part, depth), hue) || 1], grey ? 0.09 : chroma) };
 }
 
 /** The nearest colour to one that can be picked for a part. */
-export const within = (part: ThemePart, dark: boolean, color: string) => {
-  const made = colourOf(part, dark, pickOf(part, dark, color));
+export const within = (part: ThemePart, color: string) => {
+  const made = colourOf(part, pickOf(part, color));
   // One already in its bounds is left as it is: read back and forth it would drift.
-  return distance(made, color) < 0.02 ? color.toUpperCase() : made;
+  return part !== 'page' || distance(made, color) < 0.02 ? color.toUpperCase() : made;
 };
 
 /** The whole theme, worked out as the app's own were (`gilding/source/themes.py` in the `design-library` branch). */
 export function seedOf({ page, leather, clasp, metal }: Omit<CustomTheme, 'id' | 'name'>): ThemeSeed {
   const { L, C, hue: h } = fromHex(page), side = fromHex(leather), made = { background: page, leather, enamel: clasp, metal };
   if (isDarkColor(page)) return {
-    ...made, paper: oklch(L + 0.045, C * 1.08, h), text: INK.dark, muted: oklch(0.8, 0.03, h),
+    ...made, paper: oklch(L + 0.045, C * 1.08, h), text: INK.dark, muted: deepened(0.8, 0.03, h, (color) => contrastRatio(color, oklch(L + 0.11, C * 1.15, h)) >= 5, 0.99),
     accent: oklch(0.86, Math.min(side.C, 0.1), side.hue), accentSoft: oklch(L + 0.11, C * 1.15, h), border: oklch(L + 0.18, C * 1.1, h), ornament: METALS[metal].foil,
-    selected: oklch(L + 0.155, C * 1.25, h), warning: '#F2B18C',
+    selected: oklch(Math.min(0.46, L + 0.155), C * 1.25, h), warning: '#F2B18C',
   };
-  const pale = side.L > 0.7, tint = pale && isWarm(side.hue) ? 60 : side.hue, tinted = pale ? 0.03 : Math.min(0.04, side.C * 0.45), quiet = oklch(L - 0.05, Math.max(C, 0.008), h);
+  const pale = side.L > 0.88, tint = pale && isWarm(side.hue) ? 60 : side.hue, tinted = pale ? 0.03 : Math.min(0.04, side.C * 0.45), quiet = oklch(L - 0.05, Math.max(C, 0.008), h);
   const until = (l: number, c: number, hue: number, ground: string, least: number) => deepened(l, c, hue, (color) => contrastRatio(color, ground) >= least && (!pale || contrastRatio(color, leather) >= 4.7));
   return {
-    ...made, paper: oklch(Math.min(0.995, L + 0.018), C * 0.5, h), text: oklch(0.26, tinted, tint), muted: until(0.48, tinted * 0.9, tint, quiet, 5),
+    ...made, paper: oklch(Math.min(0.995, L + 0.018), C * 0.5, h), text: deepened(0.26, tinted, tint, (color) => contrastRatio(color, quiet) >= 7.2), muted: until(0.48, tinted * 0.9, tint, quiet, 5),
     accent: pale ? until(0.44, 0.07, tint, page, 5.6) : until(Math.min(side.L, 0.47), side.C, side.hue, page, 5.6), accentSoft: oklch(L - 0.05, C * 1.5, h), border: oklch(L - 0.1, C * 1.6, h), ornament: METALS[metal].onPaper,
     selected: oklch(L - 0.065, C * 2.1, h), warning: '#A3382B',
   };
@@ -87,8 +97,7 @@ export function decodeCustomThemes(value: unknown): CustomTheme[] {
   return value.flatMap((x: Partial<CustomTheme> | null): CustomTheme[] => {
     if (!x || typeof x.id !== 'string' || !/^my-[a-z0-9]{1,24}$/.test(x.id) || seen.has(x.id) || !isColour(x.page) || !isColour(x.leather) || !isColour(x.clasp)) return [];
     seen.add(x.id);
-    const dark = isDarkColor(x.page);
-    return [{ id: x.id as CustomThemeId, name: typeof x.name === 'string' ? x.name.trim().slice(0, MAX_THEME_NAME) : '', page: within('page', dark, x.page), leather: within('leather', dark, x.leather), clasp: within('clasp', dark, x.clasp), metal: (metals as readonly unknown[]).includes(x.metal) ? x.metal as Metal : 'gold' }];
+    return [{ id: x.id as CustomThemeId, name: typeof x.name === 'string' ? x.name.trim().slice(0, MAX_THEME_NAME) : '', page: within('page', x.page), leather: within('leather', x.leather), clasp: within('clasp', x.clasp), metal: (metals as readonly unknown[]).includes(x.metal) ? x.metal as Metal : 'gold' }];
   }).slice(0, MAX_CUSTOM_THEMES);
 }
 function distance(a: string, b: string) {

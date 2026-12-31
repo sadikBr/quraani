@@ -128,7 +128,7 @@ function RuledNote({ value, onChange, palette: p }: { value: string; onChange: (
 /** A group the ayah can be put in: a stone set by its name once the ayah is there, and its empty setting before. */
 function GroupMark({ name, on, onPress, palette: p }: { name: string; on: boolean; onPress: () => void; palette: ReaderPalette }) {
   return <Pressable accessibilityRole="checkbox" accessibilityLabel={name} accessibilityState={{ checked: on }} aria-checked={on} onPress={onPress} style={({ pressed }) => [s.group, { opacity: pressed ? 0.6 : 1 }]}>
-    {on ? <Stone size={26} enamel={gild(p).enamel}><ReaderIcon name="check" color="#FFFFFF" size={13} /></Stone> : <View style={[s.empty, { borderColor: withAlpha(p.ornament, 0.7) }]} />}
+    {on ? <Stone size={26} enamel={gild(p).enamel}><ReaderIcon name="check" color={gild(p).onEnamel} size={13} /></Stone> : <View style={[s.empty, { borderColor: withAlpha(p.ornament, 0.7) }]} />}
     <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, color: on ? p.ornament : p.foreground, fontSize: 18, lineHeight: 30, fontFamily: 'ReaderNaskhBold' }}>{name}</Text>
   </Pressable>;
 }

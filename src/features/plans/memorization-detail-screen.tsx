@@ -35,7 +35,7 @@ import { type ReminderIssue, savedReminderNotice } from './reminder-errors';
 import { saveWithReminder } from './save-with-reminder';
 import { type AyahSpan, isMemorizationPlan, type MemorizationPlan } from './types';
 import { usePlanIndex } from './use-plan-index';
-import { MEMORIZATION_LABELS, WeeklySchedule } from './session-schedule';
+import { GoalSchedule } from './plan-schedule';
 
 export function MemorizationDetail({ plan, initialReminderIssue }: { plan: MemorizationPlan; initialReminderIssue?: ReminderIssue }) {
   const { palette: p, update } = useReadingPreferences();
@@ -109,7 +109,7 @@ export function MemorizationDetail({ plan, initialReminderIssue }: { plan: Memor
   const markDone = () => { if (next) void mutate(current => recordMemorizationProgress(current, { cycle: next.cycle, slot: next.slot, to: next.end }, localDate())); };
   const known = index && !mismatch ? index : undefined, finish = () => { if (next) { if (finishesGoal(plan, next.end)) setFinishing(true); else markDone(); } };
   const undo = index && canUndoMemorizationProgress(plan, today) && !other && <DetailAction icon="undo" label={t('memorization.detail.undo')} disabled={busy} onPress={() => void mutate(current => undoMemorizationProgress(current, index, localDate()))} />;
-  const weekly = index && !!schedule.length && plan.status !== 'archived' && <WeeklySchedule index={index} sessions={schedule} today={today} labels={MEMORIZATION_LABELS} summary={t('memorization.detail.scheduleSummary', { amount: quarterLabel(plan.goal.weeklyQuarters), days: weekdaysLabel(plan.weekdays) })} footer={t('memorization.detail.scheduleFooter', { date: dateLabel(schedule.at(-1)!.date) })} />;
+  const weekly = index && !mismatch && plan.status !== 'archived' && <GoalSchedule plan={plan} index={index} today={today} footer={schedule.length ? t('memorization.detail.scheduleFooter', { date: dateLabel(schedule.at(-1)!.date) }) : undefined} />;
   const memory = index && <View style={{ gap: 0 }}>
       {plan.status !== 'archived' && !other && <RowGroup palette={p}>
         <Row icon="check" palette={p} title={t('memorization.detail.record.title')} detail={t('memorization.detail.record.description')} label={t('memorization.detail.record.edit')} hint={t('memorization.detail.record.description')}

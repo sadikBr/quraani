@@ -27,6 +27,8 @@ export interface Gilding {
   leather: Material; enamel: Material; silk: Material; metal: Metal;
   /** What is written on the leather, quieter on it, and in gold on it. */
   hide: string; hideMuted: string; foil: string;
+  /** What is written on the enamel. */
+  onEnamel: string;
   /** What is written on the walnut. */
   wood: string;
 }
@@ -47,14 +49,24 @@ export function enamelOf(color: string): Material {
   return { base, dark: mixColor(base, BLACK, 0.85), light: mixColor(base, WHITE, 0.8) };
 }
 
-interface Binding { leather: string; enamel: string; metal: Metal }
+interface Binding { leather: string; enamel: string; metal: Metal; /** The user's own colours: laid as they were picked, whatever is written on them following. */ exact?: boolean }
 /** Leather dyed no colour, or a pale one: it is written on in ink. */
 const isPale = (leather: string) => contrastRatio(leather, '#FFFFFF') < 3;
 /** What lies in the hollows of a pale leather. */
 function shadeOf(leather: string) { const { C, hue } = fromHex(leather); return isWarm(hue) || C < 0.012 ? '#5A3410' : oklch(0.37, 0.065, hue); }
 const bindings = new WeakMap<ReaderPalette, Binding>();
 /** Says what a theme is bound in, apart from the colours of its page. */
-export const boundIn = (p: ReaderPalette, { leather, enamel, metal }: Binding) => { bindings.set(p, { leather, enamel, metal }); return p; };
+export const boundIn = (p: ReaderPalette, { leather, enamel, metal, exact }: Binding) => { bindings.set(p, { leather, enamel, metal, exact }); return p; };
+
+/** White or ink, whichever reads on a colour. */
+const inkOn = (ground: string) => contrastRatio(WHITE, ground) >= 4.5 ? WHITE : '#1F1408';
+/** A colour taken toward white or black, whichever reads on `ground`, only as far as it has to be. */
+function readable(color: string, ground: string, least = 4.7) {
+  const toward = contrastRatio(WHITE, ground) >= contrastRatio(BLACK, ground) ? WHITE : BLACK;
+  let made = color;
+  for (let share = 0.04; contrastRatio(made, ground) < least && share <= 1; share += 0.04) made = mixColor(color, toward, share);
+  return made;
+}
 
 const made = new WeakMap<ReaderPalette, Gilding>();
 /** The materials of a gilded palette. */
@@ -65,17 +77,25 @@ function materials(p: ReaderPalette, page: ReaderPalette, metal: Metal): Gilding
   const bound = bindings.get(p);
   if (bound) {
     const { leather, enamel } = bound;
+    if (bound.exact) {
+      const hide = inkOn(leather), ink = hide !== WHITE, night = isDarkColor(p.background);
+      const jewel = { base: enamel, dark: mixColor(enamel, BLACK, 0.85), light: mixColor(enamel, WHITE, 0.8) };
+      return {
+        leather: ink ? { base: leather, dark: mixColor(leather, shadeOf(leather), 0.86), light: WHITE } : { base: leather, dark: mixColor(leather, BLACK, night ? 0.92 : 0.86), light: mixColor(leather, WHITE, night ? 0.6 : 0.7) },
+        enamel: jewel, silk: jewel, onEnamel: inkOn(enamel), hide, hideMuted: readable(mixColor(leather, hide, 0.8), leather), foil: readable(METALS[metal][ink ? 'onPaper' : night ? 'foil' : 'foilOnColour'], leather), metal, wood: '#F2E3C4',
+      };
+    }
     if (isPale(leather)) return {
       leather: { base: leather, dark: mixColor(leather, shadeOf(leather), 0.86), light: WHITE }, enamel: enamelOf(enamel),
       silk: enamelOf(enamel),
-      hide: p.foreground, hideMuted: p.mutedForeground, foil: METALS[metal].onPaper, metal, wood: '#F2E3C4',
+      hide: p.foreground, hideMuted: p.mutedForeground, foil: METALS[metal].onPaper, onEnamel: WHITE, metal, wood: '#F2E3C4',
     };
     // By night the light on the leather keeps its colour, and is not a white dust over it.
     const night = isDarkColor(p.background);
     return {
       leather: { base: leather, dark: mixColor(leather, BLACK, night ? 0.92 : 0.86), light: mixColor(leather, WHITE, night ? 0.6 : 0.7) }, enamel: enamelOf(enamel),
       silk: { base: mixColor(leather, BLACK, 0.12), dark: mixColor(leather, BLACK, 0.85), light: mixColor(leather, WHITE, 0.5) },
-      hide: night ? p.foreground : WHITE, hideMuted: mixColor(leather, night ? p.foreground : WHITE, night ? 0.8 : 0.84), foil: METALS[metal][night ? 'foil' : 'foilOnColour'], metal, wood: '#F2E3C4',
+      hide: night ? p.foreground : WHITE, hideMuted: mixColor(leather, night ? p.foreground : WHITE, night ? 0.8 : 0.84), foil: METALS[metal][night ? 'foil' : 'foilOnColour'], onEnamel: WHITE, metal, wood: '#F2E3C4',
     };
   }
   const dark = isDarkColor(p.background);
@@ -90,13 +110,13 @@ function materials(p: ReaderPalette, page: ReaderPalette, metal: Metal): Gilding
     silk: { base: mixColor(p.primary, BLACK, 0.3), dark: mixColor(p.primary, BLACK, 0.85), light: mixColor(p.primary, WHITE, 0.5) },
     hide: dark ? p.foreground : WHITE,
     hideMuted: dark ? p.mutedForeground : mixColor(leather.base, WHITE, 0.84),
-    foil: dark ? METALS[metal].foil : METALS[metal].foilOnColour, metal,
+    foil: dark ? METALS[metal].foil : METALS[metal].foilOnColour, onEnamel: WHITE, metal,
     wood: '#F2E3C4',
   };
 }
 
 /** Whether the head of a page is dark, so that the phone's clock is written on it in white: it is the leather, whatever the page. */
-export const darkHead = (p: ReaderPalette, dark: boolean) => p.gilding ? isDarkColor(gild(p).leather.base) : dark;
+export const darkHead = (p: ReaderPalette, dark: boolean) => p.gilding ? contrastRatio(WHITE, gild(p).leather.base) >= 4.5 : dark;
 
 /** Lets a palette made from a gilded one (for what lies on its leather) keep its materials. */
 export const shareGilding = (from: ReaderPalette, to: ReaderPalette) => { made.set(to, gild(from)); return to; };
@@ -128,8 +148,9 @@ export function gildedPalette(p: ReaderPalette, metal: Metal = bindings.get(p)?.
   if (!inMetals) palettes.set(p, inMetals = {});
   let palette = inMetals[metal];
   if (!palette) {
-    const dark = isDarkColor(p.background), { foil: FOIL, onPaper: FOIL_ON_PAPER } = METALS[metal];
-    const background = dark ? mixColor(p.background, p.card, 0.45) : p.background;
+    const dark = isDarkColor(p.background), exact = bindings.get(p)?.exact, on = (color: string) => exact ? readable(color, p.accent) : color;
+    const FOIL = on(METALS[metal].foil), FOIL_ON_PAPER = on(METALS[metal].onPaper);
+    const background = dark && !exact ? mixColor(p.background, p.card, 0.45) : p.background;
     const body = mixColor(p.card, p.accent, 0.42);
     palette = {
       ...p, gilding: true, background,
