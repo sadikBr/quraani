@@ -32,6 +32,7 @@ import { currentGoal, DuplicateGoalError } from './goal-limit';
 import { AmountPicker, BoardLabel, CreationBar, CreationBoard, CreationFooter, CreationSection, CreationSteps, ExistingGoalCard, GoalTypeChoices, c } from './goal-creation-components';
 import { HeroPanel, HeroStat, JuzRing, juzShares, roundFigures } from './plan-detail-components';
 import { Copy, PlanField, PlanLoading, PlanNotice, PlanScreen, SwitchRow } from './components';
+import { usePlaceError } from './prayer-place';
 import { ReminderFields } from './reminder-fields';
 import { StartPointPicker } from './start-point-picker';
 import { OnSurface, Setting } from '@/components/craft/surface';
@@ -70,6 +71,7 @@ function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: Seque
   const [startDate, setStartDate] = useState(() => { const month = ramadan ? ramadanMonth(localDate(), prayers.hijriOffset) : null; return month?.phase === 'before' && month.until <= PREPARE_DAYS ? month.days[0] : localDate(); });
   const [repeat, setRepeat] = useState(false);
   const [reminder, setReminder] = useState(false), [beforeEnd, setBeforeEnd] = useState<number>();
+  const [afterPrayers, setAfterPrayers] = useState<number>(), placeError = usePlaceError(reminder && !!afterPrayers);
   const [time, setTime] = useState('20:00');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -86,9 +88,9 @@ function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: Seque
       if (clock.length !== 2) throw new Error(t('khatma.create.errors.timeFormat'));
       return { plan: createPlan({ name: name.trim() || t(`khatma.create.defaultName.${kind}`), riwayah, unit, start, startDate, repeat,
         goal: kind === 'khatma' ? { type: kind, weeks: parsePlanNumber(weeks) } : { type: kind, amount: parsePlanNumber(amount) },
-        reminder: { enabled: reminder, hour: clock[0], minute: clock[1], ...(beforeEnd ? { beforeEnd } : {}) } }, index, id) };
+        reminder: { enabled: reminder, hour: clock[0], minute: clock[1], ...(beforeEnd ? { beforeEnd } : {}), ...(afterPrayers ? { afterPrayers } : {}) } }, index, id) };
     } catch (e) { return { error: e instanceof Error ? e.message : t('khatma.create.errors.checkGoal') }; }
-  }, [index, startDate, today, time, name, kind, riwayah, unit, start, repeat, weeks, amount, reminder, beforeEnd, id]);
+  }, [index, startDate, today, time, name, kind, riwayah, unit, start, repeat, weeks, amount, reminder, beforeEnd, afterPrayers, id]);
   const changeStep = (value: 0 | 1) => {
     if (busy || (value === 1 && (!preview.plan || blocked))) return;
     Keyboard.dismiss(); setStep(value); setMessage(''); setConflictId(undefined);
@@ -131,7 +133,7 @@ function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: Seque
     <RowGroup palette={p}>
       <SwitchRow icon="loop" checked={repeat} onChange={setRepeat} label={t('khatma.repeat')} detail={t('khatma.create.repeatDetail')} />
     </RowGroup>
-    <ReminderFields label={t('khatma.create.reminder')} detail={remindersSupported ? t('khatma.create.reminderDetail') : t('goals.reminder.enableOnPhone')} enabled={reminder} onEnabled={setReminder} time={time} onTime={setTime} beforeEnd={beforeEnd} onBeforeEnd={setBeforeEnd} />
+    <ReminderFields label={t('khatma.create.reminder')} detail={remindersSupported ? t('khatma.create.reminderDetail') : t('goals.reminder.enableOnPhone')} enabled={reminder} onEnabled={setReminder} time={time} onTime={setTime} beforeEnd={beforeEnd} onBeforeEnd={setBeforeEnd} afterPrayers={afterPrayers} onAfterPrayers={setAfterPrayers} />
   </>;
   // The goal's own board opens each step, as it will on the goal's page.
   const gilded = g && <OnSurface>{step === 0 ? <>
@@ -212,11 +214,11 @@ function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: Seque
         {!blocked && <><PlanNotice message={error} retry={retry} />{!index && !error && <PlanLoading />}</>}
       </ScrollView>
       {!blocked && <CreationFooter>
-        <PlanNotice message={message || preview.error} />
+        <PlanNotice message={message || preview.error || (step === 1 ? placeError : '')} />
         {conflictId ? <ReaderButton palette={p} onPress={() => openGoal(conflictId)}>{t('goals.viewCurrent')}</ReaderButton>
           : <>
             {step === 0 && preview.plan && <Text style={{ color: p.mutedForeground, fontSize: 13, textAlign: 'center' }}>{t('khatma.create.sessionsPreview', { count: preview.plan.cycle.sessions.length })}</Text>}
-            <ReaderButton palette={p} selected disabled={!preview.plan || busy} onPress={() => step === 0 ? changeStep(1) : void save()}>{busy ? t('goals.saving') : step === 0 ? t('khatma.create.continueToReview') : t('khatma.create.create')}</ReaderButton>
+            <ReaderButton palette={p} selected disabled={!preview.plan || busy || (step === 1 && !!placeError)} onPress={() => step === 0 ? changeStep(1) : void save()}>{busy ? t('goals.saving') : step === 0 ? t('khatma.create.continueToReview') : t('khatma.create.create')}</ReaderButton>
           </>}
       </CreationFooter>}
     </KeyboardRoom>

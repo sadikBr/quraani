@@ -37,10 +37,6 @@ export default {
     opensLabel: 'يوم البدء',
     /** Under the two ends. */
     note: 'يظهر الهدف بين وردك في هذا الوقت فقط.',
-    followsPrayers: 'يتبع مواقيت الصلاة كل يوم ({{place}}).',
-    /** No place chosen for the prayer times yet; beside it, the button that chooses one. */
-    needsPlace: 'اختر مدينتك لتُحسب مواقيت الصلاة.',
-    choosePlace: 'اختيار المدينة',
     /** The sheet an end is chosen on. */
     fromSheet: 'متى يبدأ الوقت؟', toSheet: 'متى ينتهي الوقت؟',
     atTime: 'في ساعة محددة', time: 'الساعة',

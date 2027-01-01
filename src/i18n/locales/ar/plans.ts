@@ -378,6 +378,26 @@ export default {
       reading: 'حان وقت القراءة، وردك اليوم بانتظارك.',
     },
   },
+  /** Under a goal's time or reminder that follows the prayers. */
+  prayerPlace: {
+    follows: 'بحسب مواقيت الصلاة في مدينتك كل يوم ({{place}}).',
+    /** No place chosen for the prayer times yet; beside it, the button that chooses one. */
+    needed: 'اختر مدينتك لتُحسب مواقيت الصلاة.',
+    choose: 'اختيار المدينة',
+  },
+  /** The reminder of a khatma or a daily wird after each of the five prayers, until the day's wird is done. */
+  afterPrayers: {
+    /** The two ways of the reminder. */
+    atTime: 'في ساعة محددة', each: 'بعد كل صلاة',
+    /** Over the choices of how long after the adhan. */
+    delay: 'المدة بعد الأذان',
+    amount: { m15: 'ربع ساعة', m30: 'نصف ساعة', m60: 'ساعة' },
+    note: 'يتوقف التذكير متى أتممت ورد اليوم.',
+    /** After the note, when the delay chosen is shorter than an hour. */
+    friday: 'ويوم الجمعة يأتيك بعد أذان الظهر بساعة، حتى تنتهي الصلاة.',
+    /** Notification text under the goal's name. */
+    body: 'تقبّل الله صلاتك. وردك اليوم بانتظارك.',
+  },
   /** The second reminder of any goal: a while before its time ends, when the day's portion is not done yet. */
   beforeEnd: {
     /** The switch: a goal with a time of day, and one that has the whole day. */

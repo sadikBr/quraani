@@ -3,14 +3,12 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Setting } from '@/components/craft/surface';
 import { IconSeal } from '@/components/gilding/sheet';
-import { Line, WordButton } from '@/components/gilding/lines';
+import { Line } from '@/components/gilding/lines';
 import { Chip, CheckMark } from '@/components/ui';
 import { withAlpha } from '@/features/quran-reader/design';
 import { ReaderIcon, type ReaderIconName } from '@/features/quran-reader/components/ui/reader-icon';
 import { formatList, t } from '@/i18n';
 import { useDayClock, type DayClock } from '../prayers/day-clock';
-import { placeName } from '../prayers/place';
-import { LocationSheet } from '../prayers/prayer-sheets';
 import { usePrayers } from '../prayers/provider';
 import { PrayerSheet, SunMark } from '../prayers/sheet';
 import { dayTimes, PRAYERS, type PrayerId } from '../prayers/times';
@@ -18,6 +16,7 @@ import { Segments } from '../quran-reader/components/ui/reader-chrome';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { addDays, DAY_MINUTES, minuteText, textMinute } from './dates';
 import { PlanDateField } from './plan-date-field';
+import { PrayerPlace, usePlaceError } from './prayer-place';
 import { followsPrayers, inWindow, windowCrosses, windowSpan } from './reading-window';
 import { calendarWeekday } from './recurring';
 import type { ReadingWindow } from './types';
@@ -46,8 +45,8 @@ const firstWindow = (hour: number): ReadingWindow => ({ from: hour * 60, to: (ho
 export const timeInWindow = (window: ReadingWindow | undefined, time: string, day: string) => !window || window.from === window.to || inWindow(window, textMinute(time), day) ? time : minuteText(window.from);
 /** What keeps a window from being saved, in words. */
 export function useWindowError(window: ReadingWindow | undefined) {
-  const { state } = usePrayers();
-  return window && window.from === window.to ? t('recurring.window.same') : followsPrayers(window) && !state.location ? t('recurring.window.needsPlace') : '';
+  const place = usePlaceError(followsPrayers(window));
+  return window && window.from === window.to ? t('recurring.window.same') : place;
 }
 
 /**
@@ -74,9 +73,9 @@ export function WindowFields({ window, usualHour, day, days, onChange }: { windo
 function Ends({ window, day, days, clock, onChange }: { window: ReadingWindow; day: string; days: number[]; clock: DayClock; onChange: (window: ReadingWindow) => void }) {
   const { palette: p } = useReadingPreferences();
   const { state } = usePrayers();
-  const [choosing, setChoosing] = useState<Side | 'place'>();
+  const [choosing, setChoosing] = useState<Side>();
   const maghrib = isMaghribDay(window), same = window.from === window.to, span = windowSpan(window, day, clock), crosses = !same && windowCrosses(window, day, clock);
-  const placed = !!state.location, prayers = followsPrayers(window);
+  const placed = !!state.location;
   const weekday = (date: string) => t(`common.weekdays.long.${calendarWeekday(date) as 0}`);
   /** The day an end falls on, when the window touches two: by its name for a reading of one weekday. */
   const dayName = (minute: number) => {
@@ -105,12 +104,8 @@ function Ends({ window, day, days, clock, onChange }: { window: ReadingWindow; d
     <View style={s.ends}>{end('from')}<View style={[s.line, { backgroundColor: withAlpha(p.ornament, 0.55) }]} />{end('to')}</View>
     {crosses && !maghrib && days.length < 7 && <Segments palette={p} value={span.start < 0 ? 'eve' : 'day'} onChange={(value) => { const { eve: _, ...rest } = window; onChange(value === 'eve' ? { ...rest, eve: true } : rest); }}
       options={(['eve', 'day'] as const).map((value) => ({ value, label: days.length === 1 ? t('recurring.window.opens', { day: weekday(value === 'eve' ? addDays(day, -1) : day) }) : t(value === 'eve' ? 'recurring.window.opensBefore' : 'recurring.window.opensSame') }))} />}
-    <View accessibilityLiveRegion="polite" style={{ alignItems: 'center' }}>
-      <Text style={{ color: same ? p.destructive : p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center' }}>{same ? t('recurring.window.same') : !prayers ? t('recurring.window.note') : state.location ? t('recurring.window.followsPrayers', { place: placeName(state.location) }) : t('recurring.window.needsPlace')}</Text>
-      {prayers && !placed && <WordButton icon="map-pin" palette={p} onPress={() => setChoosing('place')}>{t('recurring.window.choosePlace')}</WordButton>}
-    </View>
-    {choosing === 'place' && <LocationSheet onClose={() => setChoosing(undefined)} />}
-    {(choosing === 'from' || choosing === 'to') && <EndSheet side={choosing} value={endOf(window, choosing)} minute={window[choosing]} day={day} onChoose={(value) => choose(choosing, value)} onClose={() => setChoosing(undefined)} />}
+    {followsPrayers(window) ? <PrayerPlace /> : <Text accessibilityLiveRegion="polite" style={{ color: same ? p.destructive : p.mutedForeground, fontSize: 14, lineHeight: 22, textAlign: 'center' }}>{t(same ? 'recurring.window.same' : 'recurring.window.note')}</Text>}
+    {choosing && <EndSheet side={choosing} value={endOf(window, choosing)} minute={window[choosing]} day={day} onChoose={(value) => choose(choosing, value)} onClose={() => setChoosing(undefined)} />}
   </View>;
 }
 

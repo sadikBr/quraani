@@ -29,6 +29,7 @@ import { savedReminderNotice, type ReminderIssue } from './reminder-errors';
 import { DuplicateGoalError } from './goal-limit';
 import { Copy, PlanCard, PlanField, PlanLoading, PlanNotice, PlanScreen, SwitchRow, planStyles as s } from './components';
 import { reminderLabel } from './reminder';
+import { usePlaceError } from './prayer-place';
 import { ReminderFields } from './reminder-fields';
 import { archiveDeletionDate, keptInArchive, restoreArchivedGoal } from './archive';
 import { ConfirmDialog } from '@/features/halaqat/confirm-dialog';
@@ -69,6 +70,7 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
   const [name, setName] = useState(plan.name);
   const [repeat, setRepeat] = useState(plan.repeat);
   const [reminder, setReminder] = useState(plan.reminder.enabled), [beforeEnd, setBeforeEnd] = useState(plan.reminder.beforeEnd);
+  const [afterPrayers, setAfterPrayers] = useState(plan.reminder.afterPrayers), placeError = usePlaceError(reminder && !!afterPrayers);
   const [time, setTime] = useState(`${String(plan.reminder.hour).padStart(2, '0')}:${String(plan.reminder.minute).padStart(2, '0')}`);
   let mismatch = '';
   if (index) { try { assertPlanIndex(plan, index); } catch (e) { mismatch = (e as Error).message; } }
@@ -95,10 +97,11 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
   const saveSettings = async () => {
     if (saving.current) return;
     if (!name.trim() || name.trim().length > 80 || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) { setMessage(t('khatma.detail.errors.settings')); return; }
+    if (placeError) { setMessage(placeError); return; }
     saving.current = true; setBusy(true); setMessage(''); setConflictId(undefined);
     try {
       const [hour, minute] = time.split(':').map(Number);
-      const issue = await saveWithReminder({ ...plan, name: name.trim(), repeat, reminder: { enabled: reminder, hour, minute, ...(beforeEnd ? { beforeEnd } : {}) } },
+      const issue = await saveWithReminder({ ...plan, name: name.trim(), repeat, reminder: { enabled: reminder, hour, minute, ...(beforeEnd ? { beforeEnd } : {}), ...(afterPrayers ? { afterPrayers } : {}) } },
         saved => commit(items => items.map(p => p.id === plan.id ? { ...p, name: saved.name, repeat: saved.repeat, reminder: saved.reminder } : p)),
         remindersSupported ? requestPlanReminders : undefined);
       if (issue) { setReminder(false); setBeforeEnd(undefined); setMessage(savedReminderNotice(issue)); }
@@ -110,7 +113,7 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
     finally { saving.current = false; setBusy(false); }
   };
   const openSettings = () => {
-    setName(plan.name); setRepeat(plan.repeat); setReminder(plan.reminder.enabled); setBeforeEnd(plan.reminder.beforeEnd);
+    setName(plan.name); setRepeat(plan.repeat); setReminder(plan.reminder.enabled); setBeforeEnd(plan.reminder.beforeEnd); setAfterPrayers(plan.reminder.afterPrayers);
     setTime(`${String(plan.reminder.hour).padStart(2, '0')}:${String(plan.reminder.minute).padStart(2, '0')}`);
     setEditing(true);
   };
@@ -178,7 +181,7 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
       <RowGroup palette={palette}>
         <SwitchRow icon="loop" label={t('khatma.repeat')} checked={repeat} onChange={setRepeat} detail={t('khatma.detail.settings.repeatDetail')} />
       </RowGroup>
-      <ReminderFields label={t('khatma.detail.settings.reminder')} detail={!remindersSupported ? t('goals.reminder.changeOnPhone') : t('khatma.detail.settings.reminderDetail')} enabled={reminder} onEnabled={setReminder} time={time} onTime={setTime} beforeEnd={beforeEnd} onBeforeEnd={setBeforeEnd} />
+      <ReminderFields label={t('khatma.detail.settings.reminder')} detail={!remindersSupported ? t('goals.reminder.changeOnPhone') : t('khatma.detail.settings.reminderDetail')} enabled={reminder} onEnabled={setReminder} time={time} onTime={setTime} beforeEnd={beforeEnd} onBeforeEnd={setBeforeEnd} afterPrayers={afterPrayers} onAfterPrayers={setAfterPrayers} />
       <ReaderButton palette={palette} selected disabled={busy} onPress={() => void saveSettings()}>{t('goals.actions.saveSettings')}</ReaderButton>
       <RowGroup palette={palette}>
         {(plan.status === 'active' || plan.status === 'paused') && <Row icon={plan.status === 'active' ? 'pause' : 'play'} palette={palette} chevron={false} disabled={busy} title={plan.status === 'active' ? t('goals.actions.pause') : t('goals.actions.resume')}

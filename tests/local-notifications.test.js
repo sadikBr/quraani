@@ -86,7 +86,7 @@ for (const os of ['android', 'ios']) for (const expoGo of [true, false]) {
     expect(phone.channels.includes('reading-plans')).toBe(os === 'android' && !expoGo);
     const today = localDate();
     const plan = { id: 'plan-local-test', name: 'وردي اليومي', status: 'active', repeat: false, startDate: today,
-      goal: { type: 'wird', amount: 5 }, cycle: { availableDate: today }, weekdays: [0, 1, 2, 3, 4, 5, 6],
+      goal: { type: 'wird', amount: 5 }, cycle: { sessions: [], progress: [], cursor: 0, availableDate: today }, weekdays: [0, 1, 2, 3, 4, 5, 6],
       reminder: { enabled: true, hour: 20, minute: 0 } };
     phone.scheduled.set('unrelated', { identifier: 'unrelated', content: {} });
     phone.scheduled.set('quranni-plan:stale', { identifier: 'quranni-plan:stale', content: {} });
@@ -130,7 +130,7 @@ test('Expo Go never calls its broken channel manager, and a missing provider in 
     await api.requestPlanReminders();
     const today = localDate();
     await api.syncPlanReminders([{ id: 'plan-fallback', name: 'ختمتي', status: 'active', goal: { type: 'wird' }, startDate: today,
-      cycle: { availableDate: today }, weekdays: [0, 1, 2, 3, 4, 5, 6], reminder: { enabled: true, hour: 20, minute: 0 } }]);
+      cycle: { sessions: [], progress: [], cursor: 0, availableDate: today }, weekdays: [0, 1, 2, 3, 4, 5, 6], reminder: { enabled: true, hour: 20, minute: 0 } }]);
     expect(phone.scheduled.size).toBeGreaterThan(0);
     for (const notification of phone.scheduled.values()) expect(notification.trigger.channelId).toBeUndefined();
     expect(phone.channels.length).toBe(expoGo ? 0 : 1);

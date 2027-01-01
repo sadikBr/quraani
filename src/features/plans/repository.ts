@@ -25,7 +25,7 @@ export function decodePlans(raw: string | null): ReadingPlan[] {
       !Array.isArray(p.weekdays) || !p.weekdays.length || p.weekdays.some((d: number) => !Number.isInteger(d) || d < 0 || d > 6) ||
       !p.reminder || typeof p.reminder.enabled !== 'boolean' || !Number.isInteger(p.reminder.hour) || p.reminder.hour < 0 || p.reminder.hour > 23 ||
       !Number.isInteger(p.reminder.minute) || p.reminder.minute < 0 || p.reminder.minute > 59 ||
-      (p.reminder.beforeEnd !== undefined && (!Number.isInteger(p.reminder.beforeEnd) || p.reminder.beforeEnd < 1 || p.reminder.beforeEnd >= DAY_MINUTES)) ||
+      [p.reminder.beforeEnd, p.reminder.afterPrayers].some((x) => x !== undefined && (!Number.isInteger(x) || x < 1 || x >= DAY_MINUTES)) ||
       (p.pausedOn !== undefined && !validDate(p.pausedOn)) ||
       (p.archivedOn !== undefined && !validDate(p.archivedOn))) throw new Error(t('plans.storage.invalidPlans'));
     ids.add(p.id);

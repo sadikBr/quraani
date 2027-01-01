@@ -225,7 +225,10 @@ offer reminders. Every goal can have two (`reminder.ts`, `ReminderFields`), each
 switch: one at an hour, and one `beforeEnd` minutes before its time ends (a recurring reading's
 window, otherwise the day). Both are only for days whose portion is not done, so finishing it takes
 the second away; it is left out when it would fall at the same minute as the first or before the
-window opens. Notifications are rebuilt after edits, foregrounding, calendar
+window opens. A khatma or a daily wird can have the first one after each of the five prayers instead
+(`afterPrayers`, minutes after the adhan; at least an hour on Friday noon), by the prayer settings'
+place, or at the hour kept with it on a phone that has none. At most `PLAN_REMINDER_LIMIT` are
+scheduled, all goals together. Notifications are rebuilt after edits, foregrounding, calendar
 day changes and timezone offset changes. Tapping one opens its plan.
 
 `local-notifications.ts` imports only the SDK's local notification modules. In

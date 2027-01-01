@@ -1,12 +1,28 @@
 import { t } from '@/i18n';
 import { addDays, DAY_MINUTES, minuteText } from './dates';
-import { windowSpan } from './reading-window';
-import { isRecurringPlan, type ReadingPlan, type ReadingWindow } from './types';
+import { prayerMinute, type DayClock } from '../prayers/day-clock';
+import { PRAYERS } from '../prayers/times';
+import { followsPrayers, windowSpan } from './reading-window';
+import { isRecurringPlan, isSequentialPlan, type ReadingPlan, type ReadingWindow } from './types';
 
 /** How long before the end of a goal's time the second reminder can come, in minutes. */
 const BEFORE_END = [30, 60, 120, 180] as const;
 type BeforeEnd = typeof BEFORE_END[number];
 export const hasReminder = ({ reminder }: Pick<ReadingPlan, 'reminder'>) => reminder.enabled || !!reminder.beforeEnd;
+
+/** The five prayers a wird can follow (sunrise is not one), and how long after the adhan its reminder can come. */
+export const FIVE_PRAYERS = PRAYERS.filter((prayer) => prayer !== 'sunrise');
+export const AFTER_PRAYER = [15, 30, 60] as const;
+/** On Friday the khutba and the prayer take longer than any other noon's. */
+export const FRIDAY_NOON = 60;
+/** When each comes on `day`, in minutes from its midnight; one the night pushes past the day's end is left out. Nothing while no place says when the prayers are. */
+export const afterPrayerMinutes = (delay: number, day: string, clock: DayClock = prayerMinute) => FIVE_PRAYERS.flatMap((prayer) => {
+  const at = clock(prayer, day), friday = prayer === 'dhuhr' && new Date(`${day}T12:00:00Z`).getUTCDay() === 5;
+  const minute = at === undefined ? DAY_MINUTES : at + (friday ? Math.max(FRIDAY_NOON, delay) : delay);
+  return minute < DAY_MINUTES ? [{ prayer, minute }] : [];
+});
+/** Whether any of a goal's times changes with the prayers'. */
+export const planFollowsPrayers = (plan: ReadingPlan) => isRecurringPlan(plan) ? followsPrayers(plan.window) : isSequentialPlan(plan) && !!plan.reminder.afterPrayers;
 
 /** When a goal's time is open for `day`, in minutes from its midnight: its window, or the day itself. */
 export const timeSpan = (window: ReadingWindow | undefined, day: string) => window ? windowSpan(window, day) : { start: 0, end: DAY_MINUTES };
@@ -26,6 +42,6 @@ export const beforeEndLabel = (minutes: number) => t(`plans.beforeEnd.amount.${k
 export const beforeEndBody = (window: ReadingWindow | undefined, minutes: number) => t(`plans.beforeEnd.body.${window ? 'window' : 'day'}`, { left: t(`plans.beforeEnd.left.${key(minutes)}`) });
 /** A goal's reminders in a line: «18:00 · قبل النهاية بساعة». */
 export function reminderLabel(plan: ReadingPlan) {
-  const { enabled, hour, minute, atStart, beforeEnd } = plan.reminder, atOpening = atStart && isRecurringPlan(plan) && plan.window;
-  return [...(enabled ? [atOpening ? t('recurring.window.reminderAtStart') : minuteText(hour * 60 + minute)] : []), ...(beforeEnd ? [t(`plans.beforeEnd.short.${key(beforeEnd)}`)] : [])].join(' · ') || t('plans.detail.facts.noReminder');
+  const { enabled, hour, minute, atStart, beforeEnd, afterPrayers } = plan.reminder, atOpening = atStart && isRecurringPlan(plan) && plan.window;
+  return [...(enabled ? [atOpening ? t('recurring.window.reminderAtStart') : afterPrayers ? t('plans.afterPrayers.each') : minuteText(hour * 60 + minute)] : []), ...(beforeEnd ? [t(`plans.beforeEnd.short.${key(beforeEnd)}`)] : [])].join(' · ') || t('plans.detail.facts.noReminder');
 }

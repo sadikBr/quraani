@@ -34,6 +34,8 @@ interface PlanBase {
   weekdays: number[];
   /** `atStart` (a recurring reading with a window): when the window opens, whatever the hour. */
   reminder: { enabled: boolean; hour: number; minute: number; atStart?: boolean;
+    /** A khatma or a daily wird: this many minutes after each of the five prayers, in place of the hour. */
+    afterPrayers?: number;
     /** A second one, this many minutes before the goal's time ends (its window, or the day), if the day's portion is not done; independent of `enabled`. */
     beforeEnd?: number };
   corpus: string;
