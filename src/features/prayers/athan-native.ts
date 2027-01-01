@@ -99,7 +99,7 @@ export interface AlarmEntry {
   id: string; since: number; minute?: number; weekdays: number[]; times: number[]; repeats: boolean;
   name: string; detail: string; until: string; lead: number; sound: string; vibrate: boolean; snooze: number; snoozeLabel: string;
 }
-export interface AlarmLabels { channel: string; status: string; stop: string; snoozed: string; cancel: string; missed: string; url: string }
+export interface AlarmLabels { channel: string; status: string; stop: string; snoozed: string; cancel: string; missed: string; raise: string; greeting: string; url: string }
 /** Replaces the alarms the phone keeps. Errors go to the caller. */
 export const setNativeAlarms = (labels: AlarmLabels, alarms: AlarmEntry[]) => { athanModule?.setAlarms(JSON.stringify({ labels, alarms })); };
 /** An alarm by its own path in `seconds`. Errors go to the caller. */

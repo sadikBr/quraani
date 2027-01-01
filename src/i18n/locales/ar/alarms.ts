@@ -74,6 +74,8 @@ export default {
   /** On the alarm's own screen over the lock screen, and its notifications. */
   screen: {
     stop: 'إيقاف',
+    /** On its screen, a sun waits on the horizon: pulling it up stops the alarm. Then the greeting, in the morning. */
+    raise: 'ارفع الشمس لإيقاف المنبّه', greeting: 'صباح الخير',
     /** The snooze button. */
     snooze_zero: 'غفوة {{count, number}} دقيقة', snooze_one: 'غفوة دقيقة', snooze_two: 'غفوة دقيقتين', snooze_few: 'غفوة {{count, number}} دقائق', snooze_many: 'غفوة {{count, number}} دقيقة', snooze_other: 'غفوة {{count, number}} دقيقة',
     /** What is left before the alarm's prayer. {left} is replaced on the phone: «0:28». */

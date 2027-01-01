@@ -10,7 +10,7 @@ import { alarmName, prayerLabel } from './labels';
 export const alarmsSupported = !!athanModule;
 const TEST_SECONDS = 10;
 
-const labels = (): AlarmLabels => ({ channel: t('alarms.screen.channel'), status: t('alarms.screen.status'), stop: t('alarms.screen.stop'), snoozed: t('alarms.screen.snoozed'), cancel: t('alarms.screen.cancel'), missed: t('alarms.screen.missed'), url: Linking.createURL('alarms') });
+const labels = (): AlarmLabels => ({ channel: t('alarms.screen.channel'), status: t('alarms.screen.status'), stop: t('alarms.screen.stop'), snoozed: t('alarms.screen.snoozed'), cancel: t('alarms.screen.cancel'), missed: t('alarms.screen.missed'), raise: t('alarms.screen.raise'), greeting: t('alarms.screen.greeting'), url: Linking.createURL('alarms') });
 /** The module's name for a sound: the takbir is the one chosen in the prayer settings. */
 export const soundKey = (sound: AlarmSound, takbir: TakbirId) => sound === 'takbir' ? `takbir:${takbir}` : sound;
 

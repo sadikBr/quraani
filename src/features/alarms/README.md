@@ -27,6 +27,9 @@ Fajr), and then follows its time every day; or at an hour. Android app only (`al
   until answered. After 5 minutes it snoozes itself, three times at most, then leaves a notification.
   The athan does not speak while it rings, and it takes the athan's place.
 - `AlarmActivity`: its screen over the lock screen: the time, its name, what is left before the
-  prayer, snooze and stop. Swiping its notification away snoozes.
+  prayer. Pulling the sun up stops the alarm (a screen reader's double tap does too, and so does the
+  notification's button); under it, snooze. Swiping the notification away snoozes.
+- `AlarmScene`: what it is drawn on, a town by the sea from the night to the morning, out of numbers
+  alone. It uses only `android.graphics`, so it can be run, and looked at, without a phone.
 - Sounds: the phone's alarm sound, `alarm_tone.ogg` (made for the app: plain tones), the takbir
   chosen in the prayer settings. Whatever cannot be read gives way to the tone.

@@ -1,15 +1,14 @@
 package expo.modules.athan
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.RadialGradient
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
@@ -19,34 +18,42 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowManager
-import android.view.animation.LinearInterpolator
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.max
+import java.util.Calendar
+import kotlin.math.abs
+import kotlin.math.min
 
 /**
- * The screen of an alarm that rings, over the lock screen: the time, the alarm's name, what is left
- * before its prayer, and the two answers, far enough apart for a sleepy hand. Behind them the last
- * of the night, with a light growing at its foot. It closes itself once the alarm is answered.
+ * The screen of an alarm that rings, over the lock screen: a town by the sea at the end of the night
+ * (`AlarmScene`), the time and the alarm's name in its sky. Pulling the sun up out of the sea stops
+ * the alarm and brings the morning; the button under it snoozes, and the sun sinks again. It closes
+ * itself once the alarm is answered.
  */
 class AlarmActivity : Activity() {
   private val handler = Handler(Looper.getMainLooper())
   private var checks = 0
-  private var sky: NightView? = null
+  private var answered = false
+  private var scene: SceneView? = null
   private var time: TextView? = null
   private var until: TextView? = null
   private val watch = object : Runnable {
     override fun run() {
+      if (answered) return
       checks++
       // The service runs before its notification opens this screen; a few seconds' grace in any case.
       if (!AlarmService.ringing && checks > 4) {
@@ -83,9 +90,10 @@ class AlarmActivity : Activity() {
   }
 
   private fun render() {
-    handler.removeCallbacks(watch)
-    sky?.stop()
+    handler.removeCallbacksAndMessages(null)
+    scene?.stop()
     checks = 0
+    answered = false
     setContentView(build())
     tell()
     handler.postDelayed(watch, 500)
@@ -132,150 +140,276 @@ class AlarmActivity : Activity() {
     view.gravity = Gravity.CENTER
     view.maxLines = 2
     view.ellipsize = TextUtils.TruncateAt.END
+    // White on a morning sky, too.
+    view.setShadowLayer(dp(10f), 0f, dp(1f), Color.argb(90, 6, 24, 40))
     return view
   }
 
-  /** The app's Naskh, in which it writes every title. */
-  private fun naskh(): Typeface = try {
-    Typeface.createFromAsset(assets, "athan/naskh_bold.ttf")
+  /** One of the app's own faces: its Naskh, in which it writes every title, or its digits. */
+  private fun face(file: String, otherwise: Typeface): Typeface = try {
+    Typeface.createFromAsset(assets, "athan/$file.ttf")
   } catch (e: Exception) {
-    Typeface.create("serif", Typeface.BOLD)
-  }
-
-  private fun button(label: String, size: Float, color: Int, background: StateListDrawable, snooze: Boolean): TextView {
-    val view = text(size, color, naskh())
-    view.text = label
-    view.maxLines = 1
-    view.isClickable = true
-    view.isFocusable = true
-    view.contentDescription = label
-    view.background = background
-    view.setOnClickListener {
-      AlarmService.answer(this, snooze)
-      finish()
-    }
-    return view
+    otherwise
   }
 
   private fun build(): View {
     val match = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+    val naskh = face("naskh_bold", Typeface.create("serif", Typeface.BOLD))
     val root = FrameLayout(this)
     root.layoutDirection = View.LAYOUT_DIRECTION_RTL
-    val night = NightView(this)
-    root.addView(night, match)
-    sky = night
 
-    val column = LinearLayout(this)
-    column.orientation = LinearLayout.VERTICAL
-    column.gravity = Gravity.CENTER_HORIZONTAL
+    val sky = SceneView(this, baseNow())
+    sky.contentDescription = intent.getStringExtra(EXTRA_STOP) ?: "Stop"
+    root.addView(sky, match)
+    scene = sky
+
     val wrap = { top: Float -> LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = dp(top).toInt() } }
-    column.addView(View(this), LinearLayout.LayoutParams(0, 0, 0.9f))
-    val name = text(32f, GOLD, naskh())
+    val words = LinearLayout(this)
+    words.orientation = LinearLayout.VERTICAL
+    words.gravity = Gravity.CENTER_HORIZONTAL
+    val name = text(30f, Color.rgb(255, 224, 150), naskh)
     name.text = intent.getStringExtra(EXTRA_NAME) ?: ""
-    column.addView(name, wrap(0f))
-    val clock = text(104f, Color.WHITE, Typeface.create("sans-serif-thin", Typeface.NORMAL), fixed = true)
+    words.addView(name, wrap(0f))
+    val clock = text(92f, Color.WHITE, face("digits", Typeface.create("sans-serif-medium", Typeface.NORMAL)), fixed = true)
     clock.maxLines = 1
     clock.includeFontPadding = false
     clock.textDirection = View.TEXT_DIRECTION_LTR
-    clock.letterSpacing = -0.02f
-    column.addView(clock, wrap(4f))
+    clock.letterSpacing = -0.03f
+    words.addView(clock, wrap(0f))
     time = clock
-    val detail = text(18f, Color.argb(215, 255, 255, 255), Typeface.create("sans-serif", Typeface.NORMAL))
+    val lines = LinearLayout(this)
+    lines.orientation = LinearLayout.VERTICAL
+    lines.gravity = Gravity.CENTER_HORIZONTAL
+    val detail = text(17f, Color.argb(225, 255, 255, 255), Typeface.create("sans-serif", Typeface.NORMAL))
     detail.text = intent.getStringExtra(EXTRA_DETAIL) ?: ""
     detail.visibility = if (detail.text.isEmpty()) View.GONE else View.VISIBLE
-    column.addView(detail, wrap(10f))
-    val left = text(18f, GOLD, Typeface.create("sans-serif-medium", Typeface.NORMAL))
-    column.addView(left, wrap(6f))
+    lines.addView(detail, wrap(6f))
+    val left = text(18f, Color.rgb(255, 224, 150), Typeface.create("sans-serif-medium", Typeface.NORMAL))
+    lines.addView(left, wrap(4f))
     until = left
-    column.addView(View(this), LinearLayout.LayoutParams(0, 0, 1.3f))
+    words.addView(lines, wrap(0f))
+    root.addView(words, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP))
 
-    val wide = { height: Float, top: Float -> LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(height).toInt()).also { it.topMargin = dp(top).toInt() } }
-    column.addView(button(intent.getStringExtra(EXTRA_SNOOZE) ?: "Snooze", 21f, Color.WHITE, plate(Color.argb(36, 255, 255, 255), Color.argb(80, 255, 255, 255), Color.argb(90, 255, 255, 255)), snooze = true), wide(68f, 0f))
-    column.addView(button(intent.getStringExtra(EXTRA_STOP) ?: "Stop", 23f, Color.rgb(43, 29, 6), plate(GOLD, Color.rgb(247, 222, 150), Color.rgb(255, 236, 184)), snooze = false), wide(68f, 20f))
-    root.addView(column, match)
+    // Said under the sun once it is up.
+    val greeting = text(44f, Color.rgb(20, 66, 96), naskh)
+    greeting.setShadowLayer(dp(14f), 0f, 0f, Color.argb(190, 255, 246, 220))
+    greeting.text = if (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) in 3..11) intent.getStringExtra(EXTRA_GREETING) ?: "" else ""
+    greeting.alpha = 0f
+    root.addView(greeting, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP))
+
+    val foot = LinearLayout(this)
+    foot.orientation = LinearLayout.VERTICAL
+    foot.gravity = Gravity.CENTER_HORIZONTAL
+    val raise = text(17f, Color.WHITE, Typeface.create("sans-serif-medium", Typeface.NORMAL))
+    raise.text = intent.getStringExtra(EXTRA_RAISE) ?: ""
+    raise.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    foot.addView(raise, wrap(0f))
+    val snooze = text(21f, Color.WHITE, naskh)
+    snooze.text = intent.getStringExtra(EXTRA_SNOOZE) ?: "Snooze"
+    snooze.maxLines = 1
+    snooze.isClickable = true
+    snooze.isFocusable = true
+    snooze.contentDescription = snooze.text
+    snooze.background = glass()
+    foot.addView(snooze, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(66f).toInt()).also { it.topMargin = dp(22f).toInt() })
+    root.addView(foot, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+
+    sky.onLift = { lift ->
+      // The words make way for the sun, which climbs to where they are.
+      lines.alpha = (1f - lift * 2.4f).coerceIn(0f, 1f)
+      raise.alpha = (1f - lift * 5f).coerceIn(0f, 1f)
+      snooze.alpha = (1f - lift * 1.6f).coerceIn(0f, 1f)
+    }
+    sky.onRaised = {
+      // The sound stops at once; the morning takes a moment longer.
+      answered = true
+      snooze.isClickable = false
+      AlarmService.answer(this, snooze = false)
+      greeting.scaleX = 0.8f
+      greeting.scaleY = 0.8f
+      greeting.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(150L).setDuration(600L).setInterpolator(OvershootInterpolator(1.6f)).start()
+      handler.postDelayed({ finish() }, MORNING_MS)
+    }
+    snooze.setOnClickListener {
+      if (!answered) {
+        answered = true
+        AlarmService.answer(this, snooze = true)
+        foot.animate().alpha(0f).setDuration(300L).start()
+        sky.sink { finish() }
+      }
+    }
 
     val side = dp(28f).toInt()
     root.setOnApplyWindowInsetsListener { _, insets ->
       val (top, bottom) = barInsets(insets)
-      column.setPadding(side, top + dp(16f).toInt(), side, bottom + dp(32f).toInt())
+      words.setPadding(side, top + dp(54f).toInt(), side, 0)
+      foot.setPadding(side, 0, side, bottom + dp(28f).toInt())
       insets
     }
-    night.start()
+    root.addOnLayoutChangeListener { _, _, _, _, bottom, _, _, _, _ -> greeting.translationY = bottom * 0.47f }
+    sky.start()
     return root
   }
 
-  private fun plate(fill: Int, pressed: Int, edge: Int): StateListDrawable {
-    fun shape(color: Int) = GradientDrawable().also {
-      it.cornerRadius = dp(20f)
-      it.setColor(color)
-      it.setStroke(dp(1f).toInt(), edge)
+  private fun glass(): StateListDrawable {
+    fun shape(fill: Int) = GradientDrawable().also {
+      it.cornerRadius = dp(33f)
+      it.setColor(Color.argb(fill, 255, 255, 255))
+      it.setStroke(dp(1.2f).toInt(), Color.argb(130, 255, 255, 255))
     }
     val states = StateListDrawable()
-    states.addState(intArrayOf(android.R.attr.state_pressed), shape(pressed))
-    states.addState(intArrayOf(), shape(fill))
+    states.addState(intArrayOf(android.R.attr.state_pressed), shape(96))
+    states.addState(intArrayOf(), shape(46))
     return states
   }
 
   override fun onDestroy() {
-    handler.removeCallbacks(watch)
-    sky?.stop()
+    handler.removeCallbacksAndMessages(null)
+    scene?.stop()
     super.onDestroy()
   }
 
-  /** The end of the night: a dark green sky, a few stars, and at its foot a golden light that swells and sinks like a breath. */
-  private class NightView(context: Context) : View(context) {
-    private var phase = 0f
-    private val density = context.resources.displayMetrics.density
-    private val sky = Paint()
-    private val light = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val star = Paint(Paint.ANTI_ALIAS_FLAG).also { it.color = Color.WHITE }
-    private val animator = ValueAnimator.ofFloat(0f, 1f).also {
-      it.duration = 7_000L
-      it.repeatCount = ValueAnimator.INFINITE
-      it.interpolator = LinearInterpolator()
-      it.addUpdateListener { a ->
-        phase = a.animatedValue as Float
-        invalidate()
-      }
+  /** The scene, alive: its time goes by itself, and the sun follows the finger. */
+  @SuppressLint("ViewConstructor")
+  private class SceneView(context: Context, private val base: Float) : View(context) {
+    var onLift: (Float) -> Unit = {}
+    var onRaised: () -> Unit = {}
+    private val scene = AlarmScene()
+    private val began = SystemClock.uptimeMillis()
+    private var running = false
+    private var lift = 0f
+    private var cheer = 0f
+    private var raised = false
+    private var held = false
+    private var heldAt = 0f
+    private var liftAt = 0f
+    private var mover: ValueAnimator? = null
+
+    init {
+      isClickable = true
+      isFocusable = true
+      // A screen reader's double tap.
+      setOnClickListener { raise() }
     }
 
-    fun start() = animator.start()
-    fun stop() = animator.cancel()
+    fun start() {
+      running = true
+      invalidate()
+    }
+
+    fun stop() {
+      running = false
+      mover?.cancel()
+    }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
       super.onSizeChanged(w, h, oldw, oldh)
-      if (w == 0 || h == 0) return
-      sky.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(Color.rgb(3, 12, 14), Color.rgb(5, 27, 25), Color.rgb(13, 54, 44)), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
-      light.shader = RadialGradient(w / 2f, h * 1.06f, max(w, h) * 0.62f,
-        intArrayOf(Color.argb(190, 232, 190, 96), Color.argb(84, 201, 150, 62), Color.argb(0, 201, 150, 62)), floatArrayOf(0f, 0.42f, 1f), Shader.TileMode.CLAMP)
+      scene.resize(w, h)
     }
 
     override fun onDraw(canvas: Canvas) {
-      canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), sky)
-      val breath = ((1 - cos(phase * 2 * PI)) / 2).toFloat()
-      light.alpha = (120 + 110 * breath).toInt()
-      canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), light)
-      STARS.forEachIndexed { i, (x, y, r) ->
-        // Each one glimmers in its own time.
-        star.alpha = (70 + 110 * (1 + cos((phase + i * 0.37f) * 2 * PI)) / 2).toInt()
-        canvas.drawCircle(x * width, y * height, r * density, star)
+      val t = (SystemClock.uptimeMillis() - began) / 1000f
+      // Left alone, the night thins little by little.
+      val now = min(0.6f, base + 0.1f * min(1f, t / 90f))
+      scene.draw(canvas, t, lift, now, cheer)
+      if (!raised && lift >= 0f) scene.hint(canvas, t, lift)
+      if (running) postInvalidateOnAnimation()
+    }
+
+    private fun lifted(value: Float) {
+      lift = value
+      onLift(value.coerceIn(0f, 1f))
+    }
+
+    private fun move(to: Float, ms: Long, then: () -> Unit = {}) {
+      mover?.cancel()
+      mover = ValueAnimator.ofFloat(lift, to).also { animator ->
+        animator.duration = ms
+        animator.interpolator = if (to < 0f) AccelerateInterpolator() else DecelerateInterpolator(1.6f)
+        animator.addUpdateListener { lifted(it.animatedValue as Float) }
+        animator.addListener(object : AnimatorListenerAdapter() {
+          private var cancelled = false
+          override fun onAnimationCancel(animation: Animator) { cancelled = true }
+          override fun onAnimationEnd(animation: Animator) { if (!cancelled) then() }
+        })
+        animator.start()
       }
+    }
+
+    /** All the way up: the alarm is over. */
+    private fun raise() {
+      if (raised) return
+      raised = true
+      held = false
+      performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+      move(1f, 420L)
+      ValueAnimator.ofFloat(0f, 1f).also {
+        it.duration = 1500L
+        it.addUpdateListener { a -> cheer = a.animatedValue as Float }
+        it.start()
+      }
+      onRaised()
+    }
+
+    fun sink(then: () -> Unit) {
+      raised = true
+      held = false
+      move(-0.28f, 700L, then)
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+      if (raised) return true
+      when (event.actionMasked) {
+        MotionEvent.ACTION_DOWN -> {
+          // A sleepy finger need not find the sun exactly.
+          val near = scene.sunRadius * 3.2f
+          if (abs(event.x - width / 2f) > near || abs(event.y - scene.sunY(lift)) > near) return true
+          mover?.cancel()
+          held = true
+          heldAt = event.y
+          liftAt = lift
+        }
+        MotionEvent.ACTION_MOVE -> if (held) {
+          lifted((liftAt + (heldAt - event.y) / scene.travel).coerceIn(0f, 1f))
+          if (lift > 0.9f) raise()
+        }
+        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (held) {
+          held = false
+          when {
+            lift > 0.55f && event.actionMasked == MotionEvent.ACTION_UP -> raise()
+            // Only touched: it jumps a little, to show the way.
+            lift < 0.03f -> move(0.16f, 220L) { move(0f, 420L) }
+            else -> move(0f, 380L)
+          }
+        }
+      }
+      return true
     }
   }
 
   companion object {
-    private val GOLD = Color.rgb(236, 199, 112)
-    /** Where the stars are, as shares of the screen, and their size. */
-    private val STARS = listOf(
-      Triple(0.12f, 0.08f, 1.2f), Triple(0.27f, 0.16f, 0.8f), Triple(0.44f, 0.06f, 1f), Triple(0.63f, 0.13f, 0.8f), Triple(0.81f, 0.07f, 1.3f), Triple(0.91f, 0.19f, 0.9f),
-      Triple(0.07f, 0.27f, 0.9f), Triple(0.2f, 0.37f, 0.7f), Triple(0.88f, 0.34f, 0.8f), Triple(0.73f, 0.24f, 0.7f), Triple(0.35f, 0.25f, 0.7f), Triple(0.95f, 0.47f, 0.8f), Triple(0.05f, 0.48f, 0.7f),
-    )
+    /** How long the morning stays once the alarm is stopped. */
+    private const val MORNING_MS = 2600L
     private const val EXTRA_NAME = "expo.modules.athan.ALARM_NAME"
     private const val EXTRA_DETAIL = "expo.modules.athan.ALARM_DETAIL"
     private const val EXTRA_UNTIL = "expo.modules.athan.ALARM_UNTIL"
     private const val EXTRA_TARGET = "expo.modules.athan.ALARM_TARGET"
     private const val EXTRA_STOP = "expo.modules.athan.ALARM_STOP_LABEL"
     private const val EXTRA_SNOOZE = "expo.modules.athan.ALARM_SNOOZE_LABEL"
+    private const val EXTRA_RAISE = "expo.modules.athan.ALARM_RAISE_LABEL"
+    private const val EXTRA_GREETING = "expo.modules.athan.ALARM_GREETING"
+
+    /** How light it is outside by the hour: night, then dawn, and dusk again. */
+    private fun baseNow(): Float {
+      val hour = Calendar.getInstance().run { get(Calendar.HOUR_OF_DAY) + get(Calendar.MINUTE) / 60f }
+      return when {
+        hour < 5.75f || hour >= 19.5f -> 0f
+        hour < 7.5f -> 0.5f * (hour - 5.75f) / 1.75f
+        hour < 17.5f -> 0.5f
+        else -> 0.5f * (19.5f - hour) / 2f
+      }
+    }
 
     internal fun intent(context: Context, entry: AlarmEntry, target: Long, labels: AlarmLabels): Intent =
       Intent(context, AlarmActivity::class.java)
@@ -286,5 +420,7 @@ class AlarmActivity : Activity() {
         .putExtra(EXTRA_TARGET, target)
         .putExtra(EXTRA_STOP, labels.stop)
         .putExtra(EXTRA_SNOOZE, entry.snoozeLabel)
+        .putExtra(EXTRA_RAISE, labels.raise)
+        .putExtra(EXTRA_GREETING, labels.greeting)
   }
 }

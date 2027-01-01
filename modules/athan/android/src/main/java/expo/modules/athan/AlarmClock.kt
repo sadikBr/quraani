@@ -30,8 +30,8 @@ internal data class AlarmEntry(
   val snoozeLabel: String,
 )
 
-/** Text the app passes in its language: {time} is when it rings again. */
-internal data class AlarmLabels(val channel: String, val status: String, val stop: String, val snoozed: String, val cancel: String, val missed: String, val url: String)
+/** Text the app passes in its language: `snoozed` has {time}, when it rings again; `raise` says how to stop it on its screen, and `greeting` is said once it is, in the morning. */
+internal data class AlarmLabels(val channel: String, val status: String, val stop: String, val snoozed: String, val cancel: String, val missed: String, val raise: String, val greeting: String, val url: String)
 
 /**
  * The user's alarms: keeps those the app set, and arms one exact alarm for whichever comes first,
@@ -118,6 +118,8 @@ internal object AlarmClock {
       snoozed = saved.optString("snoozed", "{time}"),
       cancel = saved.optString("cancel", "Cancel").ifEmpty { "Cancel" },
       missed = saved.optString("missed", ""),
+      raise = saved.optString("raise", ""),
+      greeting = saved.optString("greeting", ""),
       url = saved.optString("url", ""),
     )
   }
