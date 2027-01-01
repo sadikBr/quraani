@@ -8,6 +8,13 @@ import type { VersionChanges } from '@/features/updates/manifest';
  */
 const changelog: readonly VersionChanges[] = [
   {
+    version: '1.34.1',
+    date: '2027-01-01',
+    changes: [
+      { kind: 'better', title: 'المنبّه من المصحف', detail: 'تفتح المنبّهات الآن من أدوات المصحف، إلى جانب العلامات والتجويد والسطوع.' },
+    ],
+  },
+  {
     version: '1.34.0',
     date: '2027-01-01',
     changes: [

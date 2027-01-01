@@ -1,6 +1,6 @@
 # Alarms
 
-«المنبّه» (`/alarms`, opened from the prayers' page): the user's own alarms, which ring as an alarm
+«المنبّه» (`/alarms`, opened from the prayers' page and the mushaf's tools): the user's own alarms, which ring as an alarm
 clock does. Each is either with a prayer, so many minutes before or after it (30 minutes before
 Fajr), and then follows its time every day; or at an hour. Android app only (`alarmsSupported`).
 
