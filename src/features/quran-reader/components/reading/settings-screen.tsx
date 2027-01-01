@@ -60,19 +60,10 @@ export function SettingsScreen() {
     <StatusBar style={darkHead(p, dark) ? 'light' : 'dark'} />
     <View style={{ zIndex: 1 }}>
       <PageBar back={back} title={t('common.settings')} open palette={p} />
-      <LeatherBand palette={p} style={s.band}>{brightnessSupported && <Brightness palette={p} />}<Tabs tab={tab} open={open} palette={p} /></LeatherBand>
+      <LeatherBand palette={p} style={s.band}><Tabs tab={tab} open={open} palette={p} /></LeatherBand>
     </View>
     <SwipePages pages={pages} render={(id) => <SettingsPage tab={id} />} />
   </SafeAreaView></GestureHandlerRootView>;
-}
-
-/** How bright the app is, at hand whatever the tab. */
-function Brightness({ palette }: { palette: ReaderPalette }) {
-  const p = useGroundPalette(palette);
-  return <View style={{ marginBottom: 6 }}>
-    <Text style={{ paddingHorizontal: 16, color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{t('settings.brightness.title')}</Text>
-    <BrightnessRail palette={p} />
-  </View>;
 }
 
 /** The tabs, as words on the head's leather. */
@@ -107,6 +98,7 @@ function SettingsPage({ tab }: { tab: SettingsTab }) {
     {tab === 'prayers' && <PrayerSettings />}
     {tab === 'offline' && <OpenPage palette={p}><OfflineSettings /></OpenPage>}
     {tab === 'appearance' && <>
+      {brightnessSupported && <Section title={t('settings.brightness.title')} palette={p} style={{ gap: 2 }}><View style={{ marginHorizontal: -16 }}><BrightnessRail palette={p} /></View></Section>}
       <ReaderThemePicker appearance={preferences.appearance} auto={preferences.auto} metal={preferences.metal} themes={preferences.themes} onChange={update} palette={p} />
       <Section title={t('settings.metal.title')} palette={p}><MetalPicker metal={preferences.metal} onChange={(metal) => update({ metal })} palette={p} /></Section>
     </>}

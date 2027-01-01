@@ -11,7 +11,6 @@ import { OnLeather } from '@/components/gilding/boards';
 import { groundPalette } from '@/components/gilding/context';
 import { Leather } from '@/components/gilding/pieces';
 import { BrightnessRail } from '@/features/brightness/brightness-rail';
-import { brightnessSupported } from '@/features/brightness/screen';
 import { t } from '@/i18n';
 
 interface Props {
@@ -55,6 +54,9 @@ export function ReaderControls(props: Props) {
 function Controls({ page, totalPages, previous, next, surahName, palette, visible, progress,
   topInset, toolbarHeight, onToolbarHeight, bottomInset, practiceActive, practiceComplete, onNavigate, onJump, onMenu, onPractice, onRevealWord, onRevealAyah, onDismiss, planControls, pageLabel, pageName, listening, onListen, recitation }: Props) {
   const [bottomHeight, setBottomHeight] = useState(60 + bottomInset);
+  // Opened from its sun, the brightness hangs under the bar until the bars go.
+  const [lighting, setLighting] = useState(false);
+  if (lighting && !visible) setLighting(false);
   const hiddenProps = {
     accessibilityElementsHidden: !visible,
     importantForAccessibility: visible ? 'auto' as const : 'no-hide-descendants' as const,
@@ -84,7 +86,8 @@ function Controls({ page, totalPages, previous, next, surahName, palette, visibl
           onLayout={(event) => onToolbarHeight(event.nativeEvent.layout.height)}
           style={{ borderBottomWidth: 1.5, borderColor: palette.ornament }}>
           <View style={styles.content}>
-            <ReaderQuickActions page={page} surahName={surahName} palette={palette} onMenu={onMenu} />
+            <ReaderQuickActions page={page} surahName={surahName} palette={palette} onMenu={onMenu} lighting={lighting} onLight={() => setLighting((open) => !open)} />
+            {lighting && <View style={styles.light}><BrightnessRail palette={palette} /></View>}
           </View>
         </View>
       </Animated.View>
@@ -94,8 +97,6 @@ function Controls({ page, totalPages, previous, next, surahName, palette, visibl
         style={{ backgroundColor: palette.card, opacity: progress, paddingBottom: bottomInset, borderTopWidth: 1.5,
           borderColor: palette.ornament, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [bottomHeight, 0] }) }] }}>
         <Leather palette={palette} />
-        {/* Not over the tools of hiding the ayahs, which stay open while one recites. */}
-        {brightnessSupported && !practiceActive && <View style={[styles.content, { paddingTop: 2 }]}><BrightnessRail palette={palette} /></View>}
         {planControls && <View style={styles.content}>{planControls}</View>}
         {practiceActive && <View style={[styles.content, styles.practice]} accessibilityLabel={t('reader.controls.practiceTools')}>
           {practiceButton('eye', t('reader.controls.showAll'), t('reader.controls.showAllLabel'), onPractice)}
@@ -150,6 +151,7 @@ function Controls({ page, totalPages, previous, next, surahName, palette, visibl
 const styles = StyleSheet.create({
   edge: { position: 'absolute', left: 0, right: 0, overflow: 'hidden', zIndex: 2 },
   bottom: { bottom: 0 },
+  light: { width: '100%', maxWidth: 420, alignSelf: 'center', paddingBottom: 4 },
   content: { width: '100%', maxWidth: 700, alignSelf: 'center' },
   navigation: { ...Platform.select({ native: { direction: 'ltr' as const } }), flexDirection: 'row', alignItems: 'center',
     paddingHorizontal: 8, paddingVertical: 4, gap: 2 },
