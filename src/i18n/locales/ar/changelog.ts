@@ -8,6 +8,13 @@ import type { VersionChanges } from '@/features/updates/manifest';
  */
 const changelog: readonly VersionChanges[] = [
   {
+    version: '1.33.1',
+    date: '2027-01-01',
+    changes: [
+      { kind: 'fixed', title: 'أسفل الصفحة', detail: 'في الهواتف التي تظهر أزرار التنقل في أسفل شاشتها، كانت هذه الأزرار تغطي آخر بعض الصفحات، كدروس التجويد والمنبّهات والصيام والأدعية. صارت الصفحات تنتهي فوقها.' },
+    ],
+  },
+  {
     version: '1.33.0',
     date: '2027-01-01',
     changes: [

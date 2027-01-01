@@ -40,7 +40,7 @@ export function AlarmsScreen() {
   // Without notifications an alarm has no screen: asked for when one is turned on.
   const allow = () => { setRefused(false); void requestNotifications().then((allowed) => setRefused(!allowed)); };
   const toggle = (alarm: Alarm, on: boolean) => { turn(alarm, on); if (on) allow(); };
-  return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <PageBar flush title={t('alarms.title')} back={{ label: t('common.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/prayers') }} palette={p} />
     {ready && (!alarmsSupported ? <View style={page.content}><Alert palette={p} icon="alarm">{t('alarms.phoneOnly')}</Alert></View> : <ScrollView showsVerticalScrollIndicator={false}>
       <NextAlarm now={now} onAdd={() => setForm(newAlarm('prayer'))} />

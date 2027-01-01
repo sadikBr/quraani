@@ -48,7 +48,7 @@ export function TestScreen() {
   const leave = () => router.canGoBack() ? router.back() : router.replace('/tajweed');
   // Another riwayah chosen meanwhile has other questions.
   const now = running?.riwayah === riwayah ? running : undefined;
-  return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <PageBar open title={t('tajweed.test.title')} palette={p} back={{ label: t('tajweed.test.close'), onPress: leave }} />
     {!now ? <Choosing own={own?.id} onBegin={begin} onResume={kept && kept.riwayah === riwayah && (!own || kept.scope === own.id) ? () => setRunning(kept) : undefined} palette={p} />
       : now.ended ? <Result test={now} onAgain={() => keep(undefined)} palette={p} />

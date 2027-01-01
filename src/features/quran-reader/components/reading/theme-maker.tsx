@@ -83,7 +83,7 @@ export function ThemeMaker() {
     update(keepTheme(preferences, theme));
     back();
   };
-  return <MetalContext.Provider value={shown.metal}><SafeAreaView style={{ flex: 1, backgroundColor: p.background }} edges={['top', 'left', 'right']}>
+  return <MetalContext.Provider value={shown.metal}><SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <StatusBar style={darkHead(p, isDarkColor(p.background)) ? 'light' : 'dark'} />
     <PageBar title={t(made ? 'themes.mine.editTitle' : 'themes.mine.make')} back={{ label: t('common.back'), onPress: back }} flush palette={p} />
     <KeyboardRoom>
