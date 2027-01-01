@@ -78,7 +78,8 @@ export default {
     left_other: 'بقي عليك {{count, number}} يوم',
     /** Of which year: «من رمضان ١٤٤٨». */
     of: 'من رمضان {{year}}',
-    done: 'قضيت يومًا',
+    /** Opens the calendar where a day made up is marked. */
+    mark: 'سجّل القضاء',
     undo: 'تراجع',
   },
 } as const;
