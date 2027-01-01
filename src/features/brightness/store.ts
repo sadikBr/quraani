@@ -35,6 +35,8 @@ export function setBrightness(level: number) {
   saving = setTimeout(() => void contentStorage.setItem(BRIGHTNESS_KEY, encodeLevel(level)).catch(() => {}), 400);
 }
 
+/** Where the app's brightness is on the rail now. */
+export const brightnessNow = () => state.level ?? state.phone;
 export const useBrightness = () => useSyncExternalStore((listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; }, () => state, () => state);
 
 /** Lights the app as it was left: when it opens, and on each return, which can come with a new window. */

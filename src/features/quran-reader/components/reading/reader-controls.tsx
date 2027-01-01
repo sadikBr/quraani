@@ -1,6 +1,6 @@
 import { readerShape, withAlpha } from '../../design';
 import { useState, type ReactNode } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { ReaderPalette } from '../../theme';
 import type { QuranPage } from '../../types/reader';
 import { ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
@@ -48,13 +48,13 @@ interface Props {
 /** Both edges use the same animation, over a reading surface that never resizes. */
 export function ReaderControls(props: Props) {
   // The two bars are leather, whatever the page between them.
-  return <OnLeather><Controls {...props} palette={groundPalette(props.palette, 'leather')} /></OnLeather>;
+  return <OnLeather><Controls {...props} palette={groundPalette(props.palette, 'leather')} paper={props.palette} /></OnLeather>;
 }
 function Controls({ page, totalPages, previous, next, surahName, palette, visible, progress,
-  topInset, toolbarHeight, onToolbarHeight, bottomInset, practiceActive, practiceComplete, onNavigate, onJump, onMenu, onPractice, onRevealWord, onRevealAyah, onDismiss, planControls, pageLabel, pageName, listening, onListen, recitation }: Props) {
+  topInset, toolbarHeight, onToolbarHeight, bottomInset, practiceActive, practiceComplete, onNavigate, onJump, onMenu, onPractice, onRevealWord, onRevealAyah, onDismiss, planControls, pageLabel, pageName, listening, onListen, recitation, paper }: Props & { /** The page's own palette, between the bars. */ paper: ReaderPalette }) {
   const [bottomHeight, setBottomHeight] = useState(60 + bottomInset);
   // Opened from their button, the tools stay until the bars go.
-  const [tools, setTools] = useState(false);
+  const [tools, setTools] = useState(false), { width } = useWindowDimensions();
   if (tools && !visible) setTools(false);
   const hiddenProps = {
     accessibilityElementsHidden: !visible,
@@ -137,17 +137,18 @@ function Controls({ page, totalPages, previous, next, surahName, palette, visibl
         </View>
       </Animated.View>
     </View>
-    {tools && <View pointerEvents="box-none" style={[styles.tools, { bottom: bottomHeight + 10 }]}><ReaderTools palette={palette} onLeave={() => setTools(false)} /></View>}
+    {tools && <ReaderTools center={Math.max(0, (width - BAR) / 2) + EDGE + 22} palette={paper} bottom={bottomHeight} onClose={() => setTools(false)} />}
   </>;
 }
 
+/** The widest the bars' tools are laid, and how far from the edges. */
+const BAR = 700, EDGE = 12;
 const styles = StyleSheet.create({
   edge: { position: 'absolute', left: 0, right: 0, overflow: 'hidden', zIndex: 2 },
   bottom: { bottom: 0 },
-  tools: { position: 'absolute', left: 8, zIndex: 3 },
-  content: { width: '100%', maxWidth: 700, alignSelf: 'center' },
+  content: { width: '100%', maxWidth: BAR, alignSelf: 'center' },
   navigation: { ...Platform.select({ native: { direction: 'ltr' as const } }), flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 8, paddingVertical: 4, gap: 2 },
+    paddingHorizontal: EDGE, paddingVertical: 4, gap: 2 },
   icon: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: readerShape.control },
   side: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   left: { justifyContent: 'flex-start' },
