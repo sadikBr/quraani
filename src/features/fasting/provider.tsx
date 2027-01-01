@@ -22,7 +22,6 @@ interface FastingContext {
   setReminder: (value: ReminderSetting) => void;
   /** Marks a day as fasted, for its own sake or to make up a day of the oldest Ramadan owed; or takes it back. */
   mark: (date: string, as: 'own' | 'made' | 'none') => void;
-  setOwed: (year: number, count: number) => void;
 }
 const Context = createContext<FastingContext | null>(null);
 
@@ -47,9 +46,8 @@ export function FastingProvider({ children }: PropsWithChildren) {
     if (as !== 'made') store.update({ type: 'day', date, as, at });
     else if (oldest !== undefined) store.update({ type: 'day', date, as, year: oldest, at });
   }, [store, oldest]);
-  const setOwed = useCallback((year: number, count: number) => store.update({ type: 'owed', year, count, at: Date.now() }), [store]);
-  const value = useMemo(() => ({ state, ready, error, today, offset, owed, left: owed.reduce((sum, debt) => sum + debt.left, 0), choose, setReminder, mark, setOwed }),
-    [state, ready, error, today, offset, owed, choose, setReminder, mark, setOwed]);
+  const value = useMemo(() => ({ state, ready, error, today, offset, owed, left: owed.reduce((sum, debt) => sum + debt.left, 0), choose, setReminder, mark }),
+    [state, ready, error, today, offset, owed, choose, setReminder, mark]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

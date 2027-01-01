@@ -64,6 +64,7 @@ export default {
     count_many: 'صمت فيه {{count, number}} يومًا',
     count_other: 'صمت فيه {{count, number}} يوم',
     /** Under the days. */
+    ramadanKey: 'النجمة الذهبية يوم صمته، والنجمة المفرغة يوم عليك قضاؤه.',
     key: 'النجمة الذهبية يوم صمته، والنجمة المفرغة يوم يُستحب صيامه.',
     /** A day, spoken: «الخميس ٢١ رجب، صمته». */
     day: '{{weekday}} {{day, number}} {{month}}',
@@ -77,21 +78,20 @@ export default {
     own: 'صمته تطوعًا',
     made: 'صمته قضاءً',
     future: 'لم يأتِ بعد',
-    ramadan: 'من أيام رمضان، وصيامه في سجلّ رمضان.',
+    ramadan: 'من أيام رمضان',
     eid: 'يوم عيد، لا يُصام.',
     tashriq: 'من أيام التشريق، لا تُصام.',
   },
   owed: {
     title: 'أيام القضاء',
-    detail: 'إن كان عليك أيام من رمضان فاكتب عددها، ثم سجّل ما تقضيه في التقويم.',
+    /** Under how many are left. */
+    how: 'عددها من سجلّ رمضان. إذا قضيت يومًا فاختره في التقويم واضغط «صمته قضاءً».',
     left_zero: 'قضيت أيامك كلها، تقبّل الله منك',
     left_one: 'بقي عليك يوم واحد',
     left_two: 'بقي عليك يومان',
     left_few: 'بقيت عليك {{count, number}} أيام',
     left_many: 'بقي عليك {{count, number}} يومًا',
     left_other: 'بقي عليك {{count, number}} يوم',
-    more: 'زيادة يوم على ما عليك',
-    less: 'إنقاص يوم مما عليك',
   },
   /** The days fasted since the Hijri year began. */
   year_zero: 'لم تسجّل صيامًا هذه السنة الهجرية.',

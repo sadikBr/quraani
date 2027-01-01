@@ -73,27 +73,28 @@ describe('the log', () => {
   });
   test('two phones: the latest of each part, a day taken back included', () => {
     const a = change(change(defaultFastingState, { type: 'day', date: '2026-12-28', as: 'own' }, 1), { type: 'choose', fast: 'weekly', on: true }, 5);
-    const b = change(change(defaultFastingState, { type: 'day', date: '2026-12-28', as: 'none' }, 2), { type: 'owed', year: 1447, count: 3 }, 4);
+    const b = change(change(defaultFastingState, { type: 'day', date: '2026-12-28', as: 'none' }, 2), { type: 'choose', fast: 'white', on: true }, 4);
     for (const merged of [mergeFasting(a, b), mergeFasting(b, a)]) {
       expect(fastedOn(merged, '2026-12-28')).toBeNull();
       expect(merged.chosen.fasts).toEqual(['weekly']);
-      expect(merged.owed[1447].count).toBe(3);
     }
   });
-  test('days owed: those of the log and those the user counts, made up by date or not', () => {
-    const month = ramadanMonth('2027-04-01', 0, true);
-    let ramadan = applyRamadan(defaultRamadanLog, { type: 'day', date: month.days[0], value: { fast: 'missed' }, at: 1 });
-    ramadan = applyRamadan(ramadan, { type: 'day', date: month.days[1], value: { fast: 'missed' }, at: 1 });
-    let s = change(defaultFastingState, { type: 'owed', year: 1447, count: 2 });
-    expect(debts(s, ramadan).map((d) => [d.year, d.left])).toEqual([[1447, 2], [1448, 2]]);
+  test('days owed are those the log of Ramadan says were missed, made up by date or not', () => {
+    const month = ramadanMonth('2027-04-01', 0, true), before = ramadanMonth('2027-01-01', 0, true);
+    const missed = (log, date) => applyRamadan(log, { type: 'day', date, value: { fast: 'missed' }, at: 1 });
+    let ramadan = [before.days[3], month.days[0], month.days[1]].reduce(missed, defaultRamadanLog), s = defaultFastingState;
+    expect(debts(s, ramadan).map((d) => [d.year, d.left])).toEqual([[1447, 1], [1448, 2]]);
     s = change(s, { type: 'day', date: '2027-04-05', as: 'made', year: 1447 });
+    s = change(s, { type: 'day', date: '2027-04-08', as: 'made', year: 1448 });
+    expect(debts(s, ramadan).map((d) => d.left)).toEqual([0, 1]);
+    // The page of Ramadan says the same, and what was counted there before still counts.
+    expect(ramadanTotals(ramadan, month, undefined, madeUpOf(s, 1448)).left).toBe(1);
     ramadan = applyRamadan(ramadan, { type: 'made', year: 1448, count: 1, at: 2 });
-    expect(debts(s, ramadan).map((d) => d.left)).toEqual([1, 1]);
-    // The page of Ramadan says the same.
-    s = change(s, { type: 'owed', year: 1448, count: 5 });
-    expect(ramadanTotals(ramadan, month, undefined, madeUpOf(s, 1448)).left).toBe(4);
-    expect(debts(s, ramadan)[1]).toMatchObject({ owed: 5, logged: 2, left: 4 });
-    expect(debts(defaultFastingState, defaultRamadanLog)).toEqual([]);
+    expect(debts(s, ramadan)[1]).toMatchObject({ owed: 2, made: 2, left: 0 });
+    expect(debts(s, defaultRamadanLog)).toEqual([]);
+  });
+  test('a number of days owed typed in 1.30.0 is let go', () => {
+    expect(decodeFasting('{"version":1,"days":{},"owed":{"1447":{"count":4,"at":1}}}')).toEqual(defaultFastingState);
   });
 });
 

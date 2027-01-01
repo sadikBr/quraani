@@ -172,7 +172,7 @@ function MakeUp({ month, dated = false }: { month: RamadanMonth; /** Say which y
   const { log, setMade } = useRamadan();
   const { state: fasting } = useFasting();
   const { missed, left } = ramadanTotals(log, month, undefined, madeUpOf(fasting, month.year));
-  // Those counted here, without a date: the ones marked on the calendar of fasts are taken back there.
+  // Those counted here without a date, as it was before the calendar of fasts.
   const made = log.made[month.year]?.count ?? 0;
   if (!missed) return null;
   return <View style={s.head}>
@@ -182,8 +182,9 @@ function MakeUp({ month, dated = false }: { month: RamadanMonth; /** Say which y
       <Text accessibilityLiveRegion="polite" style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{t('ramadan.makeUp.left', { count: left })}{dated && left > 0 ? ` ${t('ramadan.makeUp.of', { year: yearText(month.year) })}` : ''}</Text>
     </View>
     {made > 0 && <Button variant="ghost" size="sm" icon="undo" label={t('ramadan.makeUp.undo')} palette={p} onPress={() => setMade(month.year, made - 1)} />}
-    {left > 0 && <Pressable accessibilityRole="button" onPress={() => setMade(month.year, made + 1)} hitSlop={10} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-      <Text style={{ color: p.ornament, fontSize: 18, lineHeight: 30, fontWeight: '600' }}>{t('ramadan.makeUp.done')}</Text>
+    {/* Marked on the day itself, in the calendar of fasts. */}
+    {left > 0 && <Pressable accessibilityRole="link" onPress={() => router.push('/fasting')} hitSlop={10} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+      <Text style={{ color: p.ornament, fontSize: 18, lineHeight: 30, fontWeight: '600' }}>{t('ramadan.makeUp.mark')}</Text>
     </Pressable>}
   </View>;
 }
