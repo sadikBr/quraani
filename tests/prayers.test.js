@@ -3,7 +3,8 @@ import { countdown, dayOf, dayTimes, hijriDate, PRAYERS, prayerWindow, shiftDay 
 import { alertsRenewal, applyPrayers, decodePrayers, defaultPrayerState, isAlertRenewalData, isPrayerAlertData, normalizePrayers, prayerAlerts, upcomingTimes } from '../src/features/prayers/settings';
 import { hijriDayLabel, hijriLabel } from '../src/features/prayers/labels';
 import { formatNumber } from '../src/i18n';
-import { CITIES, nearestCity } from '../src/features/prayers/cities';
+import { CITIES, COMMUNES, isCityId, placeAt } from '../src/features/prayers/cities';
+import { placeName } from '../src/features/prayers/place';
 import ar from '../src/i18n/locales/ar/prayers';
 
 // Published Habous times for October 2026 (bladi.net, «Maroc — Ministère des Habous», calibrated on
@@ -217,12 +218,13 @@ describe('prayer settings', () => {
     expect(later.athans[0].id).not.toBe(withModule.athans[0].id);
   });
 
-  test('no athan at sunrise, and places found by the phone keep their nearest city', () => {
+  test('no athan at sunrise, and places found by the phone are named from where they are', () => {
     expect(normalizePrayers({ alerts: { sunrise: 'full' } }).alerts.sunrise).toBe('notify');
     expect(normalizePrayers({ alerts: { sunrise: 'short', fajr: 'full' } }).alerts).toMatchObject({ sunrise: 'notify', fajr: 'full' });
-    expect(normalizePrayers({ location: { source: 'gps', near: 'agadir', latitude: 30.9, longitude: -9.1, updated: '' } }).location)
-      .toEqual({ source: 'gps', near: 'agadir', latitude: 30.9, longitude: -9.1, updated: '' });
-    expect(normalizePrayers({ location: { source: 'gps', city: 'rabat', near: 'agadir', latitude: 34, longitude: -6.8 } }).location?.near).toBeUndefined();
+    expect(normalizePrayers({ location: { source: 'gps', near: 'agadir', latitude: 35.89, longitude: -5.32, updated: '' } }).location)
+      .toEqual({ source: 'gps', near: 'fnideq', latitude: 35.89, longitude: -5.32, updated: '' });
+    expect(normalizePrayers({ location: { source: 'gps', city: 'rabat', near: 'agadir', latitude: 34, longitude: -6.84 } }).location).toMatchObject({ city: 'rabat' });
+    expect(normalizePrayers({ location: { source: 'gps', city: 'rabat', near: 'agadir', latitude: 34, longitude: -6.84 } }).location?.near).toBeUndefined();
   });
 });
 
@@ -233,8 +235,26 @@ describe('cities', () => {
       expect(typeof ar.countries[city.country]).toBe('string');
     }
     expect(Object.keys(ar.cities)).toHaveLength(CITIES.length);
-    expect(nearestCity({ latitude: 33.57, longitude: -7.59 })?.id).toBe('casablanca');
-    expect(nearestCity({ latitude: 34.02, longitude: -6.84 })?.id).toBe('rabat');
-    expect(nearestCity({ latitude: 31, longitude: -20 })).toBeNull();
+  });
+  test('every commune has its names, its province and a code of its own', () => {
+    expect(COMMUNES.length).toBeGreaterThan(1400);
+    expect(new Set(COMMUNES.map((x) => x.id)).size).toBe(COMMUNES.length);
+    for (const { id, commune, latitude, longitude, extent } of COMMUNES) {
+      expect(isCityId(id) && !!commune.name && !!commune.latin && !!commune.province).toBe(true);
+      expect(latitude > 20 && latitude < 36 && longitude > -17.2 && longitude < -0.9 && extent.every(Number.isFinite) && extent[2] > 0 && extent[3] > 0).toBe(true);
+    }
+    for (const name of ['عين العودة', 'دمنات']) expect(COMMUNES.filter((x) => x.commune.name === name && x.commune.town)).toHaveLength(1);
+  });
+  test('a position is named after the town it is in, not a neighbour', () => {
+    const name = (latitude, longitude) => placeName({ source: 'gps', latitude, longitude, updated: '', ...placeAt({ latitude, longitude }) });
+    for (const [latitude, longitude, town] of [[33.8033, -6.7946, 'عين العودة'], [33.82, -6.79, 'عين العودة'], [31.7344, -7.005, 'دمنات'], [33.818, -6.9166, 'تامسنا'], [33.57, -7.59, 'الدار البيضاء'],
+      [34.02, -6.84, 'الرباط'], [33.955, -6.87, 'الرباط'], [33.93, -6.91, 'تمارة'], [30.355, -9.54, 'إنزكان'], [48.9, 2.4, 'باريس'], [35.89, -5.32, 'قرب الفنيدق'], [31, -20, 'موقعي الحالي']]) expect([latitude, name(latitude, longitude)]).toEqual([latitude, town]);
+  });
+  test('a position saved with a neighbour\'s name is named anew; a commune chosen is kept', () => {
+    const saved = (location) => decodePrayers(JSON.stringify({ ...defaultPrayerState, location })).location;
+    expect(saved({ source: 'gps', city: 'tamesna', latitude: 33.803, longitude: -6.795, updated: '' })).toMatchObject({ latitude: 33.803, city: COMMUNES.find((x) => x.commune.name === 'عين العودة').id });
+    const { id, latitude, longitude } = COMMUNES.find((x) => x.commune.name === 'دمنات');
+    expect(saved({ source: 'city', city: id, latitude, longitude, updated: '' }).city).toBe(id);
+    expect(saved({ source: 'city', city: 'ma-00', latitude, longitude, updated: '' })).toBeNull();
   });
 });

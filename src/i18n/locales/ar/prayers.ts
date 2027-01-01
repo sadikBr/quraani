@@ -24,9 +24,11 @@ export default {
     sheetTitle: 'موقعك',
     sheetSubtitle: 'اختر مدينة أو استخدم موقعك الدقيق لحساب المواقيت.',
     searchLabel: 'البحث عن مدينة',
-    searchPlaceholder: 'ابحث باسم المدينة',
+    searchPlaceholder: 'ابحث باسم المدينة أو الجماعة',
     empty: 'لم نعثر على مدينة بهذا الاسم. جرّب «استخدام موقعي».',
     morocco: 'المغرب',
+    /** The smaller Moroccan towns, each with its province. */
+    towns: 'بلدات أخرى في المغرب',
     others: 'مدن أخرى',
     /** Under the place's name when it came from the phone, and the button that takes it again. */
     fromPhone: 'بحسب موقع الهاتف',
@@ -358,7 +360,7 @@ export default {
     US: 'الولايات المتحدة', ID: 'إندونيسيا', MY: 'ماليزيا',
   },
   cities: {
-    casablanca: 'الدار البيضاء', rabat: 'الرباط', sale: 'سلا', temara: 'تمارة', skhirate: 'الصخيرات', tamesna: 'تامسنا',
+    casablanca: 'الدار البيضاء', rabat: 'الرباط', sale: 'سلا', temara: 'تمارة', skhirate: 'الصخيرات', tamesna: 'تامسنا', tamansourt: 'تامنصورت',
     kenitra: 'القنيطرة', mohammedia: 'المحمدية', bouznika: 'بوزنيقة', benslimane: 'بنسليمان', fes: 'فاس', meknes: 'مكناس',
     marrakesh: 'مراكش', tangier: 'طنجة', tetouan: 'تطوان', martil: 'مرتيل', mdiq: 'المضيق', fnideq: 'الفنيدق',
     asilah: 'أصيلة', larache: 'العرائش', ksarElKebir: 'القصر الكبير', chefchaouen: 'شفشاون', ouezzane: 'وزان',

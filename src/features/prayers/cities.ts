@@ -1,8 +1,12 @@
+import communes from './morocco-communes.json';
+
 /**
  * Cities to choose from without the location permission. Coordinates from GeoNames (CC BY 4.0,
  * https://www.geonames.org), rounded to four decimals (about 10 m); names are in the `prayers`
  * catalog (`prayers.cities.<id>`), countries in `prayers.countries.<code>`.
  * Moroccan cities come first; the rest are where Moroccans and other Arabic speakers often live.
+ * The other Moroccan communes, over 1400 towns and villages, are in `morocco-communes.json`, written
+ * by `scripts/cities/build-communes.py` (names: HCP, CC BY 4.0; centres: OpenStreetMap, ODbL).
  */
 const CITY_DATA = {
   casablanca: ['MA', 33.5883, -7.6114], rabat: ['MA', 34.0133, -6.8326], sale: ['MA', 34.0531, -6.7985],
@@ -23,7 +27,7 @@ const CITY_DATA = {
   sidiKacem: ['MA', 34.2215, -5.7078], sidiSlimane: ['MA', 34.2648, -5.926], soukElArbaa: ['MA', 34.6847, -6.0034],
   settat: ['MA', 33.001, -7.6166], berrechid: ['MA', 33.2655, -7.5875], elJadida: ['MA', 33.2568, -8.5088],
   sidiBennour: ['MA', 32.6524, -8.4277], safi: ['MA', 32.2994, -9.2372], youssoufia: ['MA', 32.2463, -8.5294],
-  benGuerir: ['MA', 32.2409, -7.954], kelaaSraghna: ['MA', 32.0512, -7.4108], khouribga: ['MA', 32.8811, -6.9063],
+  tamansourt: ['MA', 31.755, -8.11], benGuerir: ['MA', 32.2409, -7.954], kelaaSraghna: ['MA', 32.0512, -7.4108], khouribga: ['MA', 32.8811, -6.9063],
   ouedZem: ['MA', 32.8627, -6.5736], beniMellal: ['MA', 32.3373, -6.3498], fquihBenSalah: ['MA', 32.5021, -6.6877],
   kasbaTadla: ['MA', 32.5977, -6.2684], azilal: ['MA', 31.9616, -6.5711], chichaoua: ['MA', 31.5435, -8.7628],
   essaouira: ['MA', 31.5125, -9.77], agadir: ['MA', 30.4202, -9.5982], inezgane: ['MA', 30.3554, -9.5364],
@@ -58,16 +62,37 @@ const CITY_DATA = {
   kualaLumpur: ['MY', 3.1412, 101.6865],
 } as const satisfies Record<string, readonly [string, number, number]>;
 
-export type CityId = keyof typeof CITY_DATA;
-export type CountryCode = typeof CITY_DATA[CityId][0];
-export interface City { id: CityId; country: CountryCode; latitude: number; longitude: number }
+type KnownCity = keyof typeof CITY_DATA;
+/** A city of the list above, or a Moroccan commune by its census code. */
+export type CityId = KnownCity | `ma-${string}`;
+export type CountryCode = typeof CITY_DATA[KnownCity][0];
+type Extent = readonly [latitude: number, longitude: number, height: number, width: number];
+export interface City {
+  id: CityId; country: CountryCode; latitude: number; longitude: number;
+  /** The ground it covers: its middle, and half its height and width, in degrees. */
+  extent: Extent;
+  /** A commune carries its own names (Arabic, and Latin to search by), and its province's. */
+  commune?: { name: string; latin: string; province: string; town: boolean };
+}
+type Row = [code: string, name: string, latin: string, latitude: number, longitude: number, extent: Extent, townPopulation: number];
 
-export const CITIES: City[] = (Object.keys(CITY_DATA) as CityId[]).map((id) => {
+/** How far a city abroad is taken to reach, and a Moroccan one that is no commune of its own, in kilometres. */
+const ABROAD_KM = 25, TOWN_KM = 3, KM_PER_DEGREE = 111.2;
+const around = (latitude: number, longitude: number, km: number): Extent => [latitude, longitude, km / KM_PER_DEGREE, km / KM_PER_DEGREE / Math.cos(latitude * Math.PI / 180)];
+const extents = communes.extents as unknown as Record<string, Extent>, provinces: Record<string, string> = communes.provinces;
+/** The cities of the list: Moroccan ones, then the others. */
+export const CITIES: City[] = (Object.keys(CITY_DATA) as KnownCity[]).map((id) => {
   const [country, latitude, longitude] = CITY_DATA[id];
-  return { id, country, latitude, longitude };
+  return { id, country, latitude, longitude, extent: (country === 'MA' && extents[id]) || around(latitude, longitude, country === 'MA' ? TOWN_KM : ABROAD_KM) };
 });
-export const isCityId = (value: unknown): value is CityId => typeof value === 'string' && Object.prototype.hasOwnProperty.call(CITY_DATA, value);
-export const cityById = (id: CityId): City => CITIES.find((c) => c.id === id)!;
+/** Every other Moroccan commune: the towns first, the largest before the others, then the country. */
+export const COMMUNES: City[] = (communes.communes as unknown as Row[]).map(([code, name, latin, latitude, longitude, extent, population]) =>
+  ({ id: `ma-${code}`, country: 'MA', latitude, longitude, extent, commune: { name, latin, province: provinces[code.slice(0, 6)], town: population > 0 } }));
+const PLACES = [...CITIES, ...COMMUNES];
+const byId = new Map<unknown, City>(PLACES.map((city) => [city.id, city]));
+export const isKnownCity = (id: CityId): id is KnownCity => Object.prototype.hasOwnProperty.call(CITY_DATA, id);
+export const isCityId = (value: unknown): value is CityId => byId.has(value);
+export const cityById = (id: CityId): City => byId.get(id)!;
 
 /** Great-circle distance in kilometres. */
 export function distanceKm(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) {
@@ -76,12 +101,21 @@ export function distanceKm(a: { latitude: number; longitude: number }, b: { lati
   return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-/** The bundled city a position belongs to, if one is within `km`. */
-export function nearestCity(position: { latitude: number; longitude: number }, km = 25): City | null {
-  let best: City | null = null, distance = km;
-  for (const city of CITIES) {
-    const d = distanceKm(position, city);
-    if (d <= distance) { best = city; distance = d; }
+/** How far a position is from the middle of a place, as a share of its extent: about 1 at its edge. */
+const shareOf = (position: { latitude: number; longitude: number }, [latitude, longitude, height, width]: Extent) => Math.hypot((position.latitude - latitude) / height, (position.longitude - longitude) / width);
+/**
+ * What a position is called after: the town it is in, or else the rural commune around it, or else
+ * the place whose centre is nearest, up to 150 km away. Extents are boxes, so where two overlap the
+ * one it is deeper in has it.
+ */
+export function placeAt(position: { latitude: number; longitude: number }): { city?: CityId; near?: CityId } {
+  let town: City | undefined, deep = 1.15, rural: City | undefined, wide = 1.3, near: City | undefined, far = 150;
+  for (const place of PLACES) {
+    const share = shareOf(position, place.extent), distance = distanceKm(position, place);
+    if (place.commune?.town === false) { if (share <= wide) { rural = place; wide = share; } }
+    else if (share <= deep) { town = place; deep = share; }
+    if (distance <= far) { near = place; far = distance; }
   }
-  return best;
+  const inside = town ?? rural;
+  return inside ? { city: inside.id } : near ? { near: near.id } : {};
 }
