@@ -1,8 +1,9 @@
 import { formatList, t } from '@/i18n';
 import { RIWAYAT } from '../quran-reader/riwayat';
-import { addDays, DAY_MINUTES, minuteText, validDate } from './dates';
+import { addDays, DAY_MINUTES, validDate } from './dates';
 import type { PlanIndex } from './engine';
-import { isRecurringPlan, type ReadingPlan, type ReadingWindow, type RecurringDraft, type RecurringPlan } from './types';
+import { inWindow, validWindow, WINDOW_GRACE, windowLabel, windowSpan } from './reading-window';
+import { isRecurringPlan, type ReadingPlan, type RecurringDraft, type RecurringPlan } from './types';
 
 /** Monday first. Labels are read from the catalog when used, so they follow the language. */
 export const WEEKDAYS = ([1, 2, 3, 4, 5, 6, 0] as const).map(value => ({
@@ -27,32 +28,34 @@ export function nextScheduledDate(plan: Pick<RecurringPlan, 'weekdays' | 'startD
   for (let i = 0; i < 7; i++) { const date = addDays(first, i); if (scheduledOn(plan, date)) return date; }
   throw new Error(t('recurring.errors.weekdays'));
 }
-/** After a window closes, how long a reading begun in it can still be finished and saved (or taken back). */
-export const WINDOW_GRACE = 120;
-export const validWindow = (window: unknown): window is ReadingWindow => {
-  const { from, to } = (window ?? {}) as ReadingWindow;
-  return [from, to].every((x) => Number.isInteger(x) && x >= 0 && x < DAY_MINUTES) && from !== to;
-};
-export const windowLabel = ({ from, to }: ReadingWindow) => t('recurring.window.label', { from: minuteText(from), to: minuteText(to) });
-/** Whether it runs past midnight (ending at midnight itself does not). */
-export const windowCrosses = ({ from, to }: ReadingWindow) => to > 0 && to < from;
-export const inWindow = (window: ReadingWindow, minute: number) => (minute - window.from + DAY_MINUTES) % DAY_MINUTES < (window.to - window.from + DAY_MINUTES) % DAY_MINUTES;
+/** The scheduled days whose window is open now, the latest first; `grace`: minutes it is held open past its end. */
+function openDays(plan: Pick<RecurringPlan, 'weekdays' | 'startDate' | 'window'>, today: string, minute: number, grace = 0) {
+  const { window } = plan;
+  if (!window) return scheduledOn(plan, today) ? [today] : [];
+  return [1, 0, -1].flatMap((away) => {
+    const day = addDays(today, away), now = minute - away * DAY_MINUTES;
+    if (!scheduledOn(plan, day)) return [];
+    const { start, end } = windowSpan(window, day);
+    return now >= start && now < end + grace ? [day] : [];
+  });
+}
 /**
  * The day a reading done now belongs to, and whether the goal is open: at 00:30 a window from 23:00
- * to 01:00 is still the evening before's. Without a window, or without a `minute` (the day taken as
- * a whole), the goal is open all day. `grace`: minutes it is held open past its end.
+ * to 01:00 is still the evening before's, and on Thursday after maghrib one that opens on the eve is
+ * already Friday's. Without a window, or without a `minute` (the day taken as a whole), the goal is
+ * open all day. `held`: the day of a reading begun in its window, kept open for it a while after.
  */
-export function recurringMoment(plan: Pick<RecurringPlan, 'weekdays' | 'startDate' | 'window'>, today: string, minute?: number, grace = 0): { day: string; phase: 'before' | 'open' | 'after' } {
+export function recurringMoment(plan: Pick<RecurringPlan, 'weekdays' | 'startDate' | 'window'>, today: string, minute?: number, held?: string): { day: string; phase: 'before' | 'open' | 'after' } {
   const { window } = plan;
   if (!window || minute === undefined) return { day: today, phase: 'open' };
-  const end = (window.to <= window.from ? window.to + DAY_MINUTES : window.to) + grace;
-  if (minute >= window.from) return { day: today, phase: minute < end ? 'open' : 'after' };
-  const yesterday = addDays(today, -1);
-  return minute + DAY_MINUTES < end && scheduledOn(plan, yesterday) ? { day: yesterday, phase: 'open' } : { day: today, phase: 'before' };
+  if (held && openDays(plan, today, minute, WINDOW_GRACE).includes(held)) return { day: held, phase: 'open' };
+  const [day] = openDays(plan, today, minute);
+  if (day) return { day, phase: 'open' };
+  return { day: today, phase: minute < windowSpan(window, today).end ? 'before' : 'after' };
 }
 /** What of the goals' windows a minute changes: the same text, nothing to draw again. */
 export const windowsKey = (plans: readonly ReadingPlan[], today: string, minute: number) => plans.flatMap((plan) => isRecurringPlan(plan) && plan.window ? [plan] : [])
-  .map((plan) => [0, WINDOW_GRACE].map((grace) => { const { day, phase } = recurringMoment(plan, today, minute, grace); return `${plan.id}:${day}:${phase}`; }).join()).join();
+  .map((plan) => { const { day, phase } = recurringMoment(plan, today, minute); return [plan.id, day, phase, ...openDays(plan, today, minute, WINDOW_GRACE)].join(':'); }).join();
 export function occurrenceProgress(plan: RecurringPlan, date: string) {
   const logs = plan.occurrences.find(o => o.date === date)?.progress ?? [];
   const cursors = plan.ranges.map((range, slot) => logs.findLast(log => log.range === slot)?.to ?? range.start);
@@ -76,36 +79,44 @@ export function createRecurringPlan(draft: RecurringDraft, index: PlanIndex, id:
   const { hour, minute } = draft.reminder;
   if (!Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(minute) || minute < 0 || minute > 59) throw new Error(t('recurring.errors.reminderTime'));
   if (draft.window && !validWindow(draft.window)) throw new Error(t('recurring.window.same'));
-  if (draft.window && draft.reminder.enabled && !inWindow(draft.window, hour * 60 + minute)) throw new Error(t('recurring.window.reminderOutside', { from: minuteText(draft.window.from), to: minuteText(draft.window.to) }));
+  if (draft.window && draft.reminder.enabled && !draft.reminder.atStart && !inWindow(draft.window, hour * 60 + minute, draft.startDate)) throw new Error(t('recurring.window.reminderOutside', { window: windowLabel(draft.window) }));
   return { id, name: draft.name.trim(), riwayah: draft.riwayah, goal: { type: 'recurring', surahs }, startDate: draft.startDate,
-    status: 'active', weekdays, reminder: { ...draft.reminder }, corpus: index.corpus, totalAyahs: index.ayahs.length, ranges, ...(draft.window ? { window: { from: draft.window.from, to: draft.window.to } } : {}), occurrences: [] };
+    status: 'active', weekdays, reminder: { ...draft.reminder }, corpus: index.corpus, totalAyahs: index.ayahs.length, ranges, ...(draft.window ? { window: { ...draft.window } } : {}), occurrences: [] };
 }
-/** Each date is independent. An unfinished occurrence never creates missed-day debt. */
-export function nextRecurringPortion(plan: RecurringPlan, today: string, minute?: number, grace = 0) {
+/** The number a day's reading goes by in the reader and its receipts, and back. */
+const cycleOf = (date: string) => Number(date.replaceAll('-', ''));
+const dayOfCycle = (cycle: number | undefined) => cycle === undefined ? undefined : String(cycle).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3');
+/** Each date is independent. An unfinished occurrence never creates missed-day debt. `held`: the cycle of a reading begun in its window. */
+export function nextRecurringPortion(plan: RecurringPlan, today: string, minute?: number, held?: number) {
   if (plan.status !== 'active') return null;
-  const { day, phase } = recurringMoment(plan, today, minute, grace);
+  const { day, phase } = recurringMoment(plan, today, minute, dayOfCycle(held));
   let date = nextScheduledDate(plan, phase === 'after' ? addDays(day, 1) : day);
   while (occurrenceProgress(plan, date).done) date = nextScheduledDate(plan, addDays(date, 1));
   const progress = occurrenceProgress(plan, date);
   const slot = plan.ranges.findIndex((range, i) => progress.cursors[i] < range.end);
   const range = plan.ranges[slot];
-  return { start: progress.cursors[slot], end: range.end, slot, cycle: Number(date.replaceAll('-', '')), date, due: date === day && phase === 'open' };
+  return { start: progress.cursors[slot], end: range.end, slot, cycle: cycleOf(date), date, due: date === day && phase === 'open' };
 }
 export function recordRecurringProgress(plan: RecurringPlan, receipt: { cycle: number; slot: number; to: number }, today: string, minute?: number): RecurringPlan {
-  const next = nextRecurringPortion(plan, today, minute, WINDOW_GRACE);
+  const next = nextRecurringPortion(plan, today, minute, receipt.cycle);
   if (!next?.due || receipt.cycle !== next.cycle || receipt.slot !== next.slot || !Number.isInteger(receipt.to) || receipt.to <= next.start || receipt.to > next.end) return plan;
   const occurrence = plan.occurrences.find(o => o.date === next.date) ?? { date: next.date, progress: [] };
   const updated = { ...occurrence, progress: [...occurrence.progress, { range: next.slot, from: next.start, to: receipt.to }] };
   return { ...plan, occurrences: [...plan.occurrences.filter(o => o.date !== next.date), updated].sort((a, b) => a.date.localeCompare(b.date)) };
 }
-/** Only the last thing recorded today (or in the window still open), once (see `canUndoProgress` in engine.ts). */
+/** The day whose last entry can be taken back: today's, or the last read in a window still open (or just closed). */
+function undoableDay(plan: RecurringPlan, today: string, minute?: number) {
+  const days = plan.window && minute !== undefined ? [...openDays(plan, today, minute, WINDOW_GRACE), today] : [today];
+  const occurrence = days.map((day) => plan.occurrences.find((o) => o.date === day)).find((o) => o?.progress.length);
+  return occurrence && occurrence.undoneAt !== occurrence.progress.length ? occurrence.date : undefined;
+}
+/** Only the last thing recorded, once (see `canUndoProgress` in engine.ts). */
 export function canUndoRecurringProgress(plan: RecurringPlan, today: string, minute?: number): boolean {
-  const { day } = recurringMoment(plan, today, minute, WINDOW_GRACE), occurrence = plan.occurrences.find(o => o.date === day);
-  return plan.status !== 'archived' && !!occurrence?.progress.length && occurrence.undoneAt !== occurrence.progress.length;
+  return plan.status !== 'archived' && !!undoableDay(plan, today, minute);
 }
 export function undoRecurringProgress(plan: RecurringPlan, today: string, minute?: number): RecurringPlan {
   if (!canUndoRecurringProgress(plan, today, minute)) return plan;
-  const { day } = recurringMoment(plan, today, minute, WINDOW_GRACE);
+  const day = undoableDay(plan, today, minute);
   return { ...plan, occurrences: plan.occurrences.map(o => {
     if (o.date !== day) return o;
     const progress = o.progress.slice(0, -1);

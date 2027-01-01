@@ -6,9 +6,10 @@ import { useReadingPreferences } from '../quran-reader/state/reading-preferences
 import { GoalCardFrame, useGoalStart, type TrailState } from './goal-card';
 import { shortDate } from './presentation';
 import { t } from '@/i18n';
-import { addDays, minuteText } from './dates';
+import { addDays } from './dates';
 import { usePlans } from './provider';
-import { completedOccurrences, occurrenceProgress, recurringMoment, scheduledOn, weekdaysLabel, windowLabel } from './recurring';
+import { completedOccurrences, occurrenceProgress, recurringMoment, scheduledOn, weekdaysLabel } from './recurring';
+import { closingLabel, opensOn, windowLabel } from './reading-window';
 import type { RecurringPlan } from './types';
 
 const usualDays = () => [{ label: t('common.weekdays.everyDay'), value: [0, 1, 2, 3, 4, 5, 6] }, { label: t('recurring.weekdayPicker.fridayOnly'), value: [5] }];
@@ -58,7 +59,7 @@ export function RecurringGoalCard({ plan, today }: { plan: RecurringPlan; today:
   const { minute } = usePlans();
   const { day, phase } = recurringMoment(plan, today, minute), { window } = plan;
   const progress = occurrenceProgress(plan, day);
-  const status = plan.status === 'paused' ? t('goals.status.paused') : progress.done ? t('recurring.card.status.done') : next?.due ? window ? t('recurring.card.status.openUntil', { to: minuteText(window.to) }) : t('recurring.card.status.dueToday') : next && window && next.date === today ? t('recurring.card.status.laterToday', { window: windowLabel(window) }) : next ? t('recurring.card.status.upcoming', { date: shortDate(next.date) }) : t('goals.status.archived');
+  const status = plan.status === 'paused' ? t('goals.status.paused') : progress.done ? t('recurring.card.status.done') : next?.due ? window ? t('recurring.card.status.openUntil', { to: closingLabel(window, next.date, today) }) : t('recurring.card.status.dueToday') : next && window && opensOn(window, next.date) === today ? t('recurring.card.status.laterToday', { window: windowLabel(window) }) : next ? t('recurring.card.status.upcoming', { date: shortDate(next.date) }) : t('goals.status.archived');
   const recent = recentAppointments(plan, day, 7, phase !== 'after');
   return <GoalCardFrame id={plan.id} name={plan.name} kind="recurring" surahs={{ numbers: plan.ranges.map(range => range.surah), name: index?.surahNames[plan.ranges[0].surah] }} summary={[t('recurring.summary', { days: weekdaysLabel(plan.weekdays) }), ...(window ? [windowLabel(window)] : [])].join(' · ')}
     status={status} due={!!next?.due} done={progress.done} muted={plan.status !== 'active'} start={start}

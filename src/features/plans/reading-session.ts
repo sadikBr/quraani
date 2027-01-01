@@ -2,7 +2,6 @@ import type { AyahReference } from '@/lib/quranpedia/types';
 import type { ReaderContent, QuranPage } from '../quran-reader/types/reader';
 import { assertPlanIndex, buildPlanIndex, finishesGoal, nextPortion, recordProgress, type PlanIndex } from './engine';
 import { isMemorizationPlan, isRecurringPlan, isRevisionPlan, type ReadingPlan } from './types';
-import { WINDOW_GRACE } from './recurring';
 import { revisionDay } from './revision';
 import { t } from '@/i18n';
 
@@ -32,7 +31,7 @@ export function createReadingSession(plan: ReadingPlan, content: ReaderContent, 
   const index = buildPlanIndex(content);
   assertPlanIndex(plan, index);
   // Opened in its window, a reading is not cut short when the window closes.
-  const portion = nextPortion(plan, today, minute, WINDOW_GRACE);
+  const portion = nextPortion(plan, today, minute, Number(cycle));
   if (!portion?.due || String(portion.cycle) !== cycle || String(portion.slot) !== slot) {
     throw new Error(t('plans.session.unavailable'));
   }
@@ -61,7 +60,7 @@ export function sessionPageEnd(session: PlanReadingSession, pageNumber: number):
 /** Revalidate inside the serialized write; rescheduling or a repeated tap must not finish a different portion. */
 export function saveReadingSession(plan: ReadingPlan, session: PlanReadingSession, to: number, today: string, minute?: number): ReadingPlan {
   assertPlanIndex(plan, session.index);
-  const next = nextPortion(plan, today, minute, WINDOW_GRACE);
+  const next = nextPortion(plan, today, minute, session.portion.cycle);
   if (plan.id !== session.id || !next?.due || next.cycle !== session.portion.cycle || next.slot !== session.portion.slot ||
     next.start !== session.portion.start || next.end !== session.portion.end || !Number.isInteger(to) || to <= next.start || to > next.end) {
     throw new Error(t('plans.session.changed'));

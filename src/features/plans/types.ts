@@ -1,4 +1,5 @@
 import type { Riwayah } from '../quran-reader/riwayat';
+import type { PrayerId } from '../prayers/times';
 
 export type PlanUnit = 'pages' | 'hizbs' | 'juzs';
 export type SequentialGoal = { type: 'khatma'; weeks: number } | { type: 'wird'; amount: number };
@@ -31,7 +32,8 @@ interface PlanBase {
   archivedOn?: string;
   /** Local calendar weekdays: Sunday = 0. */
   weekdays: number[];
-  reminder: { enabled: boolean; hour: number; minute: number };
+  /** `atStart` (a recurring reading with a window): when the window opens, whatever the hour. */
+  reminder: { enabled: boolean; hour: number; minute: number; atStart?: boolean };
   corpus: string;
   totalAyahs: number;
 }
@@ -52,9 +54,15 @@ export interface RecurringOccurrence {
 }
 /**
  * The part of the day a recurring reading is open in, in minutes of the day. One that ends at or
- * before its start ends the day after: its reading belongs to the day it opened on.
+ * before its start runs into the next day: its reading belongs to the day it opens on, or with `eve`
+ * to the day it ends on (the night of Friday and its day).
  */
-export interface ReadingWindow { from: number; to: number }
+export interface ReadingWindow {
+  from: number; to: number;
+  /** An end that is a prayer follows its time each day; `from` or `to` is then only the time it had when chosen, for a phone without a place for the prayer times. */
+  fromPrayer?: PrayerId; toPrayer?: PrayerId;
+  eve?: boolean;
+}
 export interface RecurringPlan extends PlanBase {
   goal: { type: 'recurring'; surahs: number[] };
   ranges: RecurringRange[];

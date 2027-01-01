@@ -8,6 +8,14 @@ import type { VersionChanges } from '@/features/updates/manifest';
  */
 const changelog: readonly VersionChanges[] = [
   {
+    version: '1.31.0',
+    date: '2027-01-01',
+    changes: [
+      { kind: 'new', title: 'هدف من المغرب إلى المغرب', detail: 'اجعل قراءتك المتكررة متاحة من مغرب يوم إلى مغرب اليوم التالي: سورة الكهف ليوم الجمعة تبدأ من مغرب الخميس. ويتبع الوقت مواقيت الصلاة في مدينتك كل يوم.' },
+      { kind: 'better', title: 'وقت القراءة كما تختاره', detail: 'يبدأ وقت الهدف المتكرر وينتهي عند أي صلاة أو في أي ساعة، ويمكن أن يأتي التذكير عند بدء الوقت.' },
+    ],
+  },
+  {
     version: '1.30.2',
     date: '2027-01-01',
     changes: [

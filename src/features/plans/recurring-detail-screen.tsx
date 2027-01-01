@@ -13,8 +13,9 @@ import { useGoalBack } from './use-goal-back';
 import { usePlanIndex } from './use-plan-index';
 import { isRecurringPlan, type ReadingWindow, type RecurringPlan } from './types';
 import { assertPlanIndex, nextPortion, recordProgress, setPlanPaused } from './engine';
-import { canUndoRecurringProgress, completedOccurrences, inWindow, occurrenceProgress, recurringMoment, undoRecurringProgress, validWindow, weekdaysLabel, windowLabel } from './recurring';
-import { localDate, minuteOf, minuteText, textMinute } from './dates';
+import { canUndoRecurringProgress, completedOccurrences, nextScheduledDate, occurrenceProgress, recurringMoment, undoRecurringProgress, weekdaysLabel } from './recurring';
+import { closingLabel, inWindow, opensOn, windowLabel } from './reading-window';
+import { localDate, minuteOf, textMinute } from './dates';
 import { shortDate, weekdayDateLabel } from './presentation';
 import { Facts, GoalHero, PastLine, SurahBoard } from './gilded-page';
 import { RIWAYAT } from '../quran-reader/riwayat';
@@ -22,8 +23,7 @@ import { formatList, t } from '@/i18n';
 import { DetailAction, DetailScreen, PlanSettingsSheet, d } from './plan-detail-components';
 import { Copy, PlanCard, PlanField, PlanLoading, PlanNotice, SwitchRow } from './components';
 import { recentAppointments, WeekdayPicker } from './recurring-components';
-import { timeInWindow, WindowFields } from './window-fields';
-import { PlanDateField } from './plan-date-field';
+import { ReminderTime, timeInWindow, useWindowError, WindowFields } from './window-fields';
 import { saveWithReminder } from './save-with-reminder';
 import { requestPlanReminders, remindersSupported } from './notifications';
 import { savedReminderNotice, type ReminderIssue } from './reminder-errors';
@@ -43,7 +43,9 @@ export function RecurringDetail({ plan, initialReminderIssue }: { plan: Recurrin
   const [name, setName] = useState(plan.name), [days, setDays] = useState(plan.weekdays);
   const [reminder, setReminder] = useState(plan.reminder.enabled), [time, setTime] = useState('20:00');
   const [window, setWindow] = useState(plan.window);
-  const changeWindow = (value: ReadingWindow | undefined) => { setWindow(value); setTime(old => timeInWindow(value, old)); };
+  const [atStart, setAtStart] = useState(true), windowError = useWindowError(window);
+  const first = nextScheduledDate({ weekdays: days.length ? days : plan.weekdays, startDate: plan.startDate }, today);
+  const changeWindow = (value: ReadingWindow | undefined) => { setWindow(value); setTime(old => timeInWindow(value, old, first)); };
   const [historyLimit, setHistoryLimit] = useState(7);
   const { day, phase } = recurringMoment(plan, today, minute);
   const next = nextPortion(plan, today, minute), progress = occurrenceProgress(plan, day);
@@ -65,18 +67,18 @@ export function RecurringDetail({ plan, initialReminderIssue }: { plan: Recurrin
     router.push({ pathname: '/', params: { surah: String(ayah.surahNumber), ayah: String(ayah.ayahNumber), plan: plan.id, planCycle: String(next.cycle), planSlot: String(next.slot) } });
   };
   const openSettings = () => {
-    setName(plan.name); setDays(plan.weekdays); setWindow(plan.window); setReminder(plan.reminder.enabled);
+    setName(plan.name); setDays(plan.weekdays); setWindow(plan.window); setReminder(plan.reminder.enabled); setAtStart(!plan.window || !!plan.reminder.atStart);
     setTime(`${String(plan.reminder.hour).padStart(2, '0')}:${String(plan.reminder.minute).padStart(2, '0')}`); setMessage(''); setEditing(true);
   };
   const saveSettings = async () => {
     if (saving.current) return;
     if (!name.trim() || name.trim().length > 80 || !days.length || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) { setMessage(t('recurring.detail.errors.settings')); return; }
-    if (window && !validWindow(window)) { setMessage(t('recurring.window.same')); return; }
-    if (window && reminder && !inWindow(window, textMinute(time))) { setMessage(t('recurring.window.reminderOutside', { from: minuteText(window.from), to: minuteText(window.to) })); return; }
+    if (windowError) { setMessage(windowError); return; }
+    if (window && reminder && !atStart && !inWindow(window, textMinute(time), first)) { setMessage(t('recurring.window.reminderOutside', { window: windowLabel(window) })); return; }
     saving.current = true; setBusy(true); setMessage('');
     try {
       const [hour, minute] = time.split(':').map(Number);
-      const issue = await saveWithReminder({ ...plan, name: name.trim(), weekdays: days, window, reminder: { enabled: reminder, hour, minute } }, saved => commit(items => items.map(current =>
+      const issue = await saveWithReminder({ ...plan, name: name.trim(), weekdays: days, window, reminder: { enabled: reminder, hour, minute, ...(window && atStart ? { atStart } : {}) } }, saved => commit(items => items.map(current =>
         current.id === plan.id && isRecurringPlan(current) ? { ...current, name: saved.name, weekdays: saved.weekdays, window: saved.window, reminder: saved.reminder } : current)), remindersSupported ? requestPlanReminders : undefined);
       if (issue) setMessage(savedReminderNotice(issue));
       setEditing(false);
@@ -100,7 +102,7 @@ export function RecurringDetail({ plan, initialReminderIssue }: { plan: Recurrin
       label={formatList([plan.name, when, t('recurring.detail.completedSinceStart', { count: completedOccurrences(plan) })])} />}
     action={known && next?.due ? { title: begun ? t('goals.continueReading') : t('goals.startReading'), onPress: openReading, disabled: busy } : undefined}
     today={plan.status === 'active' && next ? progress.done ? { title: t('recurring.card.status.done'), detail: t('recurring.card.status.upcoming', { date: shortDate(next.date) }), done: true }
-      : { title: next.due ? t('recurring.detail.title.dueToday') : t('recurring.detail.next.upcoming'), detail: next.due ? plan.window ? t('recurring.card.status.openUntil', { to: minuteText(plan.window.to) }) : t('recurring.detail.completedSinceStart', { count: completedOccurrences(plan) }) : next.date === today && plan.window ? t('recurring.card.status.laterToday', { window: windowLabel(plan.window) }) : weekdayDateLabel(next.date) } : undefined}>
+      : { title: next.due ? t('recurring.detail.title.dueToday') : t('recurring.detail.next.upcoming'), detail: next.due ? plan.window ? t('recurring.card.status.openUntil', { to: closingLabel(plan.window, next.date, today) }) : t('recurring.detail.completedSinceStart', { count: completedOccurrences(plan) }) : plan.window && opensOn(plan.window, next.date) === today ? t('recurring.card.status.laterToday', { window: windowLabel(plan.window) }) : weekdayDateLabel(next.date) } : undefined}>
     {known && finish}
     {undo}
     {!!several && <View style={{ alignSelf: 'stretch' }}>{several}</View>}
@@ -128,7 +130,7 @@ export function RecurringDetail({ plan, initialReminderIssue }: { plan: Recurrin
       <Facts onEdit={openSettings} items={[
         { title: t('plans.detail.facts.days'), value: weekdaysLabel(plan.weekdays) },
         ...(plan.window ? [{ title: t('plans.detail.facts.time'), value: windowLabel(plan.window) }] : []),
-        { title: t('plans.detail.facts.reminder'), value: plan.reminder.enabled ? clock : t('plans.detail.facts.noReminder') },
+        { title: t('plans.detail.facts.reminder'), value: plan.reminder.enabled ? plan.window && plan.reminder.atStart ? t('recurring.window.reminderAtStart') : clock : t('plans.detail.facts.noReminder') },
         { title: t('plans.detail.facts.riwayah'), value: RIWAYAT[plan.riwayah].label, fixed: true },
       ]} />
     </Section>
@@ -136,9 +138,9 @@ export function RecurringDetail({ plan, initialReminderIssue }: { plan: Recurrin
       <PlanNotice message={message} />
       <PlanField label={t('goals.name')} value={name} onChange={setName} />
       <View style={{ gap: 10 }}><Text style={{ color: p.foreground, fontSize: 14, fontWeight: '600' }}>{t('recurring.detail.settings.days')}</Text><WeekdayPicker days={days} onChange={setDays} /><Copy muted>{t('recurring.detail.settings.daysNote')}</Copy></View>
-      <WindowFields window={window} usualHour={plan.reminder.hour} onChange={changeWindow} />
+      <WindowFields window={window} day={first} days={days} usualHour={plan.reminder.hour} onChange={changeWindow} />
       <RowGroup palette={p}><SwitchRow icon="bell" label={t('recurring.detail.settings.reminder')} checked={reminder} onChange={setReminder} disabled={!remindersSupported} detail={remindersSupported ? t('recurring.detail.settings.reminderDetail') : t('goals.reminder.changeOnPhone')} /></RowGroup>
-      {reminder && <PlanDateField label={t('goals.reminder.time')} mode="time" value={time} onChange={setTime} />}
+      {reminder && <ReminderTime window={window} atStart={atStart} time={time} onAtStart={setAtStart} onTime={setTime} />}
       <ReaderButton palette={p} selected disabled={busy || !days.length} onPress={() => void saveSettings()}>{t('goals.actions.saveSettings')}</ReaderButton>
       <RowGroup palette={p}>
         {plan.status !== 'archived' && <Row icon={plan.status === 'paused' ? 'play' : 'pause'} palette={p} chevron={false} disabled={busy} title={plan.status === 'paused' ? t('goals.actions.resume') : t('goals.actions.pause')}
