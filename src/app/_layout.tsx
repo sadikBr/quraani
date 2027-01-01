@@ -28,6 +28,7 @@ import { TajweedNotificationObserver, TajweedProvider } from '@/features/tajweed
 import { RamadanProvider } from '@/features/ramadan/provider';
 import { FastingNotificationObserver, FastingProvider } from '@/features/fasting/provider';
 import { ReadingPlacesProvider } from '@/features/quran-reader/state/reading-places-provider';
+import { BrightnessObserver } from '@/features/brightness/store';
 import { AccountProvider } from '@/features/account/provider';
 import { darkHead } from '@/features/quran-reader/gilding';
 import { readerThemes } from '@/features/quran-reader/theme';
@@ -98,6 +99,7 @@ function RootNavigator() {
           <WirdWidgetObserver />
           <ReminderRenewalObserver />
           <BackupObserver />
+          <BrightnessObserver />
           <FirstScreen />
           <WhatsNew />
           <UpdateOffer />

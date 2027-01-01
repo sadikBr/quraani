@@ -23,6 +23,8 @@ import { WordChoice } from '../ui/library-chrome';
 import { QuranTextSettings, TajweedLine } from './quran-text-settings';
 import { readerLayout } from '../../design';
 import { RecitationSettings } from '@/features/recitation/recitation-settings';
+import { BrightnessRail } from '@/features/brightness/brightness-rail';
+import { brightnessSupported } from '@/features/brightness/screen';
 import { OfflineSettings } from '@/features/offline/offline-settings';
 import { PrayerSettings } from '@/features/prayers/prayer-settings';
 import { darkHead } from '@/features/quran-reader/gilding';
@@ -58,10 +60,19 @@ export function SettingsScreen() {
     <StatusBar style={darkHead(p, dark) ? 'light' : 'dark'} />
     <View style={{ zIndex: 1 }}>
       <PageBar back={back} title={t('common.settings')} open palette={p} />
-      <LeatherBand palette={p} style={s.band}><Tabs tab={tab} open={open} palette={p} /></LeatherBand>
+      <LeatherBand palette={p} style={s.band}>{brightnessSupported && <Brightness palette={p} />}<Tabs tab={tab} open={open} palette={p} /></LeatherBand>
     </View>
     <SwipePages pages={pages} render={(id) => <SettingsPage tab={id} />} />
   </SafeAreaView></GestureHandlerRootView>;
+}
+
+/** How bright the app is, at hand whatever the tab. */
+function Brightness({ palette }: { palette: ReaderPalette }) {
+  const p = useGroundPalette(palette);
+  return <View style={{ marginBottom: 6 }}>
+    <Text style={{ paddingHorizontal: 16, color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{t('settings.brightness.title')}</Text>
+    <BrightnessRail palette={p} />
+  </View>;
 }
 
 /** The tabs, as words on the head's leather. */
