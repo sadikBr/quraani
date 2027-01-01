@@ -88,6 +88,8 @@ export const CREDIT_SECTIONS = [
   ] },
   { id: 'prayers', items: [
     { id: 'adhan', work: 'Adhan JavaScript by Batoul Apps', source: 'https://github.com/batoulapps/adhan-js', ...MIT },
+    { id: 'communes', work: 'RGPH 2024, Haut-Commissariat au Plan', source: 'https://github.com/zkousama/morocco-communes', ...CC.by4 },
+    { id: 'osm', work: '© OpenStreetMap contributors', source: 'https://www.openstreetmap.org/copyright', licence: 'ODbL 1.0', licenceUrl: 'https://opendatacommons.org/licenses/odbl/1-0/' },
     { id: 'geonames', work: 'GeoNames', source: 'https://www.geonames.org', ...CC.by4 },
   ] },
   { id: 'interface', items: [

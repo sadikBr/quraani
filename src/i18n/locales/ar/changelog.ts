@@ -8,6 +8,14 @@ import type { VersionChanges } from '@/features/updates/manifest';
  */
 const changelog: readonly VersionChanges[] = [
   {
+    version: '1.32.1',
+    date: '2027-01-01',
+    changes: [
+      { kind: 'better', title: 'كل مدن المغرب وبلداته', detail: 'تجد الآن في قائمة المواقع أكثر من 1500 مدينة وبلدة وجماعة مغربية، منها عين العودة ودمنات. ابحث عنها باسمها بالعربية أو بالحروف اللاتينية.' },
+      { kind: 'fixed', title: 'اسم موقعك', detail: 'عند استخدام موقع الهاتف كان التطبيق يعرض أحيانًا اسم مدينة مجاورة. صار يعرض اسم البلدة التي أنت فيها.' },
+    ],
+  },
+  {
     version: '1.32.0',
     date: '2027-01-01',
     changes: [

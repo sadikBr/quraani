@@ -49,6 +49,7 @@ function phoneRuntime(os, { expoGo = true, channelError } = {}) {
   function resolveModule(specifier, parent) {
     if (specifier.startsWith('@/')) specifier = resolve(import.meta.dir, '../src', specifier.slice(2));
     const path = specifier.startsWith('.') || specifier.startsWith('/') ? resolve(dirname(parent), specifier) : createRequire(parent).resolve(specifier);
+    if (extname(path) === '.json') return path;
     const extension = extname(path) === '.js' || extname(path) === '.ts' ? extname(path) : '';
     const base = extension ? path.slice(0, -extension.length) : path;
     for (const suffix of [`.${os}.js`, '.native.js', extension || '.ts', '.js', '/index.ts']) {
@@ -58,6 +59,7 @@ function phoneRuntime(os, { expoGo = true, channelError } = {}) {
   }
   function load(file) {
     if (cache.has(file)) return cache.get(file).exports;
+    if (extname(file) === '.json') return createRequire(import.meta.url)(file);
     loaded.add(file);
     const module = { exports: {} }; cache.set(file, module);
     const source = ts.transpileModule(readFileSync(file, 'utf8'), {

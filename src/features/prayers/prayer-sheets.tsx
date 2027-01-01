@@ -14,11 +14,11 @@ import { ON_GOLD, Plate } from '@/components/gilding/metal';
 import { Picture } from '@/components/gilding/pieces';
 import { pictures } from '@/components/gilding/pictures';
 import { formatList, t } from '@/i18n';
-import { CITIES, cityById, type City } from './cities';
+import { CITIES, COMMUNES, type City } from './cities';
 import { LocateError, locate } from './location';
 import { athanSoundsSupported, fullAthanSupported } from './notifications';
 import { ensureVoice, useVoiceStates } from './athan-voices';
-import { cityName, countryName, placeName } from './place';
+import { cityDetail, cityName, countryName, placeName } from './place';
 import { playPreview, stopPreview, usePreview, type PreviewKey } from './preview';
 import { usePrayers } from './provider';
 import { ADJUSTMENT_LIMIT, MOSQUE_VOICES, MUEZZIN_VOICES, type AlertKind, type TakbirId, type VoiceId } from './settings';
@@ -46,13 +46,30 @@ export function useLocate(onDone?: () => void) {
 }
 
 type CityLine = { key: string; title: string } | { key: string; cities: City[] };
+const TOWNS = COMMUNES.filter((city) => city.commune!.town);
 /** The cities as lines of two under their headings, Morocco's first. */
-const cityLines = (cities: readonly City[]): CityLine[] => ([['morocco', cities.filter((city) => city.country === 'MA')], ['others', cities.filter((city) => city.country !== 'MA')]] as const)
+const cityLines = (cities: readonly City[]): CityLine[] => ([['morocco', cities.filter((city) => city.country === 'MA' && !city.commune)], ['towns', cities.filter((city) => city.commune)], ['others', cities.filter((city) => city.country !== 'MA')]] as const)
   .flatMap(([key, group]) => group.length ? [{ key, title: t(`prayers.location.${key}`) }, ...Array.from({ length: Math.ceil(group.length / 2) }, (_, i) => ({ key: group[i * 2].id, cities: group.slice(i * 2, i * 2 + 2) }))] : []);
+
+const spaced = (text: string) => text.replace(/-/g, ' ');
+const plain = (latin: string) => spaced(latin.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase());
+let index: { city: City; name: string; country: string; other: string }[] | undefined;
+/** The places whose name has the words typed, those that begin with them first: the cities, and every commune of Morocco. */
+function searchCities(words: string, typed: string) {
+  // Worked out at the first letter: there are 1500 names.
+  index ??= [...CITIES, ...COMMUNES].map((city) => ({ city, name: spaced(normalizeArabicSearch(cityName(city.id))), country: city.commune ? '' : normalizeArabicSearch(countryName(city.id)), other: plain(city.commune?.latin ?? city.id) }));
+  const q = spaced(words), latin = plain(typed);
+  return index.flatMap(({ city, name, country, other }) => {
+    const starts = (!!q && name.startsWith(q)) || other.startsWith(latin);
+    const found = starts || (!!q && (name.includes(q) || country.includes(q))) || other.includes(latin);
+    return found ? [{ city, starts }] : [];
+  }).sort((a, b) => Number(b.starts) - Number(a.starts)).map(({ city }) => city);
+}
 
 /**
  * The place: its name on the sheet's leather with the clasp that takes it from the phone's position,
- * then the search and the bundled cities, two to a line, Morocco's first.
+ * then the search and the cities, two to a line, Morocco's first and its other towns after them; the
+ * search also finds every smaller commune.
  */
 export function LocationSheet({ onClose }: { onClose: () => void }) {
   const { palette: p } = useReadingPreferences();
@@ -60,9 +77,9 @@ export function LocationSheet({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('');
   const locating = useLocate(onClose);
   const lines = useMemo(() => {
-    const q = normalizeArabicSearch(query.trim()), latin = query.trim().toLowerCase();
-    if (!q && !latin) return cityLines(CITIES);
-    return cityLines(CITIES.filter((city) => normalizeArabicSearch(`${cityName(city.id)} ${countryName(city.id)}`).includes(q) || (!!latin && city.id.toLowerCase().includes(latin))));
+    const q = normalizeArabicSearch(query.trim()), latin = query.trim();
+    if (!q && !latin) return cityLines([...CITIES, ...TOWNS]);
+    return cityLines(searchCities(q, latin));
   }, [query]);
   const choose = (city: City) => {
     update({ location: { source: 'city', city: city.id, latitude: city.latitude, longitude: city.longitude, updated: new Date().toISOString() } });
@@ -70,7 +87,7 @@ export function LocationSheet({ onClose }: { onClose: () => void }) {
   };
   const place = state.location, selected = place?.source === 'city' ? place.city : undefined, gps = place?.source === 'gps';
   return <PrayerSheet tall title={t('prayers.location.sheetTitle')} onClose={onClose}
-    board={<BoardName palette={p} name={place ? placeName(place) : undefined} detail={!place ? t('prayers.location.sheetSubtitle') : gps ? t('prayers.location.fromPhone') : place.city && cityById(place.city).country !== 'MA' ? countryName(place.city) : undefined} />}
+    board={<BoardName palette={p} name={place ? placeName(place) : undefined} detail={!place ? t('prayers.location.sheetSubtitle') : gps ? t('prayers.location.fromPhone') : place.city ? cityDetail(place.city) : undefined} />}
     action={<ClaspButton palette={p} icon="locate" disabled={locating.busy} label={locating.busy ? t('prayers.location.locating') : gps ? t('prayers.location.renew') : t('prayers.location.useMine')} onPress={() => void locating.run()} />}
     header={<>
       {!!locating.message && <Alert variant="destructive" palette={p}>{locating.message}</Alert>}
@@ -85,19 +102,19 @@ export function LocationSheet({ onClose }: { onClose: () => void }) {
       </View>}
       renderItem={({ item }) => 'title' in item ? <SheetListHeading title={item.title} />
         : <View style={[s.cities, { borderColor: sheetLine(p) }]}>
-          {item.cities.map((city) => <CityName key={city.id} name={cityName(city.id)} country={city.country === 'MA' ? undefined : countryName(city.id)} chosen={city.id === selected} palette={p} onPress={() => choose(city)} />)}
+          {item.cities.map((city) => <CityName key={city.id} name={cityName(city.id)} detail={cityDetail(city.id)} chosen={city.id === selected} palette={p} onPress={() => choose(city)} />)}
           {item.cities.length === 1 && <View style={{ flex: 1 }} />}
         </View>} /></GestureDetector>} />;
 }
 
 /** A city to choose; the one chosen is in gold, a gilded flower before it. */
-function CityName({ name, country, chosen, onPress, palette: p }: { name: string; country?: string; chosen: boolean; onPress: () => void; palette: ReaderPalette }) {
-  return <Pressable accessibilityRole="radio" accessibilityLabel={country ? formatList([name, country]) : name} accessibilityState={{ checked: chosen }} aria-checked={chosen} onPress={onPress}
+function CityName({ name, detail, chosen, onPress, palette: p }: { name: string; detail?: string; chosen: boolean; onPress: () => void; palette: ReaderPalette }) {
+  return <Pressable accessibilityRole="radio" accessibilityLabel={detail ? formatList([name, detail]) : name} accessibilityState={{ checked: chosen }} aria-checked={chosen} onPress={onPress}
     style={({ pressed }) => [s.city, { opacity: pressed ? 0.6 : 1 }]}>
     {chosen && <View aria-hidden style={{ width: 20, height: 20 }}><Picture source={pictures.flower} /></View>}
     <View style={{ flex: 1, minWidth: 0 }}>
       <Text numberOfLines={1} style={{ color: chosen ? p.ornament : p.foreground, fontSize: 17, lineHeight: 26, fontWeight: chosen ? '700' : '500' }}>{name}</Text>
-      {!!country && <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 19 }}>{country}</Text>}
+      {!!detail && <Text numberOfLines={1} style={{ color: p.mutedForeground, fontSize: 13, lineHeight: 19 }}>{detail}</Text>}
     </View>
   </Pressable>;
 }

@@ -1,5 +1,5 @@
 import { isMethodId, isPrayerId, dayOf, dayTimes, PRAYERS, shiftDay, type Adjustments, type PrayerId, type TimesSettings } from './times';
-import { isCityId, type CityId } from './cities';
+import { isCityId, placeAt, type CityId } from './cities';
 
 /** What happens at a prayer's time: nothing, a notification, a notification with the takbir, or the whole athan. */
 export const ALERT_KINDS = ['off', 'notify', 'takbir', 'full'] as const;
@@ -91,9 +91,9 @@ function decodeLocation(value: unknown): PrayerLocation | null {
   if (!value || typeof value !== 'object') return null;
   const l = value as Partial<PrayerLocation>;
   if (!finite(l.latitude, 90) || !finite(l.longitude, 180) || (l.source !== 'gps' && l.source !== 'city')) return null;
-  const city = isCityId(l.city) ? l.city : undefined;
+  // A position is named anew each time: the list of places may have grown since it was taken.
+  const { city, near } = l.source === 'gps' ? placeAt({ latitude: l.latitude, longitude: l.longitude }) : { city: isCityId(l.city) ? l.city : undefined };
   if (l.source === 'city' && !city) return null;
-  const near = !city && isCityId(l.near) ? l.near : undefined;
   return {
     source: l.source, ...(city ? { city } : {}), ...(near ? { near } : {}), ...(typeof l.name === 'string' && l.name.trim() ? { name: l.name.trim().slice(0, 80) } : {}),
     latitude: l.latitude, longitude: l.longitude, updated: typeof l.updated === 'string' ? l.updated : '',

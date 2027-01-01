@@ -39,11 +39,17 @@ The home screen shows this screen in place, without its own header, as its «ا�
 ## The place (`location.ts`, `cities.ts`)
 
 - «استخدام موقعي» asks for the location once (`expo-location`, foreground only), takes a recent
-  known position or a low-accuracy fix, rounds it to about 100 m, and names it after the bundled
-  city within 25 km, else «قرب …» the nearest within 150 km, else «موقعي الحالي». There is no
-  reverse geocoding: the app stores the position on the phone and sends it nowhere.
-- Or a city from the list: about 85 Moroccan cities and 60 others where Arabic speakers live.
-  Coordinates from GeoNames (CC BY 4.0); names in `prayers.cities`.
+  known position or a low-accuracy fix, rounds it to about 100 m, and names it (`placeAt`) after the
+  town it is in, else the rural commune around it, else «قرب …» the nearest within 150 km, else
+  «موقعي الحالي». There is no reverse geocoding: the app stores the position on the phone and sends
+  it nowhere. The name is worked out again each time the settings are read, so it follows the list.
+- Or a city from the list: the main Moroccan cities and 60 others where Arabic speakers live
+  (`CITY_DATA`; coordinates from GeoNames, CC BY 4.0; names in `prayers.cities`), then Morocco's
+  other towns. The search also finds every smaller commune.
+- `morocco-communes.json` is every other Moroccan commune, by its census code: names in Arabic and
+  French and town population (HCP, 2024 census, CC BY 4.0), centre and extent (OpenStreetMap, ODbL
+  1.0, under which this file is shared). `scripts/cities/build-communes.py` writes it, leaving out
+  those in `CITY_DATA`, for which it keeps only the extent.
 
 ## Settings (`settings.ts`, key `prayers:v1`)
 
