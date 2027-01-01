@@ -91,6 +91,8 @@ export default {
     location: '{{surah}}، {{location}}، فتح الفهرس',
     menu: 'فتح قائمة التطبيق',
   },
+  /** Floating over the page, above the button at the bottom left that opens them: one word beside each. */
+  tools: { label: 'أدوات المصحف', close: 'إغلاق الأدوات', bookmarks: 'العلامات', tajweed: 'التجويد', brightness: 'السطوع' },
   controls: {
     navigation: 'التنقل في المصحف',
     practiceTools: 'أدوات مراجعة الصفحة',

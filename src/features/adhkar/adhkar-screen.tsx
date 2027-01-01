@@ -18,7 +18,7 @@ import { PlanDateField } from '@/features/plans/plan-date-field';
 import { formatSize } from '@/features/recitation/recitation-settings';
 import { usePrayers, useNow } from '@/features/prayers/provider';
 import { prayerWindow } from '@/features/prayers/times';
-import { t } from '@/i18n';
+import { formatList, t } from '@/i18n';
 import { AUDIO_BYTES, collections, COLLECTION_IDS, type CollectionId } from './content';
 import { collectionProgress, type CollectionProgress, type ReminderKind } from './progress';
 import { useAdhkar } from './provider';
@@ -85,6 +85,7 @@ export function AdhkarScreen({ onScrolled }: { /** On the home screen: whether t
       <View style={{ gap: 4 }}>
         {COLLECTION_IDS.filter((id) => id !== now).map((id) => <CollectionLine key={id} id={id} palette={p} />)}
         <MisbahaLine palette={p} />
+        <TodayRow title={t('duas.title')} detail={t('duas.link')} share={0} done={false} label={formatList([t('duas.title'), t('duas.link')])} onPress={() => router.push('/duas')} palette={p} />
       </View>
       <OnSurface>
         <Reminders palette={p} />

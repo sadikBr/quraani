@@ -23,6 +23,8 @@ import { WordChoice } from '../ui/library-chrome';
 import { QuranTextSettings, TajweedLine } from './quran-text-settings';
 import { readerLayout } from '../../design';
 import { RecitationSettings } from '@/features/recitation/recitation-settings';
+import { BrightnessRail } from '@/features/brightness/brightness-rail';
+import { brightnessSupported } from '@/features/brightness/screen';
 import { OfflineSettings } from '@/features/offline/offline-settings';
 import { PrayerSettings } from '@/features/prayers/prayer-settings';
 import { darkHead } from '@/features/quran-reader/gilding';
@@ -96,6 +98,7 @@ function SettingsPage({ tab }: { tab: SettingsTab }) {
     {tab === 'prayers' && <PrayerSettings />}
     {tab === 'offline' && <OpenPage palette={p}><OfflineSettings /></OpenPage>}
     {tab === 'appearance' && <>
+      {brightnessSupported && <Section title={t('settings.brightness.title')} palette={p} style={{ gap: 2 }}><View style={{ marginHorizontal: -16 }}><BrightnessRail palette={p} /></View></Section>}
       <ReaderThemePicker appearance={preferences.appearance} auto={preferences.auto} metal={preferences.metal} themes={preferences.themes} onChange={update} palette={p} />
       <Section title={t('settings.metal.title')} palette={p}><MetalPicker metal={preferences.metal} onChange={(metal) => update({ metal })} palette={p} /></Section>
     </>}

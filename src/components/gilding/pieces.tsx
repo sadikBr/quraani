@@ -196,9 +196,10 @@ export const MONTH = { width: 390, height: 322, foot: 296, x: 195, y: 155, days:
 /**
  * Ramadan as a ring of thirty rosettes round a crescent, in tooled leather hanging from the head
  * of the page: the leather is gilded from the right as the month draws near (`toward`), then the
- * rosettes one by one, from the top, as its days come (`days`). `children` lie under the crescent.
+ * rosettes one by one, from the top, as its days come (`days`: how many, or which). `children` lie
+ * under the crescent.
  */
-export function MonthRing({ width, toward, days, palette: p, children }: { width: number; toward: number; days: number; palette: ReaderPalette; children: ReactNode }) {
+export function MonthRing({ width, toward, days, palette: p, children }: { width: number; toward: number; days: number | readonly boolean[]; palette: ReaderPalette; children: ReactNode }) {
   const k = width / MONTH.width, { leather } = gild(p), { words } = MONTH, size = 22;
   const laid = Math.round(Math.max(0, Math.min(1, toward)) * monthSlices.length);
   const at = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }): ViewStyle => ({ position: 'absolute', left: x * k, top: y * k, width: w * k, height: h * k });
@@ -208,7 +209,8 @@ export function MonthRing({ width, toward, days, palette: p, children }: { width
       <Relief pair={pictures.month} material={leather} />
       {monthSlices.map((piece, i) => i < laid && <Leaf key={i} order={i} style={at(piece)}><Picture source={piece.source} /></Leaf>)}
       <View style={at(monthMoon)}><Picture source={monthMoon.source} /></View>
-      {Array.from({ length: Math.min(30, days) }, (_, i) => {
+      {Array.from({ length: 30 }, (_, i) => {
+        if (!(typeof days === 'number' ? i < days : days[i])) return null;
         const a = (12 * (i + 0.5) * Math.PI) / 180;
         return <Leaf key={i} order={i} style={at({ x: MONTH.x + MONTH.days * Math.sin(a) - size / 2, y: MONTH.y - MONTH.days * Math.cos(a) - size / 2, w: size, h: size })}><Picture source={monthDay} /></Leaf>;
       })}

@@ -26,7 +26,9 @@ import { PrayerNotificationObserver, PrayersProvider } from '@/features/prayers/
 import { NotesProvider } from '@/features/notes/provider';
 import { TajweedNotificationObserver, TajweedProvider } from '@/features/tajweed/provider';
 import { RamadanProvider } from '@/features/ramadan/provider';
+import { FastingNotificationObserver, FastingProvider } from '@/features/fasting/provider';
 import { ReadingPlacesProvider } from '@/features/quran-reader/state/reading-places-provider';
+import { BrightnessObserver } from '@/features/brightness/store';
 import { AccountProvider } from '@/features/account/provider';
 import { darkHead } from '@/features/quran-reader/gilding';
 import { readerThemes } from '@/features/quran-reader/theme';
@@ -49,9 +51,9 @@ export default function RootLayout() {
     {Platform.OS === 'web' && <Head><title>{t('common.appName')}</title></Head>}
     {/* The data providers stay put when the riwayah changes (sync writes into their stores); the
         screens below the bookmarks start afresh with each riwayah. */}
-    <AccountProvider><ReadingPreferencesProvider><PlansProvider><ActivityProvider><AdhkarProvider><PracticeProvider><HalaqatProvider><PrayersProvider><UpdatesProvider fresh={fresh}><NotesProvider><RamadanProvider><TajweedProvider><ReadingPlacesProvider><BookmarksProvider>
+    <AccountProvider><ReadingPreferencesProvider><PlansProvider><ActivityProvider><AdhkarProvider><PracticeProvider><HalaqatProvider><PrayersProvider><UpdatesProvider fresh={fresh}><NotesProvider><RamadanProvider><FastingProvider><TajweedProvider><ReadingPlacesProvider><BookmarksProvider>
       <RootNavigator />
-    </BookmarksProvider></ReadingPlacesProvider></TajweedProvider></RamadanProvider></NotesProvider></UpdatesProvider></PrayersProvider></HalaqatProvider></PracticeProvider></AdhkarProvider></ActivityProvider></PlansProvider></ReadingPreferencesProvider></AccountProvider>
+    </BookmarksProvider></ReadingPlacesProvider></TajweedProvider></FastingProvider></RamadanProvider></NotesProvider></UpdatesProvider></PrayersProvider></HalaqatProvider></PracticeProvider></AdhkarProvider></ActivityProvider></PlansProvider></ReadingPreferencesProvider></AccountProvider>
   </>;
 }
 
@@ -90,12 +92,14 @@ function RootNavigator() {
           <PlanNotificationObserver />
           <AdhkarNotificationObserver />
           <TajweedNotificationObserver />
+          <FastingNotificationObserver />
           <HalaqaNotificationObserver />
           <MemberRecordObserver />
           <PrayerNotificationObserver />
           <WirdWidgetObserver />
           <ReminderRenewalObserver />
           <BackupObserver />
+          <BrightnessObserver />
           <FirstScreen />
           <WhatsNew />
           <UpdateOffer />

@@ -1,11 +1,11 @@
 import { readerShape, withAlpha } from '../../design';
 import { useState, type ReactNode } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { Link } from 'expo-router';
+import { Animated, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { ReaderPalette } from '../../theme';
 import type { QuranPage } from '../../types/reader';
 import { ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
 import { ReaderQuickActions } from './reader-quick-actions';
+import { ReaderTools } from './reader-tools';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { OnLeather } from '@/components/gilding/boards';
 import { groundPalette } from '@/components/gilding/context';
@@ -48,11 +48,14 @@ interface Props {
 /** Both edges use the same animation, over a reading surface that never resizes. */
 export function ReaderControls(props: Props) {
   // The two bars are leather, whatever the page between them.
-  return <OnLeather><Controls {...props} palette={groundPalette(props.palette, 'leather')} /></OnLeather>;
+  return <OnLeather><Controls {...props} palette={groundPalette(props.palette, 'leather')} paper={props.palette} /></OnLeather>;
 }
 function Controls({ page, totalPages, previous, next, surahName, palette, visible, progress,
-  topInset, toolbarHeight, onToolbarHeight, bottomInset, practiceActive, practiceComplete, onNavigate, onJump, onMenu, onPractice, onRevealWord, onRevealAyah, onDismiss, planControls, pageLabel, pageName, listening, onListen, recitation }: Props) {
+  topInset, toolbarHeight, onToolbarHeight, bottomInset, practiceActive, practiceComplete, onNavigate, onJump, onMenu, onPractice, onRevealWord, onRevealAyah, onDismiss, planControls, pageLabel, pageName, listening, onListen, recitation, paper }: Props & { /** The page's own palette, between the bars. */ paper: ReaderPalette }) {
   const [bottomHeight, setBottomHeight] = useState(60 + bottomInset);
+  // Opened from their button, the tools stay until the bars go.
+  const [tools, setTools] = useState(false), { width } = useWindowDimensions();
+  if (tools && !visible) setTools(false);
   const hiddenProps = {
     accessibilityElementsHidden: !visible,
     importantForAccessibility: visible ? 'auto' as const : 'no-hide-descendants' as const,
@@ -102,16 +105,10 @@ function Controls({ page, totalPages, previous, next, surahName, palette, visibl
         <View style={[styles.content, styles.navigation]} {...(Platform.OS === 'web' ? { dir: 'ltr' } : {})}>
           {/* The page sits in the middle; the two sides share the rest equally, their buttons at the edges. */}
           <View style={[styles.side, styles.left]}>
-            <Link href="/bookmarks" asChild style={styles.icon}>
-              <Pressable accessibilityRole="link" accessibilityLabel={t('reader.controls.bookmarks')}>
-                {({ pressed }) => <ReaderIcon name="bookmark" color={pressed ? palette.primary : palette.foreground} size={20} />}
-              </Pressable>
-            </Link>
-            <Link href="/tajweed" asChild style={styles.icon}>
-              <Pressable accessibilityRole="link" accessibilityLabel={t('tajweed.title')}>
-                {({ pressed }) => <ReaderIcon name="learn" color={pressed ? palette.primary : palette.foreground} size={22} />}
-              </Pressable>
-            </Link>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('reader.tools.label')} accessibilityState={{ expanded: tools }} aria-expanded={tools} onPress={() => setTools((open) => !open)}
+              style={({ pressed }) => [styles.icon, { opacity: pressed ? 0.5 : 1, backgroundColor: pressed ? palette.accent : 'transparent' }]}>
+              <ReaderIcon name={tools ? 'close' : 'tools'} color={tools ? palette.ornament : palette.foreground} size={21} />
+            </Pressable>
           </View>
           {/* Pages turn by swiping the page; with a screen reader, by adjusting this (swipe up or down). */}
           <Pressable accessibilityRole="adjustable" accessibilityLabel={t('reader.controls.jump', { position: pageLabel ?? (pageName ? t('reader.thumun.spoken', { position: pageName, page: page.number, total: totalPages }) : t('reader.controls.pageOf', { page: page.number, total: totalPages })) })}
@@ -140,15 +137,18 @@ function Controls({ page, totalPages, previous, next, surahName, palette, visibl
         </View>
       </Animated.View>
     </View>
+    {tools && <ReaderTools center={Math.max(0, (width - BAR) / 2) + EDGE + 22} palette={paper} bottom={bottomHeight} onClose={() => setTools(false)} />}
   </>;
 }
 
+/** The widest the bars' tools are laid, and how far from the edges. */
+const BAR = 700, EDGE = 12;
 const styles = StyleSheet.create({
   edge: { position: 'absolute', left: 0, right: 0, overflow: 'hidden', zIndex: 2 },
   bottom: { bottom: 0 },
-  content: { width: '100%', maxWidth: 700, alignSelf: 'center' },
+  content: { width: '100%', maxWidth: BAR, alignSelf: 'center' },
   navigation: { ...Platform.select({ native: { direction: 'ltr' as const } }), flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 8, paddingVertical: 4, gap: 2 },
+    paddingHorizontal: EDGE, paddingVertical: 4, gap: 2 },
   icon: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: readerShape.control },
   side: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   left: { justifyContent: 'flex-start' },
