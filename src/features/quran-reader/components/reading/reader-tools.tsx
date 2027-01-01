@@ -29,13 +29,14 @@ export function ReaderTools({ center, bottom, palette: p, onClose }: { palette: 
     ...(brightnessSupported ? [{ icon: 'sun' as const, name: t('reader.tools.brightness'), label: t('settings.brightness.label'), onPress: () => setLighting(true) }] : []),
   ];
   const column = { position: 'absolute' as const, left: center - SIZE / 2, bottom: bottom + GAP };
-  if (lighting) return <View pointerEvents="box-none" style={s.fill}><Rise style={column}><BrightnessColumn length={length} width={SIZE} palette={p} style={s.shadow} /></Rise></View>;
-  return <View style={s.fill}>
+  const web = Platform.OS === 'web' ? { dir: 'ltr' } : {};
+  if (lighting) return <View pointerEvents="box-none" style={s.fill} {...web}><Rise style={column}><BrightnessColumn length={length} width={SIZE} palette={p} style={s.shadow} /></Rise></View>;
+  return <View style={s.fill} {...web}>
     <Fade color={p.background} />
     <Pressable accessibilityRole="button" accessibilityLabel={t('reader.tools.close')} onPress={onClose} style={StyleSheet.absoluteFill} />
     <View pointerEvents="box-none" style={[column, { gap: GAP }]}>
       {tools.map(({ icon, name, label, link, onPress }, i) => <Rise key={icon} wait={(tools.length - 1 - i) * 35}>
-        <Pressable accessibilityRole={link ? 'link' : 'button'} accessibilityLabel={label} onPress={onPress} {...(Platform.OS === 'web' ? { dir: 'ltr' } : {})} style={({ pressed }) => [s.tool, { opacity: pressed ? 0.6 : 1 }]}>
+        <Pressable accessibilityRole={link ? 'link' : 'button'} accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.tool, { opacity: pressed ? 0.6 : 1 }]}>
           <View style={[s.round, s.shadow, { backgroundColor: leather.base }]}><ReaderIcon name={icon} color={foil} size={22} /></View>
           <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 19, lineHeight: 32, fontFamily: 'ReaderNaskhBold' }}>{name}</Text>
         </Pressable>
@@ -66,7 +67,8 @@ function Fade({ color }: { color: string }) {
 }
 
 const s = StyleSheet.create({
-  fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 1 },
+  // Laid left to right, or the phone would turn `left` to the right, away from the button they stand on.
+  fill: { ...Platform.select({ native: { direction: 'ltr' as const } }), position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 1 },
   // The name stands to the right of its button, which is at the page's left.
   tool: { ...Platform.select({ native: { direction: 'ltr' as const } }), flexDirection: 'row', alignItems: 'center', gap: 14 },
   round: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, alignItems: 'center', justifyContent: 'center' },
