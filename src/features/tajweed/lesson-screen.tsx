@@ -31,7 +31,7 @@ export function LessonScreen() {
   const leave = () => router.canGoBack() ? router.back() : router.replace('/tajweed');
   const part = Math.max(0, lesson?.parts.findIndex((x) => x.id === wanted) ?? 0);
   useEffect(() => { if (ready && lesson) open(lesson.id, part); }, [ready, open, lesson, part]);
-  return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <PageBar open title={lesson ? lessonTitle(lesson) : t('tajweed.title')} palette={p} back={{ label: t('tajweed.lesson.exit'), onPress: leave }}
       actions={lesson && ready && <Button variant="ghost" icon="index" label={t('tajweed.index.title')} palette={p} onPress={() => setContents(true)} />} />
     {!lesson || !ready ? lesson && <ActivityIndicator color={p.mutedForeground} style={{ marginTop: 40 }} />

@@ -30,7 +30,7 @@ export function CourseScreen() {
   const { palette: p, preferences: { riwayah } } = useReadingPreferences();
   const { state, lessons, ready } = useTajweed();
   const next = nextPlace(state, lessons), { result } = state;
-  return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <PageBar open title={t('tajweed.title')} palette={p} back={{ label: t('tajweed.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/') }} />
     <ScrollView showsVerticalScrollIndicator={false}>
       <Next next={next} palette={p} />

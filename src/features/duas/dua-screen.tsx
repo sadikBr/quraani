@@ -29,7 +29,7 @@ export function DuaScreen() {
   useEffect(() => () => { stopClip(); dismissClipError(); }, []);
   const share = async (dua: Dua) => setCopied(await shareText(t('duas.shared', { text: dua.text, from: dua.from })) === 'copied');
   const scale = TEXT_SCALES[state.textSize] ?? 1;
-  return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <PageBar open={!!found} title={found?.group.title ?? t('duas.title')} back={{ label: t('common.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/duas') }} palette={p}
       actions={found && <OnGround render={(on) => <HeadButton label={t('adhkar.session.textSize')} expanded={sizing} onPress={() => setSizing((open) => !open)} palette={on}><LettersMark color={sizing ? on.ornament : on.foreground} /></HeadButton>} />} />
     {!found ? <View style={page.content}><Empty icon="alert" palette={p} title={t('duas.missing')} description={t('duas.missingDetail')} /></View> : <>

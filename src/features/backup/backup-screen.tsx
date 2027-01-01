@@ -57,7 +57,7 @@ export function BackupScreen() {
     setNote({ text: t('backup.restored') });
   });
 
-  return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <PageBar back={back} title={t('backup.title')} palette={p} />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, { gap: 24, paddingTop: 14 }]}>
       <OpenPage palette={p}>

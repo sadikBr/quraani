@@ -51,7 +51,7 @@ export function OfflineListScreen() {
     }
     return found;
   }, [items, saved, jobs, list, query, top]);
-  return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <LibraryHead title={t(`offline.more.${list}`)} palette={p}>{list !== 'sciences' ? <LibrarySearch value={query} onChange={setQuery} palette={p}
       label={t(list === 'tafsir' ? 'offline.list.searchBook' : 'offline.list.searchLanguage')} placeholder={t(list === 'tafsir' ? 'offline.list.searchBook' : 'offline.list.searchLanguage')} /> : null}</LibraryHead>
     <FlatList data={lines} initialNumToRender={12} windowSize={7} keyExtractor={(line) => line.id} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[page.content, s.list]}

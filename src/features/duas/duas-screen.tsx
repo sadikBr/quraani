@@ -23,7 +23,7 @@ export function DuasScreen() {
   const found = useMemo(() => searchDuas(query), [query]);
   const group = groups.find((g) => g.id === chosen)!;
   const width = Math.min(useWindowDimensions().width, readerLayout.maxWidth) - 32, star = Math.min(58, Math.floor(width / ACROSS) - 12);
-  return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <LibraryHead title={t('duas.title')} palette={p}>
       <LibrarySearch value={query} onChange={setQuery} label={t('duas.search')} placeholder={t('duas.placeholder')} palette={p} />
     </LibraryHead>

@@ -34,7 +34,7 @@ export function FastingScreen() {
   const { palette: p } = useReadingPreferences();
   const { state, error, ready } = useFasting();
   const chosen = state.chosen.fasts.length > 0;
-  return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <PageBar flush title={t('fasting.title')} back={{ label: t('common.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/home') }} palette={p} />
     {ready && <ScrollView showsVerticalScrollIndicator={false}>
       <NextFast />
