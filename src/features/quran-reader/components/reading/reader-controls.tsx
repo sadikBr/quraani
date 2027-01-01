@@ -1,16 +1,15 @@
 import { readerShape, withAlpha } from '../../design';
 import { useState, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { Link } from 'expo-router';
 import type { ReaderPalette } from '../../theme';
 import type { QuranPage } from '../../types/reader';
 import { ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
 import { ReaderQuickActions } from './reader-quick-actions';
+import { ReaderTools } from './reader-tools';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { OnLeather } from '@/components/gilding/boards';
 import { groundPalette } from '@/components/gilding/context';
 import { Leather } from '@/components/gilding/pieces';
-import { BrightnessRail } from '@/features/brightness/brightness-rail';
 import { t } from '@/i18n';
 
 interface Props {
@@ -54,9 +53,9 @@ export function ReaderControls(props: Props) {
 function Controls({ page, totalPages, previous, next, surahName, palette, visible, progress,
   topInset, toolbarHeight, onToolbarHeight, bottomInset, practiceActive, practiceComplete, onNavigate, onJump, onMenu, onPractice, onRevealWord, onRevealAyah, onDismiss, planControls, pageLabel, pageName, listening, onListen, recitation }: Props) {
   const [bottomHeight, setBottomHeight] = useState(60 + bottomInset);
-  // Opened from its sun, the brightness hangs under the bar until the bars go.
-  const [lighting, setLighting] = useState(false);
-  if (lighting && !visible) setLighting(false);
+  // Opened from their button, the tools stay until the bars go.
+  const [tools, setTools] = useState(false);
+  if (tools && !visible) setTools(false);
   const hiddenProps = {
     accessibilityElementsHidden: !visible,
     importantForAccessibility: visible ? 'auto' as const : 'no-hide-descendants' as const,
@@ -86,8 +85,7 @@ function Controls({ page, totalPages, previous, next, surahName, palette, visibl
           onLayout={(event) => onToolbarHeight(event.nativeEvent.layout.height)}
           style={{ borderBottomWidth: 1.5, borderColor: palette.ornament }}>
           <View style={styles.content}>
-            <ReaderQuickActions page={page} surahName={surahName} palette={palette} onMenu={onMenu} lighting={lighting} onLight={() => setLighting((open) => !open)} />
-            {lighting && <View style={styles.light}><BrightnessRail palette={palette} /></View>}
+            <ReaderQuickActions page={page} surahName={surahName} palette={palette} onMenu={onMenu} />
           </View>
         </View>
       </Animated.View>
@@ -104,19 +102,14 @@ function Controls({ page, totalPages, previous, next, surahName, palette, visibl
           {practiceButton('lines', t('reader.controls.ayah'), t('reader.controls.ayahLabel'), onRevealAyah, practiceComplete)}
         </View>}
         {recitation && <View style={styles.content}>{recitation}</View>}
+        {tools && <View style={styles.content}><ReaderTools palette={palette} onLeave={() => setTools(false)} /></View>}
         <View style={[styles.content, styles.navigation]} {...(Platform.OS === 'web' ? { dir: 'ltr' } : {})}>
           {/* The page sits in the middle; the two sides share the rest equally, their buttons at the edges. */}
           <View style={[styles.side, styles.left]}>
-            <Link href="/bookmarks" asChild style={styles.icon}>
-              <Pressable accessibilityRole="link" accessibilityLabel={t('reader.controls.bookmarks')}>
-                {({ pressed }) => <ReaderIcon name="bookmark" color={pressed ? palette.primary : palette.foreground} size={20} />}
-              </Pressable>
-            </Link>
-            <Link href="/tajweed" asChild style={styles.icon}>
-              <Pressable accessibilityRole="link" accessibilityLabel={t('tajweed.title')}>
-                {({ pressed }) => <ReaderIcon name="learn" color={pressed ? palette.primary : palette.foreground} size={22} />}
-              </Pressable>
-            </Link>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('reader.tools.label')} accessibilityState={{ expanded: tools }} aria-expanded={tools} onPress={() => setTools((open) => !open)}
+              style={({ pressed }) => [styles.icon, { opacity: pressed ? 0.5 : 1, backgroundColor: pressed ? palette.accent : 'transparent' }]}>
+              <ReaderIcon name={tools ? 'close' : 'tools'} color={tools ? palette.ornament : palette.foreground} size={21} />
+            </Pressable>
           </View>
           {/* Pages turn by swiping the page; with a screen reader, by adjusting this (swipe up or down). */}
           <Pressable accessibilityRole="adjustable" accessibilityLabel={t('reader.controls.jump', { position: pageLabel ?? (pageName ? t('reader.thumun.spoken', { position: pageName, page: page.number, total: totalPages }) : t('reader.controls.pageOf', { page: page.number, total: totalPages })) })}
@@ -151,7 +144,6 @@ function Controls({ page, totalPages, previous, next, surahName, palette, visibl
 const styles = StyleSheet.create({
   edge: { position: 'absolute', left: 0, right: 0, overflow: 'hidden', zIndex: 2 },
   bottom: { bottom: 0 },
-  light: { width: '100%', maxWidth: 420, alignSelf: 'center', paddingBottom: 4 },
   content: { width: '100%', maxWidth: 700, alignSelf: 'center' },
   navigation: { ...Platform.select({ native: { direction: 'ltr' as const } }), flexDirection: 'row', alignItems: 'center',
     paddingHorizontal: 8, paddingVertical: 4, gap: 2 },

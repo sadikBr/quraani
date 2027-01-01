@@ -8,7 +8,6 @@ import type { ReaderPalette } from '../../theme';
 import type { QuranPage } from '../../types/reader';
 import { pageDivisions } from '../../utils/page-divisions';
 import { ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
-import { brightnessSupported } from '@/features/brightness/screen';
 import { t } from '@/i18n';
 
 interface Props {
@@ -16,12 +15,9 @@ interface Props {
   surahName: string;
   palette: ReaderPalette;
   onMenu: () => void;
-  /** The brightness is open under the bar; its button, where an app has a brightness of its own. */
-  lighting: boolean;
-  onLight: () => void;
 }
 
-export function ReaderQuickActions({ page, surahName, palette, onMenu, lighting, onLight }: Props) {
+export function ReaderQuickActions({ page, surahName, palette, onMenu }: Props) {
   const font = useQuranFont();
   const surahNumber = page.ayahs[0]?.surahNumber;
   const calligraphy = font.loaded && !!surahNumber;
@@ -56,10 +52,6 @@ export function ReaderQuickActions({ page, surahName, palette, onMenu, lighting,
         </View>}
       </Pressable>
     </Link>
-    {brightnessSupported && <Pressable accessibilityRole="button" accessibilityLabel={t('settings.brightness.label')} accessibilityState={{ expanded: lighting }} aria-expanded={lighting} onPress={onLight}
-      style={({ pressed }) => [styles.icon, { backgroundColor: pressed ? palette.accent : 'transparent' }]}>
-      <ReaderIcon name="sun" color={lighting ? palette.ornament : palette.foreground} size={20} />
-    </Pressable>}
     <Pressable accessibilityRole="button" accessibilityLabel={t('reader.toolbar.menu')} onPress={onMenu}
       style={({ pressed }) => [styles.icon, { backgroundColor: pressed ? palette.accent : 'transparent' }]}>
       <ReaderIcon name="menu" color={palette.foreground} size={20} />
@@ -74,7 +66,7 @@ const styles = StyleSheet.create({
   icon: { width: 44, height: 44, borderRadius: readerShape.control, alignItems: 'center', justifyContent: 'center' },
   location: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' },
   locationContent: { width: '100%', maxWidth: 260, minHeight: 44, alignSelf: 'center', flexDirection: 'row',
-    alignItems: 'center', paddingHorizontal: 8, paddingVertical: 2, borderWidth: 1, borderRadius: readerShape.lg },
+    alignItems: 'center', paddingHorizontal: 16, paddingVertical: 2, borderWidth: 1, borderRadius: readerShape.lg },
   locationText: { flex: 1, minWidth: 0, alignItems: 'center' },
   surah: { fontSize: 13, lineHeight: 21, fontWeight: '600' },
   surahCalligraphy: { ...calligraphyStyle(28), lineHeight: 28 },
