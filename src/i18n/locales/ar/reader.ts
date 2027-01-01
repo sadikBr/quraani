@@ -91,7 +91,7 @@ export default {
     location: '{{surah}}، {{location}}، فتح الفهرس',
     menu: 'فتح قائمة التطبيق',
   },
-  /** Over the bottom bar, from the button at its left: one word under each star. */
+  /** Floating over the page, above the button at the bottom left that opens them: one word under each icon. */
   tools: { label: 'أدوات المصحف', bookmarks: 'العلامات', tajweed: 'التجويد', brightness: 'السطوع' },
   controls: {
     navigation: 'التنقل في المصحف',

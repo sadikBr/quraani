@@ -1,35 +1,47 @@
-import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { IconSeal } from '@/components/gilding/sheet';
-import { BrightnessRail } from '@/features/brightness/brightness-rail';
+import { Leather } from '@/components/gilding/pieces';
+import { BrightnessColumn } from '@/features/brightness/brightness-column';
 import { brightnessSupported } from '@/features/brightness/screen';
+import { readerElevation } from '../../design';
 import type { ReaderPalette } from '../../theme';
-import type { ReaderIconName } from '../ui/reader-chrome';
+import { ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
 import { t } from '@/i18n';
 
-/** What the reader's tools button opens over the bottom bar: the marks, the tajweed lessons and the brightness, whose rail opens under them. */
-export function ReaderTools({ palette, onLeave }: { palette: ReaderPalette; /** A tool that opens a page of its own was chosen. */ onLeave: () => void }) {
+/** How wide the capsule is with its words, and as a rail; the height of a tool. */
+const WIDTH = 76, RAIL = 54, TOOL = 66;
+
+/**
+ * The mushaf's tools, a slim capsule of leather floating over the page above the button that opens
+ * it: the marks, the tajweed lessons, and the brightness, for which the capsule itself becomes an
+ * upright rail.
+ */
+export function ReaderTools({ palette: p, onLeave }: { palette: ReaderPalette; /** A tool that opens a page of its own was chosen. */ onLeave: () => void }) {
   const [lighting, setLighting] = useState(false);
-  const tool = (icon: ReaderIconName, name: string, label: string, onPress: () => void, open?: boolean) => <Pressable accessibilityRole={open === undefined ? 'link' : 'button'} accessibilityLabel={label} accessibilityState={{ expanded: open }} aria-expanded={open} onPress={onPress}
-    style={({ pressed }) => [s.tool, { opacity: pressed ? 0.6 : 1 }]}>
-    <IconSeal icon={icon} on={!!open} size={50} palette={palette} />
-    <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ color: open ? palette.ornament : palette.foreground, fontSize: 14, lineHeight: 21, fontWeight: '600' }}>{name}</Text>
+  const rail = Math.max(96, Math.min(190, useWindowDimensions().height - 400));
+  // It rises from the button.
+  const [rise] = useState(() => new Animated.Value(0));
+  useEffect(() => { Animated.timing(rise, { toValue: 1, duration: 170, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start(); }, [rise]);
+  const tool = (icon: ReaderIconName, name: string, label: string, role: 'link' | 'button', onPress: () => void) => <Pressable accessibilityRole={role} accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.tool, { opacity: pressed ? 0.55 : 1 }]}>
+    <ReaderIcon name={icon} color={p.ornament} size={24} />
+    <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ color: p.foreground, fontSize: 14, lineHeight: 21, fontWeight: '500' }}>{name}</Text>
   </Pressable>;
   const go = (href: '/bookmarks' | '/tajweed') => { onLeave(); router.push(href); };
-  return <View style={s.tools} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
-    <View style={s.row}>
-      {tool('bookmark', t('reader.tools.bookmarks'), t('reader.controls.bookmarks'), () => go('/bookmarks'))}
-      {tool('learn', t('reader.tools.tajweed'), t('tajweed.title'), () => go('/tajweed'))}
-      {brightnessSupported && tool('sun', t('reader.tools.brightness'), t('settings.brightness.label'), () => setLighting((open) => !open), lighting)}
-    </View>
-    {lighting && <BrightnessRail palette={palette} />}
-  </View>;
+  return <Animated.View style={[s.capsule, readerElevation(4, p), { width: (lighting ? RAIL : WIDTH) + 3, borderColor: p.ornament, backgroundColor: p.card, opacity: rise, transformOrigin: 'bottom left',
+    transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }, { scale: rise.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }] }]} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
+    <Leather palette={p} style={{ borderRadius: RADIUS - 1.5 }} />
+    {lighting ? <View style={{ paddingVertical: 16 }}><BrightnessColumn length={rail} width={RAIL} palette={p} /></View> : <View style={{ paddingVertical: 8 }}>
+      {tool('bookmark', t('reader.tools.bookmarks'), t('reader.controls.bookmarks'), 'link', () => go('/bookmarks'))}
+      {tool('learn', t('reader.tools.tajweed'), t('tajweed.title'), 'link', () => go('/tajweed'))}
+      {brightnessSupported && tool('sun', t('reader.tools.brightness'), t('settings.brightness.label'), 'button', () => setLighting(true))}
+    </View>}
+  </Animated.View>;
 }
 
+const RADIUS = 26;
 const s = StyleSheet.create({
-  tools: { ...Platform.select({ native: { direction: 'rtl' as const } }), paddingTop: 12, paddingBottom: 2, gap: 4 },
-  row: { flexDirection: 'row', justifyContent: 'center', gap: 22 },
-  tool: { minWidth: 76, alignItems: 'center', gap: 4 },
+  capsule: { ...Platform.select({ native: { direction: 'rtl' as const } }), borderRadius: RADIUS, borderWidth: 1.5 },
+  tool: { height: TOOL, alignItems: 'center', justifyContent: 'center', gap: 3 },
 });

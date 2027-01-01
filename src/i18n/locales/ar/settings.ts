@@ -8,9 +8,6 @@ export default {
     /** Over the rail in the settings. */
     title: 'سطوع التطبيق وحده',
     label: 'سطوع الشاشة في التطبيق',
-    /** At the end of the rail: the app is as bright as the phone. */
-    phone: 'كالهاتف',
-    phoneLabel: 'سطوع التطبيق كسطوع الهاتف',
   },
   riwayah: {
     title: 'الرواية',

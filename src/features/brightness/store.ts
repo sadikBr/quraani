@@ -4,7 +4,7 @@ import { contentStorage } from '@/features/quran-reader/storage/content-storage'
 import { BRIGHTNESS_KEY, decodeLevel, encodeLevel, railOf, screenOf, type Level } from './level';
 import { brightnessSupported, lightScreen, phoneBrightness } from './screen';
 
-/** `phone`: where the phone's own brightness is on the rail, shown while the app follows it. */
+/** `phone`: where the phone's own brightness is on the rail, shown until the user sets the app's. */
 interface State { level: Level; phone: number }
 let state: State = { level: null, phone: 0.5 };
 const listeners = new Set<() => void>();
@@ -26,8 +26,8 @@ async function light() {
 
 let touched = false;
 let saving: ReturnType<typeof setTimeout> | undefined;
-/** Lights the app at a place on the rail, or as the phone (null); kept on this phone only, its screen not being another's. */
-export function setBrightness(level: Level) {
+/** Lights the app at a place on the rail; kept on this phone only, its screen not being another's. */
+export function setBrightness(level: number) {
   touched = true;
   publish({ level });
   void light();

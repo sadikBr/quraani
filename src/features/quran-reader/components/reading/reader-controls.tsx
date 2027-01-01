@@ -102,7 +102,6 @@ function Controls({ page, totalPages, previous, next, surahName, palette, visibl
           {practiceButton('lines', t('reader.controls.ayah'), t('reader.controls.ayahLabel'), onRevealAyah, practiceComplete)}
         </View>}
         {recitation && <View style={styles.content}>{recitation}</View>}
-        {tools && <View style={styles.content}><ReaderTools palette={palette} onLeave={() => setTools(false)} /></View>}
         <View style={[styles.content, styles.navigation]} {...(Platform.OS === 'web' ? { dir: 'ltr' } : {})}>
           {/* The page sits in the middle; the two sides share the rest equally, their buttons at the edges. */}
           <View style={[styles.side, styles.left]}>
@@ -138,12 +137,14 @@ function Controls({ page, totalPages, previous, next, surahName, palette, visibl
         </View>
       </Animated.View>
     </View>
+    {tools && <View pointerEvents="box-none" style={[styles.tools, { bottom: bottomHeight + 10 }]}><ReaderTools palette={palette} onLeave={() => setTools(false)} /></View>}
   </>;
 }
 
 const styles = StyleSheet.create({
   edge: { position: 'absolute', left: 0, right: 0, overflow: 'hidden', zIndex: 2 },
   bottom: { bottom: 0 },
+  tools: { position: 'absolute', left: 8, zIndex: 3 },
   content: { width: '100%', maxWidth: 700, alignSelf: 'center' },
   navigation: { ...Platform.select({ native: { direction: 'ltr' as const } }), flexDirection: 'row', alignItems: 'center',
     paddingHorizontal: 8, paddingVertical: 4, gap: 2 },

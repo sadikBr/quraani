@@ -1,6 +1,6 @@
 /**
  * How bright the screen is in the app alone: a share of the rail (0 the dimmest, 1 the brightest),
- * or null, as bright as the phone. Pure; tested in `tests/brightness.test.js`.
+ * or null, as bright as the phone, until it is first set. Pure; tested in `tests/brightness.test.js`.
  */
 export type Level = number | null;
 export const BRIGHTNESS_KEY = 'brightness:v1';
