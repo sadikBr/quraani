@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { countdown, dayOf, dayTimes, hijriDate, PRAYERS, prayerWindow, shiftDay } from '../src/features/prayers/times';
 import { alertsRenewal, applyPrayers, decodePrayers, defaultPrayerState, isAlertRenewalData, isPrayerAlertData, normalizePrayers, prayerAlerts, upcomingTimes } from '../src/features/prayers/settings';
 import { hijriDayLabel, hijriLabel } from '../src/features/prayers/labels';
+import { formatNumber } from '../src/i18n';
 import { CITIES, nearestCity } from '../src/features/prayers/cities';
 import ar from '../src/i18n/locales/ar/prayers';
 
@@ -92,7 +93,7 @@ describe('prayer times', () => {
   test('the day over «اليوم» is the Hijri day of the prayers page, with the same shift', () => {
     for (const offset of [0, 1, -2]) {
       const { day, month } = hijriDate('2026-12-31', offset), label = hijriDayLabel('2026-12-31', offset);
-      expect(label).toBe(`الخميس، ${day} ${ar.hijriMonths[`m${month}`]}`);
+      expect(label).toBe(`الخميس، ${formatNumber(day)} ${ar.hijriMonths[`m${month}`]}`);
       expect(hijriLabel('2026-12-31', offset)).toStartWith(label.split('، ')[1]);
     }
   });
