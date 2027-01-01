@@ -4,6 +4,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useSvgId } from '@/components/gilding/metal';
+import { alarmsSupported } from '@/features/alarms/phone';
 import { BrightnessColumn } from '@/features/brightness/brightness-column';
 import { gild } from '../../gilding';
 import type { ReaderPalette } from '../../theme';
@@ -21,10 +22,11 @@ export function ReaderTools({ center, bottom, palette: p, onClose }: { palette: 
   const { leather, foil } = gild(p);
   const [lighting, setLighting] = useState(false);
   const length = Math.max(120, Math.min(210, useWindowDimensions().height - bottom - 190));
-  const go = (href: '/bookmarks' | '/tajweed') => { onClose(); router.push(href); };
+  const go = (href: '/bookmarks' | '/tajweed' | '/alarms') => { onClose(); router.push(href); };
   const tools: { icon: ReaderIconName; name: string; label: string; link?: boolean; onPress: () => void }[] = [
     { icon: 'bookmark', name: t('reader.tools.bookmarks'), label: t('reader.controls.bookmarks'), link: true, onPress: () => go('/bookmarks') },
     { icon: 'learn', name: t('reader.tools.tajweed'), label: t('tajweed.title'), link: true, onPress: () => go('/tajweed') },
+    ...(alarmsSupported ? [{ icon: 'alarm' as const, name: t('alarms.title'), label: t('alarms.title'), link: true, onPress: () => go('/alarms') }] : []),
     { icon: 'sun', name: t('reader.tools.brightness'), label: t('settings.brightness.label'), onPress: () => setLighting(true) },
   ];
   const column = { position: 'absolute' as const, left: center - SIZE / 2, bottom: bottom + GAP };

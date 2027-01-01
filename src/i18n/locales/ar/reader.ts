@@ -91,7 +91,7 @@ export default {
     location: '{{surah}}، {{location}}، فتح الفهرس',
     menu: 'فتح قائمة التطبيق',
   },
-  /** Floating over the page, above the button at the bottom left that opens them: one word beside each. */
+  /** Floating over the page, above the button at the bottom left that opens them: one word beside each (the alarm's is `alarms.title`). */
   tools: { label: 'أدوات المصحف', close: 'إغلاق الأدوات', bookmarks: 'العلامات', tajweed: 'التجويد', brightness: 'السطوع' },
   controls: {
     navigation: 'التنقل في المصحف',
