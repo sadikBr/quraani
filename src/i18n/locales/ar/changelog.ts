@@ -8,6 +8,13 @@ import type { VersionChanges } from '@/features/updates/manifest';
  */
 const changelog: readonly VersionChanges[] = [
   {
+    version: '1.30.1',
+    date: '2027-01-01',
+    changes: [
+      { kind: 'fixed', title: 'مكان أدوات المصحف', detail: 'كانت الأدوات وشريط السطوع تظهر في اليمين، فعادت إلى اليسار فوق زرها.' },
+    ],
+  },
+  {
     version: '1.30.0',
     date: '2027-01-01',
     changes: [
