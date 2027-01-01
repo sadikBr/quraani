@@ -243,7 +243,7 @@ const AYN_ICON = { width: 530 * (AYN_LARGE + AYN_SMALL) + AYN_GAP, height: 776 *
 
 
 /** The two letters, read from the right: the small, then the large. */
-function LettersMark({ color }: { color: string }) {
+export function LettersMark({ color }: { color: string }) {
   const { width, height, baseline } = AYN_ICON;
   return <Svg width={width} height={height} aria-hidden>
     <Path d={AYN} fill={color} transform={`translate(${width - 613 * AYN_SMALL} ${baseline}) scale(${AYN_SMALL})`} />
@@ -251,13 +251,13 @@ function LettersMark({ color }: { color: string }) {
   </Svg>;
 }
 /** Draws with the palette of what lies under it. */
-function OnGround({ render }: { render: (palette: ReaderPalette) => ReactNode }) {
+export function OnGround({ render }: { render: (palette: ReaderPalette) => ReactNode }) {
   const { palette } = useReadingPreferences();
   return render(useGroundPalette(palette));
 }
 
 /** Smaller and larger, with the steps between them as beads that grow; the window behind changes at once. */
-function TextSizeBar({ step, palette: p, onChange }: { step: number; palette: ReaderPalette; onChange: (step: number) => void }) {
+export function TextSizeBar({ step, palette: p, onChange }: { step: number; palette: ReaderPalette; onChange: (step: number) => void }) {
   const last = TEXT_SCALES.length - 1;
   return <View style={[s.sizeBar, { borderWidth: 0 }]}>
     <Button size="sm" variant="outline" palette={p} icon="minus" label={t('adhkar.session.smaller')} disabled={step <= 0} onPress={() => onChange(step - 1)} />

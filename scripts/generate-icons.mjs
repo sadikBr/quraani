@@ -13,7 +13,7 @@ const icons = {
   mosque: 'mosque', 'map-pin': 'map-pin', locate: 'locate', 'bell-ring': 'bell-ring', 'bell-off': 'bell-off', volume: 'volume-2',
   stop: 'square', battery: 'battery-warning', compass: 'compass', users: 'users', 'user-plus': 'user-plus', roll: 'clipboard-check',
   user: 'user', cloud: 'cloud', 'cloud-alert': 'cloud-alert', mail: 'mail', 'log-out': 'log-out', sync: 'refresh-cw',
-  smartphone: 'smartphone', monitor: 'monitor', image: 'image', note: 'notebook-pen', map: 'grid-3x3', layers: 'layers', tag: 'tag', mic: 'mic', flower: 'flower-2', report: 'file-text', learn: 'graduation-cap',
+  smartphone: 'smartphone', monitor: 'monitor', image: 'image', note: 'notebook-pen', map: 'grid-3x3', layers: 'layers', tag: 'tag', mic: 'mic', flower: 'flower-2', report: 'file-text', learn: 'graduation-cap', illness: 'heart-pulse', travel: 'plane', food: 'utensils', rain: 'cloud-rain', kaaba: 'box',
 };
 const out = {};
 for (const [name, lucide] of Object.entries(icons)) {

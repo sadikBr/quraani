@@ -81,13 +81,17 @@ export function ramadanMonth(today: string, offset = 0, last = false): RamadanMo
   return { year, days, until, phase: until ? 'before' : today > days[days.length - 1] ? 'after' : 'during' };
 }
 
-/** How a month went, up to `today`; the wird of a day also counts when a goal's was read that day (`read`). */
-export function ramadanTotals(log: RamadanLog, month: RamadanMonth, read: ReadonlySet<string> = new Set()) {
-  const missed = month.days.filter((d) => log.days[d]?.fast === 'missed').length;
+/**
+ * How a month went, up to `today`; the wird of a day also counts when a goal's was read that day
+ * (`read`). `more`: the days owed by the user's own count, and those made up by date (`fasting/log.ts`).
+ */
+export function ramadanTotals(log: RamadanLog, month: RamadanMonth, read: ReadonlySet<string> = new Set(), more = { owed: 0, made: 0 }) {
+  const missed = Math.max(more.owed, month.days.filter((d) => log.days[d]?.fast === 'missed').length);
+  const made = Math.min(missed, (log.made[month.year]?.count ?? 0) + more.made);
   return {
     fasted: month.days.filter((d) => log.days[d]?.fast === 'kept').length,
     wird: month.days.filter((d) => log.days[d]?.wird ?? read.has(d)).length,
     tarawih: month.days.filter((d) => log.days[d]?.tarawih).length,
-    missed, left: Math.max(0, missed - (log.made[month.year]?.count ?? 0)),
+    missed, left: missed - made,
   };
 }

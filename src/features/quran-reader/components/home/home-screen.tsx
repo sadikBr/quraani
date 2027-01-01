@@ -1,6 +1,7 @@
 import { StreakLink } from '@/features/activity/streak-link';
 import { UpdateCard } from '@/features/updates/update-card';
 import { BackupCard } from '@/features/backup/backup-row';
+import { FastingToday } from '@/features/fasting/fasting-rows';
 import { RamadanCard } from '@/features/ramadan/ramadan-card';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -159,6 +160,7 @@ function NowTiles({ covered, onTab }: { /** The goal the cover above already tel
     <AdhkarTile key="adhkar" id={adhkarNow(current, now.getHours())} width={tile} />,
     ...halaqat.map((halaqa) => <HalaqaTile key={halaqa.id} halaqa={halaqa} today={today} width={tile} />),
     <CourseToday key="tajweed" />,
+    <FastingToday key="fasting" />,
     ...(ready ? [...overview.due, ...finished].map((plan) => <GoalTile key={plan.id} plan={plan} today={today} width={tile} />) : []),
     ...(noGoal ? [<NoGoalTile key="none" width={tile} hasGoals={!!overview.all.length} later={later} onTab={onTab} />] : []),
   ];

@@ -19,6 +19,8 @@ import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { formatList, formatNumber, t } from '@/i18n';
 import { PREPARE_DAYS, ramadanMonth, ramadanTotals, type RamadanDay, type RamadanMonth } from './log';
+import { madeUpOf } from '@/features/fasting/log';
+import { useFasting } from '@/features/fasting/provider';
 import { useRamadan } from './provider';
 
 /** A Hijri year, without a thousands separator. */
@@ -47,10 +49,8 @@ export function RamadanScreen() {
   const rest = <>
     {month.phase !== 'before' && <Month key={month.year} month={month} today={today} />}
     <MakeUp month={month} />
-    {logged && <>
-      <MakeUp month={before} dated />
-      <Section title={t('ramadan.before.title', { year: yearText(before.year) })} palette={p}><Totals totals={ramadanTotals(log, before, read)} /></Section>
-    </>}
+    <MakeUp month={before} dated />
+    {logged && <Section title={t('ramadan.before.title', { year: yearText(before.year) })} palette={p}><Totals totals={ramadanTotals(log, before, read)} /></Section>}
   </>;
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }}>
     <PageBar flush title={t('ramadan.log.open')} back={{ label: t('common.back'), onPress: () => router.canGoBack() ? router.back() : router.replace('/home') }} palette={p} />
@@ -170,11 +170,13 @@ function Totals({ totals }: { totals: ReturnType<typeof ramadanTotals> }) {
 function MakeUp({ month, dated = false }: { month: RamadanMonth; /** Say which year's, beside another's. */ dated?: boolean }) {
   const { palette: p } = useReadingPreferences();
   const { log, setMade } = useRamadan();
-  const { missed, left } = ramadanTotals(log, month);
-  const made = Math.min(missed, log.made[month.year]?.count ?? 0);
+  const { state: fasting } = useFasting();
+  const { missed, left } = ramadanTotals(log, month, undefined, madeUpOf(fasting, month.year));
+  // Those counted here, without a date: the ones marked on the calendar of fasts are taken back there.
+  const made = log.made[month.year]?.count ?? 0;
   if (!missed) return null;
   return <View style={s.head}>
-    <Rosette value={made / missed} palette={p} />
+    <Rosette value={(missed - left) / missed} palette={p} />
     <View style={{ flex: 1, minWidth: 0 }}>
       <Text accessibilityRole="header" style={{ color: p.foreground, fontSize: 20, lineHeight: 32, fontFamily: 'ReaderNaskhBold' }}>{t('ramadan.makeUp.title')}</Text>
       <Text accessibilityLiveRegion="polite" style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 21 }}>{t('ramadan.makeUp.left', { count: left })}{dated && left > 0 ? ` ${t('ramadan.makeUp.of', { year: yearText(month.year) })}` : ''}</Text>

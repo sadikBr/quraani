@@ -13,6 +13,9 @@ import { clock, countdown, dayOf, dayTimes } from '@/features/prayers/times';
 import { formatList, t } from '@/i18n';
 import { Row, RowGroup } from '@/components/craft/page';
 import { PREPARE_DAYS, ramadanMonth, ramadanTotals } from './log';
+import { madeUpOf } from '@/features/fasting/log';
+import { useFasting } from '@/features/fasting/provider';
+import { TodayRow } from '@/features/quran-reader/components/home/gilded-home';
 import { useRamadan } from './provider';
 import { fastAt, ramadanDay } from './ramadan';
 import { DayForm, yearText } from './ramadan-screen';
@@ -30,7 +33,7 @@ export function RamadanCard() {
   const now = useNow(30_000);
   const today = dayOf(now);
   const day = ready ? ramadanDay(today, state.hijriOffset) : null;
-  if (ready && !day) return <RamadanRow within={SOON_DAYS} />;
+  if (ready && !day) return <RamadanRow home within={SOON_DAYS} />;
   if (!day) return null;
   const place = state.location;
   const fast = place ? fastAt((date) => dayTimes(place, date, state), today, now) : null;
@@ -67,20 +70,23 @@ export function RamadanCard() {
 
 /** On the home screen, days before the month that it is told of; the prayers page tells of it from `PREPARE_DAYS`. */
 const SOON_DAYS = 14;
-/** Before Ramadan, from `within` days, the days left to it; after it, the days left to make up. It opens the month's page. */
-export function RamadanRow({ within = PREPARE_DAYS }: { within?: number }) {
+/** Before Ramadan, from `within` days, the days left to it, which opens the month's page; after it, the days left to make up, which opens the calendar of fasts. */
+export function RamadanRow({ within = PREPARE_DAYS, home = false }: { within?: number; /** A line of «اليوم». */ home?: boolean }) {
   const { palette: p } = useReadingPreferences();
   const { state, ready: prayersReady } = usePrayers();
   const today = dayOf(useNow(60_000)), offset = state.hijriOffset;
   const { log, ready } = useRamadan();
+  const { state: fasting } = useFasting();
   if (!ready || !prayersReady) return null;
   const month = ramadanMonth(today, offset), before = ramadanMonth(today, offset, true);
-  const { left } = ramadanTotals(log, before);
+  const { left, missed } = ramadanTotals(log, before, undefined, madeUpOf(fasting, before.year));
   const soon = month.until <= within;
   if (!soon && !left) return null;
   const title = soon ? t('ramadan.before.left', { count: month.until }) : t('ramadan.makeUp.title');
   const detail = left ? `${t('ramadan.makeUp.left', { count: left })} ${t('ramadan.makeUp.of', { year: yearText(before.year) })}` : t('ramadan.before.khatmaDetail');
-  return <RowGroup palette={p}><Row icon="moon-star" title={title} detail={detail} role="link" palette={p} onPress={() => router.push('/ramadan')} /></RowGroup>;
+  const open = () => router.push(soon ? '/ramadan' : '/fasting');
+  if (home) return <TodayRow title={title} detail={detail} share={soon ? 1 - month.until / PREPARE_DAYS : (missed - left) / missed} done={false} label={formatList([title, detail])} onPress={open} palette={p} />;
+  return <RowGroup palette={p}><Row icon="moon-star" title={title} detail={detail} role="link" palette={p} onPress={open} /></RowGroup>;
 }
 
 function Time({ label, time, awaited, palette: p }: { label: string; time: string; awaited: boolean; palette: ReaderPalette }) {
