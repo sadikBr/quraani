@@ -1,6 +1,7 @@
 import { SheetHead, sheetShape } from '@/components/gilding/sheet';
 import { useRef, type PropsWithChildren, type ReactNode } from 'react';
-import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal } from '@/components/app-modal';
 import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';

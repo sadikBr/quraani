@@ -4,20 +4,14 @@ import { RailControl } from '@/features/quran-reader/components/reading/rail-con
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-icon';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { formatNumber, t } from '@/i18n';
-import { brightnessSupported } from './screen';
 import { setBrightness, useBrightness } from './store';
 
 /** As many places on the rail as a finger can tell. */
 const STEPS = 100;
 
-/**
- * How bright the app is, whatever the phone: a rail from dim, on the right, to bright, under the
- * finger at once. Nothing where an app has no brightness of its own.
- */
+/** How bright the app is, whatever the phone: a rail from dim, on the right, to bright, under the finger at once. */
 export function BrightnessRail({ palette: p }: { palette: ReaderPalette }) {
-  const { level, phone } = useBrightness();
-  if (!brightnessSupported) return null;
-  const value = level ?? phone;
+  const value = useBrightness();
   return <View style={s.row} {...(Platform.OS === 'web' ? { dir: 'rtl' } : {})}>
     <ReaderIcon name="dim" color={p.mutedForeground} size={19} />
     <View style={{ flex: 1, height: 44, justifyContent: 'center' }}>

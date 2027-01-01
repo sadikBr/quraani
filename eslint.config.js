@@ -22,9 +22,12 @@ module.exports = defineConfig([
   },
   {
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/components/keyboard-room.tsx'],
+    ignores: ['src/components/keyboard-room.tsx', 'src/components/app-modal.tsx'],
     rules: {
-      'no-restricted-imports': ['error', { paths: [{ name: 'react-native', importNames: ['KeyboardAvoidingView'], message: 'Use KeyboardRoom from @/components/keyboard-room, which also works on Android.' }] }],
+      'no-restricted-imports': ['error', { paths: [
+        { name: 'react-native', importNames: ['KeyboardAvoidingView'], message: 'Use KeyboardRoom from @/components/keyboard-room, which also works on Android.' },
+        { name: 'react-native', importNames: ['Modal'], message: 'Use Modal from @/components/app-modal, which is as bright as the app.' },
+      ] }],
     },
   },
 ]);

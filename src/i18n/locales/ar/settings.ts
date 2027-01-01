@@ -3,7 +3,7 @@ export default {
   tabs: { label: 'أقسام الإعدادات', reading: 'القراءة', recitation: 'التلاوة', appearance: 'المظهر', prayers: 'الصلاة', offline: 'دون اتصال' },
   /** At the top of what is kept for reading without a connection. */
   offlineIntro: 'النص القرآني وأهدافك وأذكارك معك دائمًا. نزّل من هنا ما تريد غير ذلك.',
-  /** A rail in the appearance settings, and among the reader's tools: how bright the app alone is. */
+  /** A rail in the appearance settings, and among the reader's tools: how bright the app alone is, apart from the phone. */
   brightness: {
     /** Over the rail in the settings. */
     title: 'سطوع التطبيق وحده',

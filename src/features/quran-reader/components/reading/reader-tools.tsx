@@ -5,7 +5,6 @@ import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { useSvgId } from '@/components/gilding/metal';
 import { BrightnessColumn } from '@/features/brightness/brightness-column';
-import { brightnessSupported } from '@/features/brightness/screen';
 import { gild } from '../../gilding';
 import type { ReaderPalette } from '../../theme';
 import { ReaderIcon, type ReaderIconName } from '../ui/reader-chrome';
@@ -26,7 +25,7 @@ export function ReaderTools({ center, bottom, palette: p, onClose }: { palette: 
   const tools: { icon: ReaderIconName; name: string; label: string; link?: boolean; onPress: () => void }[] = [
     { icon: 'bookmark', name: t('reader.tools.bookmarks'), label: t('reader.controls.bookmarks'), link: true, onPress: () => go('/bookmarks') },
     { icon: 'learn', name: t('reader.tools.tajweed'), label: t('tajweed.title'), link: true, onPress: () => go('/tajweed') },
-    ...(brightnessSupported ? [{ icon: 'sun' as const, name: t('reader.tools.brightness'), label: t('settings.brightness.label'), onPress: () => setLighting(true) }] : []),
+    { icon: 'sun', name: t('reader.tools.brightness'), label: t('settings.brightness.label'), onPress: () => setLighting(true) },
   ];
   const column = { position: 'absolute' as const, left: center - SIZE / 2, bottom: bottom + GAP };
   const web = Platform.OS === 'web' ? { dir: 'ltr' } : {};

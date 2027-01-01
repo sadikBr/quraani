@@ -1,57 +1,32 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { AppState } from 'react-native';
 import { contentStorage } from '@/features/quran-reader/storage/content-storage';
-import { BRIGHTNESS_KEY, decodeLevel, encodeLevel, railOf, screenOf, type Level } from './level';
-import { brightnessSupported, lightScreen, phoneBrightness } from './screen';
+import { BRIGHTEST, BRIGHTNESS_KEY, decodeLevel, encodeLevel } from './level';
 
-/** `phone`: where the phone's own brightness is on the rail, shown until the user sets the app's. */
-interface State { level: Level; phone: number }
-let state: State = { level: null, phone: 0.5 };
+/** Undefined until what was kept is read. */
+let level: number | undefined;
 const listeners = new Set<() => void>();
-const publish = (next: Partial<State>) => { state = { ...state, ...next }; listeners.forEach((listener) => listener()); };
-
-/** What the window was last given. A drag asks faster than the phone answers: only the latest is sent next. */
-let lit: Level | undefined, sending = false;
-async function light() {
-  if (sending) return;
-  sending = true;
-  while (lit !== state.level) {
-    const level = state.level;
-    // Without a window (the app is closing) it is given again on the next return.
-    try { await lightScreen(level === null ? null : screenOf(level)); } catch { break; }
-    lit = level;
-  }
-  sending = false;
-}
-
-let touched = false;
-let saving: ReturnType<typeof setTimeout> | undefined;
-/** Lights the app at a place on the rail; kept on this phone only, its screen not being another's. */
-export function setBrightness(level: number) {
-  touched = true;
-  publish({ level });
-  void light();
-  clearTimeout(saving);
-  saving = setTimeout(() => void contentStorage.setItem(BRIGHTNESS_KEY, encodeLevel(level)).catch(() => {}), 400);
-}
+const publish = (next: number) => { level = next; listeners.forEach((listener) => listener()); };
+const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 
 /** Where the app's brightness is on the rail now. */
-export const brightnessNow = () => state.level ?? state.phone;
-export const useBrightness = () => useSyncExternalStore((listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; }, () => state, () => state);
+export const brightnessNow = () => level ?? BRIGHTEST;
+export const useBrightness = () => useSyncExternalStore(subscribe, brightnessNow, brightnessNow);
 
-/** Lights the app as it was left: when it opens, and on each return, which can come with a new window. */
-export function BrightnessObserver() {
+let saving: ReturnType<typeof setTimeout> | undefined;
+/** Puts the app at a place on the rail; kept on this phone only. */
+export function setBrightness(next: number) {
+  publish(next);
+  clearTimeout(saving);
+  saving = setTimeout(() => void contentStorage.setItem(BRIGHTNESS_KEY, encodeLevel(next)).catch(() => {}), 400);
+}
+
+const known = () => level !== undefined, unknown = () => false;
+/** Reads the brightness the app was left at, and says once it is known: the app is not shown before, or it would open bright in the dark. */
+export function useBrightnessReady() {
   useEffect(() => {
-    if (!brightnessSupported) return;
-    const back = () => {
-      void phoneBrightness().then((screen) => publish({ phone: railOf(screen) }), () => {});
-      if (state.level === null) return;
-      lit = undefined;
-      void light();
-    };
-    void contentStorage.getItem(BRIGHTNESS_KEY).then((raw) => { if (!touched) publish({ level: decodeLevel(raw) }); }, () => {}).then(back);
-    const subscription = AppState.addEventListener('change', (now) => { if (now === 'active') back(); });
-    return () => subscription.remove();
+    if (known()) return;
+    const start = (raw: string | null) => { if (!known()) publish(decodeLevel(raw)); };
+    void contentStorage.getItem(BRIGHTNESS_KEY).then(start, () => start(null));
   }, []);
-  return null;
+  return useSyncExternalStore(subscribe, known, unknown);
 }

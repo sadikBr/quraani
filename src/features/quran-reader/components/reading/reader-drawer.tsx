@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal } from '@/components/app-modal';
 import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';

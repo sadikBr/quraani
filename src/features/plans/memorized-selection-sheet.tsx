@@ -1,6 +1,7 @@
 import { Surface } from '@/components/craft/surface';
 import { useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, FlatList, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, FlatList, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Modal } from '@/components/app-modal';
 import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedSafeAreaView, GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';

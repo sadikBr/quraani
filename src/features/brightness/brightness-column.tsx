@@ -25,13 +25,10 @@ function follow(length: number) {
   });
 }
 
-/**
- * The brightness of the app as one upright bar, filled from its foot, a sun at the foot of it. Until
- * it is first moved the app is as bright as the phone.
- */
+/** The brightness of the app as one upright bar, filled from its foot, a sun at the foot of it. It starts full. */
 export function BrightnessColumn({ length, width, palette: p, style }: { length: number; width: number; palette: ReaderPalette; style?: StyleProp<ViewStyle> }) {
-  const { level, phone } = useBrightness(), { leather, foil } = gild(p), gold = METALS[useMetal()].flat;
-  const value = level ?? phone, drag = useMemo(() => follow(length), [length]), icon = 22, foot = (width - icon) / 2;
+  const value = useBrightness(), { leather, foil } = gild(p), gold = METALS[useMetal()].flat;
+  const drag = useMemo(() => follow(length), [length]), icon = 22, foot = (width - icon) / 2;
   return <View accessible accessibilityRole="adjustable" accessibilityLabel={t('settings.brightness.label')} accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100), text: formatNumber(value, { style: 'percent' }) }}
     accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={(event) => set(value + (event.nativeEvent.actionName === 'increment' ? STEP : -STEP))}
     style={[{ width, height: length, borderRadius: width / 2, overflow: 'hidden', backgroundColor: leather.base }, style]} {...drag.panHandlers}>

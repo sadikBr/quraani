@@ -29,7 +29,8 @@ import { TajweedNotificationObserver, TajweedProvider } from '@/features/tajweed
 import { RamadanProvider } from '@/features/ramadan/provider';
 import { FastingNotificationObserver, FastingProvider } from '@/features/fasting/provider';
 import { ReadingPlacesProvider } from '@/features/quran-reader/state/reading-places-provider';
-import { BrightnessObserver } from '@/features/brightness/store';
+import { Shade } from '@/features/brightness/shade';
+import { useBrightnessReady } from '@/features/brightness/store';
 import { AccountProvider } from '@/features/account/provider';
 import { darkHead } from '@/features/quran-reader/gilding';
 import { readerThemes } from '@/features/quran-reader/theme';
@@ -101,11 +102,11 @@ function RootNavigator() {
           <WirdWidgetObserver />
           <ReminderRenewalObserver />
           <BackupObserver />
-          <BrightnessObserver />
           <FirstScreen />
           <WhatsNew />
           <UpdateOffer />
         </ThemeProvider>
+        <Shade />
       </View>
     </LocaleProvider>
   );
@@ -118,8 +119,8 @@ function RootNavigator() {
 function FirstScreen() {
   const { fresh, needed } = useOnboarding();
   const path = usePathname();
-  const ready = !!useRootNavigationState()?.key;
-  const waiting = fresh === undefined || (needed && path === '/');
+  const ready = !!useRootNavigationState()?.key, lit = useBrightnessReady();
+  const waiting = !lit || fresh === undefined || (needed && path === '/');
   useEffect(() => { noteScreen(path); }, [path]);
   useEffect(() => { if (ready && needed && path === '/') router.replace('/welcome'); }, [ready, needed, path]);
   useEffect(() => { if (!waiting) void SplashScreen.hideAsync(); }, [waiting]);

@@ -8,6 +8,13 @@ import type { VersionChanges } from '@/features/updates/manifest';
  */
 const changelog: readonly VersionChanges[] = [
   {
+    version: '1.34.0',
+    date: '2027-01-01',
+    changes: [
+      { kind: 'better', title: 'سطوع التطبيق', detail: 'صار سطوع التطبيق مستقلًا عن سطوع الهاتف: يبدأ كاملًا، وكلما خفّضته ازدادت الشاشة عتمة، في المصحف وسائر الصفحات، دون أن تسودّ تمامًا.' },
+    ],
+  },
+  {
     version: '1.33.1',
     date: '2027-01-01',
     changes: [
