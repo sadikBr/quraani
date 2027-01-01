@@ -70,6 +70,13 @@ export const CREDIT_SECTIONS = [
     { id: 'ozcan', work: 'Adhan by Hafiz Mustafa Özcan, AlAdhan', source: ALADHAN, terms: 'permission' },
     { id: 'single', work: '"AllahuAkbar", in Muezzin by DBChoco', source: MUEZZIN, terms: 'rights' },
   ] },
+  { id: 'alarms', items: [
+    { id: 'alarmBirds', work: '"Ambient Bird Sounds" by isaiah658', source: 'https://opengameart.org/content/ambient-bird-sounds', ...CC.zero },
+    { id: 'alarmRooster', work: '"Rooster - Crow 2" by JarredGibb', source: 'https://freesound.org/s/233160/', ...CC.zero },
+    { id: 'alarmWaves', work: '"oceanwavescrushing" by Luftrum', source: 'https://freesound.org/s/48412/', ...CC.by4 },
+    { id: 'alarmStream', work: '"stream2" by gluckose', source: 'https://freesound.org/s/333987/', ...CC.zero },
+    { id: 'alarmTones', work: 'Platinum, Argon, Neon, Helium and Carbon, Android Open Source Project', source: 'https://github.com/aosp-mirror/platform_frameworks_base/tree/main/data/sounds', licence: 'Apache 2.0', licenceUrl: 'https://www.apache.org/licenses/LICENSE-2.0' },
+  ] },
   { id: 'photos', items: [
     { id: 'photoMakkahNight', work: '"Al Haram, Mecca 24231, Saudi Arabia" by TaLha Hussain (BAIG)', source: commons('Al_Haram,_Mecca_24231,_Saudi_Arabia_-_panoramio_(6).jpg'), ...CC.by3 },
     { id: 'photoMakkahDay', work: '"The historic and most phenomenonal view of The Holy kabah and the clock tower" by FAREHA HASAN', source: commons('The_historic_and_most_phenomenonal_view_of_The_Holy_kabah_and_the_clock_tower.jpg'), ...CC.by4 },

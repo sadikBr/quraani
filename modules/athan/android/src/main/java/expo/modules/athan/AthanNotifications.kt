@@ -21,7 +21,7 @@ internal object AthanNotifications {
   private fun manager(context: Context) = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
   /** The app's notification icon (set up by expo-notifications), else its launcher icon. */
-  private fun smallIcon(context: Context): Int {
+  fun smallIcon(context: Context): Int {
     val id = context.resources.getIdentifier("notification_icon", "drawable", context.packageName)
     return if (id != 0) id else context.applicationInfo.icon
   }
@@ -55,7 +55,7 @@ internal object AthanNotifications {
   }
 
   @Suppress("DEPRECATION")
-  private fun builder(context: Context, channelId: String, title: String, body: String, category: String): Notification.Builder {
+  fun builder(context: Context, channelId: String, title: String, body: String, category: String): Notification.Builder {
     val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, channelId) else Notification.Builder(context)
     builder.setSmallIcon(smallIcon(context))
       .setContentTitle(title)

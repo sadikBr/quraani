@@ -11,6 +11,8 @@ import android.os.PowerManager
 /** Starts the athan, unless the phone is silenced, busy, or the alarm came far too late. */
 internal object AthanPlayer {
   private fun mayPlayAloud(context: Context): Boolean {
+    // An alarm of the user's rings: the athan does not speak over it.
+    if (AlarmService.ringing) return false
     val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return false
     if (audio.mode == AudioManager.MODE_IN_CALL || audio.mode == AudioManager.MODE_IN_COMMUNICATION) return false
@@ -80,6 +82,7 @@ class AthanBootReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     if (intent.action !in ACTIONS) return
     AthanScheduler.arm(context)
+    AlarmClock.arm(context)
     AthanTimes.refresh(context)
     PrayerWidget.refresh(context)
     WirdWidget.refresh(context)

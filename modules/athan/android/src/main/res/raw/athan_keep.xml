@@ -2,4 +2,4 @@
 <!-- Loaded by name, which resource shrinking (on in the GitHub build) cannot see: the athan screens
      by the app's screen designer, the athan recordings, and the takbir sounds of the notification
      channels and the notification icon (copied into the app by expo-notifications). -->
-<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/athan_screen_*,@drawable/notification_icon,@color/notification_icon_color,@raw/athan_full_*,@raw/takbir_*" />
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/athan_screen_*,@drawable/notification_icon,@color/notification_icon_color,@raw/athan_full_*,@raw/takbir_*,@raw/alarm_*" />
