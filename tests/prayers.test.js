@@ -4,6 +4,7 @@ import { alertsRenewal, applyPrayers, decodePrayers, defaultPrayerState, isAlert
 import { hijriDayLabel, hijriLabel } from '../src/features/prayers/labels';
 import { formatNumber } from '../src/i18n';
 import { CITIES, COMMUNES, isCityId, placeAt } from '../src/features/prayers/cities';
+import { follow, followed } from '../src/features/prayers/follow';
 import { placeName } from '../src/features/prayers/place';
 import ar from '../src/i18n/locales/ar/prayers';
 
@@ -256,5 +257,29 @@ describe('cities', () => {
     const { id, latitude, longitude } = COMMUNES.find((x) => x.commune.name === 'دمنات');
     expect(saved({ source: 'city', city: id, latitude, longitude, updated: '' }).city).toBe(id);
     expect(saved({ source: 'city', city: 'ma-00', latitude, longitude, updated: '' })).toBeNull();
+  });
+});
+
+describe('a place that follows the phone', () => {
+  const at = Date.parse('2027-01-01T12:00:00Z');
+  const home = normalizePrayers({ follow: true, location: { source: 'gps', latitude: 33.803, longitude: -6.795, updated: '2027-01-01T10:00:00Z' } });
+  const seen = (latitude, longitude, when = at) => ({ latitude, longitude, at: when });
+  test('another town, or far enough in the same, and nothing less', () => {
+    expect(placeName(followed(home, seen(31.73, -7.0)).location)).toBe('دمنات');
+    expect(followed(home, seen(33.806, -6.79))).toBeUndefined();
+    expect(followed(home, seen(31.73, -7.0, Date.parse('2027-01-01T09:00:00Z')))).toBeUndefined();
+    expect(followed({ ...home, follow: false }, seen(31.73, -7.0))).toBeUndefined();
+  });
+  test('choosing a city ends it, and it needs a place from the phone', () => {
+    expect(home.follow).toBe(true);
+    expect(applyPrayers(home, { location: { source: 'city', city: 'rabat', latitude: 34.02, longitude: -6.84, updated: '' } }).follow).toBe(false);
+    expect(normalizePrayers({ follow: true }).follow).toBe(false);
+  });
+  test('the open app takes the change once', () => {
+    let state = home;
+    const live = { state: () => state, update: (change) => { state = applyPrayers(state, change); } };
+    expect(follow(live, seen(31.73, -7.0))).toEqual(state);
+    expect(state.location.latitude).toBe(31.73);
+    expect(follow(live, seen(31.73, -7.0, at + 60_000))).toBeUndefined();
   });
 });

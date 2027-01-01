@@ -11,6 +11,8 @@ import { ensureVoice } from './athan-voices';
 import { syncScreenStyle } from './athan-screen';
 import type { PrayerId } from './times';
 import { setDayClock } from './day-clock';
+import { follow, setLivePrayers, type LivePrayers } from './follow';
+import { followClosed, lookAround } from './location';
 
 export type AlertIssue = 'permission' | 'unavailable' | 'sync';
 
@@ -48,6 +50,15 @@ export function PrayersProvider({ children }: PropsWithChildren) {
     return () => listener.remove();
   }, []);
   useEffect(() => { if (ready) setDayClock(state); }, [ready, state]);
+  // Where the place follows the phone: looked for again each day and on each return to the app, and by the phone itself while it is closed.
+  const live = useMemo<LivePrayers>(() => ({ state: () => store.getSnapshot().value, update: store.update }), [store]);
+  useEffect(() => setLivePrayers(live), [live]);
+  const following = state.follow;
+  useEffect(() => {
+    if (!ready) return;
+    void followClosed(following);
+    if (following) void lookAround().then((seen) => { if (seen) follow(live, seen); });
+  }, [ready, following, live, today, revision]);
   // Every change of the settings, each day and each return to the app tops up the schedule.
   useEffect(() => {
     if (!ready) return;

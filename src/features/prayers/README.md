@@ -38,11 +38,19 @@ The home screen shows this screen in place, without its own header, as its «ا�
 
 ## The place (`location.ts`, `cities.ts`)
 
-- «استخدام موقعي» asks for the location once (`expo-location`, foreground only), takes a recent
+- «استخدام موقعي» asks for the location once (`expo-location`), takes a recent
   known position or a low-accuracy fix, rounds it to about 100 m, and names it (`placeAt`) after the
   town it is in, else the rural commune around it, else «قرب …» the nearest within 150 km, else
   «موقعي الحالي». There is no reverse geocoding: the app stores the position on the phone and sends
   it nowhere. The name is worked out again each time the settings are read, so it follows the list.
+- «تحديث الموقع تلقائيًا» (`follow`, off at first) has a place found by the phone change with it
+  (`follow.ts`): another town from 500 m on, or 5 km within the same. With the app open, it looks each
+  day and on each return (`lookAround`). With the app closed, once the user has allowed the location
+  «طوال الوقت», Android wakes a task when the phone has gone 3 km (`followClosed`, `follow-task.ts`,
+  by `expo-task-manager`; by the network, every 15 minutes at most, no foreground service). The task
+  saves the place and gives the new times to the widget, the notification, the alarms, the athans, the
+  alerts and the goals' reminders. It is registered in the app's entry, `index.js`, since the phone
+  can start the app for it without any screen. Choosing a city ends the following.
 - Or a city from the list: the main Moroccan cities and 60 others where Arabic speakers live
   (`CITY_DATA`; coordinates from GeoNames, CC BY 4.0; names in `prayers.cities`), then Morocco's
   other towns. The search also finds every smaller commune.
