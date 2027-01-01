@@ -33,6 +33,21 @@ export default {
     /** Under the place's name when it came from the phone, and the button that takes it again. */
     fromPhone: 'بحسب موقع الهاتف',
     renew: 'تحديث موقعي',
+    /** In place of `fromPhone` while the place follows the phone. */
+    following: 'يتبع موقع هاتفك',
+    /** The switch that has the place change by itself when the user travels. */
+    follow: {
+      title: 'تحديث الموقع تلقائيًا',
+      about: 'تتغيّر المواقيت وحدها عندما تنتقل إلى مدينة أخرى.',
+      /** On, and allowed only while the app is open. */
+      open: 'تتغيّر المواقيت كلما فتحت التطبيق في مدينة أخرى. ولتتغيّر وهو مغلق، اختر «السماح طوال الوقت».',
+      allow: 'السماح والتطبيق مغلق',
+      /** On, and allowed always. */
+      always: 'تتغيّر المواقيت والأذان والتنبيهات عندما تنتقل إلى مدينة أخرى، ولو كان التطبيق مغلقًا.',
+      /** On, but the phone no longer lets the app know where it is. */
+      none: 'لم يعد التطبيق يستطيع معرفة موقعك. اسمح له بذلك من إعدادات الهاتف.',
+      settings: 'إعدادات الهاتف',
+    },
   },
   next: {
     /** Above the next prayer's name. */

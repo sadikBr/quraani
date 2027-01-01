@@ -53,13 +53,15 @@ export interface PrayerLocation {
   name?: string;
   latitude: number;
   longitude: number;
-  /** When the position was set (ISO). */
+  /** When the city was chosen, or the phone was there (ISO). */
   updated: string;
 }
 
 export interface PrayerState extends TimesSettings {
   version: 1;
   location: PrayerLocation | null;
+  /** A place found by the phone changes with it (`follow.ts`). Choosing a city ends it. */
+  follow: boolean;
   /** Alerts at all: the switch that asks for notifications. */
   enabled: boolean;
   alerts: Record<PrayerId, AlertKind>;
@@ -79,7 +81,7 @@ export const PRAYERS_KEY = 'prayers:v1';
 const noAdjustments: Adjustments = { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
 export const defaultAlerts: Record<PrayerId, AlertKind> = { fajr: 'takbir', sunrise: 'off', dhuhr: 'takbir', asr: 'takbir', maghrib: 'takbir', isha: 'takbir' };
 export const defaultPrayerState: PrayerState = {
-  version: 1, location: null, method: 'habous', madhab: 'shafi', adjustments: noAdjustments,
+  version: 1, location: null, follow: false, method: 'habous', madhab: 'shafi', adjustments: noAdjustments,
   enabled: false, alerts: defaultAlerts, before: 0, voice: 'makkah', takbir: 'makkah', hijriOffset: 0, timesNotification: false,
   screen: defaultScreen,
 };
@@ -128,10 +130,11 @@ function decodeScreen(value: unknown): AthanScreenStyle {
 /** Keeps what is valid of a saved or changed state; anything else takes its default. */
 export function normalizePrayers(value: unknown): PrayerState {
   const s = (value && typeof value === 'object' ? value : {}) as Partial<PrayerState>;
-  const d = defaultPrayerState;
+  const d = defaultPrayerState, location = decodeLocation(s.location);
   return {
     version: 1,
-    location: decodeLocation(s.location),
+    location,
+    follow: s.follow === true && location?.source === 'gps',
     method: isMethodId(s.method) ? s.method : d.method,
     madhab: s.madhab === 'hanafi' ? 'hanafi' : 'shafi',
     adjustments: decodeRecord(s.adjustments, d.adjustments, (v) => within(v, ADJUSTMENT_LIMIT)),

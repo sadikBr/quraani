@@ -9,7 +9,7 @@ import { localDate } from '../src/features/plans/dates';
  * Resolve .android/.ios/.native modules as Metro does, without globally mocking
  * React Native or weakening Expo Go's remote-push restriction in other tests.
  */
-function phoneRuntime(os, { expoGo = true, channelError } = {}) {
+function phoneRuntime(os, { expoGo = true, channelError, modules = {}, athan = null } = {}) {
   const cache = new Map(), loaded = new Set(), listeners = new Map();
   const scheduled = new Map(), cancelled = [], channels = [];
   let lastResponse = null, granted = true;
@@ -36,7 +36,8 @@ function phoneRuntime(os, { expoGo = true, channelError } = {}) {
   };
   const externals = {
     'react-native': { Platform: platform },
-    expo: { isRunningInExpoGo: () => expoGo, PermissionStatus: { GRANTED: 'granted' } },
+    ...modules,
+    expo: { isRunningInExpoGo: () => expoGo, requireOptionalNativeModule: () => athan, PermissionStatus: { GRANTED: 'granted' } },
     'expo-modules-core': {
       Platform: platform, LegacyEventEmitter: EventEmitter, EventEmitter,
       CodedError: Error, UnavailabilityError: Error,
@@ -70,7 +71,7 @@ function phoneRuntime(os, { expoGo = true, channelError } = {}) {
     return module.exports;
   }
   const entry = resolve(import.meta.dir, '../src/features/plans/notifications.ts');
-  return { api: () => load(entry), loaded, scheduled, cancelled, channels, listeners,
+  return { api: () => load(entry), open: path => load(resolve(import.meta.dir, '../src', path)), loaded, scheduled, cancelled, channels, listeners,
     save: (plan, persist) => load(resolve(import.meta.dir, '../src/features/plans/save-with-reminder.ts')).saveWithReminder(plan, persist, load(entry).requestPlanReminders),
     deny: () => { granted = false; },
     response: id => ({ notification: { request: { content: { data: { planId: id } } } } }),
@@ -158,4 +159,41 @@ test('a khatma is persisted with reminders off if setup fails, while storage err
     expect(plan.reminder.enabled).toBe(true);
     await expect(phone.save(plan, async () => { throw new Error('disk full'); })).rejects.toThrow('disk full');
   }
+});
+
+test('the phone moving while the app is closed gives the new town to the athans, the widget, the alarms and the alerts', async () => {
+  const stored = new Map(), given = {};
+  let task;
+  const athan = new Proxy({}, { get: (_, name) => name === 'canScheduleExactAlarms' ? () => true : (...args) => { given[name] = args; return true; } });
+  const phone = phoneRuntime('android', { expoGo: false, athan, modules: {
+    'expo-linking': { createURL: (path) => `quranmobile://${path}` },
+    'expo-location': { Accuracy: {} },
+    'expo-task-manager': { defineTask: (name, run) => { task = { name, run }; } },
+    '@/features/quran-reader/storage/content-storage': { contentStorage: { getItem: async (key) => stored.get(key) ?? null, setItem: async (key, value) => { stored.set(key, value); } } },
+  } });
+  const { FOLLOW_TASK } = phone.open('features/prayers/location.ts');
+  phone.open('features/prayers/follow-task.ts');
+  expect(task.name).toBe(FOLLOW_TASK);
+  const at = Date.now(), home = { source: 'gps', latitude: 33.803, longitude: -6.795, updated: new Date(at - 3_600_000).toISOString() };
+  const move = (latitude, longitude, accuracy = 800) => task.run({ data: { locations: [{ coords: { latitude, longitude, accuracy }, timestamp: at }] }, error: null });
+  const save = (more) => stored.set('prayers:v1', JSON.stringify({ version: 1, enabled: true, alerts: { fajr: 'full', dhuhr: 'takbir' }, location: home, ...more }));
+  stored.set('alarms:v1', JSON.stringify({ version: 1, alarms: [{ id: 'alarm-a', on: true, time: { kind: 'prayer', prayer: 'fajr', offset: -30 }, weekdays: [0, 1, 2, 3, 4, 5, 6], name: '', sound: 'birds', vibrate: true, snooze: 10, since: at }] }));
+
+  save({ follow: false });
+  await move(31.73, -7.0);
+  expect(given).toEqual({});
+  save({ follow: true });
+  await move(33.805, -6.79);
+  await move(31.73, -7.0, 20_000);
+  expect(given).toEqual({});
+
+  await move(31.73, -7.0);
+  const saved = JSON.parse(stored.get('prayers:v1'));
+  expect(saved).toMatchObject({ follow: true, location: { source: 'gps', latitude: 31.73, longitude: -7, updated: new Date(at).toISOString() } });
+  expect(JSON.parse(given.setWidgetTimes[0]).place).toBe('دمنات');
+  expect(JSON.stringify(given)).not.toContain('عين العودة');
+  expect(JSON.parse(given.setAlarms[0]).alarms).toHaveLength(1);
+  const alerts = [...phone.scheduled.values()].filter((n) => n.identifier.startsWith('quranni-prayer:dhuhr'));
+  expect(alerts.length).toBeGreaterThan(10);
+  expect(alerts.every((n) => n.content.body.includes('دمنات'))).toBe(true);
 });

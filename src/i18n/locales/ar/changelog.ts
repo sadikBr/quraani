@@ -8,6 +8,13 @@ import type { VersionChanges } from '@/features/updates/manifest';
  */
 const changelog: readonly VersionChanges[] = [
   {
+    version: '1.33.0',
+    date: '2027-01-01',
+    changes: [
+      { kind: 'new', title: 'الموقع يتبعك', detail: 'فعّل «تحديث الموقع تلقائيًا» في صفحة موقعك، فتتغيّر المواقيت والأذان والمنبّهات وحدها عندما تنتقل إلى مدينة أخرى. ولا يرسل التطبيق موقعك إلى أي جهة.' },
+    ],
+  },
+  {
     version: '1.32.1',
     date: '2027-01-01',
     changes: [

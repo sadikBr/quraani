@@ -2,7 +2,7 @@
   "expo": {
     "name": "قرآني",
     "slug": "quran-mobile",
-    "version": "1.32.1",
+    "version": "1.33.0",
     "orientation": "portrait",
     "icon": "./assets/brand/icon.png",
     "scheme": "quranmobile",
@@ -79,7 +79,9 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "يستخدم «قرآني» موقعك لحساب مواقيت الصلاة، ولا يرسله إلى أي جهة."
+          "locationWhenInUsePermission": "يستخدم «قرآني» موقعك لحساب مواقيت الصلاة، ولا يرسله إلى أي جهة.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": false
         }
       ],
       [

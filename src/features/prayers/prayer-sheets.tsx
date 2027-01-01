@@ -1,27 +1,29 @@
-import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { FlatList, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { GestureDetector } from '@/components/swipe-to-close';
 import { Alert, Button } from '@/components/ui';
 import { ReaderIcon } from '@/features/quran-reader/components/ui/reader-chrome';
+import { SwitchLine } from '@/features/quran-reader/components/reading/settings-ui';
 import { LibrarySearch } from '@/features/quran-reader/components/ui/library-chrome';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { normalizeArabicSearch } from '@/features/quran-reader/utils/search';
 import type { ReaderPalette } from '@/features/quran-reader/theme';
 import { ClaspButton } from '@/components/gilding/boards';
+import { WordButton } from '@/components/gilding/lines';
 import { BoardName, sheetLine } from '@/components/gilding/sheet';
 import { ON_GOLD, Plate } from '@/components/gilding/metal';
 import { Picture } from '@/components/gilding/pieces';
 import { pictures } from '@/components/gilding/pictures';
 import { formatList, t } from '@/i18n';
 import { CITIES, COMMUNES, type City } from './cities';
-import { LocateError, locate } from './location';
+import { askAlways, followAccess, LocateError, locate, type FollowAccess } from './location';
 import { athanSoundsSupported, fullAthanSupported } from './notifications';
 import { ensureVoice, useVoiceStates } from './athan-voices';
 import { cityDetail, cityName, countryName, placeName } from './place';
 import { playPreview, stopPreview, usePreview, type PreviewKey } from './preview';
 import { usePrayers } from './provider';
-import { ADJUSTMENT_LIMIT, MOSQUE_VOICES, MUEZZIN_VOICES, type AlertKind, type TakbirId, type VoiceId } from './settings';
+import { ADJUSTMENT_LIMIT, MOSQUE_VOICES, MUEZZIN_VOICES, type AlertKind, type PrayerChange, type TakbirId, type VoiceId } from './settings';
 import { PrayerSheet, SheetListHeading, SheetOption, sheetStyles, SunMark } from './sheet';
 import { alertIcons, effectiveAlert, signedMinutes } from './format';
 import { dayOf, dayTimes, METHOD_IDS, PRAYERS, type PrayerId } from './times';
@@ -31,11 +33,11 @@ export function useLocate(onDone?: () => void) {
   const { update } = usePrayers();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const run = async () => {
+  const run = async (change?: PrayerChange) => {
     setBusy(true); setMessage('');
     try {
-      update({ location: await locate() });
-      onDone?.();
+      update({ ...change, location: await locate() });
+      if (!change) onDone?.();
     } catch (error) {
       setMessage(error instanceof LocateError && error.issue === 'denied' ? t('prayers.location.denied') : t('prayers.location.failed'));
     } finally {
@@ -43,6 +45,31 @@ export function useLocate(onDone?: () => void) {
     }
   };
   return { busy, message, run };
+}
+
+/** Whether the place follows the phone, and when it can: asked again on each return to the app, where the user may have just allowed it. */
+function useFollowAccess() {
+  const { state: { follow }, revision } = usePrayers();
+  const [access, setAccess] = useState<FollowAccess>();
+  useEffect(() => {
+    if (!follow) return;
+    let active = true;
+    void followAccess().then((value) => { if (active) setAccess(value); });
+    return () => { active = false; };
+  }, [follow, revision]);
+  return follow ? access : undefined;
+}
+/** The place changes with the phone, or stays. Turning it on finds the phone first; then, if Android still keeps the location to the open app, the way to allow it always. */
+function FollowLine({ onFollow, palette: p }: { onFollow: () => void; palette: ReaderPalette }) {
+  const { state: { follow }, update } = usePrayers();
+  const access = useFollowAccess();
+  return <View>
+    <SwitchLine title={t('prayers.location.follow.title')} detail={t(`prayers.location.follow.${access ?? 'about'}`)} last palette={p} checked={follow}
+      onChange={(on) => { if (on) onFollow(); else update({ follow: false }); }} />
+    {(access === 'open' || access === 'none') && <View style={{ alignItems: 'flex-start' }}>
+      <WordButton icon={access === 'open' ? 'locate' : 'settings'} palette={p} onPress={() => void (access === 'open' ? askAlways() : Linking.openSettings().catch(() => {}))}>{t(`prayers.location.follow.${access === 'open' ? 'allow' : 'settings'}`)}</WordButton>
+    </View>}
+  </View>;
 }
 
 type CityLine = { key: string; title: string } | { key: string; cities: City[] };
@@ -87,10 +114,11 @@ export function LocationSheet({ onClose }: { onClose: () => void }) {
   };
   const place = state.location, selected = place?.source === 'city' ? place.city : undefined, gps = place?.source === 'gps';
   return <PrayerSheet tall title={t('prayers.location.sheetTitle')} onClose={onClose}
-    board={<BoardName palette={p} name={place ? placeName(place) : undefined} detail={!place ? t('prayers.location.sheetSubtitle') : gps ? t('prayers.location.fromPhone') : place.city ? cityDetail(place.city) : undefined} />}
+    board={<BoardName palette={p} name={place ? placeName(place) : undefined} detail={!place ? t('prayers.location.sheetSubtitle') : gps ? t(state.follow ? 'prayers.location.following' : 'prayers.location.fromPhone') : place.city ? cityDetail(place.city) : undefined} />}
     action={<ClaspButton palette={p} icon="locate" disabled={locating.busy} label={locating.busy ? t('prayers.location.locating') : gps ? t('prayers.location.renew') : t('prayers.location.useMine')} onPress={() => void locating.run()} />}
     header={<>
       {!!locating.message && <Alert variant="destructive" palette={p}>{locating.message}</Alert>}
+      <FollowLine palette={p} onFollow={() => void locating.run({ follow: true })} />
       <LibrarySearch palette={p} value={query} onChange={setQuery} label={t('prayers.location.searchLabel')} placeholder={t('prayers.location.searchPlaceholder')} />
     </>}
     body={(swipe) => <GestureDetector gesture={swipe.scrollGesture}><FlatList {...swipe.scrollProps} data={lines} keyExtractor={(line) => line.key} extraData={selected}
