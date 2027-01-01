@@ -1,7 +1,8 @@
 import { editionForMushaf } from '../../riwayat';
 import { readerElevation, readerShape, withAlpha } from '../../design';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { AccessibilityInfo, Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
+import { Modal } from '@/components/app-modal';
 import { KeyboardRoom } from '@/components/keyboard-room';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';

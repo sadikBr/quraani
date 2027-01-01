@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
+import { Modal } from '@/components/app-modal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { Button } from '@/components/ui';

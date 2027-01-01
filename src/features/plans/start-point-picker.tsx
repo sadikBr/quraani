@@ -1,7 +1,8 @@
 import { Tabs } from '@/components/ui';
 import { SurahName } from '../quran-reader/components/ui/surah-name';
 import { useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, FlatList, Keyboard, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, FlatList, Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Modal } from '@/components/app-modal';
 import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedSafeAreaView, GestureDetector, GestureHandlerRootView, useSwipeToClose } from '@/components/swipe-to-close';

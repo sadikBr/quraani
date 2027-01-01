@@ -2,7 +2,7 @@
   "expo": {
     "name": "قرآني",
     "slug": "quran-mobile",
-    "version": "1.33.1",
+    "version": "1.34.0",
     "orientation": "portrait",
     "icon": "./assets/brand/icon.png",
     "scheme": "quranmobile",
@@ -31,8 +31,7 @@
         "android.permission.REQUEST_INSTALL_PACKAGES"
       ],
       "blockedPermissions": [
-        "android.permission.SYSTEM_ALERT_WINDOW",
-        "android.permission.WRITE_SETTINGS"
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "web": {
