@@ -6,7 +6,7 @@ import { nextPortion, type PlanIndex } from '@/features/plans/engine';
 import { goalsOverview } from '@/features/plans/overview';
 import { shortDate } from '@/features/plans/presentation';
 import { usePlans } from '@/features/plans/provider';
-import { windowLabel } from '@/features/plans/recurring';
+import { windowLabel } from '@/features/plans/reading-window';
 import { isRecurringPlan, type ReadingPlan } from '@/features/plans/types';
 import { usePlanIndex } from '@/features/plans/use-plan-index';
 import { athanModule, setWirdWidget, type WirdWidgetContent } from '@/features/prayers/athan-native';

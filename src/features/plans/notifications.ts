@@ -3,6 +3,7 @@ import { isRunningInExpoGo } from 'expo';
 import * as Notifications from './local-notifications';
 import type { ReadingPlan } from './types';
 import { planReminderQueue, REMINDER_PREFIX } from './reminder-schedule';
+import { hasReminder } from './reminder';
 import { ReminderSetupError } from './reminder-errors';
 import { t } from '@/i18n';
 import { isPrayerAlertData } from '@/features/prayers/settings';
@@ -52,7 +53,7 @@ export function syncPlanReminders(plans: ReadingPlan[]) {
         content: { title: n.title, body: n.body, data: { planId: n.planId } },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.date, ...(channelId ? { channelId } : {}) } });
     }
-    if (!allowed && plans.some(p => p.reminder.enabled && p.status === 'active')) throw new ReminderSetupError('permission');
+    if (!allowed && plans.some(p => hasReminder(p) && p.status === 'active')) throw new ReminderSetupError('permission');
   });
   queue = task;
   return task;

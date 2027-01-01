@@ -7,6 +7,8 @@ import { createPlansRepository } from './repository';
 import { buildPlanIndex, rollCompletedCycle, type PlanIndex } from './engine';
 import { localDate, minuteOf } from './dates';
 import { windowsKey } from './recurring';
+import { planFollowsPrayers } from './reminder';
+import { onDayClock } from '../prayers/day-clock';
 import { observePlanNotifications, syncPlanReminders } from './notifications';
 import { isSequentialPlan, type AyahSpan, type MemorizationRecord, type ReadingPlan } from './types';
 import type { Riwayah } from '../quran-reader/riwayat';
@@ -48,6 +50,8 @@ export function PlansProvider({ children }: PropsWithChildren) {
     const value = repository.current.plans();
     if (value) { setPlans(value); setMemorization(repository.current.memorization()); }
   }), []);
+  // Goals that follow the prayer times are taken afresh when the place or the calculation changes: what is drawn from them, and their reminders, change with it.
+  useEffect(() => onDayClock(() => setPlans((value) => value.some(planFollowsPrayers) ? value.map((plan) => planFollowsPrayers(plan) ? { ...plan } : plan) : value)), []);
   useEffect(() => registerDocument(plansDocument(repository.current)), []);
   useEffect(() => {
     let active = true;

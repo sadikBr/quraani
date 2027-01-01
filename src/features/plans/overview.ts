@@ -1,8 +1,9 @@
 import { currentGoal } from './goal-limit';
-import { assertPlanIndex, nextPortion, type PlanIndex } from './engine';
+import { assertPlanIndex, nextPortion, portionsReadOn, type PlanIndex } from './engine';
 import { quarterAmount } from './memorization';
 import { revisionPassProgress } from './revision';
 import { isMemorizationPlan, isRecurringPlan, isRevisionPlan, type ReadingPlan } from './types';
+import { opensOn } from './reading-window';
 import { occurrenceProgress, recurringMoment } from './recurring';
 
 export function goalsOverview(plans: ReadingPlan[], today: string, minute?: number) {
@@ -11,11 +12,10 @@ export function goalsOverview(plans: ReadingPlan[], today: string, minute?: numb
   const next = all.map(p => ({ p, next: nextPortion(p, today, minute) }));
   const due = next.filter(x => x.next?.due).map(x => x.p);
   // Today's, whose time of day has not come yet.
-  const later = next.filter(x => x.next && !x.next.due && x.next.date === today && isRecurringPlan(x.p) && x.p.window).map(x => x.p);
+  const later = next.filter(x => x.next && !x.next.due && isRecurringPlan(x.p) && x.p.window && opensOn(x.p.window, x.next.date) === today).map(x => x.p);
   // Count completed portions, including catch-up reading, without counting
   // partially read portions or goals that have been archived.
-  const completedToday = all.reduce((count, p) => count + (isMemorizationPlan(p) ? p.progress.filter(log => log.date === today && log.finished).length : isRecurringPlan(p) ? Number(occurrenceProgress(p, recurringMoment(p, today, minute).day).done) : isRevisionPlan(p) ? p.log.filter(log => log.date === today).length : p.cycle.sessions.filter(s =>
-    s.end <= p.cycle.cursor && p.cycle.progress.some(log => log.date === today && log.to === s.end)).length), 0);
+  const completedToday = all.reduce((count, p) => count + (isMemorizationPlan(p) ? p.progress.filter(log => log.date === today && log.finished).length : isRecurringPlan(p) ? Number(occurrenceProgress(p, recurringMoment(p, today, minute).day).done) : isRevisionPlan(p) ? p.log.filter(log => log.date === today).length : portionsReadOn(p, today)), 0);
   return { all, archived, due, later, completedToday };
 }
 

@@ -4,7 +4,7 @@ import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { RowGroup, Section } from '@/components/craft/page';
+import { Section } from '@/components/craft/page';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { Segments } from '../quran-reader/components/ui/reader-chrome';
 import { ReaderButton } from '../quran-reader/components/reading/reader-button';
@@ -15,7 +15,8 @@ import { usePlanIndex } from './use-plan-index';
 import { createMemorizationPlan, memoryFor, quarterLabel, spanCount } from './memorization';
 import { dateLabel, localDate } from './dates';
 import { t } from '@/i18n';
-import { PlanField, PlanLoading, PlanNotice, PlanScreen, SwitchRow } from './components';
+import { ReminderFields } from './reminder-fields';
+import { PlanField, PlanLoading, PlanNotice, PlanScreen } from './components';
 import { CreationBar, CreationFooter, c } from './goal-creation-components';
 import { PlanDateField } from './plan-date-field';
 import { WeekdayPicker } from './recurring-components';
@@ -38,7 +39,7 @@ export function MemorizationCreationScreen() {
   const [selected, setSelected] = useState<Partial<Record<Riwayah, AyahSpan[]>>>({});
   const [days, setDays] = useState([1, 3]), [amount, setAmount] = useState('1');
   const [name, setName] = useState(''), [startDate, setStartDate] = useState(localDate);
-  const [reminder, setReminder] = useState(false), [time, setTime] = useState('18:00');
+  const [reminder, setReminder] = useState(false), [beforeEnd, setBeforeEnd] = useState<number>(), [time, setTime] = useState('18:00');
   const [step, setStep] = useState<0 | 1>(0), [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
   const saving = useRef(false), scroll = useRef<ScrollView>(null);
@@ -53,9 +54,9 @@ export function MemorizationCreationScreen() {
       if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new Error(t('goals.errors.reminderTime'));
       const [hour, minute] = time.split(':').map(Number);
       return { plan: createMemorizationPlan({ name: name.trim() || t('memorization.defaultName'), riwayah, weeklyQuarters, weekdays: days, startDate,
-        memorized: selected[riwayah] ?? initialRecord, initialRecord, reminder: { enabled: reminder, hour, minute } }, index, id) };
+        memorized: selected[riwayah] ?? initialRecord, initialRecord, reminder: { enabled: reminder, hour, minute, ...(beforeEnd ? { beforeEnd } : {}) } }, index, id) };
     } catch (e) { return { error: e instanceof Error ? e.message : t('goals.errors.checkChoices') }; }
-  }, [index, memorization, riwayah, startDate, today, time, name, weeklyQuarters, days, selected, reminder, id]);
+  }, [index, memorization, riwayah, startDate, today, time, name, weeklyQuarters, days, selected, reminder, beforeEnd, id]);
   const ranges = selected[riwayah] ?? memorization.find(r => r.riwayah === riwayah)?.ranges ?? [];
   const changeStep = (value: 0 | 1) => {
     if (busy || (value === 1 && !preview.plan)) return;
@@ -77,10 +78,7 @@ export function MemorizationCreationScreen() {
   const figures = index ? memorizedFigures(index, ranges) : undefined, choose = () => { if (index) { Keyboard.dismiss(); setChoosing(true); } };
   const yours = <>
     <PlanField label={t('goals.name')} value={name} onChange={setName} placeholder={t('memorization.defaultName')} />
-    <RowGroup palette={p}>
-      <SwitchRow icon="bell" label={t('memorization.remindMe')} checked={reminder} onChange={setReminder} disabled={!remindersSupported || !preview.plan?.sessions.length} detail={remindersSupported ? t('memorization.creation.reminderDetail') : t('goals.reminder.enableOnPhone')} />
-    </RowGroup>
-    {reminder && <PlanDateField label={t('goals.reminder.time')} mode="time" value={time} onChange={setTime} />}
+    <ReminderFields label={t('memorization.remindMe')} detail={remindersSupported ? t('memorization.creation.reminderDetail') : t('goals.reminder.enableOnPhone')} disabled={!remindersSupported || !preview.plan?.sessions.length} enabled={reminder} onEnabled={setReminder} time={time} onTime={setTime} beforeEnd={beforeEnd} onBeforeEnd={setBeforeEnd} />
   </>;
   const weekdays = <WeekdayPicker days={days} onChange={setDays} quickOptions={[{ label: t('memorization.mondayAndWednesday'), value: [1, 3] }, { label: t('common.weekdays.everyDay'), value: [0, 1, 2, 3, 4, 5, 6] }]} />;
   // The goal's own board opens each step, as it will on the goal's page.

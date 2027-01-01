@@ -10,6 +10,7 @@ import { syncTimesNotification } from './times-notification';
 import { ensureVoice } from './athan-voices';
 import { syncScreenStyle } from './athan-screen';
 import type { PrayerId } from './times';
+import { setDayClock } from './day-clock';
 
 export type AlertIssue = 'permission' | 'unavailable' | 'sync';
 
@@ -46,6 +47,7 @@ export function PrayersProvider({ children }: PropsWithChildren) {
     const listener = AppState.addEventListener('change', (next) => { if (next === 'active') setRevision((x) => x + 1); });
     return () => listener.remove();
   }, []);
+  useEffect(() => { if (ready) setDayClock(state); }, [ready, state]);
   // Every change of the settings, each day and each return to the app tops up the schedule.
   useEffect(() => {
     if (!ready) return;

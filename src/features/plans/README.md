@@ -132,13 +132,23 @@ current local date. Today's last progress entry can be undone. Pausing cancels
 reminders; resuming uses the original weekdays without shifting the calendar.
 Editing weekdays changes availability while preserving earlier progress logs.
 
-A goal may be open only part of the day (`window`, in minutes of the day). One that runs past
-midnight belongs to the day it opened on (`recurringMoment`): a reading at 00:30 is recorded for
-the evening before. Outside its window the goal is not due; today's still to come are listed after
-the due ones. A reading begun in the window can be finished, or taken back, for two hours after it
-closes (`WINDOW_GRACE`). The functions take the minute beside the day; without one they answer for
-the day as a whole (the home screen widget). `usePlans().minute` changes only when a window opens
-or closes. A reminder must fall inside the window.
+A goal may be open only part of the day (`window`, `reading-window.ts`). Each end is a minute of the
+day or a prayer (`fromPrayer`, `toPrayer`), whose time is worked out for each day from the prayer
+settings (`prayers/day-clock.ts`); `from` and `to` then keep the time it had when chosen, for a
+phone where no place is set, since goals are synced and the place is not. `windowSpan` says when
+the window of a day opens and closes, in minutes from that day's midnight.
+
+A window that runs past midnight belongs to the day it opens on, or with `eve` to the day it ends on:
+maghrib to maghrib for Friday opens on Thursday at maghrib, so that the night of Friday is Friday's.
+`recurringMoment` finds the day a reading done now belongs to. Outside its window the goal is not
+due; those that open later today (`opensOn`) are listed after the due ones. A reading begun in the
+window can be finished, or taken back, for two hours after it closes (`WINDOW_GRACE`), even when the
+next day's window is already open: its cycle says which day it is for. The functions take the minute
+beside the day; without one they answer for the day as a whole (the home screen widget).
+`usePlans().minute` changes only when a window opens or closes, and the plans that follow the prayers
+are given afresh when the place or the calculation changes. A reminder comes as the window opens
+(`reminder.atStart`) or at an hour inside it; an hour the prayer times leave outside on some day
+moves to the opening.
 Names and reminders are editable; the selected surahs and riwayah stay fixed.
 
 ## Revision goals
@@ -211,7 +221,14 @@ schema must add an explicit migration, not silently discard older plans.
 
 Phone reminders use local `expo-notifications` notifications. Permission is
 requested only when the user saves a plan with reminders enabled. Web does not
-offer reminders. Notifications are rebuilt after edits, foregrounding, calendar
+offer reminders. Every goal can have two (`reminder.ts`, `ReminderFields`), each on its own
+switch: one at an hour, and one `beforeEnd` minutes before its time ends (a recurring reading's
+window, otherwise the day). Both are only for days whose portion is not done, so finishing it takes
+the second away; it is left out when it would fall at the same minute as the first or before the
+window opens. A khatma or a daily wird can have the first one after each of the five prayers instead
+(`afterPrayers`, minutes after the adhan; at least an hour on Friday noon), by the prayer settings'
+place, or at the hour kept with it on a phone that has none. At most `PLAN_REMINDER_LIMIT` are
+scheduled, all goals together. Notifications are rebuilt after edits, foregrounding, calendar
 day changes and timezone offset changes. Tapping one opens its plan.
 
 `local-notifications.ts` imports only the SDK's local notification modules. In

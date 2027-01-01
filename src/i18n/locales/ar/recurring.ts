@@ -22,15 +22,33 @@ export default {
     reminderTime: 'حدّد وقت التذكير بشكل صحيح.',
     invalidData: 'بيانات القراءة المتكررة غير صالحة.',
   },
-  /** The part of the day a goal is open in; {{from}} and {{to}} are times, «23:00». */
+  /** The part of the day a goal is open in. */
   window: {
+    /** {{from}} and {{to}} are each a time or a prayer: «من 21:00 إلى 23:00», «من المغرب إلى الفجر». */
     label: 'من {{from}} إلى {{to}}',
-    toggle: 'وقت محدد للقراءة',
-    toggleDetail: 'يظهر الهدف بين وردك في هذا الوقت فقط.',
-    from: 'من الساعة', to: 'إلى الساعة',
-    crosses: 'ينتهي بعد منتصف الليل. ما تقرؤه عندئذ يُحسب لليوم الذي بدأ فيه.',
+    title: 'وقت القراءة',
+    /** The three ways to set it; the middle one is the day as it is counted in Islam, from maghrib. */
+    wholeDay: 'اليوم كله', maghrib: 'من المغرب إلى المغرب', other: 'وقت آخر',
+    from: 'يبدأ', to: 'ينتهي',
+    /** Said under an end of it, before the time: the day it falls on, beside the day of the reading. */
+    dayBefore: 'اليوم السابق', sameDay: 'اليوم نفسه', dayAfter: 'اليوم التالي',
+    /** Which of the two days a window across midnight opens on; {{day}} is «الخميس». */
+    opens: 'يبدأ يوم {{day}}', opensBefore: 'يبدأ في اليوم السابق', opensSame: 'يبدأ في اليوم نفسه',
+    opensLabel: 'يوم البدء',
+    /** Under the two ends. */
+    note: 'يظهر الهدف بين وردك في هذا الوقت فقط.',
+    /** The sheet an end is chosen on. */
+    fromSheet: 'متى يبدأ الوقت؟', toSheet: 'متى ينتهي الوقت؟',
+    atTime: 'في ساعة محددة', time: 'الساعة',
     same: 'اختر وقتين مختلفين للبداية والنهاية.',
-    reminderOutside: 'اختر وقتًا للتذكير بين {{from}} و{{to}}.',
+    /** {{window}} is «من المغرب إلى الفجر». */
+    reminderOutside: 'اختر للتذكير ساعة تقع في وقت القراءة ({{window}}).',
+    /** When the goal's reminder comes. */
+    reminderAtStart: 'عند بدء الوقت', reminderAtTime: 'في ساعة محددة',
+    /** The end of a window that is a prayer, after «متاح الآن حتى»: «مغرب الغد، 18:35». */
+    closing: '{{prayer}}، {{time}}',
+    today: { fajr: 'فجر اليوم', sunrise: 'شروق اليوم', dhuhr: 'ظهر اليوم', asr: 'عصر اليوم', maghrib: 'مغرب اليوم', isha: 'عشاء اليوم' },
+    tomorrow: { fajr: 'فجر الغد', sunrise: 'شروق الغد', dhuhr: 'ظهر الغد', asr: 'عصر الغد', maghrib: 'مغرب الغد', isha: 'عشاء الغد' },
   },
   weekdayPicker: {
     /** Quick option chip, next to "كل يوم". */
@@ -41,9 +59,9 @@ export default {
     status: {
       done: 'أتممت قراءة اليوم',
       dueToday: 'موعدك اليوم',
-      /** Open now, in a goal with a time of day. */
+      /** Open now, in a goal with a time of day; {{to}} is «23:00» or «مغرب الغد، 18:35». */
       openUntil: 'متاح الآن حتى {{to}}',
-      /** Later today; {{window}} is «من 23:00 إلى 01:00». */
+      /** Later today; {{window}} is «من 23:00 إلى 01:00» or «من المغرب إلى الفجر». */
       laterToday: 'اليوم {{window}}',
       upcoming: 'موعدك القادم · {{date}}',
     },

@@ -25,7 +25,7 @@ import { usePlanIndex } from '@/features/plans/use-plan-index';
 import { useMistakes } from '@/features/plans/use-mistakes';
 import { ayahRangeLabel, nextPortion, rangeLabel, type PlanIndex } from '@/features/plans/engine';
 import { goalShare, goalsOverview } from '@/features/plans/overview';
-import { windowLabel } from '@/features/plans/recurring';
+import { opensOn, windowLabel } from '@/features/plans/reading-window';
 import { isMemorizationPlan, isRecurringPlan, isRevisionPlan, isSequentialPlan, type ReadingPlan } from '@/features/plans/types';
 import { shortDate } from '@/features/plans/presentation';
 import { PlansScreen } from '@/features/plans/plans-screen';
@@ -154,7 +154,7 @@ function NowTiles({ covered, onTab }: { /** The goal the cover above already tel
   // With nothing due today, the goal that comes next.
   const upcoming = overview.all.map((plan) => ({ plan, next: nextPortion(plan, today, minute) })).filter((x) => x.next && !x.next.due)
     .sort((a, b) => a.next!.date.localeCompare(b.next!.date))[0];
-  const window = upcoming && isRecurringPlan(upcoming.plan) && upcoming.next!.date === today ? upcoming.plan.window : undefined;
+  const window = upcoming && isRecurringPlan(upcoming.plan) && opensOn(upcoming.plan.window, upcoming.next!.date) === today ? upcoming.plan.window : undefined;
   const later = upcoming ? t('home.today.upcoming', { name: upcoming.plan.name, date: window ? windowLabel(window) : shortDate(upcoming.next!.date) }) : t('home.now.goalsLater');
   const tiles = [
     <AdhkarTile key="adhkar" id={adhkarNow(current, now.getHours())} width={tile} />,

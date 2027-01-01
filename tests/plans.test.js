@@ -2,7 +2,10 @@ import { expect, test } from 'bun:test';
 import { buildPlanIndex, canUndoProgress, createPlan, finishesGoal, nextPortion, recordProgress, undoProgress, rollCompletedCycle, setPlanPaused, reschedulePlan, assertPlanIndex } from '../src/features/plans/engine';
 import { addDays, localDate, validDate, daysBetween } from '../src/features/plans/dates';
 import { createPlansRepository, decodePlans } from '../src/features/plans/repository';
-import { planReminderQueue } from '../src/features/plans/reminder-schedule';
+import { afterPrayerMinutes, planFollowsPrayers, reminderLabel } from '../src/features/plans/reminder';
+import { setDayClock } from '../src/features/prayers/day-clock';
+import { defaultPrayerState } from '../src/features/prayers/settings';
+import { PLAN_REMINDER_LIMIT, planReminderQueue } from '../src/features/plans/reminder-schedule';
 import { goalsOverview, wholeReadingPlace } from '../src/features/plans/overview';
 import { currentGoal, DuplicateGoalError } from '../src/features/plans/goal-limit';
 import { resolvePlanStart, startChoices, startAtPosition, filterStartChoices } from '../src/features/plans/start-point';
@@ -396,7 +399,7 @@ test('reminders are future-only, bounded, unique, and stop for paused, archived 
   const future = { ...p, startDate: '2026-10-12' };
   expect(localDate(planReminderQueue([future], now)[0].date)).toBe('2026-10-12');
   const many = planReminderQueue(Array.from({ length: 8 }, (_, i) => ({ ...p, id: `plan-${i}` })), now);
-  expect(many).toHaveLength(48); expect(new Set(many.map(x => x.id)).size).toBe(48);
+  expect(many).toHaveLength(PLAN_REMINDER_LIMIT); expect(new Set(many.map(x => x.id)).size).toBe(PLAN_REMINDER_LIMIT);
   const after = planReminderQueue([p], new Date(2026, 9, 9, 21, 0));
   expect(localDate(after[0].date)).toBe('2026-10-10');
   const finishedToday = recordProgress(p, { cycle: 1, slot: 0, to: p.cycle.sessions[0].end }, '2026-10-09');
@@ -417,4 +420,51 @@ test('the place in the mushaf is the khatma\'s or the wird\'s, and only reading 
   expect(wholeReadingPlace([], warsh)).toBeNull();
   expect(wholeReadingPlace([completedGoal(make())], warsh)).toBeNull();
   expect(wholeReadingPlace([khatma], hafs)).toBeNull();
+});
+
+test('every goal can be reminded of before the day ends, until its portion is done', () => {
+  const now = new Date('2026-10-08T12:00:00'), day = '2026-10-08';
+  for (const goal of [{ type: 'khatma', weeks: 2 }, { type: 'wird', amount: 1 }]) {
+    const p = make({ goal, startDate: day, reminder: { enabled: false, hour: 18, minute: 0, beforeEnd: 120 } });
+    const first = planReminderQueue([p], now)[0];
+    expect([localDate(first.date), first.date.getHours(), first.date.getMinutes()]).toEqual([day, 22, 0]);
+    const next = nextPortion(p, day), read = recordProgress(p, { cycle: next.cycle, slot: next.slot, to: next.end }, day);
+    expect(localDate(planReminderQueue([read], now)[0].date)).toBe('2026-10-09');
+  }
+});
+
+test('a khatma or a daily wird can be reminded of after each prayer, until the day\'s wird is done', () => {
+  const clock = (prayer) => ({ fajr: 360, dhuhr: 760, asr: 920, maghrib: 1060, isha: 1140 })[prayer], thursday = '2026-10-08', friday = '2026-10-09';
+  expect(afterPrayerMinutes(15, thursday, clock)).toEqual([['fajr', 375], ['dhuhr', 775], ['asr', 935], ['maghrib', 1075], ['isha', 1155]].map(([prayer, minute]) => ({ prayer, minute })));
+  // The Friday prayer is given an hour; what the night pushes past midnight is left out, and without a place there is none.
+  expect(afterPrayerMinutes(15, friday, clock)[1]).toEqual({ prayer: 'dhuhr', minute: 820 });
+  expect(afterPrayerMinutes(30, thursday, (prayer) => prayer === 'isha' ? 1420 : clock(prayer)).map(x => x.prayer)).toEqual(['fajr', 'dhuhr', 'asr', 'maghrib']);
+  expect(afterPrayerMinutes(30, thursday, () => undefined)).toEqual([]);
+
+  const now = new Date(`${thursday}T00:00:00`), reminder = { enabled: true, hour: 18, minute: 0, afterPrayers: 30, beforeEnd: 60 };
+  const on = (queue, day) => queue.filter(n => localDate(n.date) === day);
+  for (const goal of [{ type: 'khatma', weeks: 2 }, { type: 'wird', amount: 1 }]) {
+    const p = make({ goal, startDate: thursday, reminder });
+    expect(decodePlans(JSON.stringify({ version: 1, plans: [p] }))).toEqual([p]);
+    expect([planFollowsPrayers(p), planFollowsPrayers(make()), reminderLabel(p)]).toEqual([true, false, 'بعد كل صلاة · قبل النهاية بساعة']);
+    setDayClock({ ...defaultPrayerState, location: { source: 'city', city: 'casablanca', latitude: 33.5883, longitude: -7.6114, updated: '' } });
+    const queue = planReminderQueue([p], now);
+    expect(on(queue, thursday)).toHaveLength(6);
+    expect(new Set(queue.map(n => n.id)).size).toBe(queue.length);
+    const next = nextPortion(p, thursday), part = recordProgress(p, { cycle: next.cycle, slot: next.slot, to: next.start + 1 }, thursday);
+    if (next.end > next.start + 1) expect(on(planReminderQueue([part], now), thursday)).toHaveLength(6);
+    const read = recordProgress(p, { cycle: next.cycle, slot: next.slot, to: next.end }, thursday);
+    expect(on(planReminderQueue([read], now), thursday)).toEqual([]);
+    expect(on(planReminderQueue([read], now), friday)).toHaveLength(6);
+    // A phone without a place: once, at the hour kept.
+    setDayClock(defaultPrayerState);
+    expect(on(planReminderQueue([p], now), thursday).map(n => n.date.getHours())).toEqual([18, 23]);
+  }
+  for (const afterPrayers of [0, 1440, '30']) expect(() => decodePlans(JSON.stringify({ version: 1, plans: [{ ...make(), reminder: { ...reminder, afterPrayers } }] }))).toThrow();
+});
+test('a khatma behind its schedule stops reminding once a wird is read that day', () => {
+  const p = make({ goal: { type: 'khatma', weeks: 2 }, startDate: '2026-10-01', reminder: { enabled: false, hour: 18, minute: 0, beforeEnd: 60 } });
+  const day = '2026-10-08', now = new Date(`${day}T12:00:00`), next = nextPortion(p, day);
+  expect(localDate(planReminderQueue([p], now)[0].date)).toBe(day);
+  expect(localDate(planReminderQueue([recordProgress(p, { cycle: next.cycle, slot: next.slot, to: next.end }, day)], now)[0].date)).toBe('2026-10-09');
 });

@@ -10,7 +10,9 @@ import { useReadingPreferences } from '../quran-reader/state/reading-preferences
 import { normalizeArabicSearch } from '../quran-reader/utils/search';
 import { archiveDeletionDate, keptInArchive, restoreArchivedGoal } from './archive';
 import { DeleteArchivedGoalDialog } from './archive-components';
-import { Copy, PlanCard, PlanField, PlanLoading, PlanNotice, SwitchRow } from './components';
+import { Copy, PlanCard, PlanField, PlanLoading, PlanNotice } from './components';
+import { reminderLabel } from './reminder';
+import { ReminderFields } from './reminder-fields';
 import { dateLabel, localDate } from './dates';
 import { assertPlanIndex, ayahRangeLabel, nextPortion, setPlanPaused, finishesGoal } from './engine';
 import { AmountPicker } from './goal-creation-components';
@@ -23,7 +25,6 @@ import { RIWAYAT } from '../quran-reader/riwayat';
 import { MemorizedSelectionSheet } from './memorized-selection-sheet';
 import { PracticeGoalCard } from '../practice/goal-card';
 import { remindersSupported, requestPlanReminders } from './notifications';
-import { PlanDateField } from './plan-date-field';
 import { DetailAction, DetailScreen, d, PlanSettingsSheet } from './plan-detail-components';
 import { shortDate } from './presentation';
 import { t } from '@/i18n';
@@ -46,7 +47,7 @@ export function MemorizationDetail({ plan, initialReminderIssue }: { plan: Memor
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(initialReminderIssue ? savedReminderNotice(initialReminderIssue) : '');
   const saving = useRef(false);
   const [name, setName] = useState(plan.name), [days, setDays] = useState(plan.weekdays), [amount, setAmount] = useState(String(plan.goal.weeklyQuarters));
-  const [reminder, setReminder] = useState(plan.reminder.enabled), [time, setTime] = useState('18:00');
+  const [reminder, setReminder] = useState(plan.reminder.enabled), [beforeEnd, setBeforeEnd] = useState(plan.reminder.beforeEnd), [time, setTime] = useState('18:00');
   const next = nextPortion(plan, today), schedule = memorizationSchedule(plan, today);
   const other = currentMemorizationGoal(plans, plan.id);
   let mismatch = '', ranges = plan.memorized;
@@ -79,7 +80,7 @@ export function MemorizationDetail({ plan, initialReminderIssue }: { plan: Memor
     })) setChoosing(false);
   };
   const openSettings = () => {
-    setName(plan.name); setDays(plan.weekdays); setAmount(String(plan.goal.weeklyQuarters)); setReminder(plan.reminder.enabled);
+    setName(plan.name); setDays(plan.weekdays); setAmount(String(plan.goal.weeklyQuarters)); setReminder(plan.reminder.enabled); setBeforeEnd(plan.reminder.beforeEnd);
     setTime(`${String(plan.reminder.hour).padStart(2, '0')}:${String(plan.reminder.minute).padStart(2, '0')}`); setEditing(true);
   };
   const saveSettings = async () => {
@@ -90,7 +91,7 @@ export function MemorizationDetail({ plan, initialReminderIssue }: { plan: Memor
     saving.current = true; setBusy(true); setMessage('');
     try {
       const [hour, minute] = time.split(':').map(Number);
-      const issue = await saveWithReminder({ ...plan, name: name.trim(), reminder: { enabled: reminder, hour, minute } }, saved => commit(items => items.map(current => {
+      const issue = await saveWithReminder({ ...plan, name: name.trim(), reminder: { enabled: reminder, hour, minute, ...(beforeEnd ? { beforeEnd } : {}) } }, saved => commit(items => items.map(current => {
         if (current.id !== plan.id || !isMemorizationPlan(current)) return current;
         assertPlanIndex(current, index);
         const changed = weeklyQuarters !== current.goal.weeklyQuarters || [...days].sort().join() !== [...current.weekdays].sort().join();
@@ -149,7 +150,7 @@ export function MemorizationDetail({ plan, initialReminderIssue }: { plan: Memor
     <Section title={t('plans.detail.settings')} palette={p}><Facts onEdit={openSettings} items={[
       { title: t('plans.detail.facts.amount'), value: t('memorization.detail.facts.weekly', { amount: quarterLabel(plan.goal.weeklyQuarters) }) },
       { title: t('plans.detail.facts.days'), value: weekdaysLabel(plan.weekdays) },
-      { title: t('plans.detail.facts.reminder'), value: plan.reminder.enabled ? `${String(plan.reminder.hour).padStart(2, '0')}:${String(plan.reminder.minute).padStart(2, '0')}` : t('plans.detail.facts.noReminder') },
+      { title: t('plans.detail.facts.reminder'), value: reminderLabel(plan) },
       { title: t('plans.detail.facts.riwayah'), value: RIWAYAT[plan.riwayah].label, fixed: true },
     ]} /></Section>
     {editing && <PlanSettingsSheet onClose={() => { if (!busy) setEditing(false); }}><PlanNotice message={message} /><PlanField label={t('goals.name')} value={name} onChange={setName} />
@@ -157,8 +158,7 @@ export function MemorizationDetail({ plan, initialReminderIssue }: { plan: Memor
         <AmountPicker label={t('memorization.weeklyAmountLabel')} value={amount} onChange={setAmount} unit={t('memorization.detail.settings.amountUnit')} presets={['1', '2', '4', '8']} presetLabel={quarterLabel} words minimum={1} maximum={240} parse={value => Number(normalizeArabicSearch(value))} /></View>
       <WeekdayPicker days={days} onChange={setDays} quickOptions={[{ label: t('memorization.mondayAndWednesday'), value: [1, 3] }, { label: t('common.weekdays.everyDay'), value: [0, 1, 2, 3, 4, 5, 6] }]} />
       <Copy muted>{t('memorization.detail.settings.note')}</Copy>
-      <RowGroup palette={p}><SwitchRow icon="bell" label={t('memorization.remindMe')} checked={reminder} onChange={setReminder} disabled={!remindersSupported} detail={remindersSupported ? t('memorization.detail.settings.reminderDetail') : t('goals.reminder.enableOnPhone')} /></RowGroup>
-      {reminder && <PlanDateField label={t('goals.reminder.time')} value={time} onChange={setTime} mode="time" />}
+      <ReminderFields label={t('memorization.remindMe')} detail={remindersSupported ? t('memorization.detail.settings.reminderDetail') : t('goals.reminder.enableOnPhone')} enabled={reminder} onEnabled={setReminder} time={time} onTime={setTime} beforeEnd={beforeEnd} onBeforeEnd={setBeforeEnd} />
       <ReaderButton palette={p} selected disabled={busy || !index || !!mismatch} onPress={() => void saveSettings()}>{t('goals.actions.saveSettings')}</ReaderButton>
       <RowGroup palette={p}>
         {(plan.status === 'active' || plan.status === 'paused') && <Row icon={plan.status === 'paused' ? 'play' : 'pause'} palette={p} chevron={false} disabled={busy} title={plan.status === 'paused' ? t('memorization.detail.resume') : t('memorization.detail.pause')}

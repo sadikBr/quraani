@@ -1,10 +1,15 @@
 import { expect, test } from 'bun:test';
 import { buildPlanIndex, createPlan, finishesGoal, nextPortion, recordProgress, setPlanPaused } from '../src/features/plans/engine';
-import { canUndoRecurringProgress, createRecurringPlan, occurrenceProgress, completedOccurrences, inWindow, recurringMoment, windowsKey, nextScheduledDate, undoRecurringProgress } from '../src/features/plans/recurring';
+import { canUndoRecurringProgress, createRecurringPlan, occurrenceProgress, completedOccurrences, recurringMoment, windowsKey, nextScheduledDate, undoRecurringProgress } from '../src/features/plans/recurring';
+import { closingLabel, followsPrayers, inWindow, opensOn, windowLabel, windowSpan } from '../src/features/plans/reading-window';
+import { dayClock, onDayClock, setDayClock } from '../src/features/prayers/day-clock';
+import { defaultPrayerState } from '../src/features/prayers/settings';
 import { createReadingSession, saveReadingSession, sessionPageEnd } from '../src/features/plans/reading-session';
 import { createPlansRepository, decodePlans } from '../src/features/plans/repository';
 import { currentGoal, DuplicateGoalError } from '../src/features/plans/goal-limit';
 import { goalsOverview } from '../src/features/plans/overview';
+import { beforeEndBody, beforeEndChoices, beforeEndWithin, reminderLabel } from '../src/features/plans/reminder';
+import { saveWithReminder } from '../src/features/plans/save-with-reminder';
 import { planReminderQueue } from '../src/features/plans/reminder-schedule';
 import { maintainArchives, restoreArchivedGoal, deleteArchivedGoal } from '../src/features/plans/archive';
 
@@ -199,7 +204,7 @@ test('a window within the day: before it later today, after it the next day', ()
   expect(nextPortion(plan, friday).due).toBe(true);
   expect(nextPortion(make(), friday, at(3)).due).toBe(true);
   const midnight = { from: at(22), to: 0 };
-  expect([at(21, 59), at(22), at(23, 59), 0].map(m => inWindow(midnight, m))).toEqual([false, true, true, false]);
+  expect([at(21, 59), at(22), at(23, 59), 0].map(m => inWindow(midnight, m, friday))).toEqual([false, true, true, false]);
 });
 test('a reading begun in its window can be finished a while after it closes', () => {
   const plan = night(), next = nextPortion(plan, saturday, at(0, 55));
@@ -228,4 +233,104 @@ test('a window that is not one is refused, and its opening and closing are notic
   expect(key(at(12))).toBe(key(at(22, 59))); expect(key(at(22, 59))).not.toBe(key(at(23)));
   expect(key(at(0, 59), saturday)).not.toBe(key(at(1), saturday)); expect(key(at(2, 59), saturday)).not.toBe(key(at(3), saturday));
   expect(recurringMoment(night(), saturday, at(0, 30))).toEqual({ day: friday, phase: 'open' });
+});
+
+// From maghrib to maghrib: the day with its night before it. The clock here brings maghrib at 18:00, a minute later each day.
+const thursday = '2026-10-08', place = { ...defaultPrayerState, location: { source: 'city', city: 'casablanca', latitude: 33.5883, longitude: -7.6114, updated: '' } };
+const day = { from: at(18), to: at(17, 59), fromPrayer: 'maghrib', toPrayer: 'maghrib', eve: true };
+const kahf = (changes = {}) => make({ window: day, startDate: '2026-10-01', reminder: { enabled: true, hour: 18, minute: 0, atStart: true }, ...changes });
+const clock = (prayer, date) => prayer === 'maghrib' ? at(18) + Number(date.slice(8)) : undefined;
+test('a window can follow the prayers, each day at its own time', () => {
+  expect(windowSpan(day, friday, clock)).toEqual({ start: at(18, 8) - 1440, end: at(18, 9) });
+  expect(windowSpan({ ...day, eve: undefined }, friday, clock)).toEqual({ start: at(18, 9), end: at(18, 10) + 1440 });
+  // Maghrib a minute earlier each day is still a day, not nothing; and an end can be an hour.
+  expect(windowSpan(day, friday, (_, date) => at(18) - Number(date.slice(8)))).toEqual({ start: at(17, 52) - 1440, end: at(17, 51) });
+  expect(windowSpan({ from: at(18), to: at(22), fromPrayer: 'maghrib' }, friday, clock)).toEqual({ start: at(18, 9), end: at(22) });
+  // Where no place is set: the time it had when chosen.
+  expect(windowSpan(day, friday, () => undefined)).toEqual({ start: at(18) - 1440, end: at(17, 59) });
+  expect([followsPrayers(day), followsPrayers({ from: 0, to: 60 }), opensOn(day, friday), opensOn(undefined, friday)]).toEqual([true, false, thursday, friday]);
+  expect(windowLabel(day)).toBe('من المغرب إلى المغرب');
+});
+test('the prayer times come from the place chosen, and a change of it is noticed', () => {
+  let told = 0; const stop = onDayClock(() => told++);
+  expect(dayClock(defaultPrayerState)('maghrib', friday)).toBeUndefined();
+  setDayClock(place); setDayClock({ ...place, hijriOffset: 1 });
+  expect(told).toBe(1);
+  const maghrib = dayClock(place)('maghrib', friday);
+  expect(Number.isInteger(maghrib)).toBe(true);
+  expect(windowSpan(day, friday).end).toBe(maghrib);
+  setDayClock(defaultPrayerState); stop();
+  expect([told, windowSpan(day, friday).end]).toEqual([2, at(17, 59)]);
+});
+test('from maghrib to maghrib, Friday opens on Thursday evening and closes on Friday evening', () => {
+  const plan = kahf();
+  expect(roundTrip(plan)).toEqual(plan);
+  expect(nextPortion(plan, thursday, at(17, 59))).toMatchObject({ date: friday, due: false });
+  expect(goalsOverview([plan], thursday, at(12))).toMatchObject({ due: [], later: [plan] });
+  expect(nextPortion(plan, thursday, at(18))).toMatchObject({ date: friday, due: true });
+  expect(nextPortion(plan, friday, at(9))).toMatchObject({ date: friday, due: true });
+  expect(nextPortion(plan, friday, at(17, 59))).toMatchObject({ date: '2026-10-16', due: false });
+  expect([closingLabel(day, friday, thursday), closingLabel(day, friday, friday)]).toEqual(['مغرب الغد، 17:59', 'مغرب اليوم، 17:59']);
+  // Read on Thursday night, it is Friday's.
+  const next = nextPortion(plan, thursday, at(21)), read = recordProgress(plan, { cycle: next.cycle, slot: 0, to: next.end }, thursday, at(21));
+  expect(read.occurrences.map(o => o.date)).toEqual([friday]);
+  expect(goalsOverview([read], friday, at(10))).toMatchObject({ completedToday: 1, due: [] });
+  expect(undoRecurringProgress(read, thursday, at(21, 5)).occurrences).toEqual([]);
+});
+test('read every day from maghrib to maghrib, a reading begun before maghrib is saved for its own day', () => {
+  const plan = kahf({ weekdays: [0, 1, 2, 3, 4, 5, 6] }), next = nextPortion(plan, friday, at(17, 50));
+  expect(next.date).toBe(friday);
+  const session = createReadingSession(plan, content, String(next.cycle), String(next.slot), friday, at(17, 50));
+  const read = saveReadingSession(plan, session, session.portion.end, friday, at(18, 10));
+  expect(read.occurrences.map(o => o.date)).toEqual([friday]);
+  // The next day's is open already; what was just read can still be taken back.
+  expect(nextPortion(read, friday, at(18, 10))).toMatchObject({ date: saturday, due: true });
+  expect(canUndoRecurringProgress(read, friday, at(18, 11))).toBe(true);
+  expect(undoRecurringProgress(read, friday, at(18, 11)).occurrences).toEqual([]);
+  const after = nextPortion(read, friday, at(18, 12)), both = recordProgress(read, { cycle: after.cycle, slot: 0, to: after.end }, friday, at(18, 12));
+  expect(both.occurrences.map(o => o.date)).toEqual([friday, saturday]);
+  expect(undoRecurringProgress(both, friday, at(18, 13)).occurrences.map(o => o.date)).toEqual([friday]);
+  expect(() => saveReadingSession(plan, session, session.portion.end, friday, at(21))).toThrow();
+});
+test('the reminder comes as the window opens, or at an hour within it', () => {
+  const times = (plan, now) => planReminderQueue([plan], new Date(now)).slice(0, 2).map(n => [n.date.getDate(), n.date.getHours(), n.date.getMinutes()]);
+  expect(times(kahf(), `${thursday}T12:00:00`)).toEqual([[8, 18, 0], [15, 18, 0]]);
+  expect(times(kahf({ reminder: { enabled: true, hour: 21, minute: 30 } }), `${thursday}T12:00:00`)).toEqual([[8, 21, 30], [15, 21, 30]]);
+  expect(times(kahf({ reminder: { enabled: true, hour: 10, minute: 0 } }), `${thursday}T12:00:00`)).toEqual([[9, 10, 0], [16, 10, 0]]);
+  expect(times(make({ window: { from: at(18), to: at(20), fromPrayer: 'maghrib' }, reminder: { enabled: true, hour: 19, minute: 0 } }), `${thursday}T12:00:00`)[0]).toEqual([9, 19, 0]);
+});
+test('a window with an end that is no prayer is refused', () => {
+  for (const window of [{ ...day, fromPrayer: 'duha' }, { ...day, eve: 1 }]) expect(() => roundTrip({ ...kahf(), window })).toThrow();
+});
+
+test('a reminder a while before the time ends, on its own or after the first, until the reading is done', () => {
+  const times = (plan, now = `${thursday}T12:00:00`, n = 4) => planReminderQueue([plan], new Date(now)).slice(0, n).map(x => [x.date.getDate(), x.date.getHours(), x.date.getMinutes()]);
+  const last = kahf({ reminder: { enabled: false, hour: 18, minute: 0, beforeEnd: 60 } });
+  expect(roundTrip(last)).toEqual(last);
+  expect(times(last, undefined, 2)).toEqual([[9, 16, 59], [16, 16, 59]]);
+  expect(planReminderQueue([last], new Date(`${thursday}T12:00:00`))[0].body).toBe('بقيت ساعة على انتهاء وقت القراءة، ووردك ما زال بانتظارك.');
+  const both = kahf({ reminder: { enabled: true, hour: 18, minute: 0, atStart: true, beforeEnd: 120 } });
+  expect(times(both)).toEqual([[8, 18, 0], [9, 15, 59], [15, 18, 0], [16, 15, 59]]);
+  // Read on Thursday night: nothing more for this Friday.
+  const next = nextPortion(both, thursday, at(21)), read = recordProgress(both, { cycle: next.cycle, slot: 0, to: next.end }, thursday, at(21));
+  expect(times(read, `${thursday}T21:01:00`, 1)).toEqual([[15, 18, 0]]);
+  // Past midnight, and a whole day, whose end is midnight.
+  expect(times(night({ reminder: { enabled: false, hour: 23, minute: 0, beforeEnd: 30 } }), `${friday}T12:00:00`, 1)).toEqual([[10, 0, 30]]);
+  expect(times(make({ reminder: { enabled: true, hour: 23, minute: 0, beforeEnd: 60 } }), undefined, 2)).toEqual([[9, 23, 0], [16, 23, 0]]);
+  expect(times(make({ reminder: { enabled: true, hour: 20, minute: 0, beforeEnd: 60 } }), undefined, 2)).toEqual([[9, 20, 0], [9, 23, 0]]);
+  for (const beforeEnd of [0, -30, 1.5, 1440, '60']) expect(() => roundTrip({ ...last, reminder: { ...last.reminder, beforeEnd } })).toThrow();
+});
+test('only what the time has room for is offered before its end', () => {
+  const hours = { from: at(20), to: at(22) };
+  expect([beforeEndChoices(undefined, friday), beforeEndChoices(hours, friday), beforeEndChoices({ from: 0, to: 30 }, friday)]).toEqual([[30, 60, 120, 180], [30, 60], []]);
+  expect([beforeEndWithin(hours, friday, 180), beforeEndWithin(hours, friday, undefined), beforeEndWithin(undefined, friday, 180)]).toEqual([60, undefined, 180]);
+  expect(beforeEndBody(undefined, 30)).toBe('بقي نصف ساعة على نهاية اليوم، ووردك ما زال بانتظارك.');
+  expect(reminderLabel(kahf({ reminder: { enabled: true, hour: 18, minute: 0, atStart: true, beforeEnd: 60 } }))).toBe('عند بدء الوقت · قبل النهاية بساعة');
+  expect(reminderLabel(make({ reminder: { enabled: false, hour: 18, minute: 0 } }))).toBe('بلا تذكير');
+});
+test('asking for notifications covers either reminder, and a refusal turns both off', async () => {
+  const plan = make({ reminder: { enabled: false, hour: 18, minute: 0, beforeEnd: 60 } });
+  let asked = 0, saved;
+  await saveWithReminder(plan, async (x) => { saved = x; }, async () => { asked++; throw new Error('no'); });
+  expect([asked, saved.reminder.enabled, saved.reminder.beforeEnd]).toEqual([1, false, undefined]);
 });

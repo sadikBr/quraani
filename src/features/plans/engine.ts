@@ -96,9 +96,9 @@ export function createPlan(draft: PlanDraft, index: PlanIndex, id: string): Sequ
     corpus: index.corpus, totalAyahs: index.ayahs.length, cycle: createCycle(draft, index, start), history: [] };
 }
 /** `minute`: the minute of the day, for a goal open only part of it; without it, the day as a whole. */
-export function nextPortion(plan: ReadingPlan, today: string, minute?: number, grace = 0) {
+export function nextPortion(plan: ReadingPlan, today: string, minute?: number, held?: number) {
   if (isMemorizationPlan(plan)) return nextMemorizationPortion(plan, today);
-  if (isRecurringPlan(plan)) return nextRecurringPortion(plan, today, minute, grace);
+  if (isRecurringPlan(plan)) return nextRecurringPortion(plan, today, minute, held);
   if (isRevisionPlan(plan)) return nextRevisionPortion(plan, today);
   if (plan.status !== 'active') return null;
   const slot = plan.cycle.sessions.findIndex(s => s.end > plan.cycle.cursor);
@@ -108,6 +108,8 @@ export function nextPortion(plan: ReadingPlan, today: string, minute?: number, g
   return { ...session, start: plan.cycle.cursor, slot, cycle: plan.cycle.number, date, due: date <= today };
 }
 /** A receipt binds a tap to one portion. Repeated taps cannot complete the next day's reading. */
+/** How many of its portions were finished on a day, late ones included. */
+export const portionsReadOn = (plan: SequentialPlan, day: string) => plan.cycle.sessions.filter(s => s.end <= plan.cycle.cursor && plan.cycle.progress.some(log => log.date === day && log.to === s.end)).length;
 export function recordProgress(plan: SequentialPlan, receipt: { cycle: number; slot: number; to: number }, today: string, minute?: number): SequentialPlan;
 export function recordProgress(plan: RecurringPlan, receipt: { cycle: number; slot: number; to: number }, today: string, minute?: number): RecurringPlan;
 export function recordProgress(plan: ReadingPlan, receipt: { cycle: number; slot: number; to: number }, today: string, minute?: number): ReadingPlan;

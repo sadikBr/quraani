@@ -89,7 +89,7 @@ export function SurahBoard({ index, surahs, name, days, detail, label }: { index
             <Text numberOfLines={1} style={{ color: day.state === 'today' ? foil : hideMuted, fontSize: days.length > 5 ? 12.5 : 13.5, lineHeight: 19, fontWeight: day.state === 'today' ? '700' : '500' }}>{day.label}</Text>
           </View>)}
         </View>
-        <Text numberOfLines={1} style={{ color: hide, fontSize: 15, lineHeight: 22, textAlign: 'center' }}>{detail}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ maxWidth: 344 * k, color: hide, fontSize: 15, lineHeight: 22, textAlign: 'center' }}>{detail}</Text>
       </View>}>
       <SurahTitle index={index} surahs={surahs} name={name} width={width} />
     </GoalBoard>
