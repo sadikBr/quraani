@@ -3,8 +3,11 @@ package expo.modules.athan
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import expo.modules.kotlin.modules.Module
@@ -24,6 +27,11 @@ class AthanModule : Module() {
     true
   } catch (e: ActivityNotFoundException) {
     false
+  }
+
+  /** The players belong to the main thread. */
+  private fun main(run: () -> Unit) {
+    Handler(Looper.getMainLooper()).post(run)
   }
 
   override fun definition() = ModuleDefinition {
@@ -98,6 +106,40 @@ class AthanModule : Module() {
       } catch (e: ActivityNotFoundException) {
         false
       }
+    }
+
+    /** Replaces the user's alarms: `{ "labels": {...}, "alarms": [...] }` (see AlarmClock.replace). */
+    Function("setAlarms") { json: String ->
+      AlarmClock.replace(context, json)
+    }
+
+    /** An alarm by its own path in `seconds`, to see and hear it with the phone locked. */
+    Function("testAlarm") { json: String, seconds: Int ->
+      AlarmClock.test(context, json, seconds)
+    }
+
+    Function("isAlarmRinging") {
+      AlarmService.ringing
+    }
+
+    /** Stops the alarm that rings. */
+    Function("stopAlarm") {
+      main { AlarmService.answer(context, snooze = false) }
+    }
+
+    /** Plays a sound to choose it from, or stops it (an empty string). */
+    Function("tryAlarmSound") { sound: String ->
+      main { if (sound.isEmpty()) AlarmSound.hush() else AlarmSound.tryOut(context, sound) }
+    }
+
+    /** How loud the phone's alarms are, from 0 to 1. */
+    Function("alarmVolume") {
+      val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+      audio.getStreamVolume(AudioManager.STREAM_ALARM).toDouble() / audio.getStreamMaxVolume(AudioManager.STREAM_ALARM).coerceAtLeast(1)
+    }
+
+    Function("openSoundSettings") {
+      open(Intent(Settings.ACTION_SOUND_SETTINGS))
     }
 
     Function("canUseFullScreenIntent") {

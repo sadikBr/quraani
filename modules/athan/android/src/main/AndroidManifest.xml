@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <!-- Exact alarms are asked for in the app (Android 14+ does not grant them at install). -->
-  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+  <!-- The app is an alarm clock: from Android 13 it has exact alarms without asking. Before that,
+       Android 12 grants the other permission at install. -->
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+  <uses-permission android:name="android.permission.VIBRATE" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
@@ -26,6 +29,23 @@
       android:theme="@android:style/Theme.Material.NoActionBar" />
     <receiver
       android:name="expo.modules.athan.AthanAlarmReceiver"
+      android:exported="false" />
+    <!-- The user's own alarms. -->
+    <service
+      android:name="expo.modules.athan.AlarmService"
+      android:exported="false"
+      android:foregroundServiceType="mediaPlayback" />
+    <activity
+      android:name="expo.modules.athan.AlarmActivity"
+      android:exported="false"
+      android:excludeFromRecents="true"
+      android:launchMode="singleTask"
+      android:taskAffinity="expo.modules.athan.alarm"
+      android:showWhenLocked="true"
+      android:turnScreenOn="true"
+      android:theme="@android:style/Theme.Material.NoActionBar" />
+    <receiver
+      android:name="expo.modules.athan.AlarmReceiver"
       android:exported="false" />
     <!-- The prayer times on the home screen. -->
     <receiver

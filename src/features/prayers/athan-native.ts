@@ -13,6 +13,13 @@ interface AthanNativeModule {
   setWidgetTimes(json: string): void;
   setWirdWidget(json: string): void;
   pinWidget(kind: string): boolean;
+  setAlarms(json: string): void;
+  testAlarm(json: string, seconds: number): void;
+  isAlarmRinging(): boolean;
+  stopAlarm(): void;
+  tryAlarmSound(sound: string): void;
+  alarmVolume(): number;
+  openSoundSettings(): boolean;
   canUseFullScreenIntent(): boolean;
   openFullScreenIntentSettings(): boolean;
   stop(): boolean;
@@ -86,3 +93,21 @@ export const canScheduleExactAlarms = () => attempt((m) => m.canScheduleExactAla
 export const openExactAlarmSettings = () => attempt((m) => m.openExactAlarmSettings(), false);
 export const ignoresBatteryOptimizations = () => attempt((m) => m.isIgnoringBatteryOptimizations(), true);
 export const openBatteryOptimizationSettings = () => attempt((m) => m.openBatteryOptimizationSettings(), false);
+
+/** An alarm of the user's, with its words: see `AlarmClock` in the module. */
+export interface AlarmEntry {
+  id: string; since: number; minute?: number; weekdays: number[]; times: number[]; repeats: boolean;
+  name: string; detail: string; until: string; lead: number; sound: string; vibrate: boolean; snooze: number; snoozeLabel: string;
+}
+export interface AlarmLabels { channel: string; status: string; stop: string; snoozed: string; cancel: string; missed: string; url: string }
+/** Replaces the alarms the phone keeps. Errors go to the caller. */
+export const setNativeAlarms = (labels: AlarmLabels, alarms: AlarmEntry[]) => { athanModule?.setAlarms(JSON.stringify({ labels, alarms })); };
+/** An alarm by its own path in `seconds`. Errors go to the caller. */
+export const testNativeAlarm = (labels: AlarmLabels, alarm: AlarmEntry, seconds: number) => { athanModule?.testAlarm(JSON.stringify({ labels, alarm }), Math.round(seconds)); };
+export const alarmRinging = () => attempt((m) => m.isAlarmRinging(), false);
+export const stopAlarm = () => attempt((m) => { m.stopAlarm(); return true; }, false);
+/** Plays a sound to choose it from, or stops it (without one). */
+export const tryAlarmSound = (sound = '') => attempt((m) => { m.tryAlarmSound(sound); return true; }, false);
+/** How loud the phone's alarms are, from 0 to 1. */
+export const alarmVolume = () => attempt((m) => m.alarmVolume(), 1);
+export const openSoundSettings = () => attempt((m) => m.openSoundSettings(), false);

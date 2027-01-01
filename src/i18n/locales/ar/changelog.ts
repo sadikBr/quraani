@@ -8,6 +8,14 @@ import type { VersionChanges } from '@/features/updates/manifest';
  */
 const changelog: readonly VersionChanges[] = [
   {
+    version: '1.32.0',
+    date: '2027-01-01',
+    changes: [
+      { kind: 'new', title: 'منبّه يتبع الصلاة', detail: 'اضبطه مرة واحدة ليوقظك قبل الفجر بنصف ساعة، أو قبل أي صلاة أو بعدها، ويتغيّر وقته كل يوم مع مواقيت مدينتك. تجده في صفحة الصلاة.' },
+      { kind: 'new', title: 'منبّه في ساعة محددة', detail: 'لعملك أو دراستك: اختر الساعة والأيام والصوت ومدة الغفوة. ويرنّ حتى في الوضع الصامت.' },
+    ],
+  },
+  {
     version: '1.31.0',
     date: '2027-01-01',
     changes: [

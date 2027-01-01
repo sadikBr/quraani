@@ -11,7 +11,7 @@ type BeforeEnd = typeof BEFORE_END[number];
 export const hasReminder = ({ reminder }: Pick<ReadingPlan, 'reminder'>) => reminder.enabled || !!reminder.beforeEnd;
 
 /** The five prayers a wird can follow (sunrise is not one), and how long after the adhan its reminder can come. */
-export const FIVE_PRAYERS = PRAYERS.filter((prayer) => prayer !== 'sunrise');
+const FIVE_PRAYERS = PRAYERS.filter((prayer) => prayer !== 'sunrise');
 export const AFTER_PRAYER = [15, 30, 60] as const;
 /** On Friday the khutba and the prayer take longer than any other noon's. */
 export const FRIDAY_NOON = 60;

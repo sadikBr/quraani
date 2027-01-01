@@ -21,6 +21,7 @@ import { alertsSupported } from './notifications';
 import { placeName } from './place';
 import { AlertSheet, LocationSheet, useLocate } from './prayer-sheets';
 import { usePrayers, useNow } from './provider';
+import { AlarmsLink } from '@/features/alarms/alarms-screen';
 import { FastingLink } from '@/features/fasting/fasting-rows';
 import { RamadanRow } from '@/features/ramadan/ramadan-card';
 import { qiblaBearing, windOf } from './qibla';
@@ -69,6 +70,7 @@ function Links() {
     {state.location && <Row palette={p} icon="compass" role="link" title={t('prayers.qibla.title')} detail={t('prayers.qibla.link', { wind: t(`prayers.qibla.winds.${windOf(qiblaBearing(state.location))}`) })} onPress={() => router.push('/qibla')} />}
     <RamadanRow />
     <FastingLink />
+    <AlarmsLink />
     <Row palette={p} icon="settings" role="link" title={t('prayers.settingsLink.title')} detail={t('prayers.settingsLink.detail')}
       onPress={() => router.push('/prayer-settings')} />
   </>;
