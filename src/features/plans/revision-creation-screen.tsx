@@ -4,7 +4,7 @@ import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { RowGroup, Section } from '@/components/craft/page';
+import { Section } from '@/components/craft/page';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { Segments } from '../quran-reader/components/ui/reader-chrome';
 import { ReaderButton } from '../quran-reader/components/reading/reader-button';
@@ -16,7 +16,8 @@ import { memoryFor, quarterLabel, spanCount } from './memorization';
 import { createRevisionPlan, remainingPassDays, REVISION_MAX_QUARTERS, revisionPassLength } from './revision';
 import { dateLabel, localDate } from './dates';
 import { t } from '@/i18n';
-import { PlanField, PlanLoading, PlanNotice, SwitchRow } from './components';
+import { ReminderFields } from './reminder-fields';
+import { PlanField, PlanLoading, PlanNotice } from './components';
 import { CreationBar, CreationFooter, c } from './goal-creation-components';
 import { PlanDateField } from './plan-date-field';
 import { WeekdayPicker } from './recurring-components';
@@ -42,7 +43,7 @@ export function RevisionCreationScreen() {
   const [selected, setSelected] = useState<Partial<Record<Riwayah, AyahSpan[]>>>({});
   const [days, setDays] = useState(EVERY_DAY), [amount, setAmount] = useState('2');
   const [name, setName] = useState(''), [startDate, setStartDate] = useState(localDate);
-  const [reminder, setReminder] = useState(false), [time, setTime] = useState('06:00');
+  const [reminder, setReminder] = useState(false), [beforeEnd, setBeforeEnd] = useState<number>(), [time, setTime] = useState('06:00');
   const [step, setStep] = useState<0 | 1>(0), [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
   const saving = useRef(false), scroll = useRef<ScrollView>(null);
@@ -59,9 +60,9 @@ export function RevisionCreationScreen() {
       if (startDate < today) throw new Error(t('goals.errors.startDate'));
       if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new Error(t('goals.errors.reminderTime'));
       const [hour, minute] = time.split(':').map(Number);
-      return { plan: createRevisionPlan({ name: name.trim() || t('revision.defaultName'), riwayah, dailyQuarters, weekdays: days, startDate, memorized: ranges, reminder: { enabled: reminder, hour, minute } }, index, id, { allowEmpty: !!owner }) };
+      return { plan: createRevisionPlan({ name: name.trim() || t('revision.defaultName'), riwayah, dailyQuarters, weekdays: days, startDate, memorized: ranges, reminder: { enabled: reminder, hour, minute, ...(beforeEnd ? { beforeEnd } : {}) } }, index, id, { allowEmpty: !!owner }) };
     } catch (e) { return { error: e instanceof Error ? e.message : t('goals.errors.checkChoices') }; }
-  }, [index, startDate, today, time, name, riwayah, dailyQuarters, days, ranges, reminder, id, owner]);
+  }, [index, startDate, today, time, name, riwayah, dailyQuarters, days, ranges, reminder, beforeEnd, id, owner]);
   const passDays = useMemo(() => preview.plan ? revisionPassLength(preview.plan) : 0, [preview.plan]);
   const firstPass = useMemo(() => preview.plan && index ? remainingPassDays(preview.plan, today) : [], [preview.plan, index, today]);
   const changeStep = (value: 0 | 1) => {
@@ -80,10 +81,7 @@ export function RevisionCreationScreen() {
   const choose = () => { if (index) { Keyboard.dismiss(); setChoosing(true); } };
   const yours = <>
     <PlanField label={t('goals.name')} value={name} onChange={setName} placeholder={t('revision.defaultName')} />
-    <RowGroup palette={p}>
-      <SwitchRow icon="bell" label={t('revision.remindMe')} checked={reminder} onChange={setReminder} disabled={!remindersSupported} detail={remindersSupported ? t('revision.creation.reminderDetail') : t('goals.reminder.enableOnPhone')} />
-    </RowGroup>
-    {reminder && <PlanDateField label={t('goals.reminder.time')} mode="time" value={time} onChange={setTime} />}
+    <ReminderFields label={t('revision.remindMe')} detail={remindersSupported ? t('revision.creation.reminderDetail') : t('goals.reminder.enableOnPhone')} enabled={reminder} onEnabled={setReminder} time={time} onTime={setTime} beforeEnd={beforeEnd} onBeforeEnd={setBeforeEnd} />
   </>;
   const weekdays = <WeekdayPicker days={days} onChange={setDays} quickOptions={[{ label: t('common.weekdays.everyDay'), value: EVERY_DAY }, { label: t('revision.weekdays.exceptFriday'), value: [0, 1, 2, 3, 4, 6] }, { label: t('revision.weekdays.mondayThursday'), value: [1, 4] }]} />;
   const running = existing && <View style={{ gap: 10 }}>

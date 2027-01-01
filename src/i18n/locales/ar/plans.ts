@@ -378,6 +378,23 @@ export default {
       reading: 'حان وقت القراءة، وردك اليوم بانتظارك.',
     },
   },
+  /** The second reminder of any goal: a while before its time ends, when the day's portion is not done yet. */
+  beforeEnd: {
+    /** The switch: a goal with a time of day, and one that has the whole day. */
+    toggleWindow: 'ذكّرني قبل انتهاء الوقت', toggleDay: 'ذكّرني قبل نهاية اليوم',
+    toggleDetail: 'إذا لم تُتمّ وردك بعد.',
+    /** Read out over the choices. */
+    choose: 'كم قبل النهاية؟',
+    amount: { m30: 'نصف ساعة', m60: 'ساعة', m120: 'ساعتان', m180: 'ثلاث ساعات' },
+    /** Under the choices: when it comes. Where the time ends at a prayer, the hour follows it. */
+    comes: 'يأتيك التذكير في الساعة {{time}}.',
+    comesBeforePrayer: 'يأتيك التذكير قبل {{prayer}}، في نحو الساعة {{time}}.',
+    /** On the goal's page, after the first reminder's time. */
+    short: { m30: 'قبل النهاية بنصف ساعة', m60: 'قبل النهاية بساعة', m120: 'قبل النهاية بساعتين', m180: 'قبل النهاية بثلاث ساعات' },
+    /** What is left, at the head of the notification's text. */
+    left: { m30: 'بقي نصف ساعة', m60: 'بقيت ساعة', m120: 'بقيت ساعتان', m180: 'بقيت ثلاث ساعات' },
+    body: { window: '{{left}} على انتهاء وقت القراءة، ووردك ما زال بانتظارك.', day: '{{left}} على نهاية اليوم، ووردك ما زال بانتظارك.' },
+  },
   /** Errors about the saved goals data; most are internal and the user can't act on them. */
   storage: {
     unsupportedVersion: 'صيغة بيانات الأهداف غير مدعومة.',

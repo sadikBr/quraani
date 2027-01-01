@@ -33,7 +33,9 @@ interface PlanBase {
   /** Local calendar weekdays: Sunday = 0. */
   weekdays: number[];
   /** `atStart` (a recurring reading with a window): when the window opens, whatever the hour. */
-  reminder: { enabled: boolean; hour: number; minute: number; atStart?: boolean };
+  reminder: { enabled: boolean; hour: number; minute: number; atStart?: boolean;
+    /** A second one, this many minutes before the goal's time ends (its window, or the day), if the day's portion is not done; independent of `enabled`. */
+    beforeEnd?: number };
   corpus: string;
   totalAyahs: number;
 }

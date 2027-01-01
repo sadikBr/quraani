@@ -221,7 +221,11 @@ schema must add an explicit migration, not silently discard older plans.
 
 Phone reminders use local `expo-notifications` notifications. Permission is
 requested only when the user saves a plan with reminders enabled. Web does not
-offer reminders. Notifications are rebuilt after edits, foregrounding, calendar
+offer reminders. Every goal can have two (`reminder.ts`, `ReminderFields`), each on its own
+switch: one at an hour, and one `beforeEnd` minutes before its time ends (a recurring reading's
+window, otherwise the day). Both are only for days whose portion is not done, so finishing it takes
+the second away; it is left out when it would fall at the same minute as the first or before the
+window opens. Notifications are rebuilt after edits, foregrounding, calendar
 day changes and timezone offset changes. Tapping one opens its plan.
 
 `local-notifications.ts` imports only the SDK's local notification modules. In

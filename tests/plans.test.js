@@ -418,3 +418,14 @@ test('the place in the mushaf is the khatma\'s or the wird\'s, and only reading 
   expect(wholeReadingPlace([completedGoal(make())], warsh)).toBeNull();
   expect(wholeReadingPlace([khatma], hafs)).toBeNull();
 });
+
+test('every goal can be reminded of before the day ends, until its portion is done', () => {
+  const now = new Date('2026-10-08T12:00:00'), day = '2026-10-08';
+  for (const goal of [{ type: 'khatma', weeks: 2 }, { type: 'wird', amount: 1 }]) {
+    const p = make({ goal, startDate: day, reminder: { enabled: false, hour: 18, minute: 0, beforeEnd: 120 } });
+    const first = planReminderQueue([p], now)[0];
+    expect([localDate(first.date), first.date.getHours(), first.date.getMinutes()]).toEqual([day, 22, 0]);
+    const next = nextPortion(p, day), read = recordProgress(p, { cycle: next.cycle, slot: next.slot, to: next.end }, day);
+    expect(localDate(planReminderQueue([read], now)[0].date)).toBe('2026-10-09');
+  }
+});

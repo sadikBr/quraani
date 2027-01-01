@@ -4,7 +4,6 @@ import { KeyboardRoom } from '@/components/keyboard-room';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArabicText as Text } from '@/components/arabic-text';
-import { RowGroup } from '@/components/craft/page';
 import { useReadingPreferences } from '../quran-reader/state/reading-preferences-provider';
 import { Segments } from '../quran-reader/components/ui/reader-chrome';
 import { ReaderButton } from '../quran-reader/components/reading/reader-button';
@@ -15,13 +14,15 @@ import { createRecurringPlan, nextScheduledDate, RECURRING_PRESETS, recurringMom
 import { windowLabel } from './reading-window';
 import { addDays, dateLabel, localDate, minuteOf } from './dates';
 import { formatList, t } from '@/i18n';
-import { PlanField, PlanLoading, PlanNotice, SwitchRow } from './components';
+import { beforeEndWithin } from './reminder';
+import { ReminderFields } from './reminder-fields';
+import { PlanField, PlanLoading, PlanNotice } from './components';
 import { CreationBar, CreationFooter, c } from './goal-creation-components';
 import { PlanDateField } from './plan-date-field';
 import { SurahSelectionSheet } from './surah-selection-sheet';
 import { WeekdayChips } from './recurring-components';
 import type { ReadingWindow } from './types';
-import { ReminderTime, timeInWindow, useWindowError, WindowFields } from './window-fields';
+import { timeInWindow, useWindowError, WindowFields } from './window-fields';
 import { saveWithReminder } from './save-with-reminder';
 import { remindersSupported, requestPlanReminders } from './notifications';
 import { OnSurface, Setting } from '@/components/craft/surface';
@@ -39,12 +40,13 @@ export function RecurringCreationScreen({ preset }: { preset?: RecurringPreset }
   const [days, setDays] = useState<number[]>(initial ? [...initial.weekdays] : [0, 1, 2, 3, 4, 5, 6]);
   const [name, setName] = useState(initial?.name ?? '');
   const [startDate, setStartDate] = useState(localDate);
-  const [reminder, setReminder] = useState(false);
+  const [reminder, setReminder] = useState(false), [beforeEnd, setBeforeEnd] = useState<number>();
   const [time, setTime] = useState(`${String(initial?.hour ?? 20).padStart(2, '0')}:00`);
   const [window, setWindow] = useState<ReadingWindow>();
   const [atStart, setAtStart] = useState(true), windowError = useWindowError(window);
   // The first day it is read on, whose prayer times its window shows.
   const first = days.length ? nextScheduledDate({ weekdays: days, startDate }, startDate) : startDate;
+  const before = beforeEndWithin(window, first, beforeEnd);
   const changeWindow = (value: ReadingWindow | undefined) => { setWindow(value); setTime(old => timeInWindow(value, old, first)); };
   const [step, setStep] = useState<0 | 1>(0), [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
@@ -60,9 +62,9 @@ export function RecurringCreationScreen({ preset }: { preset?: RecurringPreset }
       // Made once today's window has closed (or the next day's has opened): it begins with the next day's, so today's is not one missed.
       const moment = recurringMoment({ weekdays: days, startDate, window }, today, minuteOf()), closed = startDate === today && (moment.phase === 'after' || moment.day > today);
       const [hour, minute] = time.split(':').map(Number);
-      return { plan: createRecurringPlan({ name: name.trim() || fallbackName, riwayah, surahs, weekdays: days, startDate: closed ? addDays(today, 1) : startDate, ...(window ? { window } : {}), reminder: { enabled: reminder, hour, minute, ...(window && atStart ? { atStart } : {}) } }, index, id) };
+      return { plan: createRecurringPlan({ name: name.trim() || fallbackName, riwayah, surahs, weekdays: days, startDate: closed ? addDays(today, 1) : startDate, ...(window ? { window } : {}), reminder: { enabled: reminder, hour, minute, ...(window && atStart ? { atStart } : {}), ...(before ? { beforeEnd: before } : {}) } }, index, id) };
     } catch (e) { return { error: e instanceof Error ? e.message : t('goals.errors.checkChoices') }; }
-  }, [index, startDate, today, time, name, fallbackName, riwayah, surahs, days, window, windowError, atStart, reminder, id]);
+  }, [index, startDate, today, time, name, fallbackName, riwayah, surahs, days, window, windowError, atStart, reminder, before, id]);
   const changeStep = (value: 0 | 1) => {
     if (busy || (value === 1 && !preview.plan)) return;
     Keyboard.dismiss(); setStep(value); setMessage(''); scroll.current?.scrollTo({ y: 0, animated: false });
@@ -81,10 +83,7 @@ export function RecurringCreationScreen({ preset }: { preset?: RecurringPreset }
   const when = window ? `${weekdaysLabel(days)} · ${windowLabel(window)}` : weekdaysLabel(days), manner = surahs.length > 1 ? t('recurring.creation.sessions.several') : t('recurring.creation.sessions.single');
   const yours = <>
     <PlanField label={t('goals.name')} value={name} onChange={setName} placeholder={fallbackName} />
-    <RowGroup palette={p}>
-      <SwitchRow icon="bell" label={t('recurring.creation.reminder')} checked={reminder} onChange={setReminder} disabled={!remindersSupported} detail={remindersSupported ? t('recurring.creation.reminderDetail') : t('goals.reminder.enableOnPhone')} />
-    </RowGroup>
-    {reminder && <ReminderTime window={window} atStart={atStart} time={time} onAtStart={setAtStart} onTime={setTime} />}
+    <ReminderFields label={t('recurring.creation.reminder')} detail={remindersSupported ? t('recurring.creation.reminderDetail') : t('goals.reminder.enableOnPhone')} enabled={reminder} onEnabled={setReminder} time={time} onTime={setTime} beforeEnd={beforeEnd} onBeforeEnd={setBeforeEnd} window={window} day={first} atStart={atStart} onAtStart={setAtStart} />
   </>;
   // The goal's own board opens each step, as it will on the goal's page.
   const gilded = <OnSurface>{step === 0 ? <>

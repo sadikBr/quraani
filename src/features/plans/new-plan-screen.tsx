@@ -32,6 +32,7 @@ import { currentGoal, DuplicateGoalError } from './goal-limit';
 import { AmountPicker, BoardLabel, CreationBar, CreationBoard, CreationFooter, CreationSection, CreationSteps, ExistingGoalCard, GoalTypeChoices, c } from './goal-creation-components';
 import { HeroPanel, HeroStat, JuzRing, juzShares, roundFigures } from './plan-detail-components';
 import { Copy, PlanField, PlanLoading, PlanNotice, PlanScreen, SwitchRow } from './components';
+import { ReminderFields } from './reminder-fields';
 import { StartPointPicker } from './start-point-picker';
 import { OnSurface, Setting } from '@/components/craft/surface';
 import { AmountBoard, CreationHero } from './gilded-creation';
@@ -68,7 +69,7 @@ function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: Seque
   // «ختمة رمضان» made ahead begins with the month.
   const [startDate, setStartDate] = useState(() => { const month = ramadan ? ramadanMonth(localDate(), prayers.hijriOffset) : null; return month?.phase === 'before' && month.until <= PREPARE_DAYS ? month.days[0] : localDate(); });
   const [repeat, setRepeat] = useState(false);
-  const [reminder, setReminder] = useState(false);
+  const [reminder, setReminder] = useState(false), [beforeEnd, setBeforeEnd] = useState<number>();
   const [time, setTime] = useState('20:00');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -85,9 +86,9 @@ function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: Seque
       if (clock.length !== 2) throw new Error(t('khatma.create.errors.timeFormat'));
       return { plan: createPlan({ name: name.trim() || t(`khatma.create.defaultName.${kind}`), riwayah, unit, start, startDate, repeat,
         goal: kind === 'khatma' ? { type: kind, weeks: parsePlanNumber(weeks) } : { type: kind, amount: parsePlanNumber(amount) },
-        reminder: { enabled: reminder, hour: clock[0], minute: clock[1] } }, index, id) };
+        reminder: { enabled: reminder, hour: clock[0], minute: clock[1], ...(beforeEnd ? { beforeEnd } : {}) } }, index, id) };
     } catch (e) { return { error: e instanceof Error ? e.message : t('khatma.create.errors.checkGoal') }; }
-  }, [index, startDate, today, time, name, kind, riwayah, unit, start, repeat, weeks, amount, reminder, id]);
+  }, [index, startDate, today, time, name, kind, riwayah, unit, start, repeat, weeks, amount, reminder, beforeEnd, id]);
   const changeStep = (value: 0 | 1) => {
     if (busy || (value === 1 && (!preview.plan || blocked))) return;
     Keyboard.dismiss(); setStep(value); setMessage(''); setConflictId(undefined);
@@ -129,9 +130,8 @@ function GoalCreationForm({ initialKind, ramadan = false }: { initialKind: Seque
     <PlanField label={t('goals.name')} value={name} onChange={setName} placeholder={t(`khatma.create.defaultName.${kind}`)} />
     <RowGroup palette={p}>
       <SwitchRow icon="loop" checked={repeat} onChange={setRepeat} label={t('khatma.repeat')} detail={t('khatma.create.repeatDetail')} />
-      <SwitchRow icon="bell" checked={reminder} onChange={setReminder} disabled={!remindersSupported} label={t('khatma.create.reminder')} detail={remindersSupported ? t('khatma.create.reminderDetail') : t('goals.reminder.enableOnPhone')} />
     </RowGroup>
-    {reminder && <PlanDateField label={t('goals.reminder.time')} value={time} onChange={setTime} mode="time" />}
+    <ReminderFields label={t('khatma.create.reminder')} detail={remindersSupported ? t('khatma.create.reminderDetail') : t('goals.reminder.enableOnPhone')} enabled={reminder} onEnabled={setReminder} time={time} onTime={setTime} beforeEnd={beforeEnd} onBeforeEnd={setBeforeEnd} />
   </>;
   // The goal's own board opens each step, as it will on the goal's page.
   const gilded = g && <OnSurface>{step === 0 ? <>

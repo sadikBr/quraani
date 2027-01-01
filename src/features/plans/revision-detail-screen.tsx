@@ -11,6 +11,8 @@ import { normalizeArabicSearch } from '../quran-reader/utils/search';
 import { archiveDeletionDate, restoreArchivedGoal } from './archive';
 import { DeleteArchivedGoalDialog } from './archive-components';
 import { Copy, PlanCard, PlanField, PlanLoading, PlanNotice, SwitchRow } from './components';
+import { reminderLabel } from './reminder';
+import { ReminderFields } from './reminder-fields';
 import { dateLabel, localDate } from './dates';
 import { assertPlanIndex, ayahRangeLabel, setPlanPaused } from './engine';
 import { AmountPicker } from './goal-creation-components';
@@ -19,7 +21,6 @@ import { quarterLabel, spanCount } from './memorization';
 import { MemorizedSelectionSheet } from './memorized-selection-sheet';
 import { PracticeGoalCard } from '../practice/goal-card';
 import { remindersSupported, requestPlanReminders } from './notifications';
-import { PlanDateField } from './plan-date-field';
 import { DetailAction, DetailScreen, d, PlanSettingsSheet } from './plan-detail-components';
 import { shortDate } from './presentation';
 import { t } from '@/i18n';
@@ -52,7 +53,7 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(initialReminderIssue ? savedReminderNotice(initialReminderIssue) : '');
   const saving = useRef(false);
   const [name, setName] = useState(plan.name), [days, setDays] = useState(plan.weekdays), [amount, setAmount] = useState(String(plan.goal.dailyQuarters));
-  const [reminder, setReminder] = useState(plan.reminder.enabled), [time, setTime] = useState(clock(plan));
+  const [reminder, setReminder] = useState(plan.reminder.enabled), [beforeEnd, setBeforeEnd] = useState(plan.reminder.beforeEnd), [time, setTime] = useState(clock(plan));
   const [follow, setFollow] = useState(plan.followMistakes !== false);
   const mistakes = useMistakes(plan, index);
   const day = revisionDay(plan, today), next = nextRevisionPortion(plan, today);
@@ -86,7 +87,7 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
     })) setChoosing(false);
   };
   const openSettings = () => {
-    setName(plan.name); setDays(plan.weekdays); setAmount(String(plan.goal.dailyQuarters)); setReminder(plan.reminder.enabled); setTime(clock(plan)); setFollow(plan.followMistakes !== false); setMessage(''); setEditing(true);
+    setName(plan.name); setDays(plan.weekdays); setAmount(String(plan.goal.dailyQuarters)); setReminder(plan.reminder.enabled); setBeforeEnd(plan.reminder.beforeEnd); setTime(clock(plan)); setFollow(plan.followMistakes !== false); setMessage(''); setEditing(true);
   };
   const saveSettings = async () => {
     if (saving.current) return;
@@ -96,7 +97,7 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
     saving.current = true; setBusy(true); setMessage('');
     try {
       const [hour, minute] = time.split(':').map(Number);
-      const issue = await saveWithReminder({ ...plan, name: name.trim(), reminder: { enabled: reminder, hour, minute } }, saved => commit(items => items.map(current => {
+      const issue = await saveWithReminder({ ...plan, name: name.trim(), reminder: { enabled: reminder, hour, minute, ...(beforeEnd ? { beforeEnd } : {}) } }, saved => commit(items => items.map(current => {
         if (current.id !== plan.id || !isRevisionPlan(current)) return current;
         const changed = dailyQuarters !== current.goal.dailyQuarters || [...days].sort().join() !== [...current.weekdays].sort().join();
         const revised = changed ? reviseRevisionSettings(current, { dailyQuarters, weekdays: days }, localDate()) : current;
@@ -173,7 +174,7 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
     <Section title={t('plans.detail.settings')} palette={p}><Facts onEdit={openSettings} items={[
       { title: t('plans.detail.facts.amount'), value: t('revision.perSession', { amount: quarterLabel(plan.goal.dailyQuarters) }) },
       { title: t('plans.detail.facts.days'), value: weekdaysLabel(plan.weekdays) },
-      { title: t('plans.detail.facts.reminder'), value: plan.reminder.enabled ? clock(plan) : t('plans.detail.facts.noReminder') },
+      { title: t('plans.detail.facts.reminder'), value: reminderLabel(plan) },
       { title: t('plans.detail.facts.riwayah'), value: RIWAYAT[plan.riwayah].label, fixed: true },
     ]} /></Section>
     {editing && <PlanSettingsSheet onClose={() => { if (!busy) setEditing(false); }}><PlanNotice message={message} /><PlanField label={t('goals.name')} value={name} onChange={setName} />
@@ -181,8 +182,8 @@ export function RevisionDetail({ plan, initialReminderIssue }: { plan: RevisionP
         <AmountPicker label={t('revision.amount.label')} value={amount} onChange={setAmount} unit={t('revision.amount.unit')} presets={['1', '2', '4', '8']} presetLabel={quarterLabel} words minimum={1} maximum={REVISION_MAX_QUARTERS} parse={value => Number(normalizeArabicSearch(value))} /></View>
       <WeekdayPicker days={days} onChange={setDays} quickOptions={[{ label: t('common.weekdays.everyDay'), value: EVERY_DAY }, { label: t('revision.weekdays.exceptFriday'), value: [0, 1, 2, 3, 4, 6] }, { label: t('revision.weekdays.mondayThursday'), value: [1, 4] }]} />
       <Copy muted>{t('revision.detail.settings.keepsPlace')}</Copy>
-      <RowGroup palette={p}><SwitchRow key="follow" icon="practice" label={t('revision.mistakes.follow')} detail={t('revision.mistakes.followDetail')} checked={follow} onChange={setFollow} /><SwitchRow key="bell" icon="bell" label={t('revision.remindMe')} checked={reminder} onChange={setReminder} disabled={!remindersSupported} detail={remindersSupported ? t('revision.detail.settings.reminderDetail') : t('goals.reminder.enableOnPhone')} /></RowGroup>
-      {reminder && <PlanDateField label={t('goals.reminder.time')} value={time} onChange={setTime} mode="time" />}
+      <RowGroup palette={p}><SwitchRow key="follow" icon="practice" label={t('revision.mistakes.follow')} detail={t('revision.mistakes.followDetail')} checked={follow} onChange={setFollow} /></RowGroup>
+      <ReminderFields label={t('revision.remindMe')} detail={remindersSupported ? t('revision.detail.settings.reminderDetail') : t('goals.reminder.enableOnPhone')} enabled={reminder} onEnabled={setReminder} time={time} onTime={setTime} beforeEnd={beforeEnd} onBeforeEnd={setBeforeEnd} />
       <ReaderButton palette={p} selected disabled={busy} onPress={() => void saveSettings()}>{t('goals.actions.saveSettings')}</ReaderButton>
       <RowGroup palette={p}>
         {(plan.status === 'active' || plan.status === 'paused') && <Row icon={plan.status === 'paused' ? 'play' : 'pause'} palette={p} chevron={false} disabled={busy} title={plan.status === 'paused' ? t('revision.detail.actions.resume') : t('revision.detail.actions.pause')}

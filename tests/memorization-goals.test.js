@@ -211,6 +211,10 @@ test('reminders follow actual remaining sessions and omit completed days', () =>
   expect(planReminderQueue([plan], now).every(n => [1, 3].includes(n.date.getDay()))).toBe(true);
   expect(planReminderQueue([complete(plan)], now)[0].date.getDate()).toBe(14);
   expect(planReminderQueue([{ ...plan, status: 'paused' }], now)).toEqual([]);
+  const last = { ...plan, reminder: { ...plan.reminder, enabled: false, beforeEnd: 60 } };
+  expect(planReminderQueue([last], now).length).toBeGreaterThan(0);
+  expect(planReminderQueue([last], now).every(n => n.date.getHours() === 23 && [1, 3].includes(n.date.getDay()))).toBe(true);
+  expect(planReminderQueue([complete(last)], now)[0].date.getDate()).toBe(14);
 });
 
 test('invalid quota, days, ranges and corrupt schedules are rejected', () => {

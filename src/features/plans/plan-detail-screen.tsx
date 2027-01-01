@@ -19,7 +19,6 @@ import { assertPlanIndex, canUndoProgress, finishesGoal, nextPortion, recordProg
 import { FinishGoalDialog } from './finish-goal-dialog';
 import { dateLabel } from './dates';
 import { usePlanIndex } from './use-plan-index';
-import { PlanDateField } from './plan-date-field';
 import { remindersSupported, requestPlanReminders } from './notifications';
 import { isMemorizationPlan, isSequentialPlan, isRecurringPlan, isRevisionPlan, type SequentialPlan } from './types';
 import { MemorizationDetail } from './memorization-detail-screen';
@@ -29,6 +28,8 @@ import { saveWithReminder } from './save-with-reminder';
 import { savedReminderNotice, type ReminderIssue } from './reminder-errors';
 import { DuplicateGoalError } from './goal-limit';
 import { Copy, PlanCard, PlanField, PlanLoading, PlanNotice, PlanScreen, SwitchRow, planStyles as s } from './components';
+import { reminderLabel } from './reminder';
+import { ReminderFields } from './reminder-fields';
 import { archiveDeletionDate, keptInArchive, restoreArchivedGoal } from './archive';
 import { ConfirmDialog } from '@/features/halaqat/confirm-dialog';
 import { KhatmDuaDialog } from './khatm-dua-dialog';
@@ -67,7 +68,7 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
   const [rescheduling, setRescheduling] = useState<'extend' | 'redistribute'>();
   const [name, setName] = useState(plan.name);
   const [repeat, setRepeat] = useState(plan.repeat);
-  const [reminder, setReminder] = useState(plan.reminder.enabled);
+  const [reminder, setReminder] = useState(plan.reminder.enabled), [beforeEnd, setBeforeEnd] = useState(plan.reminder.beforeEnd);
   const [time, setTime] = useState(`${String(plan.reminder.hour).padStart(2, '0')}:${String(plan.reminder.minute).padStart(2, '0')}`);
   let mismatch = '';
   if (index) { try { assertPlanIndex(plan, index); } catch (e) { mismatch = (e as Error).message; } }
@@ -97,10 +98,10 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
     saving.current = true; setBusy(true); setMessage(''); setConflictId(undefined);
     try {
       const [hour, minute] = time.split(':').map(Number);
-      const issue = await saveWithReminder({ ...plan, name: name.trim(), repeat, reminder: { enabled: reminder, hour, minute } },
+      const issue = await saveWithReminder({ ...plan, name: name.trim(), repeat, reminder: { enabled: reminder, hour, minute, ...(beforeEnd ? { beforeEnd } : {}) } },
         saved => commit(items => items.map(p => p.id === plan.id ? { ...p, name: saved.name, repeat: saved.repeat, reminder: saved.reminder } : p)),
         remindersSupported ? requestPlanReminders : undefined);
-      if (issue) { setReminder(false); setMessage(savedReminderNotice(issue)); }
+      if (issue) { setReminder(false); setBeforeEnd(undefined); setMessage(savedReminderNotice(issue)); }
       setEditing(false);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : t('goals.errors.saveSettings'));
@@ -109,7 +110,7 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
     finally { saving.current = false; setBusy(false); }
   };
   const openSettings = () => {
-    setName(plan.name); setRepeat(plan.repeat); setReminder(plan.reminder.enabled);
+    setName(plan.name); setRepeat(plan.repeat); setReminder(plan.reminder.enabled); setBeforeEnd(plan.reminder.beforeEnd);
     setTime(`${String(plan.reminder.hour).padStart(2, '0')}:${String(plan.reminder.minute).padStart(2, '0')}`);
     setEditing(true);
   };
@@ -121,7 +122,6 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
   // The last wird finishes the goal, which is asked about first (it is not undone).
   const markDone = () => { if (next) void mutate(p => recordProgress(p, { cycle: next.cycle, slot: next.slot, to: next.end }, today)); };
   const partial = !!next && next.start > plan.cycle.sessions[next.slot].start;
-  const clock = `${String(plan.reminder.hour).padStart(2, '0')}:${String(plan.reminder.minute).padStart(2, '0')}`;
   const catchUp = next && plan.goal.type === 'khatma' && next.date < today && <View style={{ borderColor: palette.border, paddingTop: 8 }}>
         <DetailAction icon="calendar" label={showCatchUp ? t('khatma.detail.catchUp.hide') : t('khatma.detail.catchUp.show')} onPress={() => setShowCatchUp(x => !x)} />
         {showCatchUp && <View style={s.section}><Copy muted>{t('khatma.detail.catchUp.note')}</Copy>
@@ -164,7 +164,7 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
         ...(plan.cycle.completedOn ? [{ title: t('plans.detail.hero.completedOn'), value: shortDate(plan.cycle.completedOn), fixed: true }] : plan.goal.type === 'khatma' ? [{ title: t('plans.detail.hero.completionDate'), value: shortDate(plan.cycle.sessions.at(-1)!.date), fixed: true }] : []),
         { title: t('plans.detail.facts.riwayah'), value: RIWAYAT[plan.riwayah].label, fixed: true },
         { title: t('plans.detail.facts.repeat'), value: plan.repeat ? t('plans.detail.facts.repeats') : t('plans.detail.facts.once') },
-        { title: t('plans.detail.facts.reminder'), value: plan.reminder.enabled ? clock : t('plans.detail.facts.noReminder') },
+        { title: t('plans.detail.facts.reminder'), value: reminderLabel(plan) },
       ]} />
     </Section>
     {!!plan.history.length && <Section title={t('khatma.detail.history.title')} palette={palette}>
@@ -177,9 +177,8 @@ function PlanDetail({ plan, initialReminderIssue, initialDua = false }: { plan: 
       <PlanField label={t('goals.name')} value={name} onChange={setName} />
       <RowGroup palette={palette}>
         <SwitchRow icon="loop" label={t('khatma.repeat')} checked={repeat} onChange={setRepeat} detail={t('khatma.detail.settings.repeatDetail')} />
-        <SwitchRow icon="bell" label={t('khatma.detail.settings.reminder')} checked={reminder} onChange={setReminder} disabled={!remindersSupported} detail={!remindersSupported ? t('goals.reminder.changeOnPhone') : t('khatma.detail.settings.reminderDetail')} />
       </RowGroup>
-      {reminder && <PlanDateField label={t('goals.reminder.time')} value={time} onChange={setTime} mode="time" />}
+      <ReminderFields label={t('khatma.detail.settings.reminder')} detail={!remindersSupported ? t('goals.reminder.changeOnPhone') : t('khatma.detail.settings.reminderDetail')} enabled={reminder} onEnabled={setReminder} time={time} onTime={setTime} beforeEnd={beforeEnd} onBeforeEnd={setBeforeEnd} />
       <ReaderButton palette={palette} selected disabled={busy} onPress={() => void saveSettings()}>{t('goals.actions.saveSettings')}</ReaderButton>
       <RowGroup palette={palette}>
         {(plan.status === 'active' || plan.status === 'paused') && <Row icon={plan.status === 'active' ? 'pause' : 'play'} palette={palette} chevron={false} disabled={busy} title={plan.status === 'active' ? t('goals.actions.pause') : t('goals.actions.resume')}

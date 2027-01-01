@@ -136,15 +136,6 @@ function EndSheet({ side, value, minute, day, onChoose, onClose }: { side: Side;
   </PrayerSheet>;
 }
 
-/** When a goal's reminder comes: with the opening of its window, or at an hour; without a window, at an hour. */
-export function ReminderTime({ window, atStart, time, onAtStart, onTime }: { window: ReadingWindow | undefined; atStart: boolean; time: string; onAtStart: (atStart: boolean) => void; onTime: (time: string) => void }) {
-  const { palette: p } = useReadingPreferences();
-  return <View style={{ gap: 14 }}>
-    {window && <Segments palette={p} value={atStart ? 'start' : 'time'} onChange={(value) => onAtStart(value === 'start')} options={[{ value: 'start', label: t('recurring.window.reminderAtStart') }, { value: 'time', label: t('recurring.window.reminderAtTime') }]} />}
-    {!(window && atStart) && <PlanDateField label={t('goals.reminder.time')} mode="time" value={time} onChange={onTime} />}
-  </View>;
-}
-
 const s = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   ends: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 10 },

@@ -1,6 +1,7 @@
 import { RIWAYAT } from '../quran-reader/riwayat';
 import { t } from '@/i18n';
 import { addDays, validDate } from './dates';
+import { hasReminder } from './reminder';
 import type { PlanIndex } from './engine';
 import { mergeSpans, spanCount, validateSpans } from './memorization';
 import { calendarWeekday, nextScheduledDate } from './recurring';
@@ -268,7 +269,7 @@ function validReview(key: string, r: MistakeReview) {
 
 /** Scheduled revision days in [from, to) on which a portion would be due. */
 export function revisionReminderDays(plan: RevisionPlan, today: string, days: number): string[] {
-  if (plan.status !== 'active' || !plan.reminder.enabled || !plan.memorized.length) return [];
+  if (plan.status !== 'active' || !hasReminder(plan) || !plan.memorized.length) return [];
   const first = [plan.startDate, plan.availableDate, today].sort().at(-1)!;
   return Array.from({ length: days }, (_, i) => addDays(today, i)).filter(day => day >= first && plan.weekdays.includes(calendarWeekday(day)));
 }
