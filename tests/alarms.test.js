@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { applyAlarms, decodeAlarms, defaultAlarmsState, firstRing, isSet, nextRing, ringTimes, setNow } from '../src/features/alarms/alarms';
+import { existsSync } from 'node:fs';
+import { ALARM_SOUNDS, applyAlarms, decodeAlarms, defaultAlarmsState, firstRing, isSet, nextRing, ringTimes, setNow } from '../src/features/alarms/alarms';
 import { newAlarm } from '../src/features/alarms/form-state';
 import { daysLabel, durationLabel, prayerLabel, timeLabel, untilLabel } from '../src/features/alarms/labels';
 import { dayClock } from '../src/features/prayers/day-clock';
@@ -65,6 +66,7 @@ describe('what the phone is given', () => {
     for (const name of ['setAlarms', 'testAlarm', 'isAlarmRinging', 'stopAlarm', 'tryAlarmSound', 'alarmVolume', 'openSoundSettings']) expect(module).toContain(`Function("${name}")`);
     for (const name of ['AlarmService', 'AlarmActivity', 'AlarmReceiver']) expect(manifest).toContain(`expo.modules.athan.${name}"`);
     expect(manifest).toContain('android.permission.USE_EXACT_ALARM');
+    for (const sound of ALARM_SOUNDS) if (sound !== 'phone' && sound !== 'takbir') expect(existsSync(`modules/athan/android/src/main/res/raw/alarm_${sound}.ogg`)).toBe(true);
   });
 });
 

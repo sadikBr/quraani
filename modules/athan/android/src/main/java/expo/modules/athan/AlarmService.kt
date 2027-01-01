@@ -113,11 +113,11 @@ class AlarmService : Service() {
     created.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
     created.setVolume(QUIET, QUIET)
     created.setOnErrorListener { _, _, _ ->
-      // The phone's sound can be a file that went missing: the app's own tone then.
-      if (sound != AlarmSound.TONE) {
+      // The phone's sound can be a file that went missing: one of the app's then.
+      if (sound != AlarmSound.SURE) {
         player?.release()
         player = null
-        handler.post { play(AlarmSound.TONE) }
+        handler.post { play(AlarmSound.SURE) }
       }
       true
     }
@@ -210,25 +210,25 @@ class AlarmService : Service() {
   }
 }
 
-/** The sounds an alarm can have: the phone's own, the app's tone, or the takbir chosen in the prayer settings (`takbir:<id>`). */
+/** The sounds an alarm can have: the phone's own (`phone`), one of those that come with the app (`alarm_<sound>`), or the takbir chosen in the prayer settings (`takbir:<id>`). */
 internal object AlarmSound {
-  const val TONE = "tone"
+  /** What rings when the one chosen cannot be read. */
+  const val SURE = "strong"
   private var trying: MediaPlayer? = null
 
-  private fun resource(context: Context, sound: String): Int? = when {
-    sound.startsWith("takbir:") -> context.resources.getIdentifier("takbir_" + sound.removePrefix("takbir:"), "raw", context.packageName).takeIf { it != 0 }
-    sound == TONE -> R.raw.alarm_tone
-    else -> null
+  private fun resource(context: Context, sound: String): Int? {
+    val name = if (sound.startsWith("takbir:")) "takbir_" + sound.removePrefix("takbir:") else "alarm_$sound"
+    return context.resources.getIdentifier(name, "raw", context.packageName).takeIf { it != 0 }
   }
 
-  /** A player ready to start, repeating; the app's tone when what was chosen cannot be read. */
+  /** A player ready to start, repeating; the surest one when what was chosen cannot be read. */
   fun player(context: Context, sound: String): MediaPlayer? {
     val uris = ArrayList<Uri>()
     resource(context, sound)?.let { uris.add(raw(context, it)) }
     if (sound == "phone") {
       listOf(RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM), RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)).forEach { uri -> uri?.let { uris.add(it) } }
     }
-    uris.add(raw(context, R.raw.alarm_tone))
+    uris.add(raw(context, R.raw.alarm_strong))
     for (uri in uris) {
       val player = MediaPlayer()
       try {

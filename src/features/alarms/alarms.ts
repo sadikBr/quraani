@@ -5,8 +5,9 @@ import { isPrayerId, type PrayerId } from '@/features/prayers/times';
 
 /** When an alarm rings: so many minutes from a prayer (before it when below 0), or at a minute of the day. */
 export type AlarmTime = { kind: 'prayer'; prayer: PrayerId; offset: number } | { kind: 'clock'; minute: number };
-/** The phone's own alarm sound, the app's tone, or the takbir chosen in the prayer settings. */
-export const ALARM_SOUNDS = ['phone', 'tone', 'takbir'] as const;
+/** The phone's own alarm sound, recordings that come with the app (`res/raw/alarm_<sound>.ogg` in the module), and the takbir chosen in the prayer settings. */
+export const SOUND_GROUPS = { yours: ['phone', 'takbir'], nature: ['birds', 'rooster', 'waves', 'stream'], tones: ['rising', 'calm', 'warm', 'lively', 'strong'] } as const;
+export const ALARM_SOUNDS = [...SOUND_GROUPS.yours, ...SOUND_GROUPS.nature, ...SOUND_GROUPS.tones] as const;
 export type AlarmSound = typeof ALARM_SOUNDS[number];
 export const SNOOZES = [5, 10, 15, 20] as const;
 /** How far from its prayer an alarm can be, and the step it is set by. */

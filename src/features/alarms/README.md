@@ -31,5 +31,16 @@ Fajr), and then follows its time every day; or at an hour. Android app only (`al
   notification's button); under it, snooze. Swiping the notification away snoozes.
 - `AlarmScene`: what it is drawn on, a town by the sea from the night to the morning, out of numbers
   alone. It uses only `android.graphics`, so it can be run, and looked at, without a phone.
-- Sounds: the phone's alarm sound, `alarm_tone.ogg` (made for the app: plain tones), the takbir
-  chosen in the prayer settings. Whatever cannot be read gives way to the tone.
+- Sounds (`sound-sheet.tsx`): the phone's alarm sound, the takbir chosen in the prayer settings, and
+  recordings found under free licences, in `res/raw/alarm_<id>.ogg`. What cannot be read gives way to
+  `strong`.
+
+| Id | Source | Licence | What was done to it |
+|---|---|---|---|
+| `birds` | [Ambient Bird Sounds](https://opengameart.org/content/ambient-bird-sounds), isaiah658 | CC0 | level |
+| `rooster` | [Rooster - Crow 2](https://freesound.org/s/233160/), JarredGibb (by way of ESC-50) | CC0 | cut to the crow, then silence up to 5 s |
+| `waves` | [oceanwavescrushing](https://freesound.org/s/48412/), Luftrum (by way of Blanket) | CC BY 4.0 | 42 s, its end faded into its start, level |
+| `stream` | [stream2](https://freesound.org/s/333987/), gluckose (by way of Blanket) | CC0 | 30 s, its end faded into its start, level |
+| `rising`, `calm`, `warm`, `lively`, `strong` | Android Open Source Project, `frameworks/base/data/sounds/alarms`: Platinum, Argon, Neon, Helium, Carbon | Apache 2.0 | level |
+
+The licences are credited in `/credits`.

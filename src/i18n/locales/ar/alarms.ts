@@ -51,12 +51,28 @@ export default {
     /** Under the days when none is chosen. */
     once: 'يرنّ مرة واحدة ثم يتوقف.',
     name: 'الاسم', sound: 'الصوت',
-    sounds: { phone: 'نغمة هاتفك', tone: 'نغمة التطبيق', takbir: 'التكبير' },
     soundNote: 'يبدأ الصوت خافتًا ثم يرتفع، ويُسمع حتى في الوضع الصامت.',
     vibrate: 'الاهتزاز',
     snooze: 'مدة الغفوة',
     remove: 'حذف المنبّه',
     passed: 'اختر وقتًا لم يمضِ بعد.',
+  },
+  sounds: {
+    title: 'صوت المنبّه', subtitle: 'اضغط على الصوت لتسمعه.',
+    groups: { yours: 'من هاتفك ومن الأذان', nature: 'من الطبيعة', tones: 'نغمات' },
+    phone: { name: 'نغمة هاتفك', detail: 'نغمة المنبّه المضبوطة في إعدادات هاتفك' },
+    /** {{name}} is the takbir chosen in the prayer settings: «المسجد الحرام». */
+    takbir: { name: 'التكبير', detail: '{{name}}، من إعدادات الصلاة' },
+    birds: { name: 'العصافير', detail: 'زقزقة مسجّلة في الطبيعة' },
+    rooster: { name: 'الديك', detail: 'صياح ديك، يتكرّر كل 5 ثوانٍ' },
+    waves: { name: 'أمواج البحر', detail: 'موج على شاطئ من الحصى' },
+    stream: { name: 'الجدول', detail: 'ماء جارٍ في غابة، وهو أهدأ الأصوات' },
+    /** Android's own open alarm tones, named here for how they go. */
+    rising: { name: 'صاعدة', detail: 'نغمات ترتفع درجة بعد درجة' },
+    calm: { name: 'هادئة', detail: 'ثلاث نغمات طويلة بطيئة' },
+    warm: { name: 'دافئة', detail: 'نغمات منخفضة ناعمة' },
+    lively: { name: 'نشيطة', detail: 'نغمات سريعة متلاحقة' },
+    strong: { name: 'قوية', detail: 'لأصحاب النوم الثقيل' },
   },
   sure: {
     title: 'لتطمئن أنه سيوقظك',

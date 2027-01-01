@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ArabicText as Text } from '@/components/arabic-text';
 import { BrushStroke } from '@/components/craft/marks';
-import { Row, RowGroup } from '@/components/craft/page';
+import { Row, RowGroup, ValueRow } from '@/components/craft/page';
 import { OnSurface, Setting } from '@/components/craft/surface';
 import { ClaspButton } from '@/components/gilding/boards';
 import { Chip } from '@/components/ui';
@@ -11,21 +11,19 @@ import { localDate, minuteText, textMinute } from '@/features/plans/dates';
 import { PlanDateField } from '@/features/plans/plan-date-field';
 import { PrayerPlace, usePlaceError } from '@/features/plans/prayer-place';
 import { WeekdayPicker } from '@/features/plans/recurring-components';
-import { tryAlarmSound } from '@/features/prayers/athan-native';
 import type { DayClock } from '@/features/prayers/day-clock';
-import { useNow, usePrayers } from '@/features/prayers/provider';
+import { useNow } from '@/features/prayers/provider';
 import { PrayerSheet } from '@/features/prayers/sheet';
 import { PRAYERS, type PrayerId } from '@/features/prayers/times';
 import { ReaderIcon, Segments } from '@/features/quran-reader/components/ui/reader-chrome';
 import { gild } from '@/features/quran-reader/gilding';
 import { useReadingPreferences } from '@/features/quran-reader/state/reading-preferences-provider';
 import { formatList, t } from '@/i18n';
-import { ALARM_SOUNDS, NAME_LIMIT, nextRing, OFFSET_LIMIT, OFFSET_STEP, setNow, SNOOZES, type Alarm, type AlarmSound, type AlarmTime } from './alarms';
+import { NAME_LIMIT, nextRing, OFFSET_LIMIT, OFFSET_STEP, setNow, SNOOZES, type Alarm, type AlarmTime } from './alarms';
 import { daysLabel, durationLabel, prayerLabel, timeLabel, untilLabel } from './labels';
-import { soundKey } from './phone';
+import { SoundSheet } from './sound-sheet';
 import { useAlarms } from './provider';
 
-const TRY_MS = 6000;
 type PrayerTime = Extract<AlarmTime, { kind: 'prayer' }>;
 /** Kept beside the one in use, so that going from a prayer to an hour and back loses nothing. */
 const PRAYER: PrayerTime = { kind: 'prayer', prayer: 'fajr', offset: -30 };
@@ -33,7 +31,7 @@ const PRAYER: PrayerTime = { kind: 'prayer', prayer: 'fajr', offset: -30 };
 /** Setting an alarm: on the sheet's leather the time it will ring at, as the choices below change it, and the clasp that sets it. */
 export function AlarmForm({ alarm, known, onSet, onClose }: { alarm: Alarm; known: boolean; onSet: () => void; onClose: () => void }) {
   const { palette: p } = useReadingPreferences(), { foil, hide, hideMuted } = gild(p);
-  const { clock, set, remove } = useAlarms(), { state: { takbir } } = usePrayers();
+  const { clock, set, remove } = useAlarms();
   const now = useNow(10_000);
   const [draft, setDraft] = useState(alarm);
   const [prayer, setPrayer] = useState<PrayerTime>(alarm.time.kind === 'prayer' ? alarm.time : PRAYER), [minute, setMinute] = useState(alarm.time.kind === 'clock' ? alarm.time.minute : 8 * 60);
@@ -43,11 +41,8 @@ export function AlarmForm({ alarm, known, onSet, onClose }: { alarm: Alarm; know
   const chooseMinute = (next: number) => { setMinute(next); change({ time: { kind: 'clock', minute: next } }); };
   // As it will be once set: one that rings once has its day.
   const coming = setNow(draft, now, clock), at = nextRing(coming, now, clock), time = timeLabel(coming, now, clock);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const hush = () => { clearTimeout(timer.current); tryAlarmSound(); };
-  useEffect(() => () => { clearTimeout(timer.current); tryAlarmSound(); }, []);
-  const chooseSound = (sound: AlarmSound) => { change({ sound }); hush(); tryAlarmSound(soundKey(sound, takbir)); timer.current = setTimeout(() => tryAlarmSound(), TRY_MS); };
-  const save = () => { hush(); set({ ...draft, name: draft.name.trim().slice(0, NAME_LIMIT) }); onSet(); onClose(); };
+  const [sounds, setSounds] = useState(false);
+  const save = () => { set({ ...draft, name: draft.name.trim().slice(0, NAME_LIMIT) }); onSet(); onClose(); };
   const said = [prayerLabel(draft.time), daysLabel(coming)].filter(Boolean).join(' · ');
   return <PrayerSheet tall title={t(known ? 'alarms.form.editTitle' : 'alarms.form.newTitle')} onClose={onClose}
     board={<View accessible accessibilityLiveRegion="polite" style={{ alignItems: 'center' }}>
@@ -65,17 +60,19 @@ export function AlarmForm({ alarm, known, onSet, onClose }: { alarm: Alarm; know
         <WeekdayPicker days={draft.weekdays} onChange={(weekdays) => change({ weekdays })} emptyLabel={t('alarms.form.once')} quickOptions={[{ label: t('common.weekdays.everyDay'), value: [0, 1, 2, 3, 4, 5, 6] }, { label: t('alarms.workdays'), value: [1, 2, 3, 4, 5] }, { label: t('alarms.once'), value: [] }]} />
       </View>
       <PlanField label={t('alarms.form.name')} value={draft.name} onChange={(name) => change({ name })} placeholder={t('alarms.defaultName')} />
-      <Setting title={t('alarms.form.sound')} detail={t('alarms.form.soundNote')} under palette={p}>
-        <Segments palette={p} value={draft.sound} onChange={chooseSound} options={ALARM_SOUNDS.map((value) => ({ value, label: t(`alarms.form.sounds.${value}`) }))} />
-      </Setting>
+      <View>
+        <ValueRow title={t('alarms.form.sound')} value={t(`alarms.sounds.${draft.sound}.name`)} onPress={() => setSounds(true)} palette={p} />
+        <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 22 }}>{t('alarms.form.soundNote')}</Text>
+      </View>
       <Setting title={t('alarms.form.snooze')} under palette={p}>
         <View accessibilityRole="radiogroup" accessibilityLabel={t('alarms.form.snooze')} style={s.chips}>{SNOOZES.map((count) => <Chip key={count} palette={p} accessibilityRole="radio" label={durationLabel(count)} selected={draft.snooze === count} onPress={() => change({ snooze: count })} />)}</View>
       </Setting>
       <RowGroup palette={p}>
         <SwitchRow icon="smartphone" label={t('alarms.form.vibrate')} checked={draft.vibrate} onChange={(vibrate) => change({ vibrate })} />
-        {known && <Row icon="trash" palette={p} tone={p.destructive} chevron={false} title={t('alarms.form.remove')} onPress={() => { hush(); remove(alarm.id); onClose(); }} />}
+        {known && <Row icon="trash" palette={p} tone={p.destructive} chevron={false} title={t('alarms.form.remove')} onPress={() => { remove(alarm.id); onClose(); }} />}
       </RowGroup>
     </View></OnSurface>
+    {sounds && <SoundSheet chosen={draft.sound} onChoose={(sound) => change({ sound })} onClose={() => setSounds(false)} />}
   </PrayerSheet>;
 }
 
