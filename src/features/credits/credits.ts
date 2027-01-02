@@ -26,6 +26,8 @@ const CC = {
   bySa4: { licence: 'CC BY-SA 4.0', licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' },
 };
 const OFL = { licence: 'SIL OFL 1.1', licenceUrl: 'https://openfontlicense.org' };
+const APACHE = { licence: 'Apache 2.0', licenceUrl: 'https://www.apache.org/licenses/LICENSE-2.0' };
+const UNLICENSE = { licence: 'Unlicense', licenceUrl: 'https://unlicense.org' };
 const MIT = { licence: 'MIT', licenceUrl: 'https://opensource.org/license/mit' };
 const commons = (file: string) => `https://commons.wikimedia.org/wiki/File:${file}`;
 /** Where the athans came from: AlAdhan's recordings, Islamweb's, and two open-source athan apps. */
@@ -54,6 +56,12 @@ export const CREDIT_SECTIONS = [
   ] },
   { id: 'adhkar', items: [
     { id: 'hisn', work: 'Hisn al-Muslim', source: 'https://www.hisnmuslim.com' },
+    { id: 'hadithBooks', work: 'Hadith API (Sahih al-Bukhari, Sahih Muslim, Sunan Abi Dawud, Jami at-Tirmidhi, Sunan Ibn Majah) by fawazahmed0', source: 'https://github.com/fawazahmed0/hadith-api', ...UNLICENSE },
+  ] },
+  { id: 'mutun', items: [
+    { id: 'arbaeen', work: 'Forty Hadith of an-Nawawi, in Hadith API by fawazahmed0', source: 'https://github.com/fawazahmed0/hadith-api', ...UNLICENSE },
+    { id: 'hifzMutun', work: 'Hifz al-Mutun by jashan190 (Tuhfat al-Atfal, al-Muqaddimah al-Jazariyyah, and ash-Shatibiyyah after the edition of Ayman Rushdi Suwaid)', source: 'https://github.com/jashan190/hifz-al-mutun-', ...APACHE },
+    { id: 'durar', work: 'ad-Durar al-Lawami fi Asl Maqra al-Imam Nafi, Ibn Barri', source: 'https://ragragua.blogspot.com/2016/09/blog-post_27.html', terms: 'publicDomain' },
   ] },
   { id: 'recordings', items: [
     { id: 'makkah', work: '"Adhan - Mecca", in Muezzin by DBChoco', source: MUEZZIN, terms: 'rights' },
@@ -75,7 +83,7 @@ export const CREDIT_SECTIONS = [
     { id: 'alarmRooster', work: '"Rooster - Crow 2" by JarredGibb', source: 'https://freesound.org/s/233160/', ...CC.zero },
     { id: 'alarmWaves', work: '"oceanwavescrushing" by Luftrum', source: 'https://freesound.org/s/48412/', ...CC.by4 },
     { id: 'alarmStream', work: '"stream2" by gluckose', source: 'https://freesound.org/s/333987/', ...CC.zero },
-    { id: 'alarmTones', work: 'Platinum, Argon, Neon, Helium and Carbon, Android Open Source Project', source: 'https://github.com/aosp-mirror/platform_frameworks_base/tree/main/data/sounds', licence: 'Apache 2.0', licenceUrl: 'https://www.apache.org/licenses/LICENSE-2.0' },
+    { id: 'alarmTones', work: 'Platinum, Argon, Neon, Helium and Carbon, Android Open Source Project', source: 'https://github.com/aosp-mirror/platform_frameworks_base/tree/main/data/sounds', ...APACHE },
   ] },
   { id: 'photos', items: [
     { id: 'photoMakkahNight', work: '"Al Haram, Mecca 24231, Saudi Arabia" by TaLha Hussain (BAIG)', source: commons('Al_Haram,_Mecca_24231,_Saudi_Arabia_-_panoramio_(6).jpg'), ...CC.by3 },

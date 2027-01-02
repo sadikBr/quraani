@@ -9,7 +9,8 @@
  * 433 of the 435 marked ones at the same ayah; at the other two (2:225, 7:199) the text's mark is
  * kept (2:226, 7:200). Every sixteenth is a juz start of the King Fahd Complex's Warsh data.
  *
- * A ۞ in the middle of an ayah (12 of them) starts the eighth at that ayah, as quarters do.
+ * A ۞ in the middle of an ayah (12 of them) starts the eighth at that ayah, as quarters do; the
+ * reader's page per thumun starts at the mark itself (`thumun-pages.ts`).
  */
 export const WARSH_EIGHTH_STARTS: readonly (readonly [number, number])[] = [
   [1,1],[2,16],[2,25],[2,33],[2,41],[2,53],[2,59],[2,66],

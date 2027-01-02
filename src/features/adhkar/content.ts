@@ -1,5 +1,6 @@
 import type { ReaderIconName } from '@/features/quran-reader/components/ui/reader-icon';
 import data from './hisn-al-muslim.json';
+import type { QuranReading } from './quran';
 
 /** The daily adhkar the app offers, in the order they are listed. */
 export const COLLECTION_IDS = ['morning', 'evening', 'afterPrayer', 'sleep', 'waking'] as const;
@@ -19,6 +20,10 @@ export interface Dhikr {
   audio?: number;
   /** Quran passages are set like the Quran. */
   quran?: boolean;
+  /** The ayahs it is, read from the mushaf, when it is not one of the book's own (`quranReadings`). */
+  reading?: QuranReading;
+  /** The books of hadith it is from, where the page says it of each. */
+  from?: string;
   /** Surahs it asks to read, opened in the reader. */
   surahs?: number[];
 }

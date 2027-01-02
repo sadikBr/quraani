@@ -36,6 +36,7 @@ export function CourseScreen() {
       <Next next={next} palette={p} />
       <View style={{ width: '100%', maxWidth: readerLayout.maxWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 36, gap: 24 }}>
         <Line leading={<IconSeal icon="done" on={!!result && result.good === result.total} palette={p} />} title={t('tajweed.test.title')} detail={result ? t('tajweed.test.last', { good: result.good, total: result.total }) : t('tajweed.test.detail')} role="link" onPress={() => openTest()} palette={p} />
+        <Line leading={<IconSeal icon="scroll" palette={p} />} title={t('mutun.title')} detail={t('mutun.link')} role="link" onPress={() => router.push('/mutun')} palette={p} />
         {ready && <Contents at={begun(state) ? next : undefined} onOpen={(place) => openSection(place)} palette={p} />}
         {begun(state) && <Days palette={p} />}
         <Text style={{ color: p.mutedForeground, fontSize: 14, lineHeight: 24 }}>{`${t('tajweed.riwayah', { riwayah: RIWAYAT[riwayah].label })} ${t('tajweed.notice')}`}</Text>

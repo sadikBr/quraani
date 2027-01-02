@@ -14,6 +14,7 @@ import khatma from './khatma';
 import library from './library';
 import map from './map';
 import memorization from './memorization';
+import mutun from './mutun';
 import notes from './notes';
 import offline from './offline';
 import plans from './plans';
@@ -26,6 +27,7 @@ import reader from './reader';
 import recitation from './recitation';
 import recurring from './recurring';
 import revision from './revision';
+import ruqya from './ruqya';
 import session from './session';
 import settings from './settings';
 import share from './share';
@@ -39,5 +41,5 @@ import welcome from './welcome';
  * The Arabic catalog is the source of truth: keys, placeholders and plural forms start here.
  * One namespace per area of the app; `common` and `goals` hold text shared across areas.
  */
-const messages = { account, activity, adhkar, alarms, app, backup, common, credits, duas, fasting, goals, halaqat, hearing, home, khatma, library, map, memorization, notes, offline, plans, practice, prayers, ramadan, reader, recitation, recurring, revision, session, settings, share, tajweed, talqin, themes, updates, welcome } as const;
+const messages = { account, activity, adhkar, alarms, app, backup, common, credits, duas, fasting, goals, halaqat, hearing, home, khatma, library, map, memorization, mutun, notes, offline, plans, practice, prayers, ramadan, reader, recitation, recurring, revision, ruqya, session, settings, share, tajweed, talqin, themes, updates, welcome } as const;
 export default messages;

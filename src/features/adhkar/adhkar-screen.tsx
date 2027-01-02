@@ -86,6 +86,7 @@ export function AdhkarScreen({ onScrolled }: { /** On the home screen: whether t
         {COLLECTION_IDS.filter((id) => id !== now).map((id) => <CollectionLine key={id} id={id} palette={p} />)}
         <MisbahaLine palette={p} />
         <TodayRow title={t('duas.title')} detail={t('duas.link')} share={0} done={false} label={formatList([t('duas.title'), t('duas.link')])} onPress={() => router.push('/duas')} palette={p} />
+        <TodayRow title={t('ruqya.title')} detail={t('ruqya.link')} share={0} done={false} label={formatList([t('ruqya.title'), t('ruqya.link')])} onPress={() => router.push('/ruqya')} palette={p} />
       </View>
       <OnSurface>
         <Reminders palette={p} />

@@ -73,9 +73,9 @@ describe('adhkar progress', () => {
     state = finish(state, 'waking', day);
     expect(collectionProgress(state, 'waking', day).complete).toBe(true);
     expect(collectionProgress(state, 'waking', '2026-10-11')).toEqual({ done: 0, total: 4, started: false, complete: false });
-    expect(nextUnfinished('waking', { 1: 1, 2: 1 })).toBe(2);
-    expect(nextUnfinished('waking', { 1: 1, 3: 1, 4: 1 }, 2)).toBe(1);
-    expect(nextUnfinished('waking', { 1: 1, 2: 1, 3: 1, 4: 1 })).toBe(-1);
+    expect(nextUnfinished(collections.waking, { 1: 1, 2: 1 })).toBe(2);
+    expect(nextUnfinished(collections.waking, { 1: 1, 3: 1, 4: 1 })).toBe(1);
+    expect(nextUnfinished(collections.waking, { 1: 1, 2: 1, 3: 1, 4: 1 })).toBe(-1);
   });
 
   test('saved data keeps what is valid', () => {

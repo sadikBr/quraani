@@ -25,7 +25,7 @@ const excerpt = (text: string) => text.split('\n')[0];
  * words, and how far it is said; choosing one jumps to it.
  */
 export function AdhkarIndexSheet({ title, items, counts, current, palette: p, onSelect, onRestart, onClose }: {
-  title: string; items: Dhikr[]; counts: Record<string, number>; current: number; palette: ReaderPalette;
+  title: string; items: readonly Dhikr[]; counts: Record<string, number>; current: number; palette: ReaderPalette;
   onSelect: (index: number) => void; onRestart: () => void; onClose: () => void;
 }) {
   const close = useRef<View>(null);

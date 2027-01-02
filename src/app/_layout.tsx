@@ -25,6 +25,7 @@ import { MemberRecordObserver } from '@/features/halaqat/member-record';
 import { PrayerNotificationObserver, PrayersProvider } from '@/features/prayers/provider';
 import { AlarmRingingObserver, AlarmsProvider } from '@/features/alarms/provider';
 import { NotesProvider } from '@/features/notes/provider';
+import { MutunProvider } from '@/features/mutun/provider';
 import { TajweedNotificationObserver, TajweedProvider } from '@/features/tajweed/provider';
 import { RamadanProvider } from '@/features/ramadan/provider';
 import { FastingNotificationObserver, FastingProvider } from '@/features/fasting/provider';
@@ -53,9 +54,9 @@ export default function RootLayout() {
     {Platform.OS === 'web' && <Head><title>{t('common.appName')}</title></Head>}
     {/* The data providers stay put when the riwayah changes (sync writes into their stores); the
         screens below the bookmarks start afresh with each riwayah. */}
-    <AccountProvider><ReadingPreferencesProvider><PlansProvider><ActivityProvider><AdhkarProvider><PracticeProvider><HalaqatProvider><PrayersProvider><AlarmsProvider><UpdatesProvider fresh={fresh}><NotesProvider><RamadanProvider><FastingProvider><TajweedProvider><ReadingPlacesProvider><BookmarksProvider>
+    <AccountProvider><ReadingPreferencesProvider><PlansProvider><ActivityProvider><AdhkarProvider><PracticeProvider><HalaqatProvider><PrayersProvider><AlarmsProvider><UpdatesProvider fresh={fresh}><NotesProvider><RamadanProvider><FastingProvider><TajweedProvider><MutunProvider><ReadingPlacesProvider><BookmarksProvider>
       <RootNavigator />
-    </BookmarksProvider></ReadingPlacesProvider></TajweedProvider></FastingProvider></RamadanProvider></NotesProvider></UpdatesProvider></AlarmsProvider></PrayersProvider></HalaqatProvider></PracticeProvider></AdhkarProvider></ActivityProvider></PlansProvider></ReadingPreferencesProvider></AccountProvider>
+    </BookmarksProvider></ReadingPlacesProvider></MutunProvider></TajweedProvider></FastingProvider></RamadanProvider></NotesProvider></UpdatesProvider></AlarmsProvider></PrayersProvider></HalaqatProvider></PracticeProvider></AdhkarProvider></ActivityProvider></PlansProvider></ReadingPreferencesProvider></AccountProvider>
   </>;
 }
 

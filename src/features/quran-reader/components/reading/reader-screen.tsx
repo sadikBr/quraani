@@ -275,9 +275,11 @@ function RiwayahReaderScreen({ paging }: { paging: ReaderPaging }) {
     const ayah = { mushafId: quranId, surahNumber: recitedSurah, ayahNumber: recitedAyah };
     if (session && !session.contains(ayah)) return;
     const current = latestPosition.current;
-    if (recitedPage !== current.pageNumber) navigate(recitedPage, ayah);
+    // An ayah that two pages share stays on the one being read.
+    const here = (session?.content ?? data)?.pages.find((value) => value.number === current.pageNumber)?.ayahs.some((value) => ayahKey(value) === ayahKey(ayah));
+    if (recitedPage !== current.pageNumber && !here) navigate(recitedPage, ayah);
     else if (!current.ayah || ayahKey(current.ayah) !== ayahKey(ayah)) selectAyah(ayah);
-  }, [ready, overlayOpen, quranId, recitedSurah, recitedAyah, recitedPage, session, navigate, selectAyah]);
+  }, [ready, overlayOpen, quranId, recitedSurah, recitedAyah, recitedPage, data, session, navigate, selectAyah]);
   const toggleListening = () => {
     if (listening) { stopRecitation(); return; }
     if (!page?.ayahs.length) return;

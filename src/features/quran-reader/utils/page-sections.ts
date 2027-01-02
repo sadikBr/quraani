@@ -1,9 +1,9 @@
-import type { Ayah, Quran, Surah } from '@/lib/quranpedia/types';
-import type { QuranPage } from '../types/reader';
+import type { Quran, Surah } from '@/lib/quranpedia/types';
+import type { PageAyah, QuranPage } from '../types/reader';
 
 export interface PageSection {
   surah: Surah;
-  ayahs: Ayah[];
+  ayahs: PageAyah[];
   opensSurah: boolean;
   showBismillah: boolean;
 }
