@@ -4,14 +4,15 @@ import type { QuranReading } from '@/features/adhkar/quran';
 import data from './ruqya.json';
 
 /**
- * «الرقية الشرعية»: only what the Sunnah reports, in the order it is said, for oneself, a child, or
- * someone ill. Each has its source, and a number only where one is reported. Its words are in
- * `ruqya.json`; `tests/ruqya.test.js` holds it together.
+ * «الرقية الشرعية»: only what the Sunnah reports, in the order it is said, for oneself, a child,
+ * someone ill, or against the evil eye and sorcery. Each has its
+ * source, and a number only where one is reported. Its words are in `ruqya.json`;
+ * `tests/ruqya.test.js` holds it together.
  */
-export const WHO_IDS = ['self', 'child', 'ill'] as const;
+export const WHO_IDS = ['self', 'child', 'ill', 'eye'] as const;
 export type Who = typeof WHO_IDS[number];
 export const isWho = (value: unknown): value is Who => WHO_IDS.includes(value as Who);
-export const whoIcons: Record<Who, ReaderIconName> = { self: 'user', child: 'child', ill: 'illness' };
+export const whoIcons: Record<Who, ReaderIconName> = { self: 'user', child: 'child', ill: 'illness', eye: 'eye' };
 
 /** A surah, whole or from an ayah to an ayah (by Hafs numbers). */
 type Passage = [surah: number] | [surah: number, from: number, to: number];

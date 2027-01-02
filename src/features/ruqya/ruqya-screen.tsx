@@ -11,7 +11,7 @@ import { useReadingPreferences } from '@/features/quran-reader/state/reading-pre
 import { formatList, t } from '@/i18n';
 import { WHO_IDS, whoIcons } from './ruqya';
 
-const NOTES = ['faith', 'words', 'doctor', 'envy'] as const;
+const NOTES = ['faith', 'words', 'doctor', 'envy', 'baqara'] as const;
 
 /** «الرقية الشرعية»: who it is read over, then what to know before it. */
 export function RuqyaScreen() {
