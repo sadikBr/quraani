@@ -12,8 +12,8 @@ export interface Voice {
   toggle: (name: string, ayahs: readonly (readonly [number, number])[]) => void;
   stop: () => void;
 }
-/** The ayahs of the examples, in the voice of Al-Husary: the reciter for whom teaching was the aim, whoever is chosen for listening. */
-export function useVoice(riwayah: Riwayah): Voice {
+/** Ayahs heard to their end, each by a name. In the voice of Al-Husary unless another is asked for (`chosen`): the reciter for whom teaching was the aim, whoever is chosen for listening. */
+export function useVoice(riwayah: Riwayah, chosen?: number): Voice {
   const { reciter, loading, failed, clip } = useSample();
   // While the list of reciters loads, before the sound itself is asked for.
   const [asked, setAsked] = useState<string | null>(null);
@@ -26,11 +26,11 @@ export function useVoice(riwayah: Riwayah): Voice {
     setMissing(null);
     if (playing === name) { stop(); return; }
     setAsked(name);
-    resolveReciter(RIWAYAT[riwayah].rawiId).then((voice) => {
+    resolveReciter(RIWAYAT[riwayah].rawiId, chosen).then((voice) => {
       // Each ayah is a file of its own.
       if (voice?.mode !== 'ayah') throw new Error('No reciter');
       return playSample(voice, ayahs.map(([surah, ayah]) => ayahFileName(surah, ayah)), name);
     }).catch(() => setMissing(name)).finally(() => setAsked((now) => now === name ? null : now));
-  }, [playing, riwayah, stop]);
+  }, [playing, riwayah, chosen, stop]);
   return { playing, loading: asked !== null || loading, failed: missing ?? (failed !== null ? clip : null), toggle, stop };
 }

@@ -1,4 +1,4 @@
-import { collections, isCollectionId, type CollectionId } from './content';
+import { collections, isCollectionId, type CollectionId, type Dhikr } from './content';
 
 export interface ReminderSetting { enabled: boolean; hour: number; minute: number }
 export type ReminderKind = 'morning' | 'evening';
@@ -128,12 +128,11 @@ export interface CollectionProgress {
   complete: boolean;
 }
 
-export function collectionProgress(state: AdhkarState, collection: CollectionId, day: string): CollectionProgress {
-  const counts = countsOn(state, collection, day);
-  const items = collections[collection];
+export function progressOf(items: readonly Dhikr[], counts: Record<string, number>): CollectionProgress {
   const done = items.filter((d) => (counts[d.key] ?? 0) >= d.count).length;
   return { done, total: items.length, started: Object.keys(counts).length > 0, complete: done === items.length };
 }
+export const collectionProgress = (state: AdhkarState, collection: CollectionId, day: string) => progressOf(collections[collection], countsOn(state, collection, day));
 
 export const REMINDER_PREFIX = 'quranni-adhkar:';
 export interface AdhkarReminder { id: string; kind: ReminderKind; date: Date }
@@ -159,10 +158,5 @@ export function adhkarReminderQueue(state: AdhkarState, now: Date, days = 14): A
 }
 
 /** The first dhikr not yet finished, or -1. */
-export function nextUnfinished(collection: CollectionId, counts: Record<string, number>, after = -1): number {
-  const items = collections[collection];
-  for (let i = after + 1; i < items.length; i++) if ((counts[items[i].key] ?? 0) < items[i].count) return i;
-  for (let i = 0; i <= after && i < items.length; i++) if ((counts[items[i].key] ?? 0) < items[i].count) return i;
-  return -1;
-}
+export const nextUnfinished = (items: readonly Dhikr[], counts: Record<string, number>) => items.findIndex((d) => (counts[d.key] ?? 0) < d.count);
 

@@ -21,7 +21,7 @@ import { useQuranFont } from '@/features/quran-reader/hooks/use-quran-font';
 import type { Quran } from '@/lib/quranpedia/types';
 import { t } from '@/i18n';
 import { collections, isCollectionId, type CollectionId, type Dhikr } from './content';
-import { collectionProgress, countsOn, nextUnfinished, TEXT_SCALES } from './progress';
+import { countsOn, nextUnfinished, progressOf, TEXT_SCALES } from './progress';
 import { useAdhkar } from './provider';
 import { dismissClipError, stopClip, toggleClip, useClip } from './audio';
 import { AdhkarIndexSheet } from './adhkar-index-sheet';
@@ -53,15 +53,31 @@ function MissingCollection() {
   return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }} />;
 }
 
-/**
- * A collection being said: its name and the string of its adhkar at the top (a bead each, filled
- * once said), each dhikr in an arched window with its number in a star at the arch's crown, and
- * under it the counter, a ring of beads round a large button that fill as it is pressed.
- */
+/** A collection of the day being said: its counts are kept until the day ends. */
 function Session({ id }: { id: CollectionId }) {
-  const { palette: p } = useReadingPreferences();
-  const { state, today, step, reset, setTextSize } = useAdhkar();
+  const { state, today, step, reset } = useAdhkar();
   const clip = useClip();
+  const title = t(`adhkar.collections.${id}.title`);
+  return <DhikrSession title={title} items={collections[id]} counts={countsOn(state, id, today)} onStep={(key, by) => step(id, key, by)} onReset={() => reset(id)}
+    sound={{ playing: clip.id === null ? null : collections[id].find((d) => d.audio === clip.id)?.key ?? null, loading: clip.loading, failed: clip.error, toggle: (dhikr) => toggleClip(dhikr.audio!), stop: stopClip, dismiss: dismissClipError }}
+    words={{ back: t('adhkar.session.back'), done: t('adhkar.completed'), finished: t('adhkar.session.finishedDetail', { title }) }} home="/adhkar" />;
+}
+
+/** What hears a dhikr: which one is heard now, by its key. */
+interface DhikrSound { playing: string | null; loading: boolean; failed: boolean; toggle: (dhikr: Dhikr) => void; stop: () => void; dismiss: () => void }
+
+/**
+ * Adhkar being said one after another: their name and the string of them at the top (a bead each,
+ * filled once said), each dhikr on the page, and under it the counter, a ring of beads round a
+ * large button that fill as it is pressed.
+ */
+export function DhikrSession({ title, items, counts, sound, words, home, onStep, onReset }: {
+  title: string; items: readonly Dhikr[]; /** Times each was said, by its key. */ counts: Record<string, number>; sound: DhikrSound;
+  words: { back: string; /** All of it was said, under the name. */ done: string; /** The same, on the closing page. */ finished: string };
+  /** Where the way back leads when nothing was open before. */ home: '/adhkar' | '/ruqya'; onStep: (key: string, by: 1 | -1) => void; onReset: () => void;
+}) {
+  const { palette: p } = useReadingPreferences();
+  const { state, setTextSize } = useAdhkar();
   // The Quran adhkar are read from the mushaf once it and its font are loaded; until then, as in the book.
   const { content } = useReaderContent();
   const font = useQuranFont();
@@ -69,13 +85,10 @@ function Session({ id }: { id: CollectionId }) {
   const mushaf = useMemo(() => quran && font.loaded ? { quran, fontFamily: font.fontFamily, display: font.display } : null, [quran, font.loaded, font.fontFamily, font.display]);
   const scale = TEXT_SCALES[state.textSize] ?? 1;
   const [sizing, setSizing] = useState(false);
-  const items = collections[id];
-  const counts = countsOn(state, id, today);
-  const progress = collectionProgress(state, id, today);
-  const title = t(`adhkar.collections.${id}.title`);
+  const progress = progressOf(items, counts);
   // The pages are the adhkar, then a closing page.
   const last = items.length;
-  const [index, setIndex] = useState(() => { const first = nextUnfinished(id, counts); return first < 0 ? last : first; });
+  const [index, setIndex] = useState(() => { const first = nextUnfinished(items, counts); return first < 0 ? last : first; });
   const [indexOpen, setIndexOpen] = useState(false);
   const [translation] = useState(() => new Animated.Value(0));
   const [pager] = useState(() => createPager(translation));
@@ -90,8 +103,9 @@ function Session({ id }: { id: CollectionId }) {
   }, []);
   // The incoming page is centred before it paints; a recording of another dhikr stops.
   useRecentre(translation, index);
-  useEffect(() => { clearTimeout(advance.current); stopClip(); }, [index]);
-  useEffect(() => () => { clearTimeout(advance.current); stopClip(); }, []);
+  const hush = useRef(sound.stop);
+  useEffect(() => { clearTimeout(advance.current); hush.current(); }, [index]);
+  useEffect(() => { const stop = hush.current; return () => { clearTimeout(advance.current); stop(); }; }, []);
 
   const jump = (target: number) => { clearTimeout(advance.current); setIndex(target); };
   const count = () => {
@@ -99,7 +113,7 @@ function Session({ id }: { id: CollectionId }) {
     if (!dhikr) return;
     const said = (counts[dhikr.key] ?? 0) + 1;
     if (said > dhikr.count) return;
-    step(id, dhikr.key, 1);
+    onStep(dhikr.key, 1);
     const done = said === dhikr.count;
     buzz(done);
     if (!done) return;
@@ -111,24 +125,24 @@ function Session({ id }: { id: CollectionId }) {
   const undo = () => {
     const dhikr = items[index];
     clearTimeout(advance.current);
-    if (dhikr && (counts[dhikr.key] ?? 0) > 0) { step(id, dhikr.key, -1); buzz(false); }
+    if (dhikr && (counts[dhikr.key] ?? 0) > 0) { onStep(dhikr.key, -1); buzz(false); }
   };
   const dhikr = items[index];
   const pages = [index - 1, index, index + 1].filter((i) => i >= 0 && i <= last);
-  const back = () => router.canGoBack() ? router.back() : router.replace('/adhkar');
+  const back = () => router.canGoBack() ? router.back() : router.replace(home);
   const string = <Thread items={items} counts={counts} current={index} onSelect={jump} palette={p}
     onPrevious={index > 0 ? () => pager.go(index - 1) : undefined} onNext={index < last ? () => pager.go(index + 1) : undefined} />;
   // The pager's gesture needs a gesture root; the app's stack screens have none of their own.
   return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: p.background }}>
-    <SessionHead title={title} detail={dhikr ? t('adhkar.session.position', { position: index + 1, total: last }) : progress.complete ? t('adhkar.completed') : t('adhkar.progress', { done: progress.done, total: progress.total })}
-      back={{ label: t('adhkar.session.back'), onPress: back }} palette={p} actions={<OnGround render={(on) => <>
+    <SessionHead title={title} detail={dhikr ? t('adhkar.session.position', { position: index + 1, total: last }) : progress.complete ? words.done : t('adhkar.progress', { done: progress.done, total: progress.total })}
+      back={{ label: words.back, onPress: back }} palette={p} actions={<OnGround render={(on) => <>
         <HeadButton label={t('adhkar.session.textSize')} expanded={sizing} onPress={() => setSizing((open) => !open)} palette={on}><LettersMark color={sizing ? on.ornament : on.foreground} /></HeadButton>
         <HeadButton icon="index" label={t('adhkar.session.index')} onPress={() => setIndexOpen(true)} palette={on} />
       </>} />}>
       {sizing && <OnGround render={(on) => <TextSizeBar step={state.textSize} palette={on} onChange={setTextSize} />} />}
       {string}
     </SessionHead>
-    {clip.error && <View style={s.notice}><Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} onPress={dismissClipError}>{t('common.close')}</Button>}>{t('adhkar.audio.error')}</Alert></View>}
+    {sound.failed && <View style={s.notice}><Alert variant="destructive" palette={p} action={<Button variant="outline" size="sm" palette={p} onPress={sound.dismiss}>{t('common.close')}</Button>}>{t('adhkar.audio.error')}</Alert></View>}
     <GestureDetector gesture={pager.pan}>
       <View style={s.pager} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {pages.map((page) => {
@@ -138,18 +152,18 @@ function Session({ id }: { id: CollectionId }) {
             style={[StyleSheet.absoluteFill, besideStyle(translation, offset, width || 360)]}>
             {page < last
               ? <DhikrPage dhikr={items[page]} position={page + 1} total={items.length} said={counts[items[page].key] ?? 0} palette={p} scale={scale} mushaf={mushaf} />
-              : <ClosingPage id={id} title={title} left={items.length - progress.done} total={items.length} palette={p}
-                onRemaining={() => { const first = nextUnfinished(id, counts); if (first >= 0) jump(first); }} onPrevious={() => pager.go(last - 1)} />}
+              : <ClosingPage title={title} words={words} left={items.length - progress.done} total={items.length} onBack={back} palette={p}
+                onRemaining={() => { const first = nextUnfinished(items, counts); if (first >= 0) jump(first); }} />}
           </Animated.View>;
         })}
       </View>
     </GestureDetector>
     {dhikr ? <Controls dhikr={dhikr} said={counts[dhikr.key] ?? 0} palette={p} hint={!progress.started}
-      playing={clip.id !== null && clip.id === dhikr.audio} loading={clip.loading && clip.id === dhikr.audio}
+      playing={sound.playing === dhikr.key} loading={sound.loading && sound.playing === dhikr.key} onListen={() => sound.toggle(dhikr)}
       onCount={count} onUndo={undo} /> : null}
     {indexOpen && <AdhkarIndexSheet title={title} items={items} counts={counts} current={index} palette={p} onClose={() => setIndexOpen(false)}
       onSelect={(target) => { setIndexOpen(false); jump(target); }}
-      onRestart={() => { reset(id); setIndexOpen(false); jump(0); }} />}
+      onRestart={() => { onReset(); setIndexOpen(false); jump(0); }} />}
   </SafeAreaView></GestureHandlerRootView>;
 }
 
@@ -163,7 +177,7 @@ function Session({ id }: { id: CollectionId }) {
  * them; a tap finds its bead from where it fell.
  */
 function Thread({ items, counts, current, palette, onSelect, onPrevious, onNext }: {
-  items: Dhikr[]; counts: Record<string, number>; current: number; palette: ReaderPalette; onSelect: (index: number) => void; onPrevious?: () => void; onNext?: () => void;
+  items: readonly Dhikr[]; counts: Record<string, number>; current: number; palette: ReaderPalette; onSelect: (index: number) => void; onPrevious?: () => void; onNext?: () => void;
 }) {
   const p = useGroundPalette(palette), id = useSvgId(), metal = useMetal();
   const [width, setWidth] = useState(0);
@@ -217,7 +231,7 @@ function DhikrPage({ dhikr, palette: p, scale, mushaf }: {
   mushaf: Mushaf | null;
 }) {
   const size = Math.round(fontSize(dhikr.text) * scale);
-  const reading = quranReadings[dhikr.key];
+  const reading = dhikr.reading ?? quranReadings[dhikr.key];
   const passages = useMemo(() => reading && mushaf ? resolveReading(mushaf.quran, reading) : null, [reading, mushaf]);
   const words = <>
     {reading && passages && mushaf
@@ -229,6 +243,7 @@ function DhikrPage({ dhikr, palette: p, scale, mushaf }: {
   return <ScrollView style={{ flex: 1 }} contentContainerStyle={s.open} showsVerticalScrollIndicator={false}>
     {words}
     {!!dhikr.note && <Text style={{ color: p.mutedForeground, fontSize: 14.5, lineHeight: 23, textAlign: 'center' }}>{dhikr.note}</Text>}
+    {!!dhikr.from && <Text style={{ marginTop: -8, color: p.ornament, fontSize: 14, lineHeight: 22, fontWeight: '600', textAlign: 'center' }}>{dhikr.from}</Text>}
   </ScrollView>;
 }
 
@@ -283,15 +298,15 @@ function PageArrow({ label, onPress, reversed = false, palette: p }: { label: st
 }
 
 
-function ClosingPage({ title, left, total, palette: p, onRemaining }: {
-  id: CollectionId; title: string; left: number; total: number; palette: ReaderPalette; onRemaining: () => void; onPrevious: () => void;
+function ClosingPage({ title, words, left, total, palette: p, onRemaining, onBack }: {
+  title: string; words: { back: string; done: string; finished: string }; left: number; total: number; palette: ReaderPalette; onRemaining: () => void; onBack: () => void;
 }) {
   const complete = left === 0;
   return <ScrollView style={{ flex: 1 }} contentContainerStyle={s.finished} showsVerticalScrollIndicator={false}>
-    <CollectionShamsa title={complete ? t('adhkar.session.finishedTitle') : title} detail={complete ? t('adhkar.completed') : t('adhkar.progress', { done: total - left, total })} share={(total - left) / Math.max(1, total)} palette={p}
+    <CollectionShamsa title={complete ? t('adhkar.session.finishedTitle') : title} detail={complete ? words.done : t('adhkar.progress', { done: total - left, total })} share={(total - left) / Math.max(1, total)} palette={p}
       action={complete ? undefined : t('adhkar.resume')} label={t('adhkar.session.goToRemaining')} onPress={onRemaining} />
-    <Text style={{ color: p.foreground, fontSize: 17, lineHeight: 27, fontWeight: '600', textAlign: 'center' }}>{complete ? t('adhkar.session.finishedDetail', { title }) : t('adhkar.session.left', { count: left })}</Text>
-    {complete ? <View style={{ alignSelf: 'stretch', paddingHorizontal: 40 }}><Button palette={p} block onPress={() => router.canGoBack() ? router.back() : router.replace('/adhkar')}>{t('adhkar.session.back')}</Button></View>
+    <Text style={{ color: p.foreground, fontSize: 17, lineHeight: 27, fontWeight: '600', textAlign: 'center' }}>{complete ? words.finished : t('adhkar.session.left', { count: left })}</Text>
+    {complete ? <View style={{ alignSelf: 'stretch', paddingHorizontal: 40 }}><Button palette={p} block onPress={onBack}>{words.back}</Button></View>
       : <Text style={{ color: p.mutedForeground, fontSize: 15, lineHeight: 23, textAlign: 'center', marginTop: -10 }}>{t('adhkar.session.leftDetail')}</Text>}
   </ScrollView>;
 }
@@ -300,8 +315,8 @@ const RING = 140;
 
 
 /** The counter between listening and undoing: a large button in a ring of beads that fill as the dhikr is said. */
-function Controls({ dhikr, said, palette: p, hint, playing, loading, onCount, onUndo }: {
-  dhikr: Dhikr; said: number; palette: ReaderPalette; hint: boolean; playing: boolean; loading: boolean; onCount: () => void; onUndo: () => void;
+function Controls({ dhikr, said, palette: p, hint, playing, loading, onListen, onCount, onUndo }: {
+  dhikr: Dhikr; said: number; palette: ReaderPalette; hint: boolean; playing: boolean; loading: boolean; onListen: () => void; onCount: () => void; onUndo: () => void;
 }) {
   const [scale] = useState(() => new Animated.Value(1));
   const done = said >= dhikr.count;
@@ -324,7 +339,7 @@ function Controls({ dhikr, said, palette: p, hint, playing, loading, onCount, on
   </Pressable>;
   return <SessionFoot palette={p}>
     <View style={[s.controlRow, { gap: 22 }]}>
-      {dhikr.audio !== undefined ? <FootButton icon={playing ? 'pause' : 'headphones'} loading={loading} selected={playing} label={playing ? t('adhkar.audio.stop') : t('adhkar.audio.listen')} onPress={() => toggleClip(dhikr.audio!)} palette={p} />
+      {dhikr.audio !== undefined || dhikr.reading ? <FootButton icon={playing ? 'pause' : 'headphones'} loading={loading} selected={playing} label={playing ? t('adhkar.audio.stop') : t('adhkar.audio.listen')} onPress={onListen} palette={p} />
         : <View style={s.sideSpacer} />}
       {counter(() => <CounterFace count={dhikr.count} said={said} palette={p} />, { width: undefined, height: undefined })}
       <FootButton icon="minus" label={t('adhkar.session.undo')} disabled={said === 0} onPress={onUndo} palette={p} />

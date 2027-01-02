@@ -22,10 +22,11 @@ export function ReaderTools({ center, bottom, palette: p, onClose }: { palette: 
   const { leather, foil } = gild(p);
   const [lighting, setLighting] = useState(false);
   const length = Math.max(120, Math.min(210, useWindowDimensions().height - bottom - 190));
-  const go = (href: '/bookmarks' | '/tajweed' | '/alarms') => { onClose(); router.push(href); };
+  const go = (href: '/bookmarks' | '/tajweed' | '/mutun' | '/alarms') => { onClose(); router.push(href); };
   const tools: { icon: ReaderIconName; name: string; label: string; link?: boolean; onPress: () => void }[] = [
     { icon: 'bookmark', name: t('reader.tools.bookmarks'), label: t('reader.controls.bookmarks'), link: true, onPress: () => go('/bookmarks') },
     { icon: 'learn', name: t('reader.tools.tajweed'), label: t('tajweed.title'), link: true, onPress: () => go('/tajweed') },
+    { icon: 'scroll', name: t('mutun.title'), label: t('mutun.title'), link: true, onPress: () => go('/mutun') },
     ...(alarmsSupported ? [{ icon: 'alarm' as const, name: t('alarms.title'), label: t('alarms.title'), link: true, onPress: () => go('/alarms') }] : []),
     { icon: 'sun', name: t('reader.tools.brightness'), label: t('settings.brightness.label'), onPress: () => setLighting(true) },
   ];
