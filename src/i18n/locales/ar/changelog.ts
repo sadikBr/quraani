@@ -8,6 +8,13 @@ import type { VersionChanges } from '@/features/updates/manifest';
  */
 const changelog: readonly VersionChanges[] = [
   {
+    version: '1.35.1',
+    date: '2027-01-02',
+    changes: [
+      { kind: 'better', title: 'الرقية الشرعية', detail: 'أُضيفت أدعية أخرى وردت في السنة، ورقية جديدة من العين والسحر، وما يُقرأ على من لُدغ.' },
+    ],
+  },
+  {
     version: '1.35.0',
     date: '2027-01-02',
     changes: [
