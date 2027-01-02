@@ -8,6 +8,13 @@ import type { VersionChanges } from '@/features/updates/manifest';
  */
 const changelog: readonly VersionChanges[] = [
   {
+    version: '1.34.2',
+    date: '2027-01-02',
+    changes: [
+      { kind: 'fixed', title: 'صفحة لكل ثمن', detail: 'صارت كل صفحة تبدأ عند علامة الثمن نفسها، ولو كانت في وسط الآية، كما في الآية 84 من سورة البقرة.' },
+    ],
+  },
+  {
     version: '1.34.1',
     date: '2027-01-01',
     changes: [

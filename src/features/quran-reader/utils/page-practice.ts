@@ -1,10 +1,10 @@
-import type { Ayah } from '@/lib/quranpedia/types';
-import type { QuranPage } from '../types/reader';
+import type { PageAyah, QuranPage } from '../types/reader';
 import { ayahKey } from './references';
+import { partText } from './ayah-part';
 import { precedingPageAyah } from './printed-page-ayahs';
 
 export interface PracticeAyah {
-  ayah: Ayah;
+  ayah: PageAyah;
   words: string[];
   start: number;
   end: number;
@@ -38,7 +38,7 @@ export function createPagePractice(page: QuranPage, printedRegions?: readonly { 
   const sourceAyahs = continues && !page.ayahs.some((ayah) => ayahKey(ayah) === ayahKey(previous)) ? [previous, ...page.ayahs] : page.ayahs;
   let totalWords = 0;
   const ayahs = sourceAyahs.map((ayah) => {
-    const words = ayahWords(ayah.text);
+    const words = ayahWords(partText(ayah));
     const start = totalWords;
     totalWords += words.length;
     return { ayah, words, start, end: totalWords };

@@ -9,8 +9,9 @@ import { memo, useMemo, useRef } from 'react';
 import { Platform, StyleSheet, Text, type AccessibilityActionEvent, type TextStyle, View, type ViewProps } from "react-native";
 import type { Ayah, AyahReference, Quran } from "@/lib/quranpedia/types";
 import type { ReaderPalette } from "../../theme";
-import type { QuranPage as Page, ReaderTextLayout } from "../../types/reader";
+import type { PageAyah, QuranPage as Page, ReaderTextLayout } from "../../types/reader";
 import { pageSections } from "../../utils/page-sections";
+import { endsOnPage, partStart, partText } from '../../utils/ayah-part';
 import { ayahKey } from "../../utils/references";
 import { ayahWords } from '../../utils/page-practice';
 import { splitSajda } from '../../utils/sajda';
@@ -103,16 +104,16 @@ export const QuranPage = memo(function QuranPage({
         writingDirection: "rtl",
         includeFontPadding: true,
     };
-    const spokenLabel = (ayah: Ayah) => {
+    const spokenLabel = (ayah: PageAyah) => {
         const revealed = visibleWords?.get(ayahKey(ayah));
-        const spokenText = revealed === undefined ? ayah.text : ayahWords(ayah.text).slice(0, revealed).join('');
+        const spokenText = revealed === undefined ? partText(ayah) : ayahWords(partText(ayah)).slice(0, revealed).join('');
         return t('reader.ayah.spokenLabel', { surah: ayah.surahNumber, ayah: ayah.ayahNumber, text: spokenText || t('reader.ayah.hidden') });
     };
     // iOS exposes nested <Text> buttons only as raw text fragments: their labels,
     // hints and long-press actions are lost, and a paragraph's own custom actions
     // are dropped. Group the ayahs in a plain View that reads the spoken text and
     // offers each ayah's actions, without changing layout or touch handling.
-    const ayahGroupAccessibility = (ayahs: readonly Ayah[]): ViewProps | undefined => Platform.OS !== 'ios' ? undefined : {
+    const ayahGroupAccessibility = (ayahs: readonly PageAyah[]): ViewProps | undefined => Platform.OS !== 'ios' ? undefined : {
         accessible: true,
         accessibilityLabel: ayahs.map(spokenLabel).join(' '),
         accessibilityHint: t('reader.ayah.groupHint', { count: ayahs.length }),
@@ -125,10 +126,10 @@ export const QuranPage = memo(function QuranPage({
             if (ayah) onSelect(ayah);
         },
     };
-    const renderAyah = (ayah: Ayah) => {
+    const renderAyah = (ayah: PageAyah) => {
         const revealed = visibleWords?.get(ayahKey(ayah));
-        const words = revealed === undefined ? undefined : ayahWords(ayah.text);
-        const sajda = splitSajda(ayah.text);
+        const words = revealed === undefined ? undefined : ayahWords(partText(ayah));
+        const sajda = splitSajda(partText(ayah));
         const selected =
             selectedAyah !== null && ayahKey(selectedAyah) === ayahKey(ayah);
         return (
@@ -161,11 +162,11 @@ export const QuranPage = memo(function QuranPage({
                     label={t('reader.sajda.sign')} hint={t('reader.sajda.signHint')}>
                     {display(sajda.sign)}
                 </AyahTextAction>}
-                {"\u00A0"}
+                {endsOnPage(ayah) && <>{"\u00A0"}
                 <AyahTextAction color={palette.ornament} onPress={() => onSelect(ayah)}
                     label={t('reader.ayah.actions', { ayah: ayah.ayahNumber, surah: ayah.surahNumber })}>
                     {ayah.marker}
-                </AyahTextAction>{" "}
+                </AyahTextAction></>}{" "}
             </Text>
         );
     };
@@ -194,9 +195,9 @@ export const QuranPage = memo(function QuranPage({
                             palette={palette} dark={dark} runs={coloring.data[section.surah.number]} selectedAyah={selectedAyah} visibleWords={visibleWords}
                             onTap={onTap} onSelect={onSelect} onRule={onRule && ((ayah, rule, word, run) => {
                                 // The word's runs, cut from the ayah as the page drew them; the tapped one is checked against its rule.
-                                const words = ayahWords(ayah.text);
+                                const words = ayahWords(partText(ayah));
                                 if (word >= words.length) return;
-                                const start = words.slice(0, word).reduce((n, w) => n + w.length, 0);
+                                const start = words.slice(0, word).reduce((n, w) => n + w.length, partStart(ayah));
                                 const runs = sliceTajweed(coloring.data[section.surah.number]?.[ayah.ayahNumber], ayah.text, start, start + words[word].length);
                                 onRule(ayah, rule, runs, runs[run]?.rule === rule ? run : runs.findIndex((r) => r.rule === rule));
                             })} onNavigate={onNavigate} onOffset={(ayah, y) => {

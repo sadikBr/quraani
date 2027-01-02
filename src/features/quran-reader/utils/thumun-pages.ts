@@ -1,6 +1,6 @@
-import type { Ayah, AyahReference } from '@/lib/quranpedia/types';
+import type { AyahReference } from '@/lib/quranpedia/types';
 import type { ReadingPreferences } from '../state/reading-preferences';
-import type { QuranPage, ReaderContent, ReaderPaging } from '../types/reader';
+import type { PageAyah, QuranPage, ReaderContent, ReaderPaging } from '../types/reader';
 import { eighthInHizb, WARSH_EIGHTH_STARTS, warshEighthOf } from './warsh-eighths';
 import { t } from '@/i18n';
 
@@ -13,26 +13,39 @@ export function readerPaging(preferences: Pick<ReadingPreferences, 'riwayah' | '
   return !inGoal && preferences.riwayah === 'warsh' && preferences.mode === 'text' && preferences.thumunPages ? 'thumun' : 'mushaf';
 }
 
+// eslint-disable-next-line no-restricted-syntax -- a sign of the Quran's text, matched in it
+const MARK = '۞';
+
 const paged = new WeakMap<ReaderContent, ReaderContent>();
 
 /**
  * The Warsh content as the reader pages it by thumun: page n is the nth eighth (480 in all), and
  * each ayah's `pageNumber` is its eighth, so the reader's navigation (jumps, the saved position,
- * the index) finds its page as it does a mushaf page. Pages hold whole ayahs, so none continues
- * from the page before. The content itself, used everywhere else, is unchanged.
+ * the index) finds its page as it does a mushaf page. Where the mark stands inside an ayah (12 of
+ * them), the ayah is on both pages: up to the mark on one, which is its page, and from the mark on
+ * the next (`ayah-part.ts`). The content itself, used everywhere else, is unchanged.
  */
 export function paginateByThumun(content: ReaderContent): ReaderContent {
   const cached = paged.get(content);
   if (cached) return cached;
-  const groups = new Map<number, Ayah[]>();
+  const groups = new Map<number, PageAyah[]>();
+  const put = (ayah: PageAyah) => {
+    const group = groups.get(ayah.pageNumber);
+    if (group) group.push(ayah); else groups.set(ayah.pageNumber, [ayah]);
+  };
   const surahs = content.quran.surahs.map((surah) => ({
     ...surah,
     ayahs: surah.ayahs.map((ayah) => {
       const eighth = warshEighthOf(ayah.surahNumber, ayah.ayahNumber);
+      const [surahNumber, ayahNumber] = WARSH_EIGHTH_STARTS[eighth - 1], mark = ayah.text.indexOf(MARK);
+      if (mark > 0 && surahNumber === ayah.surahNumber && ayahNumber === ayah.ayahNumber) {
+        const begun = { ...ayah, pageNumber: eighth - 1 };
+        put({ ...begun, part: { start: 0, end: ayah.text.slice(0, mark).trimEnd().length } });
+        put({ ...ayah, pageNumber: eighth, part: { start: mark, end: ayah.text.length } });
+        return begun;
+      }
       const moved = { ...ayah, pageNumber: eighth };
-      const group = groups.get(eighth) ?? [];
-      group.push(moved);
-      groups.set(eighth, group);
+      put(moved);
       return moved;
     }),
   }));

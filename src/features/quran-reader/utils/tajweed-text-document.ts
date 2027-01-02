@@ -1,6 +1,7 @@
-import type { Ayah, AyahReference } from '@/lib/quranpedia/types';
+import type { AyahReference } from '@/lib/quranpedia/types';
 import type { ReaderPalette } from '../theme';
-import type { ReaderTextLayout } from '../types/reader';
+import type { PageAyah, ReaderTextLayout } from '../types/reader';
+import { endsOnPage, partStart, partText } from './ayah-part';
 import { ayahKey } from './references';
 import { ayahWords } from './page-practice';
 import { readerTextLineHeight } from './reader-typography';
@@ -18,14 +19,14 @@ const markSajda = (html: string) => html.replace(SAJDA_SIGN, `<span class="marke
  * One browser text flow shapes across color spans, including combining marks.
  * React Native Android breaks that context between attributed-text fragments. */
 /** `display`: the text as the document's font draws it, applied to each piece after it is cut. */
-export function tajweedTextState(ayahs: readonly Ayah[], runs: TajweedSurah | undefined, dark: boolean, palette: ReaderPalette, selected: AyahReference | null, visibleWords?: ReadonlyMap<string, number>, display: (text: string) => string = (text) => text) {
+export function tajweedTextState(ayahs: readonly PageAyah[], runs: TajweedSurah | undefined, dark: boolean, palette: ReaderPalette, selected: AyahReference | null, visibleWords?: ReadonlyMap<string, number>, display: (text: string) => string = (text) => text) {
   return JSON.stringify(ayahs.map((ayah) => {
-    let offset = 0;
+    let offset = partStart(ayah);
     return {
       key: ayahKey(ayah),
       selected: !visibleWords && selected !== null && ayahKey(selected) === ayahKey(ayah),
       visible: visibleWords?.get(ayahKey(ayah)) ?? null,
-      words: ayahWords(ayah.text).map((word) => {
+      words: ayahWords(partText(ayah)).map((word) => {
         const start = offset; offset += word.length;
         return markSajda(sliceTajweed(runs?.[ayah.ayahNumber], ayah.text, start, offset)
           .map((run) => `<span${run.rule && tajweedRuleKey(run.rule) ? ` data-rule="${run.rule}"` : ''} style="color:${tajweedColor(run.rule, dark, palette.foreground)}">${escape(display(run.text))}</span>`).join(''));
@@ -34,11 +35,12 @@ export function tajweedTextState(ayahs: readonly Ayah[], runs: TajweedSurah | un
   }));
 }
 
-export function tajweedTextDocument(ayahs: readonly Ayah[], layout: ReaderTextLayout, font: string, fontSize: number, spacious: boolean, palette: ReaderPalette, preview = false, display: (text: string) => string = (text) => text) {
+export function tajweedTextDocument(ayahs: readonly PageAyah[], layout: ReaderTextLayout, font: string, fontSize: number, spacious: boolean, palette: ReaderPalette, preview = false, display: (text: string) => string = (text) => text) {
   const interaction = preview ? '' : ' role="button" tabindex="0"';
   const rows = ayahs.map((ayah) => {
-    const words = ayahWords(ayah.text).map((word) => `<span class="word">${markSajda(escape(display(word)))}</span>`).join('');
-    const verse = `<span class="ayah" data-key="${ayahKey(ayah)}" data-surah="${ayah.surahNumber}" data-ayah="${ayah.ayahNumber}"><span class="verse"${interaction}>${words}</span>\u00a0<span class="marker"${interaction} aria-label="${escape(t(preview ? 'reader.tajweed.ayah' : 'reader.tajweed.ayahActions', { ayah: ayah.ayahNumber }))}">${escape(ayah.marker)}</span></span> `;
+    const words = ayahWords(partText(ayah)).map((word) => `<span class="word">${markSajda(escape(display(word)))}</span>`).join('');
+    const marker = endsOnPage(ayah) ? `\u00a0<span class="marker"${interaction} aria-label="${escape(t(preview ? 'reader.tajweed.ayah' : 'reader.tajweed.ayahActions', { ayah: ayah.ayahNumber }))}">${escape(ayah.marker)}</span>` : '';
+    const verse = `<span class="ayah" data-key="${ayahKey(ayah)}" data-surah="${ayah.surahNumber}" data-ayah="${ayah.ayahNumber}"><span class="verse"${interaction}>${words}</span>${marker}</span> `;
     return layout === 'flowing' ? verse : `<div class="row">${preview ? '' : `<div class="reference">${ayah.surahNumber}:${ayah.ayahNumber}</div>`}<div class="paragraph">${verse}</div></div>`;
   }).join('');
   // The script fills in each ayah's spoken label whenever its words are hidden or revealed.

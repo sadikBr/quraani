@@ -6,10 +6,13 @@ export type ReaderTextLayout = "ayah" | "flowing";
 export type ReaderPaging = "mushaf" | "thumun";
 export type { AyahReference };
 
+/** An ayah on a page: whole, or the part of its text from `start` up to `end`. */
+export type PageAyah = Ayah & { part?: { start: number; end: number } };
+
 export interface QuranPage {
     mushafId: number;
     number: number;
-    ayahs: Ayah[];
+    ayahs: PageAyah[];
     previousAyah?: Ayah;
 }
 

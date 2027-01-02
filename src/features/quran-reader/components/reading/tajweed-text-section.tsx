@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import type { Ayah, AyahReference } from '@/lib/quranpedia/types';
-import type { ReaderTextLayout } from '../../types/reader';
+import type { PageAyah, ReaderTextLayout } from '../../types/reader';
 import type { ReaderPalette } from '../../theme';
 import type { TajweedSurah } from '../../utils/tajweed';
 import { loadedQuranDocumentFont, loadQuranDocumentFont } from '../../services/quran-document-font';
@@ -23,7 +23,7 @@ import { t } from '@/i18n';
 const DOCUMENT_FONT_SIZE = 32;
 
 interface Props {
-  ayahs: Ayah[]; pageNumber: number; layout: ReaderTextLayout; fontSize: number; spacious: boolean; palette: ReaderPalette; dark: boolean;
+  ayahs: PageAyah[]; pageNumber: number; layout: ReaderTextLayout; fontSize: number; spacious: boolean; palette: ReaderPalette; dark: boolean;
   runs?: TajweedSurah; selectedAyah: AyahReference | null; visibleWords?: ReadonlyMap<string, number>;
   preview?: boolean;
   /** A coloured part was tapped: its rule, the word it is in (by its place in the ayah), and its place among the word's runs. */

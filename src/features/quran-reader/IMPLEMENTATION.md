@@ -306,8 +306,10 @@ ayah's `number_in_hafs`.
 
 In the text view, Warsh can be read a thumun to a page (`thumunPages`, shown in
 the settings only for Warsh in the text view): 480 pages, labelled «الحزب ٢ ·
-الثمن ١», each starting at the ayah that holds its ۞ and scrolling when it is
-longer than the screen (an eighth is 0.7–1.8 printed pages). Only the reader
+الثمن ١», each starting at its ۞ and scrolling when it is longer than the screen
+(an eighth is 0.7–1.8 printed pages). Twelve of the marks stand inside an ayah,
+which is then on both pages: up to the mark on one, without its number, and from
+the mark on the next (`utils/ayah-part.ts`); a jump to it opens the first. Only the reader
 pages this way (`utils/thumun-pages.ts` gives it a paged view of the content in
 which each ayah's `pageNumber` is its eighth); plans, goal readings, search,
 the index and recitation keep the mushaf's pages. The saved reading position
